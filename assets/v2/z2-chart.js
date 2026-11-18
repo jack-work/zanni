@@ -449,7 +449,7 @@
       var xa = sv("g", { class: "z2-xaxis", "aria-label": "axis" });
       var longest = data.bins.reduce(function (m, Bn) { return Math.max(m, label(Bn, I.ms).length); }, 4);
       var every = Math.max(1, Math.ceil((longest * 7.2 + 14) / slot));
-      var lastRight = -Infinity;
+      var lastRight = L - 6; // the first label keeps clear of the y axis labels (a 2 px overlap at 390)
       data.bins.forEach(function (Bn, i) {
         if (i % every) return;
         var cx = L + i * slot + slot / 2, s = label(Bn, I.ms), half = s.length * 3.6;
