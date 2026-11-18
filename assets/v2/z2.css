@@ -187,3 +187,12 @@
   .z2-caret::before, .z2-usage-more::before { transition: none; }
   .z2-unfold { animation: none; }
 }
+/* z2.chart overlay: a second measure per bin as dots on a right axis over the bars */
+.z2-chart-svg .z2-ov-line { fill: none; stroke: var(--z-ink); stroke-width: 1.25; opacity: 0.55; }
+.z2-chart-svg .z2-ov-dot { fill: var(--z-ink); stroke: var(--z-ground); stroke-width: 1.5; }
+.z2-chart-svg .z2-ov-dot.z2-ov-late { fill: var(--z-fail); }
+.z2-chart-svg .z2-ov-dot.z2-ov-ok { fill: var(--z-ok); }
+.z2-chart-svg .z2-ov-ref { stroke: var(--z-ink); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.7; }
+.z2-legend-k { display: inline-flex; align-items: center; gap: 0.35em; font-size: var(--z-fs-sm); color: var(--z-ink); padding: 0 0.3em; }
+.z2-ov-sw { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--z-fail); box-shadow: 0.75em 0 0 var(--z-ok); margin-right: 0.8em; }
+.z2-ov-rsw { width: 1.4em; border-top: 1px dashed var(--z-ink); margin-left: 0.4em; }
