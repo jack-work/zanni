@@ -28,6 +28,7 @@
  *                              size(binRows) -> n: a dot's area follows n (e.g. how many PRs the median is over).
  *                              lines: [{key, of(binRows), color}] instead of of: one dot series per line in its colour
  *                              (a comparison), a dot filled when over ref and hollow on it; the tip names each key.
+ *     axisTitles: true draws a title over each y axis (left "<unit> per <interval>", right overlay.axis)
  *     title (shown above the toggles), label (the plot's accessible name; default title), empty: "words when the window holds nothing", emptyClass: extra placard class
  *   }) -> { render(), set({unit, interval, range, split, mode}), destroy() }
  *
@@ -355,7 +356,10 @@
       var ov = opt.overlay && st.m !== "run" ? opt.overlay : null;
       var otk = ov ? function (v) { return ov.tick ? ov.tick(v, W) : ov.fmt(v); } : null;
       var oyl = ov ? ov.ticks.reduce(function (m, v) { return Math.max(m, otk(v).length); }, 1) : 0;
-      var L = 14 + yl * 7.5, Rp = ov ? 14 + oyl * 7.5 : 10, T = 12, B = 30;
+      // axisTitles: each axis says what it counts (left: the unit per bin, or its running total; right: the overlay's
+      // axis), over its tick labels, so two y axes never leave the reader guessing which is which
+      var axT = !!opt.axisTitles;
+      var L = 14 + yl * 7.5, Rp = ov ? 14 + oyl * 7.5 : 10, T = axT ? 26 : 12, B = 30;
       var pw = W - L - Rp, ph = H - T - B;
       var n = data.bins.length, slot = pw / Math.max(1, n), bw = Math.max(1, slot / PHI);
       var y = function (v) { return T + ph - (v / top) * ph; };
@@ -370,6 +374,16 @@
         t.textContent = f(v);
         grid.append(t);
       });
+      if (axT) {
+        var lt = sv("text", { x: 2, y: 11, "text-anchor": "start", class: "z2-ax z2-ax-t" });
+        lt.textContent = st.m === "run" ? U.label + ", running total" : U.label + " per " + I.label;
+        grid.append(lt);
+        if (ov && ov.axis) {
+          var rtt = sv("text", { x: W - 2, y: 11, "text-anchor": "end", class: "z2-ax z2-ax-t" });
+          rtt.textContent = ov.axis;
+          grid.append(rtt);
+        }
+      }
       svg.append(grid);
       // bars
       var marks = sv("g", { class: "z2-bars" });
