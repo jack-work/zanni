@@ -429,6 +429,8 @@
           pts.forEach(function (p) {
             if (!p) return;
             var late = ov.ref != null && p.v > ov.ref;
+            // a ground-coloured halo, so a dot in a series' colour still reads over a bar of the same colour
+            if (ln.color) og.append(sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 6, class: "z2-ov-halo" }));
             var c = sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4,
               class: "z2-ov-dot" + (ln.color ? (late ? " z2-ov-fill" : " z2-ov-ring") : ov.ref != null ? (late ? " z2-ov-late" : " z2-ov-ok") : "") });
             if (ln.color) { c.style.stroke = ln.color; if (late) c.style.fill = ln.color; }
