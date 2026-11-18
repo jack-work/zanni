@@ -23,6 +23,7 @@
  *                              own right axis over the bars (ticks fix the axis; log spaces them by ratio); a dot over ref
  *                              reads as late, under it as on time, and ref is a dashed rule; key is its legend entry and
  *                              label its line in the tip. Not drawn in the running-total mode.
+ *                              size(binRows) -> n: a dot's area follows n (e.g. how many PRs the median is over).
  *                              lines: [{key, of(binRows), color}] instead of of: one dot series per line in its colour
  *                              (a comparison), a dot filled when over ref and hollow on it; the tip names each key.
  *     title (shown above the toggles), label (the plot's accessible name; default title), empty: "words when the window holds nothing", emptyClass: extra placard class
@@ -421,7 +422,9 @@
           var dx = all.length > 1 ? (li - (all.length - 1) / 2) * Math.min(9, bw / all.length) : 0;
           var pts = data.bins.map(function (Bn, i) {
             var v = Bn.rows && Bn.rows.length ? ln.of(Bn.rows) : null;
-            return v == null || !isFinite(v) ? null : { x: geo[i].cx + dx, y: y2(v), v: v };
+            if (v == null || !isFinite(v)) return null;
+            var n = ov.size ? ov.size(Bn.rows, ln) : 1;
+            return { x: geo[i].cx + dx, y: y2(v), v: v, r: ov.size ? Math.min(7, 2.6 + 1.1 * Math.sqrt(Math.max(1, n))) : 4 };
           });
           var d = "", prev = null;
           pts.forEach(function (p) { if (p) { d += (prev ? " L" : " M") + p.x.toFixed(1) + " " + p.y.toFixed(1); } prev = p; });
@@ -430,8 +433,8 @@
             if (!p) return;
             var late = ov.ref != null && p.v > ov.ref;
             // a ground-coloured halo, so a dot in a series' colour still reads over a bar of the same colour
-            if (ln.color) og.append(sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 6, class: "z2-ov-halo" }));
-            var c = sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4,
+            if (ln.color) og.append(sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: (p.r + 2).toFixed(1), class: "z2-ov-halo" }));
+            var c = sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: p.r.toFixed(1),
               class: "z2-ov-dot" + (ln.color ? (late ? " z2-ov-fill" : " z2-ov-ring") : ov.ref != null ? (late ? " z2-ov-late" : " z2-ov-ok") : "") });
             if (ln.color) { c.style.stroke = ln.color; if (late) c.style.fill = ln.color; }
             og.append(c);
