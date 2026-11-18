@@ -196,3 +196,5 @@
 .z2-legend-k { display: inline-flex; align-items: center; gap: 0.35em; font-size: var(--z-fs-sm); color: var(--z-ink); padding: 0 0.3em; }
 .z2-ov-sw { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--z-fail); box-shadow: 0.75em 0 0 var(--z-ok); margin-right: 0.8em; }
 .z2-ov-rsw { width: 1.4em; border-top: 1px dashed var(--z-ink); margin-left: 0.4em; }
+.z2-chart-svg .z2-ov-dot.z2-ov-ring { fill: var(--z-ground); stroke-width: 2; }
+.z2-chart-svg .z2-ov-dot.z2-ov-fill { stroke-width: 1.5; }

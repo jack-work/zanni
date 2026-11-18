@@ -23,6 +23,8 @@
  *                              own right axis over the bars (ticks fix the axis; log spaces them by ratio); a dot over ref
  *                              reads as late, under it as on time, and ref is a dashed rule; key is its legend entry and
  *                              label its line in the tip. Not drawn in the running-total mode.
+ *                              lines: [{key, of(binRows), color}] instead of of: one dot series per line in its colour
+ *                              (a comparison), a dot filled when over ref and hollow on it; the tip names each key.
  *     title (shown above the toggles), label (the plot's accessible name; default title), empty: "words when the window holds nothing", emptyClass: extra placard class
  *   }) -> { render(), set({unit, interval, range, split, mode}), destroy() }
  *
@@ -316,7 +318,9 @@
       var ov = opt.overlay && st.m !== "run" ? opt.overlay : null;
       if (ov) {
         var ok = el("span", "z2-legend-k");
-        ok.append(el("span", "z2-ov-sw"), document.createTextNode(ov.key || ov.label || "overlay"));
+        var osw = el("span", "z2-ov-sw" + (ov.lines ? " z2-ov-sw2" : ""));
+        if (ov.lines) { osw.style.background = ov.lines[0].color; if (ov.lines[1]) osw.style.boxShadow = "0.75em 0 0 " + ov.lines[1].color; }
+        ok.append(osw, document.createTextNode(ov.key || ov.label || "overlay"));
         if (ov.ref != null) { ok.append(el("span", "z2-ov-rsw"), document.createTextNode(ov.fmt(ov.ref))); }
         legend.append(ok);
       }
@@ -412,17 +416,24 @@
           var oy = Math.round(y2(ov.ref)) + 0.5;
           og.append(sv("line", { x1: L, x2: W - Rp, y1: oy, y2: oy, class: "z2-ov-ref" }));
         }
-        var pts = data.bins.map(function (Bn, i) {
-          var v = Bn.rows && Bn.rows.length ? ov.of(Bn.rows) : null;
-          return v == null || !isFinite(v) ? null : { x: geo[i].cx, y: y2(v), v: v };
-        });
-        var d = "", prev = null;
-        pts.forEach(function (p) { if (p) { d += (prev ? " L" : " M") + p.x.toFixed(1) + " " + p.y.toFixed(1); } prev = p; });
-        if (d) og.append(sv("path", { d: d.trim(), class: "z2-ov-line" }));
-        pts.forEach(function (p) {
-          if (!p) return;
-          og.append(sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4,
-            class: "z2-ov-dot" + (ov.ref != null ? (p.v > ov.ref ? " z2-ov-late" : " z2-ov-ok") : "") }));
+        (ov.lines || [{ of: ov.of }]).forEach(function (ln, li, all) {
+          // several lines share a bin: nudge each off the bin's centre so the dots do not sit on one another
+          var dx = all.length > 1 ? (li - (all.length - 1) / 2) * Math.min(9, bw / all.length) : 0;
+          var pts = data.bins.map(function (Bn, i) {
+            var v = Bn.rows && Bn.rows.length ? ln.of(Bn.rows) : null;
+            return v == null || !isFinite(v) ? null : { x: geo[i].cx + dx, y: y2(v), v: v };
+          });
+          var d = "", prev = null;
+          pts.forEach(function (p) { if (p) { d += (prev ? " L" : " M") + p.x.toFixed(1) + " " + p.y.toFixed(1); } prev = p; });
+          if (d) { var pa = sv("path", { d: d.trim(), class: "z2-ov-line" }); if (ln.color) { pa.style.stroke = ln.color; pa.style.opacity = 0.8; } og.append(pa); }
+          pts.forEach(function (p) {
+            if (!p) return;
+            var late = ov.ref != null && p.v > ov.ref;
+            var c = sv("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4,
+              class: "z2-ov-dot" + (ln.color ? (late ? " z2-ov-fill" : " z2-ov-ring") : ov.ref != null ? (late ? " z2-ov-late" : " z2-ov-ok") : "") });
+            if (ln.color) { c.style.stroke = ln.color; if (late) c.style.fill = ln.color; }
+            og.append(c);
+          });
         });
         svg.append(og);
       }
@@ -469,8 +480,10 @@
       var head = el("p", "z2-tip-h");
       head.append(el("b", null, label(Bn, I.ms, true)), (Bn.partial ? " (so far)" : ""));
       tip.append(head, el("p", "z2-tip-v", f(Bn.total) + " " + U.label + (st.m === "run" ? " running total" : "")));
-      var tov = opt.overlay && st.m !== "run" && Bn.rows && Bn.rows.length ? opt.overlay.of(Bn.rows) : null;
-      if (tov != null && isFinite(tov)) tip.append(el("p", "z2-tip-v", (opt.overlay.label || "overlay") + " " + opt.overlay.fmt(tov)));
+      if (opt.overlay && st.m !== "run" && Bn.rows && Bn.rows.length) (opt.overlay.lines || [{ of: opt.overlay.of }]).forEach(function (ln) {
+        var tov = ln.of(Bn.rows);
+        if (tov != null && isFinite(tov)) tip.append(el("p", "z2-tip-v", (opt.overlay.label || "overlay") + (ln.key ? " · " + ln.key : "") + " " + opt.overlay.fmt(tov)));
+      });
       var ul = el("ul", "z2-tip-l");
       data.keys.forEach(function (k, ki) {
         var v = Bn.by[k];
