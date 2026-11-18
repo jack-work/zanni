@@ -23,6 +23,8 @@
  *                              own right axis over the bars (ticks fix the axis; log spaces them by ratio); a dot over ref
  *                              reads as late, under it as on time, and ref is a dashed rule; key is its legend entry and
  *                              label its line in the tip. Not drawn in the running-total mode.
+ *                              tick(v, W) -> string: the right-axis label at plot width W (default fmt), so a
+ *                              narrow plot can say "3h" where a wide one says "3 h".
  *                              size(binRows) -> n: a dot's area follows n (e.g. how many PRs the median is over).
  *                              lines: [{key, of(binRows), color}] instead of of: one dot series per line in its colour
  *                              (a comparison), a dot filled when over ref and hollow on it; the tip names each key.
@@ -351,7 +353,8 @@
       var top = tk[tk.length - 1] || 1;
       var yl = tk.reduce(function (m, v) { return Math.max(m, f(v).length); }, 1);
       var ov = opt.overlay && st.m !== "run" ? opt.overlay : null;
-      var oyl = ov ? ov.ticks.reduce(function (m, v) { return Math.max(m, ov.fmt(v).length); }, 1) : 0;
+      var otk = ov ? function (v) { return ov.tick ? ov.tick(v, W) : ov.fmt(v); } : null;
+      var oyl = ov ? ov.ticks.reduce(function (m, v) { return Math.max(m, otk(v).length); }, 1) : 0;
       var L = 14 + yl * 7.5, Rp = ov ? 14 + oyl * 7.5 : 10, T = 12, B = 30;
       var pw = W - L - Rp, ph = H - T - B;
       var n = data.bins.length, slot = pw / Math.max(1, n), bw = Math.max(1, slot / PHI);
@@ -410,7 +413,7 @@
         var og = sv("g", { class: "z2-ov", "aria-label": ov.label || "overlay" });
         ov.ticks.forEach(function (v) {
           var t = sv("text", { x: W - Rp + 6, y: Math.round(y2(v)) + 4, "text-anchor": "start", class: "z2-ax" });
-          t.textContent = ov.fmt(v);
+          t.textContent = otk(v);
           og.append(t);
         });
         if (ov.ref != null) {
