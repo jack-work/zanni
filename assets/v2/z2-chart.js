@@ -28,6 +28,7 @@
  *                              size(binRows) -> n: a dot's area follows n (e.g. how many PRs the median is over).
  *                              lines: [{key, of(binRows), color}] instead of of: one dot series per line in its colour
  *                              (a comparison), a dot filled when over ref and hollow on it; the tip names each key.
+ *     maxHeight: px cap on the plot height (default 420; the floor stays 220), for a card with a fixed height
  *     axisTitles: true draws a title over each y axis (left "<unit> per <interval>", right overlay.axis)
  *     title (shown above the toggles), label (the plot's accessible name; default title), empty: "words when the window holds nothing", emptyClass: extra placard class
  *   }) -> { render(), set({unit, interval, range, split, mode}), destroy() }
@@ -345,7 +346,7 @@
     function draw(U, I, f, refV) {
       var W = Math.max(280, Math.floor(plot.getBoundingClientRect().width || host.getBoundingClientRect().width || 640));
       lastW = W;
-      var H = Math.round(Math.max(220, Math.min(420, W / (PHI * PHI))));
+      var H = Math.round(Math.max(220, Math.min(opt.maxHeight || 420, W / (PHI * PHI)))); // maxHeight: a capped card keeps its axis
       var none = !(data.total > 0) && !data.bins.some(function (B) { return B.total > 0; });
       empty.hidden = !none;
       Array.prototype.slice.call(plot.querySelectorAll("svg")).forEach(function (s) { s.remove(); });
