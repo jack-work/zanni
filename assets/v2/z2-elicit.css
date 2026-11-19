@@ -1,0 +1,86 @@
+/* zanni2 · z2-elicit.css — styles for z2-elicit.js (.z2-el*): a question card (head, chips, preview when closed, body:
+ * ask, context, snippets, links, options, default, clock, the replies, the answer/elaborate fields) and the key help.
+ * Colours are --z-* tokens only; sizes --z-fs-* / --z-space-*. A card is a .z2-panel container, so narrow cards stack.
+ */
+.z2-el { container: z2-panel / inline-size; background: var(--z-ground-2); border: 1px solid var(--z-rule); border-left: 4px solid var(--z-accent);
+  padding: var(--z-space-4) var(--z-space-5); display: grid; gap: var(--z-space-3); min-width: 0; scroll-margin: var(--z-space-6); }
+.z2-el[data-severity="blocker"], .z2-el[data-severity="high"] { border-left-color: var(--z-fail); }
+.z2-el[data-severity="medium"] { border-left-color: var(--z-warn); }
+.z2-el[data-status="answered"], .z2-el[data-status="done"], .z2-el[data-status="withdrawn"] { border-left-color: var(--z-line); }
+.z2-el.z2-el-closed { gap: var(--z-space-2); padding-block: var(--z-space-3); }
+.z2-el:focus-within { box-shadow: 0 0 0 2px var(--z-focus); }
+.z2-el-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--z-space-2) var(--z-space-3); flex-wrap: wrap; }
+.z2-el-tog { flex: 1 1 18rem; min-width: 0; text-align: left; font: inherit; font-size: var(--z-fs-lg); font-weight: 600; line-height: var(--z-leading-tight);
+  color: var(--z-ink); background: none; border: 0; padding: 0; cursor: pointer; display: flex; gap: var(--z-space-3); align-items: baseline; }
+.z2-el-tog::before { content: "\25BE"; font-size: 0.8em; color: var(--z-muted); flex: none; }
+.z2-el-tog[aria-expanded="false"]::before { content: "\25B8"; }
+.z2-el-tog:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+.z2-el-title { overflow-wrap: anywhere; }
+.z2-el-chips { display: flex; flex-wrap: wrap; gap: var(--z-space-2); align-items: baseline; }
+.z2-el-chip { font-size: var(--z-fs-xs); font-family: var(--z-mono); text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.6;
+  padding: 0 var(--z-space-3); border: 1px solid var(--z-line); border-radius: 999px; color: var(--z-muted); white-space: nowrap; }
+.z2-el-chip[hidden] { display: none; }
+.z2-el-pr { text-transform: none; color: var(--z-focus); text-decoration: none; }
+.z2-el-pr[href]:hover { text-decoration: underline; }
+.z2-el[data-severity="blocker"] .z2-el-sev, .z2-el[data-severity="high"] .z2-el-sev { color: var(--z-fail); border-color: var(--z-fail); font-weight: 700; }
+.z2-el[data-severity="medium"] .z2-el-sev { color: var(--z-warn); border-color: var(--z-warn); }
+.z2-el[data-status="open"] .z2-el-st { color: var(--z-accent); border-color: var(--z-accent); }
+.z2-el[data-status="answered"] .z2-el-st { color: var(--z-ok); border-color: var(--z-ok); }
+.z2-el[data-status="elaborate"] .z2-el-st { color: var(--z-warn); border-color: var(--z-warn); }
+.z2-el-meta { margin: 0; font-size: var(--z-fs-sm); color: var(--z-muted); overflow-wrap: anywhere; }
+.z2-el-preview { margin: 0; color: var(--z-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.z2-el-body { display: grid; gap: var(--z-space-3); min-width: 0; }
+.z2-el-body[hidden], .z2-el-body > [hidden], .z2-el-preview[hidden], .z2-el-clock[hidden] { display: none; }
+.z2-el-ask, .z2-el-context { margin: 0; overflow-wrap: anywhere; max-inline-size: var(--z-measure); }
+.z2-el-ask { font-size: var(--z-fs-md); }
+.z2-el-snips { display: grid; gap: var(--z-space-3); min-width: 0; }
+.z2-el-snip { margin: 0; min-width: 0; border: 1px solid var(--z-rule); background: var(--z-ground); }
+.z2-el-snipcap { display: flex; flex-wrap: wrap; gap: var(--z-space-2) var(--z-space-3); align-items: baseline; padding: var(--z-space-2) var(--z-space-3);
+  border-bottom: 1px solid var(--z-rule); font-size: var(--z-fs-sm); }
+.z2-el-path { font-family: var(--z-mono); color: var(--z-muted); overflow-wrap: anywhere; }
+.z2-el-lang { margin-left: auto; font-family: var(--z-mono); font-size: var(--z-fs-xs); color: var(--z-muted); text-transform: lowercase; }
+.z2-el-pre { margin: 0; padding: var(--z-space-3); overflow: auto; max-height: 28rem; font-family: var(--z-mono); font-size: var(--z-fs-sm);
+  line-height: 1.45; tab-size: 4; white-space: pre; color: var(--z-ink); }
+.z2-el-pre:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
+.z2-el-links { margin: 0; padding-left: 1.2em; display: grid; gap: var(--z-space-1); }
+.z2-el-links a { overflow-wrap: anywhere; }
+.z2-el-opts { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--z-space-2); }
+.z2-el-optrow { display: grid; gap: var(--z-space-2); }
+.z2-el-opt { font: inherit; text-align: left; display: grid; grid-template-columns: auto 1fr auto; gap: 0 var(--z-space-3); align-items: baseline;
+  padding: var(--z-space-2) var(--z-space-3); border: 1px solid var(--z-line); border-radius: var(--z-radius-1); background: var(--z-ground);
+  color: var(--z-ink); cursor: pointer; min-height: 2.25rem; }
+.z2-el-opt:hover { background: var(--z-tint); }
+.z2-el-opt[aria-checked="true"] { border-color: var(--z-accent); box-shadow: inset 4px 0 0 var(--z-accent); background: var(--z-tint); }
+.z2-el-opt:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 1px; }
+.z2-el-optn { font-family: var(--z-mono); font-size: var(--z-fs-sm); color: var(--z-muted); }
+.z2-el-optl { font-weight: 600; overflow-wrap: anywhere; }
+.z2-el-optd { font-size: var(--z-fs-xs); font-family: var(--z-mono); text-transform: uppercase; color: var(--z-muted); }
+.z2-el-optx { grid-column: 2 / -1; font-size: var(--z-fs-sm); color: var(--z-muted); overflow-wrap: anywhere; }
+.z2-el-default { margin: 0; font-style: italic; color: var(--z-muted); }
+.z2-el-clock { margin: 0; font-family: var(--z-mono); font-size: var(--z-fs-sm); color: var(--z-muted); }
+.z2-el-clock.z2-el-soon { color: var(--z-warn); font-weight: 600; }
+.z2-el-clock.z2-el-late { color: var(--z-fail); font-weight: 600; }
+.z2-el-said { display: grid; gap: var(--z-space-2); }
+.z2-el-mine, .z2-el-theirs { margin: 0; padding: var(--z-space-2) var(--z-space-3); background: var(--z-ground); border-left: 3px solid var(--z-line); overflow-wrap: anywhere; }
+.z2-el-theirs { border-left-color: var(--z-focus); }
+.z2-el-who { margin: 0 0 var(--z-space-1); font-size: var(--z-fs-sm); font-weight: 600; }
+.z2-el-ro { margin: 0; font-size: var(--z-fs-sm); color: var(--z-muted); font-style: italic; }
+.z2-el-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--z-space-4); }
+@container z2-panel (max-width: 40rem) { .z2-el-inputs { grid-template-columns: 1fr; } }
+.z2-el-field { display: grid; gap: var(--z-space-2); min-width: 0; }
+.z2-el-label { font-weight: 600; font-size: var(--z-fs-sm); padding: 0; }
+.z2-el-ta { width: 100%; min-height: 4.5em; resize: vertical; font: inherit; font-size: var(--z-fs-base); color: var(--z-ink); background: var(--z-ground);
+  border: 1px solid var(--z-line); border-radius: var(--z-radius-1); padding: var(--z-space-2) var(--z-space-3); }
+.z2-el-ta:focus-visible, .z2-el-send:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 1px; }
+.z2-el-row { display: flex; align-items: center; gap: var(--z-space-3); flex-wrap: wrap; }
+.z2-el-send { font: inherit; font-size: var(--z-fs-sm); font-weight: 600; color: var(--z-on-accent); background: var(--z-accent); border: 0;
+  border-radius: var(--z-radius-1); padding: var(--z-space-2) var(--z-space-4); cursor: pointer; min-height: 2.25rem; }
+.z2-el-send:disabled { opacity: 0.6; cursor: progress; }
+.z2-el-msg { font-size: var(--z-fs-sm); color: var(--z-muted); overflow-wrap: anywhere; }
+.z2-el-err { color: var(--z-fail); }
+.z2-el-help { position: fixed; inset: auto var(--z-space-5) var(--z-space-5) auto; z-index: 50; max-width: min(24rem, calc(100vw - 2 * var(--z-space-5)));
+  background: var(--z-ground-2); color: var(--z-ink); border: 1px solid var(--z-line); box-shadow: var(--z-shadow); padding: var(--z-space-4) var(--z-space-5);
+  display: grid; gap: var(--z-space-3); }
+.z2-el-help dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--z-space-1) var(--z-space-4); font-size: var(--z-fs-sm); }
+.z2-el-help dt { font-family: var(--z-mono); font-weight: 600; }
+.z2-el-help dd { margin: 0; }
