@@ -20,7 +20,7 @@
  *        blobUrl(blob) -> url | null: where the consumer serves a blob ref. The card fetches it once per ref (cached by
  *        ref, so by sha) and shows md (via md), txt and json as text, svg as an <img>, html in an <iframe sandbox=""> (no
  *        script, no same origin; the server should send CSP sandbox too). A refusal shows one plain line: the code from the
- *        server's X-Blob-Error header (bad-ref, repo-gone, sha-unknown, sha-unreachable, path-missing, too-big,
+ *        server's X-Blob-Error header (bad-ref, repo-undeclared, repo-gone, sha-unknown, sha-unreachable, path-missing, too-big,
  *        bytes-mismatch, fetch-failed) and its detail. null: the ref as text.
  *        diffUrl(a, b) -> url | null: two blobs with the same repo and path but different commits get a "diff" link
  *   z2.elicit.keys(list, {search, sort})   the keyboard for a list host holding cards (see KEYS); -> {help(), full()}
@@ -85,7 +85,7 @@
   var blobCache = {};
   function fetchBlob(url, kind) {
     if (!blobCache[url]) blobCache[url] = fetch(url, { credentials: "same-origin" }).then(function (r) {
-      if (r.ok) return (kind === "svg" ? r.blob() : r.text()).then(function (v) { return { ok: true, v: v }; });
+      if (r.ok) return (kind === "svg" || kind === "html" ? Promise.resolve("") : r.text()).then(function (v) { return { ok: true, v: v }; });
       return r.text().then(function (t) { return { ok: false, code: r.headers.get("X-Blob-Error") || "fetch-failed", detail: t.trim() || r.status + " " + r.statusText }; });
     }, function (e) { return { ok: false, code: "fetch-failed", detail: String(e && e.message || e) }; }).then(function (res) {
       if (!res.ok && res.code === "fetch-failed") delete blobCache[url]; // transient: the next render retries
@@ -422,7 +422,7 @@
                 img.decoding = "async";
                 img.referrerPolicy = "no-referrer";
                 img.addEventListener("error", function () { img.replaceWith(errLine("bad-content", "the file is not a picture the browser can show")); });
-                img.src = res.url || (res.url = URL.createObjectURL(res.v)); // one object URL per fetched ref
+                img.src = url; // the checked URL itself (kit CSP has no blob: images); the browser caches it (private, 1 d)
                 slot.append(img);
               } else if (bl.kind === "html") {
                 var fr = el("iframe");
