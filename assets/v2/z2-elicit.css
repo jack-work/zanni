@@ -104,3 +104,11 @@
 .z2-hl-add { color: var(--z-ok); }
 .z2-hl-del { color: var(--z-fail); }
 .z2-hl-meta { color: var(--z-focus); }
+/* a question's attachment: an svg as an image, an html page in a sandboxed frame */
+.z2-el-blobs { display: grid; gap: var(--z-space-3); min-width: 0; }
+.z2-el-blob { margin: 0; min-width: 0; border: 1px solid var(--z-rule); background: var(--z-ground); display: grid; }
+.z2-el-blob img { display: block; max-width: 100%; height: auto; margin: var(--z-space-3) auto; }
+.z2-el-blob iframe { display: block; width: 100%; height: 24rem; border: 0; background: var(--z-ground); }
+.z2-el.z2-el-full .z2-el-blob iframe { height: 70vh; }
+.z2-el-blob .z2-el-snipcap { border-bottom: 0; border-top: 1px solid var(--z-rule); }
+.z2-el-blob .z2-el-ro { margin: var(--z-space-3); }

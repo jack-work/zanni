@@ -16,6 +16,8 @@
  *        send(field, value, status) -> Promise: writes one reply (field answer|elaborate); the card shows progress/error
  *        ctx: {canWrite, readOnly (text when not), asker, deadline (ms|null), board (label shown when given)}
  *        highlight(code, lang) -> Node | null: the snippet renderer (default z2.elicit.highlight)
+ *        blobUrl(blob) -> url | null: where the consumer serves blob.ref; svg shows as an <img>, html in an <iframe
+ *        sandbox=""> (no script, no same origin); the server should send it with CSP sandbox too. null: the ref as text
  *   z2.elicit.keys(list, {search, sort})   the keyboard for a list host holding cards (see KEYS); -> {help(), full()}
  *   z2.elicit.highlight(code, lang)      -> a DocumentFragment of spans (.z2-hl-k keyword, -s string, -c comment, -n number,
  *                                        -add/-del/-meta diff lines); a small lexer per language family, no dependencies
@@ -254,13 +256,14 @@
     var context = el("div", "z2-el-context md");
     var snips = el("div", "z2-el-snips");
     var links = el("ul", "z2-el-links");
+    var blobBox = el("div", "z2-el-blobs");
     var opts = el("fieldset", "z2-el-opts");
     var clock = el("p", "z2-el-clock");
     var def = el("div", "z2-el-default md");
     var said = el("div", "z2-el-said");
     var ro = el("p", "z2-el-ro");
     var inputs = el("div", "z2-el-inputs");
-    body.append(ask, context, snips, links, opts, def, clock, said, ro, inputs);
+    body.append(ask, context, snips, blobBox, links, opts, def, clock, said, ro, inputs);
     node.append(head, meta, preview, body);
 
     var chosen = null, optBtns = [], fields = {}, isOpen = true, sig = "", deadline = null, status = "open", item = null;
@@ -365,6 +368,39 @@
           snips.append(fig);
         });
         snips.hidden = !item.snippets.length;
+        blobBox.textContent = "";
+        if (item.blob) {
+          var bl = item.blob, url = opt.blobUrl ? opt.blobUrl(bl) : null, fig2 = el("figure", "z2-el-blob");
+          if (!url) fig2.append(el("p", "z2-el-ro", "Attachment " + bl.ref + " (this page cannot show it)"));
+          else if (bl.kind === "svg") {
+            var img = el("img");
+            img.alt = bl.alt || bl.ref;
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.referrerPolicy = "no-referrer";
+            img.addEventListener("error", function () { img.replaceWith(el("p", "z2-el-ro z2-el-err", "could not load " + bl.ref + " (open it to see why)")); });
+            img.src = url;
+            fig2.append(img);
+          } else {
+            var fr = el("iframe");
+            fr.setAttribute("sandbox", "");
+            fr.title = bl.alt || bl.ref;
+            fr.loading = "lazy";
+            fr.referrerPolicy = "no-referrer";
+            fr.src = url;
+            fig2.append(fr);
+          }
+          if (url) {
+            var cap2 = el("figcaption", "z2-el-snipcap");
+            if (bl.alt) cap2.append(el("span", null, bl.alt));
+            var open = el("a", null, "open");
+            open.href = url; open.target = "_blank"; open.rel = "noopener noreferrer";
+            cap2.append(el("code", "z2-el-path", bl.ref), open);
+            fig2.append(cap2);
+          }
+          blobBox.append(fig2);
+        }
+        blobBox.hidden = !item.blob;
         links.textContent = "";
         item.links.forEach(function (l) {
           var li = el("li");
