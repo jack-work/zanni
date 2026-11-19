@@ -84,3 +84,23 @@
 .z2-el-help dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--z-space-1) var(--z-space-4); font-size: var(--z-fs-sm); }
 .z2-el-help dt { font-family: var(--z-mono); font-weight: 600; }
 .z2-el-help dd { margin: 0; }
+/* full screen: one card (.z2-el-full) or the whole list (.z2-el-listfull) fills the view; the page under it does not scroll */
+.z2-el-lock, .z2-el-lock body { overflow: hidden; }
+.z2-el-fullb { font: inherit; font-size: var(--z-fs-xs); font-family: var(--z-mono); line-height: 1.6; padding: 0 var(--z-space-3); border: 1px solid var(--z-line);
+  border-radius: 999px; background: none; color: var(--z-ink); cursor: pointer; white-space: nowrap; }
+.z2-el-fullb:hover { background: var(--z-tint); }
+.z2-el-fullb:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 1px; }
+.z2-el.z2-el-full { position: fixed; inset: 0; z-index: 40; overflow: auto; overscroll-behavior: contain; align-content: start;
+  padding: var(--z-space-6) max(var(--z-space-5), calc((100vw - 72rem) / 2)); border: 0; border-top: 4px solid var(--z-accent); box-shadow: none; }
+.z2-el.z2-el-full .z2-el-pre { max-height: none; }
+.z2-el.z2-el-full .z2-el-ask, .z2-el.z2-el-full .z2-el-context { max-inline-size: 80ch; }
+.z2-el-listfull { position: fixed; inset: 0; z-index: 40; overflow: auto; overscroll-behavior: contain; align-content: start; background: var(--z-ground);
+  padding: var(--z-space-6) max(var(--z-space-5), calc((100vw - 72rem) / 2)); }
+/* highlighted snippets: text tokens only (each >= 4.5:1 on both grounds by the contrast law) */
+.z2-hl-k { color: var(--z-focus); font-weight: 600; }
+.z2-hl-s { color: var(--z-ok); }
+.z2-hl-n { color: var(--z-warn); }
+.z2-hl-c { color: var(--z-muted); font-style: italic; }
+.z2-hl-add { color: var(--z-ok); }
+.z2-hl-del { color: var(--z-fail); }
+.z2-hl-meta { color: var(--z-focus); }

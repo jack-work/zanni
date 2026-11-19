@@ -15,7 +15,11 @@
  *        -> {node, id, update(item, ctx), tick(now), open(bool), isOpen(), focus(), reply(field), pick(n)}
  *        send(field, value, status) -> Promise: writes one reply (field answer|elaborate); the card shows progress/error
  *        ctx: {canWrite, readOnly (text when not), asker, deadline (ms|null), board (label shown when given)}
- *   z2.elicit.keys(list, {search, sort, help})   the keyboard for a list host holding cards (see KEYS)
+ *        highlight(code, lang) -> Node | null: the snippet renderer (default z2.elicit.highlight)
+ *   z2.elicit.keys(list, {search, sort})   the keyboard for a list host holding cards (see KEYS); -> {help(), full()}
+ *   z2.elicit.highlight(code, lang)      -> a DocumentFragment of spans (.z2-hl-k keyword, -s string, -c comment, -n number,
+ *                                        -add/-del/-meta diff lines); a small lexer per language family, no dependencies
+ *   Full screen: a card's own button or f (the card fills the view); F the whole list; Esc leaves.
  */
 (function (root) {
   "use strict";
@@ -28,13 +32,15 @@
     ["j / k", "next / previous question"],
     ["o or Enter", "open or close the question"],
     ["x", "open or close every question"],
+    ["f", "this question full screen"],
+    ["F", "the whole list full screen"],
     ["a", "write an answer"],
     ["e", "ask to elaborate"],
     ["1-9", "choose option n"],
     ["Ctrl+Enter", "send what you typed"],
     ["/", "search"],
     ["s", "sort"],
-    ["Esc", "leave the field"],
+    ["Esc", "leave the field or full screen"],
     ["?", "this help"],
   ];
 
@@ -140,6 +146,78 @@
     return m ? "https://github.com/" + m[1] + "/" + m[2] + "/pull/" + m[3] : null;
   }
 
+  // ---- a small highlighter: comments, strings, numbers, keywords per family; diff by line ----
+  var KW = {
+    c: "break case catch class const continue default defer do else enum export extends false finally fn for func function go if impl import in interface let loop match mod mut new nil null package pub range return self select static struct super switch this throw true try type typeof use var void while yield async await as from",
+    nix: "let in with rec inherit if then else assert or import true false null",
+    py: "and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield",
+    sh: "if then else elif fi for while until do done case esac function in return local export set unset exit echo true false",
+    sql: "select from where and or not insert into values update set delete create table join left right inner outer on group by order limit having as null is in like distinct union all",
+    json: "true false null",
+    yaml: "true false null yes no on off",
+  };
+  var FAM = { go: "c", js: "c", javascript: "c", ts: "c", typescript: "c", tsx: "c", jsx: "c", rust: "c", rs: "c", c: "c", cpp: "c", "c++": "c", cs: "c", csharp: "c",
+    java: "c", kotlin: "c", swift: "c", css: "c", scss: "c", nix: "nix", python: "py", py: "py", sh: "sh", bash: "sh", shell: "sh", zsh: "sh", fish: "sh",
+    toml: "yaml", yaml: "yaml", yml: "yaml", ini: "yaml", json: "json", jsonc: "json", sql: "sql", kusto: "sql", kql: "sql" };
+  var LEX = {
+    c: { line: "//", block: ["/*", "*/"], q: "\"'`" },
+    nix: { line: "#", block: ["/*", "*/"], q: "\"" },
+    py: { line: "#", q: "\"'" },
+    sh: { line: "#", q: "\"'" },
+    yaml: { line: "#", q: "\"'" },
+    json: { q: "\"" },
+    sql: { line: "--", block: ["/*", "*/"], q: "'\"" },
+  };
+  function span(cls, text) { var e = document.createElement("span"); e.className = cls; e.textContent = text; return e; }
+  function highlight(code, lang) {
+    var f = document.createDocumentFragment(), l = str(lang).toLowerCase();
+    code = str(code);
+    if (l === "diff" || l === "patch") {
+      code.split("\n").forEach(function (line, i) {
+        if (i) f.append("\n");
+        var c = /^(\+\+\+|---|@@|diff |index )/.test(line) ? "z2-hl-meta" : line.charAt(0) === "+" ? "z2-hl-add" : line.charAt(0) === "-" ? "z2-hl-del" : null;
+        f.append(c ? span(c, line) : line);
+      });
+      return f;
+    }
+    var fam = FAM[l];
+    if (!fam) { f.append(code); return f; }
+    var lx = LEX[fam], kw = {};
+    KW[fam].split(" ").forEach(function (w) { kw[w] = 1; });
+    var i = 0, n = code.length, plain = "";
+    function flush() { if (plain) { f.append(plain); plain = ""; } }
+    while (i < n) {
+      var ch = code.charAt(i), rest;
+      if (lx.line && code.startsWith(lx.line, i)) {
+        var e1 = code.indexOf("\n", i); e1 = e1 < 0 ? n : e1;
+        flush(); f.append(span("z2-hl-c", code.slice(i, e1))); i = e1; continue;
+      }
+      if (lx.block && code.startsWith(lx.block[0], i)) {
+        var e2 = code.indexOf(lx.block[1], i + lx.block[0].length); e2 = e2 < 0 ? n : e2 + lx.block[1].length;
+        flush(); f.append(span("z2-hl-c", code.slice(i, e2))); i = e2; continue;
+      }
+      if (lx.q.indexOf(ch) >= 0) {
+        var j = i + 1;
+        while (j < n && code.charAt(j) !== ch && !(ch !== "`" && code.charAt(j) === "\n")) j += code.charAt(j) === "\\" ? 2 : 1;
+        j = Math.min(n, j + 1);
+        flush(); f.append(span("z2-hl-s", code.slice(i, j))); i = j; continue;
+      }
+      rest = /^(?:0[xX][0-9a-fA-F_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(code.slice(i, i + 40));
+      if (rest && !/[\w$]/.test(code.charAt(i - 1) || "")) { flush(); f.append(span("z2-hl-n", rest[0])); i += rest[0].length; continue; }
+      rest = /^[A-Za-z_$][\w$-]*/.exec(code.slice(i, i + 64));
+      if (rest) {
+        var w = rest[0].replace(/-+$/, "");
+        if (fam !== "nix" && fam !== "yaml") w = w.replace(/-.*$/, "");
+        if (kw[fam === "sql" ? w.toLowerCase() : w]) { flush(); f.append(span("z2-hl-k", w)); }
+        else plain += w;
+        i += w.length; continue;
+      }
+      plain += ch; i++;
+    }
+    flush();
+    return f;
+  }
+
   // ---- one card ----
   var seq = 0;
   function card(opt) {
@@ -161,6 +239,11 @@
     var pr = el("a", "z2-el-chip z2-el-pr");
     pr.target = "_blank"; pr.rel = "noopener noreferrer";
     chips.append(sev, pr, st);
+    var full = el("button", "z2-el-fullb", "Full screen");
+    full.type = "button";
+    full.setAttribute("aria-pressed", "false");
+    full.addEventListener("click", function () { setFull(!node.classList.contains("z2-el-full")); });
+    chips.append(full);
     head.append(tog, chips);
     var meta = el("p", "z2-el-meta");
     var preview = el("p", "z2-el-preview");
@@ -275,7 +358,8 @@
           }
           var pre = el("pre", "z2-el-pre");
           pre.tabIndex = 0;
-          var code = el("code", sn.lang ? "language-" + sn.lang : null, sn.code);
+          var code = el("code", sn.lang ? "language-" + sn.lang : null);
+          code.append((opt.highlight || highlight)(sn.code, sn.lang) || sn.code);
           pre.append(code);
           fig.append(pre);
           snips.append(fig);
@@ -362,17 +446,37 @@
       b.focus();
       return true;
     }
-    var api = { node: node, id: id, update: update, tick: tick, open: setOpen, isOpen: function () { return isOpen; },
+    function setFull(on) {
+      if (on) { var o = document.querySelector(".z2-el.z2-el-full"); if (o && o !== node && o.z2el) o.z2el.full(false); setOpen(true); }
+      node.classList.toggle("z2-el-full", !!on);
+      full.setAttribute("aria-pressed", String(!!on));
+      full.textContent = on ? "Close full screen" : "Full screen";
+      lock();
+      if (on) tog.focus();
+    }
+    var api = { node: node, full: setFull, isFull: function () { return node.classList.contains("z2-el-full"); }, id: id, update: update, tick: tick, open: setOpen, isOpen: function () { return isOpen; },
       focus: function () { tog.focus(); }, reply: reply, pick: pick, item: function () { return item; } };
     node.z2el = api;
     return api;
   }
+
+  // the page under a full-screen card or list does not scroll
+  function lock() { document.documentElement.classList.toggle("z2-el-lock", !!document.querySelector(".z2-el-full, .z2-el-listfull")); }
 
   // ---- the keyboard for a list of cards ----
   function typing(t) { return t && (t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.tagName === "INPUT" && !/^(button|checkbox|radio)$/.test(t.type)) || t.isContentEditable); }
   function keys(list, o) {
     o = o || {};
     var help = null;
+    function listFull(on) {
+      if (on == null) on = !list.classList.contains("z2-el-listfull");
+      if (on) cards().forEach(function (x) { if (x.isFull()) x.full(false); });
+      list.classList.toggle("z2-el-listfull", on);
+      lock();
+      if (o.onFull) o.onFull(on);
+      var c = current() || cards()[0];
+      if (on && c) c.focus();
+    }
     function cards() { return Array.prototype.slice.call(list.querySelectorAll(".z2-el")).map(function (n) { return n.z2el; }).filter(Boolean); }
     function current() {
       var a = document.activeElement;
@@ -407,6 +511,11 @@
       if (e.defaultPrevented || e.altKey) return;
       if (e.key === "Escape") {
         if (help) { toggleHelp(); e.preventDefault(); return; }
+        if (!typing(e.target)) {
+          var fc = cards().filter(function (x) { return x.isFull(); })[0];
+          if (fc) { fc.full(false); fc.focus(); e.preventDefault(); return; }
+          if (list.classList.contains("z2-el-listfull")) { listFull(false); e.preventDefault(); return; }
+        }
         if (typing(e.target)) { var c0 = current(); if (c0) c0.focus(); else e.target.blur(); e.preventDefault(); }
         return;
       }
@@ -420,14 +529,16 @@
       else if (/^[1-9]$/.test(k) && c) { if (!c.pick(Number(k) - 1)) return; }
       else if (k === "/" && o.search) o.search.focus();
       else if (k === "s" && o.sort) o.sort.focus();
+      else if (k === "f" && c) c.full(!c.isFull());
+      else if (k === "F") listFull();
       else if (k === "?") toggleHelp();
       else return;
       e.preventDefault();
     });
-    return { help: toggleHelp, keys: KEYS };
+    return { help: toggleHelp, full: listFull, keys: KEYS };
   }
 
   root.z2 = Object.assign(root.z2 || {}, {
-    elicit: { norm: norm, SORTS: SORTS, SEVERITIES: SEV, compare: compare, card: card, keys: keys, ago: ago, _prKey: prKey },
+    elicit: { highlight: highlight, norm: norm, SORTS: SORTS, SEVERITIES: SEV, compare: compare, card: card, keys: keys, ago: ago, _prKey: prKey },
   });
 })(typeof window !== "undefined" ? window : globalThis);
