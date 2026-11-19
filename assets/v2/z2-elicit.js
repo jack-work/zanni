@@ -255,7 +255,7 @@
     var id = str(opt.id), md = opt.md, n = ++seq;
     var fmt = opt.fmtTime || fmtDefault, prHref = opt.prHref || prHrefDefault;
     var L = Object.assign({ answer: "Answer", elaborate: "Ask to elaborate", yours: "Your answer", asked: "You asked", resolved: "Resolved",
-      none: "If no answer", choose: "Choose one (or write your own)" }, opt.labels || {});
+      none: "Recommended (taken if no answer)", choose: "Choose one (or write your own)" }, opt.labels || {});
     var node = el("article", "z2-el");
     node.dataset.id = id;
     var head = el("header", "z2-el-head");
@@ -486,7 +486,7 @@
             b.setAttribute("role", "radio");
             b.setAttribute("aria-checked", "false");
             b.append(el("span", "z2-el-optn", String(i + 1)), el("span", "z2-el-optl", o.label));
-            if (o["default"]) b.append(el("span", "z2-el-optd", "default"));
+            if (o["default"]) b.append(el("span", "z2-el-optd", "recommended"));
             if (o.detail) { var d = el("span", "z2-el-optx"); md(d, o.detail, { inline: true }); b.append(d); }
             b.addEventListener("click", function () { choose(chosen === o.id ? null : o.id); });
             grp.append(b);
