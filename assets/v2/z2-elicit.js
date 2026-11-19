@@ -4,7 +4,8 @@
  *
  * An item (every field optional but ask; arrays may also arrive as JSON text):
  *   title, ask, context, severity (blocker|high|medium|low|info), since (ISO UTC), expires (ISO UTC), order (int),
- *   pr ("owner/repo#N" or a URL), links [{label, url}], snippets [{lang, code, caption, path}], blob {ref, kind, alt},
+ *   pr ("owner/repo#N" or a URL), links [{label, url}], snippets [{lang, code, caption, path}],
+ *   blob {"$blob": "<scheme>:<owner>/<repo>/<path>@<sha>", kind (md|txt|json|svg|html), bytes, alt}, or a list of them,
  *   options [{id, label, detail, default}], status (open|elaborate|answered|done|withdrawn), default, answer, elaborate,
  *   elaboration, resolved.
  *
@@ -16,8 +17,12 @@
  *        send(field, value, status) -> Promise: writes one reply (field answer|elaborate); the card shows progress/error
  *        ctx: {canWrite, readOnly (text when not), asker, deadline (ms|null), board (label shown when given)}
  *        highlight(code, lang) -> Node | null: the snippet renderer (default z2.elicit.highlight)
- *        blobUrl(blob) -> url | null: where the consumer serves blob.ref; svg shows as an <img>, html in an <iframe
- *        sandbox=""> (no script, no same origin); the server should send it with CSP sandbox too. null: the ref as text
+ *        blobUrl(blob) -> url | null: where the consumer serves a blob ref. The card fetches it once per ref (cached by
+ *        ref, so by sha) and shows md (via md), txt and json as text, svg as an <img>, html in an <iframe sandbox=""> (no
+ *        script, no same origin; the server should send CSP sandbox too). A refusal shows one plain line: the code from the
+ *        server's X-Blob-Error header (bad-ref, repo-gone, sha-unknown, sha-unreachable, path-missing, too-big,
+ *        bytes-mismatch, fetch-failed) and its detail. null: the ref as text.
+ *        diffUrl(a, b) -> url | null: two blobs with the same repo and path but different commits get a "diff" link
  *   z2.elicit.keys(list, {search, sort})   the keyboard for a list host holding cards (see KEYS); -> {help(), full()}
  *   z2.elicit.highlight(code, lang)      -> a DocumentFragment of spans (.z2-hl-k keyword, -s string, -c comment, -n number,
  *                                        -add/-del/-meta diff lines); a small lexer per language family, no dependencies
@@ -65,6 +70,30 @@
   }
   function firstLine(s) { var t = str(s).replace(/[`*_>#\[\]]/g, "").trim().split(/\n/)[0] || ""; return t.length > 120 ? t.slice(0, 117) + "..." : t; }
 
+  // blob refs (the blob-refs design, sec 1): {"$blob": ref, kind, bytes, alt}; readers take 7-40 hex
+  var REF = /^[a-z][a-z0-9-]*:([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)\/((?:[A-Za-z0-9._ -]+\/)*[A-Za-z0-9._ -]+)@([0-9a-f]{7,40})$/;
+  var KINDS = { md: 1, txt: 1, json: 1, svg: 1, html: 1 };
+  function blobRef(b) {
+    b = obj(b);
+    if (!b || b["$blob"] == null) return null;
+    var ref = str(b["$blob"]).trim(), m = REF.exec(ref), ok = !!m && m[3].split("/").indexOf("..") < 0;
+    var by = b.bytes == null || b.bytes === "" || isNaN(Number(b.bytes)) ? null : Number(b.bytes);
+    return { ref: ref, kind: KINDS[str(b.kind)] ? str(b.kind) : "txt", bytes: by, alt: str(b.alt),
+             owner: ok ? m[1] : "", repo: ok ? m[2] : "", path: ok ? m[3] : "", sha: ok ? m[4] : "",
+             err: ok ? "" : "bad-ref", detail: ok ? "" : "a ref is <scheme>:<owner>/<repo>/<path>@<sha>" };
+  }
+  var blobCache = {};
+  function fetchBlob(url, kind) {
+    if (!blobCache[url]) blobCache[url] = fetch(url, { credentials: "same-origin" }).then(function (r) {
+      if (r.ok) return (kind === "svg" ? r.blob() : r.text()).then(function (v) { return { ok: true, v: v }; });
+      return r.text().then(function (t) { return { ok: false, code: r.headers.get("X-Blob-Error") || "fetch-failed", detail: t.trim() || r.status + " " + r.statusText }; });
+    }, function (e) { return { ok: false, code: "fetch-failed", detail: String(e && e.message || e) }; }).then(function (res) {
+      if (!res.ok && res.code === "fetch-failed") delete blobCache[url]; // transient: the next render retries
+      return res;
+    });
+    return blobCache[url];
+  }
+
   function norm(raw) {
     var r = raw && typeof raw === "object" ? raw : {};
     var sev = str(r.severity).toLowerCase();
@@ -89,8 +118,8 @@
       var id = str(o.id).toLowerCase().replace(/[^a-z0-9-]/g, "") || String(i + 1);
       return { id: id, label: str(o.label) || id, detail: str(o.detail), "default": o["default"] === true || o["default"] === "true" };
     });
-    var b = obj(r.blob);
-    it.blob = b && str(b.ref) ? { ref: str(b.ref), kind: str(b.kind) === "html" ? "html" : "svg", alt: str(b.alt) } : null;
+    var bl = Array.isArray(r.blob) || (typeof r.blob === "string" && /^\s*\[/.test(r.blob)) ? arr(r.blob) : r.blob == null ? [] : [r.blob];
+    it.blobs = bl.map(blobRef).filter(Boolean);
     return it;
   }
 
@@ -369,38 +398,72 @@
         });
         snips.hidden = !item.snippets.length;
         blobBox.textContent = "";
-        if (item.blob) {
-          var bl = item.blob, url = opt.blobUrl ? opt.blobUrl(bl) : null, fig2 = el("figure", "z2-el-blob");
-          if (!url) fig2.append(el("p", "z2-el-ro", "Attachment " + bl.ref + " (this page cannot show it)"));
-          else if (bl.kind === "svg") {
-            var img = el("img");
-            img.alt = bl.alt || bl.ref;
-            img.loading = "lazy";
-            img.decoding = "async";
-            img.referrerPolicy = "no-referrer";
-            img.addEventListener("error", function () { img.replaceWith(el("p", "z2-el-ro z2-el-err", "could not load " + bl.ref + " (open it to see why)")); });
-            img.src = url;
-            fig2.append(img);
-          } else {
-            var fr = el("iframe");
-            fr.setAttribute("sandbox", "");
-            fr.title = bl.alt || bl.ref;
-            fr.loading = "lazy";
-            fr.referrerPolicy = "no-referrer";
-            fr.src = url;
-            fig2.append(fr);
-          }
-          if (url) {
-            var cap2 = el("figcaption", "z2-el-snipcap");
-            if (bl.alt) cap2.append(el("span", null, bl.alt));
+        item.blobs.forEach(function (bl, bi) {
+          var fig2 = el("figure", "z2-el-blob"), url = !bl.err && opt.blobUrl ? opt.blobUrl(bl) : null;
+          var errLine = function (code, detail) {
+            var p = el("p", "z2-el-ro z2-el-err");
+            p.append(el("strong", null, "Attachment error " + code + ": "), detail + " (" + bl.ref + ")");
+            return p;
+          };
+          var cap2 = el("figcaption", "z2-el-snipcap");
+          if (bl.alt) cap2.append(el("span", null, bl.alt));
+          cap2.append(el("code", "z2-el-path", bl.ref));
+          if (bl.err) fig2.append(errLine(bl.err, bl.detail));
+          else if (!url) fig2.append(el("p", "z2-el-ro", "Attachment " + bl.ref + " (this page cannot show it)"));
+          else {
+            var slot = el("div", "z2-el-blobslot", "loading " + bl.ref);
+            fig2.append(slot);
+            fetchBlob(url, bl.kind).then(function (res) {
+              slot.textContent = "";
+              if (!res.ok) { slot.append(errLine(res.code, res.detail)); return; }
+              if (bl.kind === "svg") {
+                var img = el("img");
+                img.alt = bl.alt || bl.ref;
+                img.decoding = "async";
+                img.referrerPolicy = "no-referrer";
+                img.addEventListener("error", function () { img.replaceWith(errLine("bad-content", "the file is not a picture the browser can show")); });
+                img.src = res.url || (res.url = URL.createObjectURL(res.v)); // one object URL per fetched ref
+                slot.append(img);
+              } else if (bl.kind === "html") {
+                var fr = el("iframe");
+                fr.setAttribute("sandbox", "");
+                fr.title = bl.alt || bl.ref;
+                fr.referrerPolicy = "no-referrer";
+                fr.src = url;
+                slot.append(fr);
+              } else if (bl.kind === "md" && opt.md) {
+                var d = el("div", "z2-el-md z2-el-blobtext");
+                opt.md(d, res.v, {});
+                slot.append(d);
+              } else {
+                var pre = el("pre", "z2-el-blobtext"), code2 = el("code");
+                var t = res.v;
+                if (bl.kind === "json") { try { t = JSON.stringify(JSON.parse(t), null, 2); } catch (e) { /* shown as it is */ } }
+                code2.append(bl.kind === "json" ? ((opt.highlight || highlight)(t, "json") || t) : t);
+                pre.append(code2);
+                slot.append(pre);
+              }
+            });
             var open = el("a", null, "open");
             open.href = url; open.target = "_blank"; open.rel = "noopener noreferrer";
-            cap2.append(el("code", "z2-el-path", bl.ref), open);
-            fig2.append(cap2);
+            cap2.append(open);
           }
+          // two refs to the same file at different commits: a diff link (the repository viewer's compare view)
+          var prev = null;
+          for (var pi = bi - 1; pi >= 0 && !prev; pi--) {
+            var o = item.blobs[pi];
+            if (!o.err && !bl.err && o.owner === bl.owner && o.repo === bl.repo && o.path === bl.path && o.sha !== bl.sha) prev = o;
+          }
+          var du = prev && opt.diffUrl ? opt.diffUrl(prev, bl) : null;
+          if (du) {
+            var dl = el("a", "z2-el-diff", "diff " + prev.sha.slice(0, 7) + "..." + bl.sha.slice(0, 7));
+            dl.href = du; dl.target = "_blank"; dl.rel = "noopener noreferrer";
+            cap2.append(dl);
+          }
+          fig2.append(cap2);
           blobBox.append(fig2);
-        }
-        blobBox.hidden = !item.blob;
+        });
+        blobBox.hidden = !item.blobs.length;
         links.textContent = "";
         item.links.forEach(function (l) {
           var li = el("li");

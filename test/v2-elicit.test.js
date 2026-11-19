@@ -8,7 +8,7 @@ const { norm, compare, _prKey } = globalThis.z2.elicit;
 
 // norm: types, JSON-text arrays, unsafe links kept as text, option ids cleaned, defaults
 const it = norm({ ask: "Cut **atlas** last?\nmore", severity: "HIGH", order: "3", links: '[{"label":"plan","url":"https://x.test/p"},{"label":"bad","url":"javascript:alert(1)"}]',
-  snippets: [{ lang: "nix<script>", code: "a = 1;" }, { code: "" }], options: [{ id: "Atlas Last!", label: "atlas last", default: true }, "plain"], blob: { ref: "r", kind: "evil" } });
+  snippets: [{ lang: "nix<script>", code: "a = 1;" }, { code: "" }], options: [{ id: "Atlas Last!", label: "atlas last", default: true }, "plain"], blob: { "$blob": "r", kind: "evil" } });
 assert.strictEqual(it.title, "Cut atlas last?", "title falls back to the ask's first line, markup stripped");
 assert.strictEqual(it.severity, "high");
 assert.strictEqual(it.order, 3);
@@ -18,7 +18,17 @@ assert.strictEqual(it.snippets.length, 1, "an empty snippet is dropped");
 assert.strictEqual(it.snippets[0].lang, "nixscript", "lang is a bare name");
 assert.deepStrictEqual(it.options.map((o) => o.id), ["atlaslast", "plain"]);
 assert.strictEqual(it.options[0].default, true);
-assert.strictEqual(it.blob.kind, "svg", "an unknown blob kind falls back to svg (an image, never script)");
+assert.strictEqual(it.blobs[0].kind, "txt", "an unknown blob kind falls back to txt (shown as text, never script)");
+assert.strictEqual(it.blobs[0].err, "bad-ref", "an unparseable ref is bad-ref before any fetch");
+// blob refs (blob-refs design sec 1): $blob spelling only, 7-40 hex, no '..', a list allowed, bytes a number
+const S40 = "c4390e94c508dd54cccd6c4164f713335bcba0f0";
+const good = norm({ blob: { "$blob": `repo:notes/docs/elicit/a.md@${S40}`, kind: "md", bytes: "12", alt: "x" } }).blobs[0];
+assert.deepStrictEqual([good.err, good.owner, good.repo, good.path, good.sha, good.bytes, good.kind], ["", "notes", "docs", "elicit/a.md", S40, 12, "md"]);
+assert.strictEqual(norm({ blob: { "$blob": "repo:notes/docs/a.md@c4390e9" } }).blobs[0].err, "", "7 hex is read (refs already on forms)");
+assert.strictEqual(norm({ blob: { "$blob": "repo:notes/docs/a.md@c439" } }).blobs[0].err, "bad-ref", "under 7 hex is bad-ref");
+assert.strictEqual(norm({ blob: { "$blob": `repo:notes/docs/../x@${S40}` } }).blobs[0].err, "bad-ref", "'..' is bad-ref");
+assert.strictEqual(norm({ blob: { ref: `repo:notes/docs/a.md@${S40}` } }).blobs.length, 0, "the old {ref} spelling is not read (one spelling)");
+assert.strictEqual(norm({ blob: JSON.stringify([{ "$blob": `repo:o/r/p@${S40}` }, { "$blob": "repo:o/r/p@abcdef1" }]) }).blobs.length, 2, "a list (also as JSON text)");
 assert.strictEqual(norm({ severity: "urgent" }).severity, "", "unknown severity is blank");
 assert.strictEqual(norm(null).ask, "");
 

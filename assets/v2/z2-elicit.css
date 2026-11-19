@@ -112,3 +112,8 @@
 .z2-el.z2-el-full .z2-el-blob iframe { height: 70vh; }
 .z2-el-blob .z2-el-snipcap { border-bottom: 0; border-top: 1px solid var(--z-rule); }
 .z2-el-blob .z2-el-ro { margin: var(--z-space-3); }
+.z2-el-blobslot { min-width: 0; }
+.z2-el-blobtext { margin: var(--z-space-3); max-height: 32rem; overflow: auto; min-width: 0; }
+.z2-el.z2-el-full .z2-el-blobtext { max-height: 70vh; }
+pre.z2-el-blobtext { white-space: pre-wrap; overflow-wrap: anywhere; }
+.z2-el-blob .z2-el-diff { margin-left: var(--z-space-2); }
