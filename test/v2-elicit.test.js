@@ -37,6 +37,9 @@ assert.strictEqual(v11.where, "o/r#7, src/x.rs", "where is one plain line (white
 assert.strictEqual(v11.unread, true, "an open question without read is unread");
 assert.strictEqual(norm({ status: "open", read: "2026-11-20T03:00:00Z" }).unread, false, "read set: not unread");
 assert.strictEqual(norm({ status: "answered" }).unread, false, "only an OPEN question can be unread");
+assert.strictEqual(norm({ status: "open", elaborate: "why?", elaboration: "because" }).replied, true, "open with his elaborate answered: replied");
+assert.strictEqual(norm({ status: "elaborate", elaborate: "why?" }).replied, false, "no elaboration yet: not replied");
+assert.strictEqual(norm({ status: "answered", elaborate: "why?", elaboration: "because" }).replied, false, "answered: not replied");
 assert.strictEqual(v11.noDefault, true);
 assert.strictEqual(norm({ no_default: "true" }).noDefault, true, "no_default may arrive as text");
 assert.strictEqual(norm({ no_default: 1 }).noDefault, false, "only true (or 'true') means no default");

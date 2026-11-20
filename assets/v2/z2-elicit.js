@@ -112,6 +112,8 @@
       noDefault: r.no_default === true || r.no_default === "true",
     };
     it.unread = it.status === "open" && !it.read;
+    // the asker answered his "ask to elaborate" and the question waits on him again (11-20: troupe-service-key, onboarding-speed)
+    it.replied = (it.status === "open" || it.status === "elaborate") && !!it.elaborate && !!it.elaboration;
     it.title = str(r.title).trim() || firstLine(it.ask, true); // a title wraps; it is never cut
     it.links = arr(r.links).map(function (l) {
       l = obj(l) || (typeof l === "string" ? { url: l } : {});
@@ -270,7 +272,7 @@
     var fmt = opt.fmtTime || fmtDefault, prHref = opt.prHref || prHrefDefault;
     var L = Object.assign({ answer: "Answer", elaborate: "Ask to elaborate", yours: "Your answer", asked: "You asked", resolved: "Resolved",
       none: "If no answer", choose: "Choose one (or write your own)",
-      nodef: "No timeout: this waits for you (no default is taken)", unread: "unread", evidence: "Evidence" }, opt.labels || {});
+      nodef: "No timeout: this waits for you (no default is taken)", unread: "unread", replied: "replied to you", evidence: "Evidence" }, opt.labels || {});
     var node = el("article", "z2-el");
     node.dataset.id = id;
     var head = el("header", "z2-el-head");
@@ -285,7 +287,8 @@
     var st = el("span", "z2-el-chip z2-el-st");
     var pr = el("a", "z2-el-chip z2-el-pr");
     pr.target = "_blank"; pr.rel = "noopener noreferrer";
-    chips.append(unread, sev, pr, st);
+    var replied = el("span", "z2-el-chip z2-el-replied");
+    chips.append(unread, replied, sev, pr, st);
     var full = el("button", "z2-el-fullb", "Full screen");
     full.type = "button";
     full.setAttribute("aria-pressed", "false");
@@ -389,6 +392,9 @@
         node.dataset.unread = String(!!item.unread);
         unread.textContent = L.unread;
         unread.hidden = !item.unread;
+        node.dataset.replied = String(!!item.replied);
+        replied.textContent = L.replied;
+        replied.hidden = !item.replied;
         where.textContent = item.where;
         where.hidden = !item.where;
         title.textContent = item.title || id;
