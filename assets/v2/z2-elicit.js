@@ -3,7 +3,7 @@
  * md(node, text, {inline}) (it must build DOM nodes and allow only http(s) links).
  *
  * An item (every field optional but ask; arrays may also arrive as JSON text):
- *   title, ask, context, severity (blocker|high|medium|low|info), since (ISO UTC), expires (ISO UTC), order (int),
+ *   title, ask, context (ask and context may be a blob below, kind md (the default) or txt), severity (blocker|high|medium|low|info), since (ISO UTC), expires (ISO UTC), order (int),
  *   pr ("owner/repo#N" or a URL), links [{label, url}], snippets [{lang, code, caption, path}],
  *   blob {"$blob": "<scheme>:<owner>/<repo>/<path>@<sha>", kind (md|txt|json|svg|html), bytes, alt}, or a list of them,
  *   options [{id, label, detail, default, recommended}], status (open|elaborate|answered|done|withdrawn), default, answer,
@@ -88,6 +88,14 @@
              owner: ok ? m[1] : "", repo: ok ? m[2] : "", path: ok ? m[3] : "", sha: ok ? m[4] : "",
              err: ok ? "" : "bad-ref", detail: ok ? "" : "a ref is <scheme>:<owner>/<repo>/<path>@<sha>" };
   }
+  // a prose blob: md unless it says txt; any other kind is refused (a picture or a page is evidence, not prose)
+  function proseRef(v) {
+    var o = obj(v), b = o && o["$blob"] != null ? blobRef(o) : null;
+    if (!b) return null;
+    b.kind = o.kind == null || o.kind === "" ? "md" : str(o.kind);
+    if (!b.err && b.kind !== "md" && b.kind !== "txt") { b.err = "bad-kind"; b.detail = "a prose section is md or txt, not " + b.kind; b.kind = "txt"; }
+    return b;
+  }
   var blobCache = {};
   function fetchBlob(url, kind) {
     if (!blobCache[url]) blobCache[url] = fetch(url, { credentials: "same-origin" }).then(function (r) {
@@ -104,7 +112,7 @@
     var r = raw && typeof raw === "object" ? raw : {};
     var sev = str(r.severity).toLowerCase();
     var it = {
-      ask: str(r.ask), context: str(r.context), default: str(r["default"]), status: str(r.status).toLowerCase() || "open",
+      ask: proseRef(r.ask) ? "" : str(r.ask), context: proseRef(r.context) ? "" : str(r.context), default: str(r["default"]), status: str(r.status).toLowerCase() || "open",
       severity: SEV.indexOf(sev) >= 0 ? sev : "", since: str(r.since), expires: str(r.expires),
       order: r.order == null || r.order === "" || isNaN(Number(r.order)) ? null : Number(r.order),
       answer: str(r.answer), elaborate: str(r.elaborate), elaboration: str(r.elaboration), resolved: str(r.resolved),
@@ -114,7 +122,9 @@
     it.unread = it.status === "open" && !it.read;
     // the asker answered his "ask to elaborate" and the question waits on him again (11-20: troupe-service-key, onboarding-speed)
     it.replied = (it.status === "open" || it.status === "elaborate") && !!it.elaborate && !!it.elaboration;
-    it.title = str(r.title).trim() || firstLine(it.ask, true); // a title wraps; it is never cut
+    // a prose section may be a repository blob (11-19: an entity's prose sections are repository blobs): ask / context = {"$blob", kind md|txt}
+    it.askBlob = proseRef(r.ask); it.contextBlob = proseRef(r.context);
+    it.title = str(r.title).trim() || firstLine(it.ask, true) || (it.askBlob ? it.askBlob.alt || it.askBlob.path || it.askBlob.ref : ""); // a title wraps; it is never cut
     it.links = arr(r.links).map(function (l) {
       l = obj(l) || (typeof l === "string" ? { url: l } : {});
       return { label: str(l.label) || str(l.url), url: str(l.url), safe: SAFE.test(str(l.url)) };
@@ -269,6 +279,30 @@
   var seq = 0;
   function card(opt) {
     var id = str(opt.id), md = opt.md, n = ++seq;
+    // one prose section: text through md, or a repository blob fetched once per ref (a re-render of the same ref keeps what it shows)
+    function prose(node, text, b) {
+      var ref = b ? b.ref : "";
+      if (b && node.getAttribute("data-blob") === ref) return;
+      if (b) node.setAttribute("data-blob", ref); else node.removeAttribute("data-blob");
+      node.classList.toggle("z2-el-blobtext", !!b);
+      if (!b) { md(node, text); return; }
+      var fail = function (code, detail) {
+        node.textContent = "";
+        var p = el("p", "z2-el-ro z2-el-err");
+        p.append(el("strong", null, "Text error " + code + ": "), detail + " (" + ref + ")");
+        node.append(p);
+      };
+      var url = !b.err && opt.blobUrl ? opt.blobUrl(b) : null;
+      if (b.err) return fail(b.err, b.detail);
+      if (!url) { node.textContent = (b.alt ? b.alt + ": " : "") + ref + " (this page cannot show it)"; return; }
+      node.textContent = "loading " + ref;
+      fetchBlob(url, b.kind).then(function (res) {
+        if (node.getAttribute("data-blob") !== ref) return; // the item moved on to other text meanwhile
+        if (!res.ok) { if (res.code === "fetch-failed") node.removeAttribute("data-blob"); return fail(res.code, res.detail); }
+        if (b.kind === "md") md(node, res.v);
+        else { node.textContent = ""; node.append(el("pre", "z2-el-pre", res.v)); }
+      });
+    }
     var fmt = opt.fmtTime || fmtDefault, prHref = opt.prHref || prHrefDefault;
     var L = Object.assign({ answer: "Answer", elaborate: "Ask to elaborate", yours: "Your answer", asked: "You asked", resolved: "Resolved",
       none: "If no answer", choose: "Choose one (or write your own)",
@@ -407,10 +441,10 @@
         if (href) { pr.href = href; } else { pr.removeAttribute("href"); }
         preview.textContent = firstLine((item.ask !== item.title && item.ask) || item.context || (item.answer ? L.yours + ": " + item.answer : "") || (item.elaborate ? L.asked + ": " + item.elaborate : ""));
         preview.hidden = isOpen || !preview.textContent;
-        md(ask, item.ask);
-        ask.hidden = !item.ask || item.ask === item.title;
-        md(context, item.context);
-        context.hidden = !item.context;
+        prose(ask, item.ask, item.askBlob);
+        ask.hidden = !item.askBlob && (!item.ask || item.ask === item.title);
+        prose(context, item.context, item.contextBlob);
+        context.hidden = !item.contextBlob && !item.context;
         snips.textContent = "";
         item.snippets.forEach(function (sn) {
           var fig = el("figure", "z2-el-snip");

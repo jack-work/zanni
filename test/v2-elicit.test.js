@@ -30,6 +30,16 @@ assert.strictEqual(norm({ blob: { "$blob": `repo:notes/docs/../x@${S40}` } }).bl
 assert.strictEqual(norm({ blob: { ref: `repo:notes/docs/a.md@${S40}` } }).blobs.length, 0, "the old {ref} spelling is not read (one spelling)");
 assert.strictEqual(norm({ blob: JSON.stringify([{ "$blob": `repo:o/r/p@${S40}` }, { "$blob": "repo:o/r/p@abcdef1" }]) }).blobs.length, 2, "a list (also as JSON text)");
 assert.strictEqual(norm({ severity: "urgent" }).severity, "", "unknown severity is blank");
+// prose blobs (11-19: an entity's prose sections are repository blobs): ask/context as {"$blob"}, kind md by default
+{ const R = `repo:notes/docs/elicit/ask.md@${"c".repeat(40)}`;
+  const pb = norm({ ask: { "$blob": R, alt: "the ask" }, context: JSON.stringify({ "$blob": R, kind: "svg" }) });
+  assert.strictEqual(pb.ask, "", "a blob ask is not stringified into prose");
+  assert.strictEqual(pb.askBlob.kind, "md", "a prose blob is md when it names no kind");
+  assert.strictEqual(pb.askBlob.err, "", "a good prose ref has no error");
+  assert.strictEqual(pb.title, "the ask", "the title falls back to the blob's alt");
+  assert.strictEqual(pb.contextBlob.err, "bad-kind", "a picture is not prose (also from JSON text)");
+  assert.strictEqual(norm({ ask: "{not json" }).ask, "{not json", "prose that starts with { stays prose");
+  assert.strictEqual(norm({ ask: "x" }).askBlob, null, "plain prose has no blob"); }
 // v1.1 (order 11-20): where, read/unread, no_default, recommended, evidence
 const v11 = norm({ where: "  o/r#7,\n src/x.rs ", read: "", no_default: true, options: [{ id: "keep", recommended: true }, { id: "drop", default: true }, { id: "x", recommended: "yes" }],
   evidence: [{ quote: "log **x**", url: "https://x.test/log", source: "gate" }, { quote: "evil", url: "javascript:alert(1)" }, {}, "plain quote"] });
