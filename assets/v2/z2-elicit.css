@@ -117,3 +117,24 @@
 .z2-el.z2-el-full .z2-el-blobtext { max-height: 70vh; }
 pre.z2-el-blobtext { white-space: pre-wrap; overflow-wrap: anywhere; }
 .z2-el-blob .z2-el-diff { margin-left: var(--z-space-2); }
+
+/* v1.1 (order 11-20): unread pinned + highlighted, where line, evidence fold, no-timeout line, default-vs-recommended */
+.z2-el[data-unread="true"] { background: var(--z-tint); box-shadow: inset 0 0 0 1px var(--z-accent); }
+.z2-el[data-unread="true"]:focus-within { box-shadow: inset 0 0 0 1px var(--z-accent), 0 0 0 2px var(--z-focus); }
+.z2-el-unread { color: var(--z-on-accent); background: var(--z-accent); border-color: var(--z-accent); font-weight: 700; }
+.z2-el[data-unread="true"][data-severity="high"] .z2-el-unread, .z2-el[data-unread="true"][data-severity="blocker"] .z2-el-unread { background: var(--z-fail); border-color: var(--z-fail); }
+.z2-el-where { margin: 0; font-family: var(--z-mono); font-size: var(--z-fs-sm); color: var(--z-ink); overflow-wrap: anywhere; }
+.z2-el-where[hidden], .z2-el-nodef[hidden], .z2-el-evid[hidden], .z2-el-quotes[hidden] { display: none; }
+.z2-el-evid { min-width: 0; border: 1px solid var(--z-rule); background: var(--z-ground); }
+.z2-el-evid[open] { display: grid; gap: var(--z-space-3); padding-bottom: var(--z-space-3); }
+.z2-el-evid > :not(summary) { margin-inline: var(--z-space-3); }
+.z2-el-evsum { cursor: pointer; padding: var(--z-space-2) var(--z-space-3); display: flex; gap: var(--z-space-3); align-items: baseline; min-width: 0; }
+.z2-el-evsum:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+.z2-el-evn { flex: none; font-size: var(--z-fs-sm); font-weight: 600; color: var(--z-ink); }
+.z2-el-evp { min-width: 0; color: var(--z-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.z2-el-evid[open] .z2-el-evp { display: none; }
+.z2-el-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--z-space-3); }
+.z2-el-bq { margin: 0; padding-left: var(--z-space-3); border-left: 3px solid var(--z-line); overflow-wrap: anywhere; max-inline-size: var(--z-measure); }
+.z2-el-src { margin: var(--z-space-1) 0 0; font-size: var(--z-fs-sm); color: var(--z-muted); display: flex; gap: var(--z-space-2); flex-wrap: wrap; overflow-wrap: anywhere; }
+.z2-el-nodef { margin: 0; font-family: var(--z-mono); font-size: var(--z-fs-sm); font-weight: 600; color: var(--z-accent); }
+.z2-el-optdef { color: var(--z-warn); }

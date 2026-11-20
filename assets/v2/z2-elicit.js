@@ -6,15 +6,19 @@
  *   title, ask, context, severity (blocker|high|medium|low|info), since (ISO UTC), expires (ISO UTC), order (int),
  *   pr ("owner/repo#N" or a URL), links [{label, url}], snippets [{lang, code, caption, path}],
  *   blob {"$blob": "<scheme>:<owner>/<repo>/<path>@<sha>", kind (md|txt|json|svg|html), bytes, alt}, or a list of them,
- *   options [{id, label, detail, default}], status (open|elaborate|answered|done|withdrawn), default, answer, elaborate,
- *   elaboration, resolved.
+ *   options [{id, label, detail, default, recommended}], status (open|elaborate|answered|done|withdrawn), default, answer,
+ *   elaborate, elaboration, resolved; v1.1: where (one plain line: what it concerns), no_default (true: never times out,
+ *   no countdown), evidence [{quote, url, source}] (folded with snippets and blobs under one Evidence section), read (ISO
+ *   UTC when the person marked it read; an OPEN item without it is unread).
  *
  *   z2.elicit.norm(raw)                 -> a clean item (types checked, arrays parsed, unsafe links dropped)
  *   z2.elicit.SORTS                     [[key, label]]: order, since, expiry, severity, status, pr
  *   z2.elicit.compare(key)              -> (a, b) over rows {item (normed), id, deadline}; "-key" reverses; blanks last
  *   z2.elicit.card({id, md, send, prHref, fmtTime, labels})
- *        -> {node, id, update(item, ctx), tick(now), open(bool), isOpen(), focus(), reply(field), pick(n)}
- *        send(field, value, status) -> Promise: writes one reply (field answer|elaborate); the card shows progress/error
+ *        -> {node, id, update(item, ctx), tick(now), open(bool), isOpen(), focus(), reply(field), pick(n), answerWith(n),
+ *            markRead(on?), evidence(on?), unread()}
+ *        send(field, value, status) -> Promise: writes one field (answer|elaborate with status answered|elaborate; read with
+ *        status null); the card shows progress/error. answerWith(n) sends option n as the answer at once (keys 1-9).
  *        ctx: {canWrite, readOnly (text when not), asker, deadline (ms|null), board (label shown when given)}
  *        highlight(code, lang) -> Node | null: the snippet renderer (default z2.elicit.highlight)
  *        blobUrl(blob) -> url | null: where the consumer serves a blob ref. The card fetches it once per ref (cached by
@@ -43,7 +47,9 @@
     ["F", "the whole list full screen"],
     ["a", "write an answer"],
     ["e", "ask to elaborate"],
-    ["1-9", "choose option n"],
+    ["1-9", "answer with option n (sends at once)"],
+    ["r", "mark read / unread"],
+    ["v", "show or hide the evidence"],
     ["Ctrl+Enter", "send what you typed"],
     ["/", "search"],
     ["s", "sort"],
@@ -102,8 +108,10 @@
       severity: SEV.indexOf(sev) >= 0 ? sev : "", since: str(r.since), expires: str(r.expires),
       order: r.order == null || r.order === "" || isNaN(Number(r.order)) ? null : Number(r.order),
       answer: str(r.answer), elaborate: str(r.elaborate), elaboration: str(r.elaboration), resolved: str(r.resolved),
-      pr: str(r.pr).trim(),
+      pr: str(r.pr).trim(), where: str(r.where).replace(/\s+/g, " ").trim(), read: str(r.read).trim(),
+      noDefault: r.no_default === true || r.no_default === "true",
     };
+    it.unread = it.status === "open" && !it.read;
     it.title = str(r.title).trim() || firstLine(it.ask);
     it.links = arr(r.links).map(function (l) {
       l = obj(l) || (typeof l === "string" ? { url: l } : {});
@@ -116,8 +124,14 @@
     it.options = arr(r.options).map(function (o, i) {
       o = obj(o) || (typeof o === "string" ? { id: o, label: o } : {});
       var id = str(o.id).toLowerCase().replace(/[^a-z0-9-]/g, "") || String(i + 1);
-      return { id: id, label: str(o.label) || id, detail: str(o.detail), "default": o["default"] === true || o["default"] === "true" };
+      return { id: id, label: str(o.label) || id, detail: str(o.detail), "default": o["default"] === true || o["default"] === "true",
+        recommended: o.recommended === true || o.recommended === "true" };
     });
+    it.evidence = arr(r.evidence).map(function (e) {
+      e = obj(e) || (typeof e === "string" ? { quote: e } : {});
+      var u = str(e.url).trim();
+      return { quote: str(e.quote), url: u, safe: SAFE.test(u), source: str(e.source) };
+    }).filter(function (e) { return e.quote || e.url; });
     var bl = Array.isArray(r.blob) || (typeof r.blob === "string" && /^\s*\[/.test(r.blob)) ? arr(r.blob) : r.blob == null ? [] : [r.blob];
     it.blobs = bl.map(blobRef).filter(Boolean);
     return it;
@@ -255,7 +269,8 @@
     var id = str(opt.id), md = opt.md, n = ++seq;
     var fmt = opt.fmtTime || fmtDefault, prHref = opt.prHref || prHrefDefault;
     var L = Object.assign({ answer: "Answer", elaborate: "Ask to elaborate", yours: "Your answer", asked: "You asked", resolved: "Resolved",
-      none: "Recommended (taken if no answer)", choose: "Choose one (or write your own)" }, opt.labels || {});
+      none: "Recommended (taken if no answer)", taken: "Taken if no answer", choose: "Choose one (or write your own)",
+      nodef: "No timeout: this waits for you (no default is taken)", unread: "unread", evidence: "Evidence" }, opt.labels || {});
     var node = el("article", "z2-el");
     node.dataset.id = id;
     var head = el("header", "z2-el-head");
@@ -265,17 +280,19 @@
     var title = el("span", "z2-el-title");
     tog.append(title);
     var chips = el("span", "z2-el-chips");
+    var unread = el("span", "z2-el-chip z2-el-unread");
     var sev = el("span", "z2-el-chip z2-el-sev");
     var st = el("span", "z2-el-chip z2-el-st");
     var pr = el("a", "z2-el-chip z2-el-pr");
     pr.target = "_blank"; pr.rel = "noopener noreferrer";
-    chips.append(sev, pr, st);
+    chips.append(unread, sev, pr, st);
     var full = el("button", "z2-el-fullb", "Full screen");
     full.type = "button";
     full.setAttribute("aria-pressed", "false");
     full.addEventListener("click", function () { setFull(!node.classList.contains("z2-el-full")); });
     chips.append(full);
     head.append(tog, chips);
+    var where = el("p", "z2-el-where");
     var meta = el("p", "z2-el-meta");
     var preview = el("p", "z2-el-preview");
     var body = el("div", "z2-el-body");
@@ -286,16 +303,21 @@
     var snips = el("div", "z2-el-snips");
     var links = el("ul", "z2-el-links");
     var blobBox = el("div", "z2-el-blobs");
+    var evid = el("details", "z2-el-evid");
+    var evSum = el("summary", "z2-el-evsum");
+    var evQuotes = el("ul", "z2-el-quotes");
+    evid.append(evSum, evQuotes, snips, blobBox);
     var opts = el("fieldset", "z2-el-opts");
     var clock = el("p", "z2-el-clock");
     var def = el("div", "z2-el-default md");
     var said = el("div", "z2-el-said");
     var ro = el("p", "z2-el-ro");
     var inputs = el("div", "z2-el-inputs");
-    body.append(ask, context, snips, blobBox, links, opts, def, clock, said, ro, inputs);
-    node.append(head, meta, preview, body);
+    var nodef = el("p", "z2-el-nodef");
+    body.append(ask, context, links, evid, opts, def, clock, nodef, said, ro, inputs);
+    node.append(head, where, meta, preview, body);
 
-    var chosen = null, optBtns = [], fields = {}, isOpen = true, sig = "", deadline = null, status = "open", item = null;
+    var chosen = null, optBtns = [], fields = {}, isOpen = true, sig = "", deadline = null, status = "open", item = null, canWrite = false;
 
     function field(name, statusValue) {
       var wrap = el("div", "z2-el-field");
@@ -329,7 +351,7 @@
       var row = el("div", "z2-el-row");
       row.append(btn, msg);
       wrap.append(lab, ta, row);
-      fields[name] = { ta: ta, btn: btn, msg: msg };
+      fields[name] = { ta: ta, btn: btn, msg: msg, go: go };
       return wrap;
     }
     inputs.append(field("answer", "answered"), field("elaborate", "elaborate"));
@@ -364,6 +386,11 @@
         sig = s;
         node.dataset.status = status;
         node.dataset.severity = item.severity || "none";
+        node.dataset.unread = String(!!item.unread);
+        unread.textContent = L.unread;
+        unread.hidden = !item.unread;
+        where.textContent = item.where;
+        where.hidden = !item.where;
         title.textContent = item.title || id;
         sev.textContent = item.severity;
         sev.hidden = !item.severity;
@@ -464,6 +491,26 @@
           blobBox.append(fig2);
         });
         blobBox.hidden = !item.blobs.length;
+        evQuotes.textContent = "";
+        item.evidence.forEach(function (e) {
+          var li = el("li", "z2-el-quote");
+          if (e.quote) { var bq = el("blockquote", "z2-el-bq"); md(bq, e.quote); li.append(bq); }
+          var src = el("p", "z2-el-src");
+          if (e.source) src.append(el("span", null, e.source));
+          if (e.url && e.safe) { var qa = el("a", null, e.source ? "link" : e.url); qa.href = e.url; qa.target = "_blank"; qa.rel = "noopener noreferrer"; src.append(qa); }
+          else if (e.url) src.append(el("span", null, "(" + e.url + ")"));
+          if (src.childNodes.length) li.append(src);
+          evQuotes.append(li);
+        });
+        evQuotes.hidden = !item.evidence.length;
+        var nEv = item.evidence.length + item.snippets.length + item.blobs.length;
+        var first = item.evidence[0] ? firstLine(item.evidence[0].quote || item.evidence[0].url) :
+          item.snippets[0] ? (item.snippets[0].caption || item.snippets[0].path || firstLine(item.snippets[0].code)) :
+          item.blobs[0] ? (item.blobs[0].alt || item.blobs[0].ref || "") : "";
+        evSum.textContent = "";
+        evSum.append(el("span", "z2-el-evn", L.evidence + " (" + nEv + ")"));
+        if (first) evSum.append(el("span", "z2-el-evp", first));
+        evid.hidden = !nEv;
         links.textContent = "";
         item.links.forEach(function (l) {
           var li = el("li");
@@ -474,6 +521,7 @@
         links.hidden = !item.links.length;
         opts.textContent = "";
         optBtns = [];
+        var anyRec = item.options.some(function (o) { return o.recommended; });
         if (item.options.length) {
           opts.append(el("legend", "z2-el-label", L.choose));
           var grp = el("div", "z2-el-optrow");
@@ -486,7 +534,9 @@
             b.setAttribute("role", "radio");
             b.setAttribute("aria-checked", "false");
             b.append(el("span", "z2-el-optn", String(i + 1)), el("span", "z2-el-optl", o.label));
-            if (o["default"]) b.append(el("span", "z2-el-optd", "recommended"));
+            // the asker's advice: recommended:true; with none marked, the default stands in as the recommendation (11-18)
+            if (o.recommended || (!anyRec && o["default"])) b.append(el("span", "z2-el-optd", "recommended"));
+            if (anyRec && o["default"]) b.append(el("span", "z2-el-optd z2-el-optdef", "if no answer"));
             if (o.detail) { var d = el("span", "z2-el-optx"); md(d, o.detail, { inline: true }); b.append(d); }
             b.addEventListener("click", function () { choose(chosen === o.id ? null : o.id); });
             grp.append(b);
@@ -498,8 +548,10 @@
         }
         opts.hidden = !item.options.length;
         def.textContent = "";
-        if (item["default"]) def.append(md(el("div", "md"), L.none + ": " + item["default"]));
-        def.hidden = !item["default"];
+        if (item["default"] && !item.noDefault) def.append(md(el("div", "md"), (anyRec ? L.taken : L.none) + ": " + item["default"]));
+        def.hidden = !item["default"] || item.noDefault;
+        nodef.textContent = L.nodef;
+        nodef.hidden = !item.noDefault || !!CLOSED[status];
         said.textContent = "";
         if (item.answer) said.append(said1("z2-el-mine", L.yours, item.answer));
         if (item.elaborate) said.append(said1("z2-el-mine", L.asked, item.elaborate));
@@ -507,18 +559,19 @@
         if (item.elaboration) said.append(said1("z2-el-theirs", asker, item.elaboration));
         if (item.resolved) said.append(said1("z2-el-theirs", L.resolved, item.resolved));
         said.hidden = !said.childNodes.length;
-        var w = !!ctx.canWrite;
+        var w = canWrite = !!ctx.canWrite;
         inputs.hidden = !w || !!CLOSED[status];
         ro.hidden = w;
         ro.textContent = w ? "" : str(ctx.readOnly);
       }
       var since = Date.parse(item.since);
       meta.textContent = (ctx.board ? ctx.board + " · " : "") + id + " · asked " + (isNaN(since) ? "?" : fmt(new Date(since)) + ", " + ago(Date.now() - since));
+      if (item.unread) unread.textContent = L.unread + (isNaN(since) ? "" : " · " + ago(Date.now() - since).replace(/ ago$/, ""));
       tick(Date.now());
     }
 
     function tick(now) {
-      var show = deadline != null && status === "open";
+      var show = deadline != null && status === "open" && !(item && item.noDefault);
       clock.hidden = !show;
       if (!show) return;
       var left = deadline - now;
@@ -545,6 +598,33 @@
       b.focus();
       return true;
     }
+    // keys 1-9: the option IS the answer, sent at once (order 11-20 item 3); a note can follow with a
+    function answerWith(i) {
+      var b = optBtns[i];
+      if (!b || inputs.hidden || !fields.answer) return false;
+      setOpen(true);
+      choose(b.dataset.opt);
+      b.focus();
+      fields.answer.go();
+      return true;
+    }
+    // r: read marker, separate from answered (written as the time, or "" to mark unread again)
+    function markRead(on) {
+      if (!canWrite || !item) return false;
+      if (on == null) on = !item.read;
+      var m = fields.answer ? fields.answer.msg : null;
+      if (m) { m.classList.remove("z2-el-err"); m.textContent = on ? "marking read" : "marking unread"; }
+      Promise.resolve().then(function () { return opt.send("read", on ? new Date().toISOString().replace(/\.\d+Z$/, "Z") : "", null); }).then(function () {
+        if (m) m.textContent = on ? "marked read" : "marked unread";
+      }, function (e) { if (m) { m.textContent = (e && e.message) || String(e); m.classList.add("z2-el-err"); } });
+      return true;
+    }
+    function showEvidence(on) {
+      if (evid.hidden) return false;
+      setOpen(true);
+      evid.open = on == null ? !evid.open : !!on;
+      return true;
+    }
     function setFull(on) {
       if (on) { var o = document.querySelector(".z2-el.z2-el-full"); if (o && o !== node && o.z2el) o.z2el.full(false); setOpen(true); }
       node.classList.toggle("z2-el-full", !!on);
@@ -554,7 +634,8 @@
       if (on) tog.focus();
     }
     var api = { node: node, full: setFull, isFull: function () { return node.classList.contains("z2-el-full"); }, id: id, update: update, tick: tick, open: setOpen, isOpen: function () { return isOpen; },
-      focus: function () { tog.focus(); }, reply: reply, pick: pick, item: function () { return item; } };
+      focus: function () { tog.focus(); }, reply: reply, pick: pick, item: function () { return item; },
+      answerWith: answerWith, markRead: markRead, evidence: showEvidence, unread: function () { return !!(item && item.unread); } };
     node.z2el = api;
     return api;
   }
@@ -625,7 +706,9 @@
       else if (k === "o" && c) c.open(!c.isOpen());
       else if (k === "x") { var cs = cards(), any = cs.some(function (x) { return !x.isOpen(); }); cs.forEach(function (x) { x.open(any); }); }
       else if ((k === "a" || k === "e") && (c || cards()[0])) { if (!(c || cards()[0]).reply(k === "a" ? "answer" : "elaborate")) return; }
-      else if (/^[1-9]$/.test(k) && c) { if (!c.pick(Number(k) - 1)) return; }
+      else if (/^[1-9]$/.test(k) && c) { if (!c.answerWith(Number(k) - 1)) return; }
+      else if (k === "r" && c) { if (!c.markRead()) return; }
+      else if (k === "v" && c) { if (!c.evidence()) return; }
       else if (k === "/" && o.search) o.search.focus();
       else if (k === "s" && o.sort) o.sort.focus();
       else if (k === "f" && c) c.full(!c.isFull());

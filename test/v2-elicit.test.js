@@ -30,6 +30,18 @@ assert.strictEqual(norm({ blob: { "$blob": `repo:notes/docs/../x@${S40}` } }).bl
 assert.strictEqual(norm({ blob: { ref: `repo:notes/docs/a.md@${S40}` } }).blobs.length, 0, "the old {ref} spelling is not read (one spelling)");
 assert.strictEqual(norm({ blob: JSON.stringify([{ "$blob": `repo:o/r/p@${S40}` }, { "$blob": "repo:o/r/p@abcdef1" }]) }).blobs.length, 2, "a list (also as JSON text)");
 assert.strictEqual(norm({ severity: "urgent" }).severity, "", "unknown severity is blank");
+// v1.1 (order 11-20): where, read/unread, no_default, recommended, evidence
+const v11 = norm({ where: "  o/r#7,\n src/x.rs ", read: "", no_default: true, options: [{ id: "keep", recommended: true }, { id: "drop", default: true }, { id: "x", recommended: "yes" }],
+  evidence: [{ quote: "log **x**", url: "https://x.test/log", source: "gate" }, { quote: "evil", url: "javascript:alert(1)" }, {}, "plain quote"] });
+assert.strictEqual(v11.where, "o/r#7, src/x.rs", "where is one plain line (whitespace folded)");
+assert.strictEqual(v11.unread, true, "an open question without read is unread");
+assert.strictEqual(norm({ status: "open", read: "2026-11-20T03:00:00Z" }).unread, false, "read set: not unread");
+assert.strictEqual(norm({ status: "answered" }).unread, false, "only an OPEN question can be unread");
+assert.strictEqual(v11.noDefault, true);
+assert.strictEqual(norm({ no_default: "true" }).noDefault, true, "no_default may arrive as text");
+assert.strictEqual(norm({ no_default: 1 }).noDefault, false, "only true (or 'true') means no default");
+assert.deepStrictEqual(v11.options.map((o) => [o.id, o.recommended, o.default]), [["keep", true, false], ["drop", false, true], ["x", false, false]], "recommended only when true");
+assert.deepStrictEqual(v11.evidence.map((e) => [e.quote, e.safe]), [["log **x**", true], ["evil", false], ["plain quote", false]], "evidence: javascript: is not safe; an empty entry is dropped; a string is a quote");
 assert.strictEqual(norm(null).ask, "");
 
 // compare: every key, blanks last in both directions, ties by order then since then id
