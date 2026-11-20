@@ -74,7 +74,7 @@
     if (typeof v === "string" && /^\s*\{/.test(v)) { try { v = JSON.parse(v); } catch (e) { return null; } }
     return v && typeof v === "object" && !Array.isArray(v) ? v : null;
   }
-  function firstLine(s) { var t = str(s).replace(/[`*_>#\[\]]/g, "").trim().split(/\n/)[0] || ""; return t.length > 120 ? t.slice(0, 117) + "..." : t; }
+  function firstLine(s, whole) { var t = str(s).replace(/[`*_>#\[\]]/g, "").trim().split(/\n/)[0] || ""; return !whole && t.length > 120 ? t.slice(0, 117) + "..." : t; }
 
   // blob refs (the blob-refs design, sec 1): {"$blob": ref, kind, bytes, alt}; readers take 7-40 hex
   var REF = /^[a-z][a-z0-9-]*:([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)\/((?:[A-Za-z0-9._ -]+\/)*[A-Za-z0-9._ -]+)@([0-9a-f]{7,40})$/;
@@ -112,7 +112,7 @@
       noDefault: r.no_default === true || r.no_default === "true",
     };
     it.unread = it.status === "open" && !it.read;
-    it.title = str(r.title).trim() || firstLine(it.ask);
+    it.title = str(r.title).trim() || firstLine(it.ask, true); // a title wraps; it is never cut
     it.links = arr(r.links).map(function (l) {
       l = obj(l) || (typeof l === "string" ? { url: l } : {});
       return { label: str(l.label) || str(l.url), url: str(l.url), safe: SAFE.test(str(l.url)) };
@@ -269,7 +269,7 @@
     var id = str(opt.id), md = opt.md, n = ++seq;
     var fmt = opt.fmtTime || fmtDefault, prHref = opt.prHref || prHrefDefault;
     var L = Object.assign({ answer: "Answer", elaborate: "Ask to elaborate", yours: "Your answer", asked: "You asked", resolved: "Resolved",
-      none: "Recommended (taken if no answer)", taken: "Taken if no answer", choose: "Choose one (or write your own)",
+      none: "If no answer", choose: "Choose one (or write your own)",
       nodef: "No timeout: this waits for you (no default is taken)", unread: "unread", evidence: "Evidence" }, opt.labels || {});
     var node = el("article", "z2-el");
     node.dataset.id = id;
@@ -548,7 +548,8 @@
         }
         opts.hidden = !item.options.length;
         def.textContent = "";
-        if (item["default"] && !item.noDefault) def.append(md(el("div", "md"), (anyRec ? L.taken : L.none) + ": " + item["default"]));
+        // the timeout action only; the asker's advice is the Recommended chip on its option (review 11-20)
+        if (item["default"] && !item.noDefault) def.append(md(el("div", "md"), L.none + ": " + item["default"]));
         def.hidden = !item["default"] || item.noDefault;
         nodef.textContent = L.nodef;
         nodef.hidden = !item.noDefault || !!CLOSED[status];
@@ -576,7 +577,9 @@
       if (!show) return;
       var left = deadline - now;
       var late = left <= 0, soon = !late && left < 10 * 60000;
-      if (late) clock.textContent = "expired " + ago(-left) + " (at " + fmt(new Date(deadline)) + ")";
+      // past the deadline but still OPEN: the asker has not taken the default yet, so it still waits; say that, never a
+      // red "expired" countdown on an open card (review 11-20)
+      if (late) clock.textContent = "Timed out " + ago(-left) + " (at " + fmt(new Date(deadline)) + "); the default is not taken yet, so this still waits for you";
       else {
         var h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000), s = Math.floor((left % 60000) / 1000);
         clock.textContent = (h ? h + " h " + m + " min" : m + ":" + (s < 10 ? "0" : "") + s) + " left (until " + fmt(new Date(deadline)) + ")";

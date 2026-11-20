@@ -31,7 +31,8 @@
 .z2-el-preview { margin: 0; color: var(--z-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .z2-el-body { display: grid; gap: var(--z-space-3); min-width: 0; }
 .z2-el-body[hidden], .z2-el-body > [hidden], .z2-el-preview[hidden], .z2-el-clock[hidden] { display: none; }
-.z2-el-ask, .z2-el-context { margin: 0; overflow-wrap: anywhere; max-inline-size: var(--z-measure); }
+.z2-el-ask, .z2-el-context { margin: 0; overflow-wrap: anywhere; max-inline-size: 90ch; }
+.z2-el-ask p, .z2-el-context p, .z2-el-said p, .z2-el-default p { max-inline-size: 90ch; }
 .z2-el-ask { font-size: var(--z-fs-md); }
 .z2-el-snips { display: grid; gap: var(--z-space-3); min-width: 0; }
 .z2-el-snip { margin: 0; min-width: 0; border: 1px solid var(--z-rule); background: var(--z-ground); }
@@ -59,7 +60,7 @@
 .z2-el-default { margin: 0; font-style: italic; color: var(--z-muted); }
 .z2-el-clock { margin: 0; font-family: var(--z-mono); font-size: var(--z-fs-sm); color: var(--z-muted); }
 .z2-el-clock.z2-el-soon { color: var(--z-warn); font-weight: 600; }
-.z2-el-clock.z2-el-late { color: var(--z-fail); font-weight: 600; }
+.z2-el-clock.z2-el-late { color: var(--z-warn); font-weight: 600; }
 .z2-el-said { display: grid; gap: var(--z-space-2); }
 .z2-el-mine, .z2-el-theirs { margin: 0; padding: var(--z-space-2) var(--z-space-3); background: var(--z-ground); border-left: 3px solid var(--z-line); overflow-wrap: anywhere; }
 .z2-el-theirs { border-left-color: var(--z-focus); }
@@ -134,7 +135,7 @@ pre.z2-el-blobtext { white-space: pre-wrap; overflow-wrap: anywhere; }
 .z2-el-evp { min-width: 0; color: var(--z-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .z2-el-evid[open] .z2-el-evp { display: none; }
 .z2-el-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--z-space-3); }
-.z2-el-bq { margin: 0; padding-left: var(--z-space-3); border-left: 3px solid var(--z-line); overflow-wrap: anywhere; max-inline-size: var(--z-measure); }
+.z2-el-bq { margin: 0; padding-left: var(--z-space-3); border-left: 3px solid var(--z-line); overflow-wrap: anywhere; max-inline-size: 90ch; }
 .z2-el-src { margin: var(--z-space-1) 0 0; font-size: var(--z-fs-sm); color: var(--z-muted); display: flex; gap: var(--z-space-2); flex-wrap: wrap; overflow-wrap: anywhere; }
 .z2-el-nodef { margin: 0; font-family: var(--z-mono); font-size: var(--z-fs-sm); font-weight: 600; color: var(--z-accent); }
 .z2-el-optdef { color: var(--z-warn); }
