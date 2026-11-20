@@ -78,7 +78,7 @@
 .z2-seg-b:hover:not(:disabled) { background: var(--z-tint); }
 .z2-seg-b[aria-checked="true"] { background: var(--z-accent); color: var(--z-on-accent); }
 .z2-seg-b:disabled { color: var(--z-muted); cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--z-line); }
-.z2-seg-b:focus-visible, .z2-legend-b:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 1px; position: relative; z-index: 1; }
+.z2-seg-b:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 1px; position: relative; z-index: 1; }
 .z2-chart-sum { margin: 0; font-size: var(--z-fs-sm); color: var(--z-muted); }
 .z2-chart-sum b { color: var(--z-ink); font-size: var(--z-fs-md); }
 .z2-legend { display: flex; flex-wrap: wrap; gap: var(--z-space-2) var(--z-space-3); }
@@ -87,7 +87,10 @@
   padding: var(--z-space-1) var(--z-space-3); cursor: pointer; display: inline-flex; align-items: center; gap: var(--z-space-2); }
 .z2-legend-b[aria-pressed="false"] { color: var(--z-muted); text-decoration: line-through; }
 .z2-legend-b[aria-pressed="false"] .z2-sw { opacity: 0.25; }
-.z2-legend-all { font-style: italic; }
+.z2-legend-b:hover { border-color: var(--z-line); }
+.z2-legend-b:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 1px; position: relative; z-index: 1; }
+.z2-legend-b.z2-solo { border-color: var(--z-focus); }
+.z2-legend-all { font-style: italic; color: var(--z-focus); }
 .z2-sw { display: inline-block; width: 0.8em; height: 0.8em; flex: none; }
 .z2-chart-plot { position: relative; min-width: 0; outline: none; }
 .z2-chart-plot:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
