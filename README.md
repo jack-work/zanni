@@ -27,6 +27,7 @@ silently.
 | **proscenio** | the shared header: one bar for keel, aguatv and the TV | the page hands it slots; it owns the order, the 900px fold, hide on scroll with keel's tap guards, drawers on three sides, focus and keys; `mode: 'tv'` never folds | CSS, JS | `--proscenio-ground` `-ink` `-rule` `-scale` `-bar` `-z` |
 | **voce** | the per-message audio player: a reply speaks while it is still being written, then replays | live PCM frames queued as `AudioBufferSourceNode`s behind a 120 ms jitter buffer (no `MediaSource`, so an iPhone plays it); the stored copy on a plain audio element, scrubbed by a range input over a `progress` fill; one voice at a time | CSS, JS | `--voce-hit` `-thumb` `-bar`; `.voce-big` |
 | **rotolo** | thin scrollbars on the page and every scroll container in it | Firefox gets `scrollbar-width` and `scrollbar-color` on `.rotolo, .rotolo *`; Chromium and Safari get `::-webkit-scrollbar*`, kept apart because Chromium drops the webkit pseudos (and the thumb hover) once `scrollbar-color` is set | CSS | `--rotolo-thumb` `-thumb-hover` `-track` `-size` |
+| **tips** | a tooltip that waits for a rest, then locks so you can read, select and drag it | a timer bar fills over `lockDelay`; locked tips take the pointer, click pins, Esc closes. Each depth reuses one stylesheet rule for placement, so no inline style | CSS, JS | `--z-unfold`; `lockDelay` `hoverIntent` `skipDelay`; needs the v2 tokens |
 
 ## Use
 

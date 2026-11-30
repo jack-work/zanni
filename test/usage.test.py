@@ -314,6 +314,8 @@ with sync_playwright() as p:
     tp.goto(page_url)
     tp.add_script_tag(path=os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "..", "assets", "v2", "z2.js"))
     tp.add_script_tag(path=os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "..", "assets", "v2", "z2-scope.js"))
+    tp.add_style_tag(path=os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "..", "assets", "tips", "tips.css"))
+    tp.add_script_tag(path=os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "..", "assets", "tips", "tips.js"))
     tp.evaluate("window.__tips = z2.tips({ lockDelay: 700 })")
     tband = tp.locator(".z2-usage")
     tp.locator(".z2-usage-sum .z2-usage-left").tap()
