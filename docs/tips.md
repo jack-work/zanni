@@ -88,4 +88,7 @@ hidden.
 |---|---|---|
 | `--z-unfold` | 150ms | the unfold as a tip appears; off under reduced motion |
 
+Example: examples/tips.html. Browser test: test/tips.test.py (hover, rest to
+lock, click to pin, Esc, templates, `bind`, `openAt`, `setEnabled`, and a
+removed-stylesheet negative control); checks.tips runs it in Chromium.
 test/tips.test.js covers locking, nesting, clamping and slot reuse in node.

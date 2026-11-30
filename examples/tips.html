@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="registro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>zanni · tips</title>
+<link rel="stylesheet" href="../assets/v2/z2-tokens.css">
+<link rel="stylesheet" href="../assets/tips/tips.css">
+<style>
+body { margin: 0; padding: 32px; background: var(--z-ground); color: var(--z-ink); font: var(--z-fs-base)/1.6 var(--z-font); }
+main { max-width: 40rem; }
+h1 { margin: 0 0 16px; font-size: var(--z-fs-xl); color: var(--accent-ink); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+button { font: inherit; }
+</style>
+<body>
+<main>
+  <h1>Tips</h1>
+  <p id="prose">A tip opens when the pointer rests on a
+    <span id="term" class="z2-term" data-tip-text="A term carries its sentence in data-tip-text. Rest here and the bar fills; when it is full the tip locks and the pointer can move into it.">dotted term</span>.
+    A trigger can also point at a
+    <span id="tmpl" data-tip="tip-notes" data-tip-title="Template">template</span> for richer content.</p>
+  <div class="row">
+    <button id="act" type="button" data-tip-text="Buttons act on click; the tip rides on hover and focus.">Plain button</button>
+    <button id="bound" type="button">Bound with tips.bind</button>
+    <button id="open" type="button">tips.openAt, pinned</button>
+    <label><input id="enabled" type="checkbox" checked> tips on</label>
+  </div>
+  <p>Click a term to pin its tip. Esc closes the top tip.</p>
+</main>
+<template id="tip-notes" data-title="Notes">
+  <p>Cloned from a <code>&lt;template&gt;</code>.</p>
+  <p>Nested triggers work once this tip locks: <span class="z2-term" data-tip-text="A second level, offset from the first.">one more</span>.</p>
+</template>
+<script src="../assets/tips/tips.js"></script>
+<script src="tips.js"></script>
+</body>
+</html>

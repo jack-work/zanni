@@ -930,7 +930,8 @@
       "knobs": [
         "--z-unfold"
       ],
-      "docs": "docs/tips.md"
+      "docs": "docs/tips.md",
+      "example": "examples/tips.html"
     }
   },
   "planned": [
