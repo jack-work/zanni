@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fig.kelliher.info · blueprint</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.5 var(--fontpack-prose);color:var(--z-ink)}
+.sheet{max-width:1120px;margin:0 auto;padding:28px 16px 64px}
+h1,h2,.host-name{font-family:var(--fontpack-display);font-weight:400;letter-spacing:.04em;line-height:1}
+h1{font-size:clamp(36px,10.5vw,92px);margin:0 0 12px;overflow-wrap:anywhere}
+h2{font-size:clamp(32px,7vw,48px);margin:0 0 6px}
+p{margin:0}
+code,.mono{font-family:var(--fontpack-mono);font-size:20px;letter-spacing:.03em;line-height:1.15}
+.lede{font-size:19px;max-width:46ch;text-wrap:pretty}
+.key{display:flex;flex-wrap:wrap;gap:10px 22px;margin:18px 0 0;padding:0;list-style:none;color:var(--z-muted)}
+.key li{display:flex;align-items:center;gap:8px}
+.key svg{flex:none}
+.plate{margin-top:56px}
+.plate>header{margin-bottom:20px;max-width:60ch}
+.plate>header p{color:var(--z-muted);text-wrap:pretty}
+.host{position:relative;border:4px double var(--z-ink);padding:34px 12px 14px;margin-top:22px}
+.host-name{position:absolute;top:-24px;left:10px;font-size:40px;padding:0 8px;background:var(--z-ground)}
+.host-where{display:block;margin:-8px 0 14px;color:var(--z-muted)}
+.box{background:light-dark(#f4e9dd,var(--stage-2));border:2px solid var(--z-ink);box-shadow:4px 4px 0 var(--z-shadow);padding:10px 12px 12px}
+.box .tag{display:block;color:var(--z-accent);margin-bottom:2px}
+.box h3{font:600 19px/1.25 var(--fontpack-prose);margin:0 0 4px}
+.box p{text-wrap:pretty}
+.box ul{margin:6px 0 0;padding-left:1.1em}
+.box li{margin:2px 0}
+.box.focal{border-color:var(--z-focus);box-shadow:4px 4px 0 var(--z-focus)}
+.devices{display:grid;gap:12px;margin-bottom:16px}
+.device{display:flex;gap:12px;align-items:flex-start}
+.device svg{flex:none;margin-top:2px}
+.device svg rect,.device svg path{fill:none;stroke:var(--z-ink);stroke-width:2}
+.device b{display:block;font-weight:600}
+.client{display:grid;gap:14px}
+.wire{display:flex;align-items:center;gap:12px;padding:6px 0 6px 24px;min-height:64px}
+.wire svg{flex:none}
+.wire p{color:var(--z-ink)}
+.wire p span{display:block;color:var(--z-muted);font-family:var(--fontpack-prose);font-size:16px;letter-spacing:0}
+svg .shaft{stroke:var(--z-ink);stroke-width:3;fill:none}
+svg .head{fill:var(--z-ink)}
+svg.dashed .shaft{stroke-dasharray:6 5}
+svg.gold .shaft{stroke:var(--z-focus)}
+svg.gold .head{fill:var(--z-focus)}
+.gate{display:flex;align-items:center;gap:12px;margin:14px -12px;padding:10px 12px;color:var(--z-on-accent);background:var(--z-accent);background-image:repeating-linear-gradient(135deg,transparent 0 10px,rgba(0,0,0,.14) 10px 20px)}
+.gate svg{flex:none}
+.gate svg rect,.gate svg path{fill:none;stroke:currentColor;stroke-width:2.5}
+.gate b{font-weight:600}
+.routes{display:grid;gap:16px;margin-top:4px}
+.row{display:grid;grid-template-columns:40px 1fr;column-gap:6px;align-items:start}
+.row .route{grid-column:1/-1;justify-self:start}
+.row .straight{display:none}
+.row .target{padding-top:12px}
+.routes .route{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border:2px solid var(--z-ink);background:var(--z-ground)}
+.routes .route.focal{border-color:var(--z-focus);outline:2px solid var(--z-focus)}
+.routes .target b{display:block;font-weight:600}
+.routes .target span{display:block;color:var(--z-muted);font-size:16px;line-height:1.35}
+.routes-note{margin-top:12px;color:var(--z-muted);font-size:16px}
+.flow{display:grid;gap:0}
+.step-arrow{display:flex;justify-content:flex-start;padding:4px 0 4px 24px}
+.lanes{display:grid;gap:40px}
+.lane>h3{font:600 22px/1.2 var(--fontpack-prose);margin:0 0 4px}
+.lane>p{color:var(--z-muted);margin-bottom:14px}
+.lane ol{list-style:none;margin:0;padding:0}
+.lane .n{font-family:var(--fontpack-display);font-size:30px;line-height:1;color:var(--z-accent);float:right;margin:-2px 0 0 8px}
+.lane .end{border-style:double;border-width:4px}
+footer{margin-top:56px;padding-top:12px;border-top:1px solid var(--z-rule);color:var(--z-muted);font-size:16px}
+@media (min-width:760px){
+  body{font-size:18px}
+  .sheet{padding:48px 32px 80px}
+  .host{padding:40px 24px 22px}
+  .gate{margin:18px -24px;padding:12px 24px}
+  .devices{grid-template-columns:1fr 1fr}
+  .client{grid-template-columns:1fr 1fr}
+  .row{grid-template-columns:200px 56px 1fr;column-gap:12px;align-items:center}
+  .row .route{grid-column:auto;justify-self:stretch}
+  .row .elbow{display:none}
+  .row .straight{display:block}
+  .row .target{padding-top:0}
+  .host-where{position:absolute;top:-12px;right:10px;margin:0;padding:0 8px;background:var(--z-ground)}
+  .lanes{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1040px){
+  .flow{grid-template-columns:1fr 44px 1fr 44px 1fr 44px 1fr;align-items:stretch}
+  .flow .step-arrow{padding:0;justify-content:center;align-items:center}
+  .flow .step-arrow svg{transform:rotate(-90deg)}
+}
+</style>
+</head>
+<body class="gesso">
+<!-- zanni:gesso -->
+<!-- zanni:fontpack -->
+<main class="sheet">
+
+<header>
+  <h1>fig.kelliher.info</h1>
+  <p class="lede">How a message travels from the phone to an aria, and how a change to the chat reaches the phone.</p>
+  <ul class="key mono">
+    <li><svg width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>request</li>
+    <li><svg class="gold" width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>the conversation</li>
+    <li><svg class="dashed" width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>build and deploy</li>
+    <li>box tag: repo · version</li>
+  </ul>
+</header>
+
+<section class="plate" aria-labelledby="h-request">
+  <header>
+    <h2 id="h-request">The request path</h2>
+    <p>Three machines. The browser holds the client, Spain holds the edge and the gateway, merlin holds the arias.</p>
+  </header>
+
+  <div class="host">
+    <p class="host-name">Browser</p>
+    <div class="devices">
+      <div class="device">
+        <svg width="26" height="40" viewBox="0 0 26 40" aria-hidden="true"><rect x="2" y="2" width="22" height="36" rx="4"/><path d="M10 33H16"/></svg>
+        <p><b>iPhone, home-screen app</b>Standalone. The manifest link carries <code>crossorigin=use-credentials</code> so the fetch gets past sign-in.</p>
+      </div>
+      <div class="device">
+        <svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><rect x="2" y="2" width="36" height="22"/><path d="M14 32H26M20 24V32"/></svg>
+        <p><b>Desktop browser</b>The same bundle in a tab.</p>
+      </div>
+    </div>
+    <div class="client">
+      <div class="box">
+        <span class="tag mono">zanni · v0.45.0 · web/</span>
+        <h3>React 19 interface</h3>
+        <p>TypeScript 7. Shared components in <code>packages/react</code>.</p>
+      </div>
+      <div class="box">
+        <span class="tag mono">zanni · web/src/state</span>
+        <h3>Jotai 3 atoms</h3>
+        <p>Client state, fed by the aria atoms from figaro-forms.</p>
+      </div>
+      <div class="box focal">
+        <span class="tag mono">figaro-forms · 0.24.8 · web/vendor</span>
+        <h3>figaro-forms client</h3>
+        <p>Vendored tarball, pinned by <code>package-lock.json</code>. Speaks JSON-RPC over the WebSocket, reads the aria stream, attends one aria at a time.</p>
+      </div>
+      <div class="box">
+        <span class="tag mono">zanni · assets/</span>
+        <h3>zanni components</h3>
+        <p>Framework-free CSS and JS: gesso, nodi, voce, parla. React draws the DOM that <code>nodi.css</code> expects.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="wire">
+    <svg class="gold" width="24" height="56" viewBox="0 0 24 56" aria-hidden="true"><path class="shaft" d="M12 0V42"/><path class="head" d="M3 39L12 55L21 39Z"/></svg>
+    <p class="mono">https + wss · fig.kelliher.info<span>Every request lands on Caddy.</span></p>
+  </div>
+
+  <div class="host">
+    <p class="host-name">Spain</p>
+    <p class="host-where mono">spain-flake 7ffffec · release s53</p>
+    <div class="box">
+      <span class="tag mono">kelliher-web · v0.19.3 · lib/figchat-routes.nix</span>
+      <h3>Caddy edge</h3>
+      <p>The site <code>services.kelliher-web.sites.figaro</code>. Its routes are generated, not written by hand.</p>
+    </div>
+
+    <div class="gate" role="note">
+      <svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true"><rect x="3" y="14" width="22" height="16"/><path d="M8 14V9a6 6 0 0 1 12 0v5"/></svg>
+      <p><b>Authelia sign-in.</b> Nothing under <code>/chat</code> answers before it.</p>
+    </div>
+
+    <div class="routes">
+      <div class="row">
+        <div class="route"><code>/chat/</code></div>
+        <svg class="elbow" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path class="shaft" d="M12 0V22H29"/><path class="head" d="M27 15L39 22L27 29Z"/></svg>
+        <svg class="straight" width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>
+        <p class="target"><b>index.html</b><span>CSP, Permissions-Policy, no-cache</span></p>
+      </div>
+      <div class="row">
+        <div class="route"><code>/chat/assets/*</code></div>
+        <svg class="elbow" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path class="shaft" d="M12 0V22H29"/><path class="head" d="M27 15L39 22L27 29Z"/></svg>
+        <svg class="straight" width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>
+        <p class="target"><b>static files</b><span>Precompressed, etag files. Hashed names cached a year, immutable; the rest no-cache.</span></p>
+      </div>
+      <div class="row">
+        <div class="route focal"><code>/chat/door</code></div>
+        <svg class="elbow gold" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path class="shaft" d="M12 0V22H29"/><path class="head" d="M27 15L39 22L27 29Z"/></svg>
+        <svg class="straight gold" width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>
+        <p class="target"><b>figaro gateway</b><span>WebSocket, JSON-RPC</span></p>
+      </div>
+      <div class="row">
+        <div class="route"><code>/chat/audio</code><code>/chat/stt</code><code>/chat/attach</code></div>
+        <svg class="elbow" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path class="shaft" d="M12 0V22H29"/><path class="head" d="M27 15L39 22L27 29Z"/></svg>
+        <svg class="straight" width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>
+        <p class="target"><b>figaro gateway</b><span>Speech out, speech in, uploads</span></p>
+      </div>
+      <div class="row">
+        <div class="route"><code>/chat/otel/v1/*</code></div>
+        <svg class="elbow" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path class="shaft" d="M12 0V22H29"/><path class="head" d="M27 15L39 22L27 29Z"/></svg>
+        <svg class="straight" width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path class="shaft" d="M0 10H29"/><path class="head" d="M27 3L39 10L27 17Z"/></svg>
+        <p class="target"><b>OTel collector</b><span>POST only, 127.0.0.1:4318 via figchat-otel.service</span></p>
+      </div>
+    </div>
+    <p class="routes-note">On the gateway routes the edge adds a secret <code>X-Figaro-Edge</code> header.</p>
+
+    <div class="wire">
+      <svg class="gold" width="24" height="56" viewBox="0 0 24 56" aria-hidden="true"><path class="shaft" d="M12 0V42"/><path class="head" d="M3 39L12 55L21 39Z"/></svg>
+      <p class="mono">unix socket<span><code>/run/figaro-gateway/gateway.sock</code></span></p>
+    </div>
+
+    <div class="box focal">
+      <span class="tag mono">figaro-forms · v0.24.8 · bridge</span>
+      <h3>figaro gateway</h3>
+      <p>Answers the edge on its socket and opens the door upstream to merlin.</p>
+    </div>
+  </div>
+
+  <div class="wire">
+    <svg class="gold" width="24" height="56" viewBox="0 0 24 56" aria-hidden="true"><path class="shaft" d="M12 0V42"/><path class="head" d="M3 39L12 55L21 39Z"/></svg>
+    <p class="mono">ws 127.0.0.1:7446/door<span>A tunnel over the tailnet. An nftables fence admits only the listed units.</span></p>
+  </div>
+
+  <div class="host">
+    <p class="host-name">merlin</p>
+    <div class="box focal">
+      <span class="tag mono">figaro · v0.100.0</span>
+      <h3>figaro daemon</h3>
+      <p>The door takes the JSON-RPC; behind it live the arias.</p>
+    </div>
+  </div>
+</section>
+
+<section class="plate" aria-labelledby="h-build">
+  <header>
+    <h2 id="h-build">The build</h2>
+    <p>Deterministic: the same commit builds the same bytes, from source to the files Caddy serves.</p>
+  </header>
+  <div class="flow">
+    <div class="box">
+      <span class="tag mono">zanni · v0.45.0 · web/</span>
+      <h3>Source</h3>
+      <p>React 19, Jotai 3, TypeScript 7, with figaro-forms 0.24.8 vendored in <code>web/vendor</code>.</p>
+    </div>
+    <div class="step-arrow"><svg class="dashed" width="24" height="44" viewBox="0 0 24 44" aria-hidden="true"><path class="shaft" d="M12 0V30"/><path class="head" d="M3 27L12 43L21 27Z"/></svg></div>
+    <div class="box">
+      <span class="tag mono">zanni · v0.45.0 · flake.nix</span>
+      <h3>packages.figchat-shell</h3>
+      <p>buildNpmPackage runs tsc, Vite 8, Vitest 5, then <code>bin/figchat-bundle</code>: index.html to <code>/chat/</code>, every other file to <code>/chat/assets/</code>. It refuses inline script or style.</p>
+    </div>
+    <div class="step-arrow"><svg class="dashed" width="24" height="44" viewBox="0 0 24 44" aria-hidden="true"><path class="shaft" d="M12 0V30"/><path class="head" d="M3 27L12 43L21 27Z"/></svg></div>
+    <div class="box">
+      <span class="tag mono">kelliher-web · v0.19.3 · lib/figchat-assets.nix</span>
+      <h3>Asset wrap</h3>
+      <p>gzip, brotli and zstd copies of text files, a sha256 <code>.etag</code> per file, and the CSP script hash from the import map.</p>
+    </div>
+    <div class="step-arrow"><svg class="dashed" width="24" height="44" viewBox="0 0 24 44" aria-hidden="true"><path class="shaft" d="M12 0V30"/><path class="head" d="M3 27L12 43L21 27Z"/></svg></div>
+    <div class="box">
+      <span class="tag mono">kelliher-web · v0.19.3 · lib/figchat-routes.nix</span>
+      <h3>Served by Caddy</h3>
+      <p>The same derivation feeds <code>/chat/</code> and <code>/chat/assets/*</code> on the edge above.</p>
+    </div>
+  </div>
+</section>
+
+<section class="plate" aria-labelledby="h-deploy">
+  <header>
+    <h2 id="h-deploy">Two ways out</h2>
+    <p>The same build, two destinations. Production waits for a Spain release; dev follows every push.</p>
+  </header>
+  <div class="lanes">
+    <div class="lane">
+      <h3>Production</h3>
+      <p class="mono">fig.kelliher.info</p>
+      <ol>
+        <li class="box"><span class="n">1</span><span class="tag mono">zanni · keel</span><h3>Change lands in zanni</h3><p>Merged on keel, the forge.</p></li>
+        <li class="step-arrow"><svg class="dashed" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true"><path class="shaft" d="M12 0V27"/><path class="head" d="M3 24L12 39L21 24Z"/></svg></li>
+        <li class="box"><span class="n">2</span><span class="tag mono">zanni · v0.45.0</span><h3>Tag</h3><p>Tag object <code>7d8d69c</code> on commit <code>7aa9e54</code>: dev <code>f648512</code> plus the version bump.</p></li>
+        <li class="step-arrow"><svg class="dashed" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true"><path class="shaft" d="M12 0V27"/><path class="head" d="M3 24L12 39L21 24Z"/></svg></li>
+        <li class="box"><span class="n">3</span><span class="tag mono">spain-flake · 7ffffec</span><h3>Candidate</h3><p>The CAND bumps input <code>zanni-figchat</code> to the tag.</p></li>
+        <li class="step-arrow"><svg class="dashed" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true"><path class="shaft" d="M12 0V27"/><path class="head" d="M3 24L12 39L21 24Z"/></svg></li>
+        <li class="box"><span class="n">4</span><span class="tag mono">Spain · release s53</span><h3>Rebuild and switch</h3><p>A Spain release rebuilds the system and switches to it.</p></li>
+        <li class="step-arrow"><svg class="gold" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true"><path class="shaft" d="M12 0V27"/><path class="head" d="M3 24L12 39L21 24Z"/></svg></li>
+        <li class="box end"><span class="tag mono">fig.kelliher.info</span><h3>Live</h3><p>Behind sign-in, through the prod gateway to merlin.</p></li>
+      </ol>
+    </div>
+    <div class="lane">
+      <h3>Dev</h3>
+      <p class="mono">fig.kelliher.dev</p>
+      <ol>
+        <li class="box"><span class="n">1</span><span class="tag mono">zanni · any branch</span><h3>Push a branch to keel</h3><p>A lane branch is enough. No tag, no release.</p></li>
+        <li class="step-arrow"><svg class="dashed" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true"><path class="shaft" d="M12 0V27"/><path class="head" d="M3 24L12 39L21 24Z"/></svg></li>
+        <li class="box"><span class="n">2</span><span class="tag mono">keel CI · kdev follower</span><h3>Build into the pool</h3><p>Each push builds to <code>&lt;root&gt;/&lt;label&gt;/{shell,react}</code>.</p></li>
+        <li class="step-arrow"><svg class="dashed" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true"><path class="shaft" d="M12 0V27"/><path class="head" d="M3 24L12 39L21 24Z"/></svg></li>
+        <li class="box"><span class="n">3</span><span class="tag mono">kelliher-web · v0.19.3 · lib/figchat-dev-routes.nix</span><h3>Same routes, mutable cache</h3><p>The prod route file, served from the pool. <code>/_dev/build</code> names the build on screen.</p></li>
+        <li class="step-arrow"><svg class="gold" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true"><path class="shaft" d="M12 0V27"/><path class="head" d="M3 24L12 39L21 24Z"/></svg></li>
+        <li class="box end"><span class="tag mono">fig.kelliher.dev</span><h3>Live in about a minute</h3><p>Through a separate dev gateway, not the prod one.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Read from the zanni, kelliher-web and spain-flake sources as of spain-flake 7ffffec, 2 December 2026. Client notes: zanni <code>docs/figchat.md</code>.</p>
+</footer>
+
+</main>
+</body>
+</html>
