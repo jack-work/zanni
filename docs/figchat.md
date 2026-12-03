@@ -8,6 +8,8 @@ description: figaro web, the React and Jotai client for the figaro-forms aria st
 The web chat for figaro. It attends one aria at a time over a door that speaks
 the `figaro-forms/aria` contract (JSON-RPC over WebSocket), draws it in nodi's
 DOM shape, and lets its user send, steer, stop, fork, dictate and listen.
+The whole path from build to edge to gateway, and hosting the client
+elsewhere: [fig-web-architecture.md](fig-web-architecture.md).
 
 The visible title is "figaro web". Identifiers (`packages.figchat-shell`,
 `bin/figchat-bundle`, `test/figchat.test.*`) keep the old name.

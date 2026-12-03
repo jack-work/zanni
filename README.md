@@ -56,6 +56,13 @@ which is why the driver is JS and why `heft` drops the filter while held.
 
 Full numbers and the laws for each component are in `docs/`.
 
+## figaro web
+
+`web/` is figaro web, the browser client for figaro, built on these
+components. How it is built, served and deployed, and how to host it
+elsewhere: [docs/fig-web-architecture.md](docs/fig-web-architecture.md),
+drawn in [examples/fig-blueprint.html](examples/fig-blueprint.html).
+
 ## Checks
 
 `nix build .#checks.<system>.release` is the release check: every unit and
