@@ -117,8 +117,11 @@
       order: r.order == null || r.order === "" || isNaN(Number(r.order)) ? null : Number(r.order),
       answer: str(r.answer), elaborate: str(r.elaborate), elaboration: str(r.elaboration), resolved: str(r.resolved),
       pr: str(r.pr).trim(), where: str(r.where).replace(/\s+/g, " ").trim(), read: str(r.read).trim(),
-      noDefault: r.no_default === true || r.no_default === "true",
+      noDefault: r.no_default === true || r.no_default === "true", noDefaultNote: "",
     };
+    // default "no_default" (optionally "no_default (needed by ...)") is the asker spelling no_default: true (12-04)
+    var nd = /^\s*no_default\b\s*(.*)$/i.exec(it["default"]);
+    if (nd) { it.noDefault = true; it["default"] = ""; it.noDefaultNote = nd[1].replace(/^\((.*)\)$/, "$1").trim(); }
     it.unread = it.status === "open" && !it.read;
     // the asker answered his "ask to elaborate" and the question waits on him again (11-20: troupe-service-key, onboarding-speed)
     it.replied = (it.status === "open" || it.status === "elaborate") && !!it.elaborate && !!it.elaboration;
@@ -591,7 +594,7 @@
         // the timeout action only; the asker's advice is the Recommended chip on its option (review 11-20)
         if (item["default"] && !item.noDefault) def.append(md(el("div", "md"), L.none + ": " + item["default"]));
         def.hidden = !item["default"] || item.noDefault;
-        nodef.textContent = L.nodef;
+        nodef.textContent = L.nodef + (item.noDefaultNote ? "; " + item.noDefaultNote : "");
         nodef.hidden = !item.noDefault || !!CLOSED[status];
         said.textContent = "";
         if (item.answer) said.append(said1("z2-el-mine", L.yours, item.answer));

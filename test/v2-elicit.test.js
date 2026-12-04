@@ -53,6 +53,12 @@ assert.strictEqual(norm({ status: "answered", elaborate: "why?", elaboration: "b
 assert.strictEqual(v11.noDefault, true);
 assert.strictEqual(norm({ no_default: "true" }).noDefault, true, "no_default may arrive as text");
 assert.strictEqual(norm({ no_default: 1 }).noDefault, false, "only true (or 'true') means no default");
+// 12-04: an asker wrote default "no_default" (5 open questions); the page showed "If no answer: no_default" and a countdown
+{ const a = norm({ default: "no_default" }), b = norm({ default: "no_default (needed by Tue 12-08)" }), c = norm({ default: "hold (no IcM write without the Boss)" }), d = norm({ default: "no_defaults_here: take A" });
+  assert.deepStrictEqual([a.noDefault, a.default, a.noDefaultNote], [true, "", ""], "default 'no_default' means no default, nothing to show as the timeout action");
+  assert.deepStrictEqual([b.noDefault, b.default, b.noDefaultNote], [true, "", "needed by Tue 12-08"], "the text after no_default is kept as a note");
+  assert.deepStrictEqual([c.noDefault, c.default], [false, "hold (no IcM write without the Boss)"], "a real default stays a default");
+  assert.deepStrictEqual([d.noDefault, d.default], [false, "no_defaults_here: take A"], "only the whole word no_default"); }
 assert.deepStrictEqual(v11.options.map((o) => [o.id, o.recommended, o.default]), [["keep", true, false], ["drop", false, true], ["x", false, false]], "recommended only when true");
 assert.deepStrictEqual(v11.evidence.map((e) => [e.quote, e.safe]), [["log **x**", true], ["evil", false], ["plain quote", false]], "evidence: javascript: is not safe; an empty entry is dropped; a string is a quote");
 assert.strictEqual(norm(null).ask, "");
