@@ -1,6 +1,6 @@
 {
   "repo": "figaro-forms",
-  "ref": "v0.4.0",
-  "sha": "01604a516f262350d62508e2deaf5087745b2fa0",
+  "ref": "v0.26.1",
+  "sha": "552c183d519f034f935338ba39b4d7bb85029919",
   "entry": "figaro-forms/aria"
 }
