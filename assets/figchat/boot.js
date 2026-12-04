@@ -3,9 +3,10 @@
   var host = document.getElementById('app');
   var A = window.figaroAria;
   var store = host.getAttribute('data-store') || 'local';
-  var door = host.getAttribute('data-door') || '/door';
+  // figaro-forms >= 0.26: the gateway serves JSON-RPC on /rpc only; behind the site's /chat prefix that is /chat/rpc.
+  var rpc = host.getAttribute('data-rpc') || '/chat/rpc';
   var client = new A.AriaClient({
-    dial: A.webSocketDial({ url: function () { return A.doorUrl(door); }, credential: A.edgeSession() }),
+    dial: A.webSocketDial({ url: function () { return A.endpointUrl(rpc); }, credential: A.edgeSession() }),
     pageBytes: 24000
   });
   var stores = {};

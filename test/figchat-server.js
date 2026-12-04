@@ -149,7 +149,7 @@ server.on('upgrade', (req, socket) => {
   const same = origin === 'http://' + req.headers.host;
   const am = /^\/audio\/([0-9a-f]{32})$/.exec(url.pathname);
   if (same && am) { audioSocket(req, socket, am[1]); return; }
-  if (url.pathname !== '/door' || !same) { seen.refused++; socket.destroy(); return; }
+  if (url.pathname !== '/chat/rpc' || !same) { seen.refused++; socket.destroy(); return; }
   seen.upgrades++;
   sockets.add(socket);
   handshake(req, socket);
