@@ -225,6 +225,19 @@
           touch $out
         '';
 
+        checks.signin = pkgs.runCommand "zanni-signin-drift" {
+          nativeBuildInputs = [ pkgs.bash pkgs.diffutils ];
+        } ''
+          mkdir source
+          cp -r ${./assets} source/assets
+          cp -r ${./bin} source/bin
+          cp -r ${./pages} source/pages
+          chmod -R u+w source/pages
+          bash source/bin/zanni-signin
+          diff -r ${./pages/signin/z} source/pages/signin/z
+          touch $out
+        '';
+
         checks.web-unit = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-web-unit";
           doCheck = true;
