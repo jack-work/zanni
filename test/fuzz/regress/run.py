@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from playwright.sync_api import sync_playwright
 
 from campaigns import ALL
-from engine import execute
+from engine import Browsers, execute
 
 ARGS = ["--no-sandbox", "--disable-audio-output"]
 
@@ -32,7 +32,7 @@ def main():
     files = o.files or sorted(glob.glob(os.path.join(HERE, "*.json")))
     bad = 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=ARGS)
+        browser = Browsers(p, ARGS)
         for path in files:
             doc = json.load(open(path))
             c = ALL[doc["campaign"]]

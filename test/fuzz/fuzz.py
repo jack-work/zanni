@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
 from campaigns import ALL
-from engine import execute, plan, save_regression, shrink
+from engine import Browsers, execute, plan, save_regression, shrink
 
 ARGS = ["--no-sandbox", "--disable-audio-output", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
 
@@ -47,7 +47,7 @@ def main():
     found = []
     strict = tuple(x for x in o.strict.split(",") if x)
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=ARGS)
+        browser = Browsers(p, ARGS)
         if o.replay:
             doc = json.load(open(o.replay))
             f = execute(browser, bundle, ALL[doc["campaign"]], doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()))
