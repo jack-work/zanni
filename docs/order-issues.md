@@ -69,7 +69,9 @@ top-level `parent_form`, which names its critic's register, not an issue.
 A row has a glyph and a word for the status (claimed, split, in-progress,
 handoff, pr-open, done, resolved, pending), its `[k-n]` and its summary. A root
 under way opens by itself; settled roots and everything below the first level
-stay folded until opened, except the selected node's trail. Arrows move, right or enter
+stay folded until opened, except the selected node's trail. Past 400
+visible rows the tree draws only the rows near the view, with spacers for
+the rest; arrows and a selected node far down bring their rows in. Arrows move, right or enter
 opens, left closes or climbs to the parent, enter selects. The selected node
 is the address. The detail shows summary, delivers, status and reason,
 assignee, PRs, the path `[k-n]` of its ancestors and itself, form and parent,

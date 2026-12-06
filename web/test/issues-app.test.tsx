@@ -209,6 +209,23 @@ describe("the issues page: the tree", () => {
     expect(detail()!.querySelector('[data-field="dropped"]')?.textContent).toContain("100 more pieces");
   });
 
+  it("draws a window of a long list, not every row, and brings a far row in when it is reached", async () => {
+    const forms = tree();
+    const N = 450;
+    (forms[A].praxis as Record<string, unknown>).children = Array.from({ length: N }, (_, i) => ({ id: "c0ffee" + String(i).padStart(6, "0"), state: "pending", k: i + 1, summary: "piece " + i, status: "claimed" }));
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent("pending:c0ffee000440"), forms);
+    await waitFor(() => expect(document.querySelector('[role="tree"]')?.getAttribute("data-rows")).toBe(String(N + 1)), { timeout: 3000 });
+    await waitFor(() => expect(row("pending:c0ffee000440")?.getAttribute("aria-selected")).toBe("true"));
+    expect(document.querySelectorAll(".oi-row").length).toBeLessThan(200);
+    const list = document.querySelector<HTMLElement>('[role="tree"]')!;
+    key(row("pending:c0ffee000440"), "Home");
+    await waitFor(() => expect(document.activeElement).toBe(row(A)));
+    key(row(A), "End");
+    await waitFor(() => expect(document.activeElement).toBe(row("pending:c0ffee000449")));
+    expect(document.querySelectorAll(".oi-row").length).toBeLessThan(200);
+    expect(list.querySelectorAll(".oi-gap").length).toBeGreaterThan(0);
+  });
+
   it("names a form that is not there and a roots form that is not there", async () => {
     const forms = tree();
     delete (forms as Record<string, unknown>)[B];

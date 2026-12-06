@@ -1,8 +1,35 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { isOpen, type IssueNode } from "./issue-tree";
 import { PROBLEM_WORD, labelOf, statusOf } from "./issue-words";
 
 export const DEPTH_CAP = 10;
+
+export const WINDOW_FROM = 400;
+
+const OVERSCAN = 40;
+
+const ROW_GUESS = 44;
+
+interface Span {
+  readonly from: number;
+  readonly to: number;
+}
+
+const around = (at: number, count: number, n: number): Span => {
+  const from = Math.max(0, Math.min(at - OVERSCAN, n - count));
+  return { from, to: Math.min(n, from + count) };
+};
+
+function seen(list: HTMLElement, rowHeight: number, n: number): Span {
+  const pane = list.parentElement;
+  const box = list.getBoundingClientRect();
+  const scrolls = pane !== null && pane.scrollHeight > pane.clientHeight;
+  const view = scrolls ? pane.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+  const top = Math.max(0, view.top - box.top);
+  const bottom = Math.max(top, view.bottom - box.top);
+  const from = Math.max(0, Math.floor(top / rowHeight) - OVERSCAN);
+  return { from: Math.min(from, n), to: Math.min(n, Math.ceil(bottom / rowHeight) + OVERSCAN) };
+}
 
 export function Swatch({ status }: { status: string }) {
   return <i className="oi-sw" data-status={status} aria-hidden="true" />;
@@ -76,24 +103,79 @@ export function IssueTree({ rows, openness, selected, linked, onSelect, onToggle
   const [focus, setFocus] = useState<string>();
   const els = useRef(new Map<string, HTMLLIElement>());
   const moved = useRef<string | undefined>(undefined);
-  const keys = rows.map((r) => r.key);
-  const current = focus !== undefined && keys.includes(focus) ? focus : selected !== undefined && keys.includes(selected) ? selected : keys[0];
+  const list = useRef<HTMLUListElement>(null);
+  const rowHeight = useRef(ROW_GUESS);
+  const brought = useRef<string | undefined>(undefined);
+  const index = new Map(rows.map((r, i) => [r.key, i] as const));
+  const current = focus !== undefined && index.has(focus) ? focus : selected !== undefined && index.has(selected) ? selected : rows[0]?.key;
+  const windowed = rows.length > WINDOW_FROM;
+  const [span, setSpan] = useState<Span>({ from: 0, to: 2 * OVERSCAN });
+  const shown: Span = windowed ? { from: Math.min(span.from, rows.length), to: Math.min(span.to, rows.length) } : { from: 0, to: rows.length };
+
+  const reveal = (key: string | undefined): void => {
+    const at = key === undefined ? undefined : index.get(key);
+    if (!windowed || at === undefined || (at >= shown.from && at < shown.to)) return;
+    brought.current = key;
+    setSpan(around(at, Math.max(shown.to - shown.from, 2 * OVERSCAN), rows.length));
+  };
+
+  useLayoutEffect(() => {
+    if (!windowed) return;
+    const el = list.current;
+    if (!el) return;
+    const look = (): void => {
+      const drawn = el.querySelectorAll<HTMLElement>(".oi-row");
+      if (drawn.length > 0) {
+        let sum = 0;
+        for (const r of drawn) sum += r.offsetHeight;
+        if (sum > 0) rowHeight.current = sum / drawn.length;
+      }
+      const next = seen(el, rowHeight.current, rows.length);
+      setSpan((s) => (s.from === next.from && s.to === next.to ? s : next));
+    };
+    look();
+    const frame = { id: 0 };
+    const soon = (): void => {
+      if (frame.id) return;
+      frame.id = requestAnimationFrame(() => {
+        frame.id = 0;
+        look();
+      });
+    };
+    window.addEventListener("scroll", soon, { capture: true, passive: true });
+    window.addEventListener("resize", soon);
+    return () => {
+      cancelAnimationFrame(frame.id);
+      window.removeEventListener("scroll", soon, { capture: true });
+      window.removeEventListener("resize", soon);
+    };
+  }, [windowed, rows.length]);
+
+  useEffect(() => reveal(selected), [selected, windowed]);
 
   useEffect(() => {
-    if (moved.current === undefined) return;
-    els.current.get(moved.current)?.focus();
+    const far = brought.current === undefined ? undefined : els.current.get(brought.current);
+    if (far) {
+      far.scrollIntoView?.({ block: "nearest" });
+      brought.current = undefined;
+    }
+    if (moved.current !== undefined && !index.has(moved.current)) moved.current = undefined;
+    const target = moved.current === undefined ? undefined : els.current.get(moved.current);
+    if (!target) return;
+    target.focus();
     moved.current = undefined;
   });
 
   const go = (key: string | undefined): void => {
     if (key === undefined) return;
     moved.current = key;
+    reveal(key);
     setFocus(key);
   };
 
   const key = (e: KeyboardEvent<HTMLUListElement>): void => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const at = rows.findIndex((r) => r.key === current);
+    const at = current === undefined ? -1 : index.get(current)!;
     const node = rows[at];
     if (!node) return;
     const open = isOpen(node, openness);
@@ -125,10 +207,12 @@ export function IssueTree({ rows, openness, selected, linked, onSelect, onToggle
   };
 
   return (
-    <ul className="oi-tree" role="tree" aria-label="Issues" onKeyDown={key} onFocus={(e) => setFocus((e.target as HTMLElement).closest<HTMLElement>("[data-key]")?.getAttribute("data-key") ?? undefined)}>
-      {rows.map((node) => (
+    <ul ref={list} className="oi-tree" role="tree" aria-label="Issues" data-rows={rows.length} onKeyDown={key} onFocus={(e) => setFocus((e.target as HTMLElement).closest<HTMLElement>("[data-key]")?.getAttribute("data-key") ?? undefined)}>
+      {shown.from > 0 && <li className="oi-gap" role="none" aria-hidden="true" style={{ height: shown.from * rowHeight.current }} />}
+      {rows.slice(shown.from, shown.to).map((node) => (
         <Row key={node.key} node={node} open={isOpen(node, openness)} selected={selected === node.key} current={current === node.key} link={linked.get(node.key)} onSelect={onSelect} onToggle={onToggle} grab={(k, el) => (el ? els.current.set(k, el) : els.current.delete(k))} />
       ))}
+      {shown.to < rows.length && <li className="oi-gap" role="none" aria-hidden="true" style={{ height: (rows.length - shown.to) * rowHeight.current }} />}
     </ul>
   );
 }
