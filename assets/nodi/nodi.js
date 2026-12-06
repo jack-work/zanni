@@ -30,15 +30,19 @@
   var HEADING = /^\s{0,3}(#{1,6})\s+/;
   var BREAKS = /[\r\u2028\u2029]/;
   var ITEM = /^\s{0,6}(?:([-*+])|(\d{1,9})[.)])\s+(?!\s)(.*)$/;
-  var INLINE = /(?<!`)(`+)([^`]|[^`][\s\S]{0,1998}?[^`])\1(?!`)|\*\*([^\s*](?:[\s\S]{0,1998}?[^\s*])?)\*\*(?!\*)|\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)|\[([^\]\n]{1,1000})\]\(([^)\s]{1,2000})\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
+  var INLINE = /(?<!`)(`+)([^`]|[^`][\s\S]{0,1998}?[^`])\1(?!`)|\*\*([^\s*](?:[\s\S]{0,1998}?[^\s*])?)\*\*(?!\*)|\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)|\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2000})\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
 
   function safeHref(raw) {
     var m = /^(https?:\/\/|mailto:)[^\s]+$/i.exec(raw);
     return m ? raw : '';
   }
 
+  var SPAN_CAP = 32768;
+
   function spans(text, depth) {
     var out = [], last = 0, m, re = new RegExp(INLINE.source, 'g');
+    var rest = '';
+    if (text.length > SPAN_CAP) { rest = text.slice(SPAN_CAP); text = text.slice(0, SPAN_CAP); }
     var plain = function (s) {
       if (!s) return;
       if (out.length && out[out.length - 1].kind === 'text') out[out.length - 1].text += s;
@@ -56,7 +60,7 @@
       } else if (safeHref(m[7])) out.push({ kind: 'a', text: m[7], href: m[7] });
       else plain(m[0]);
     }
-    plain(text.slice(last));
+    plain(text.slice(last) + rest);
     return out;
   }
 

@@ -27,7 +27,11 @@ const CASES = {
   'delim-cells': (k) => '|a|\n|-' + '| - '.repeat(k) + ' '.repeat(k * 4) + 'x',
   'item-cr': (k) => '- ' + ' '.repeat(k * 8) + 'a\rb',
   'item-ls': (k) => '- ' + ' '.repeat(k * 8) + 'a\u2028b',
-  'ordered-cr': (k) => '1. ' + ' '.repeat(k * 8) + 'a\rb'
+  'ordered-cr': (k) => '1. ' + ' '.repeat(k * 8) + 'a\rb',
+  'bracket-run': (k) => '['.repeat(k * 25),
+  'image-run': (k) => '!['.repeat(k * 12),
+  'bold-megabyte': (k) => '**a '.repeat(k * 64),
+  'href-megabyte': (k) => '[a](b'.repeat(k * 50)
 };
 
 function cpuMs(fn) {
