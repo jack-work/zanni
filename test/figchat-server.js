@@ -78,6 +78,18 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (url.pathname === '/__reply' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const want = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      core.nextReply = want.text;
+      core.nextReplyChunks = want.chunks || 0;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{}');
+    });
+    return;
+  }
   if (url.pathname === '/__shut') {
     shut = url.searchParams.get('on') !== '0';
     res.writeHead(200, { 'Content-Type': 'application/json' });

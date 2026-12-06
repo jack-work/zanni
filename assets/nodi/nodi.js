@@ -25,9 +25,12 @@
     return parts;
   }
 
-  var FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
+  var FENCE = /^\s{0,3}(`{3,}|~{3,})[^`]*$/;
+  var LANG = /^\s*(\S*)/;
+  var HEADING = /^\s{0,3}(#{1,6})\s+/;
+  var BREAKS = /[\r\u2028\u2029]/;
   var ITEM = /^\s{0,6}(?:([-*+])|(\d{1,9})[.)])\s+(.*)$/;
-  var INLINE = /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)|\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*(?!\*)|\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
+  var INLINE = /(`+)([^`]|[^`][\s\S]{0,1998}?[^`])\1(?!`)|\*\*([^\s*](?:[\s\S]{0,1998}?[^\s*])?)\*\*(?!\*)|\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)|\[([^\]\n]{1,1000})\]\(([^)\s]{1,2000})\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
 
   function safeHref(raw) {
     var m = /^(https?:\/\/|mailto:)[^\s]+$/i.exec(raw);
@@ -87,6 +90,14 @@
     return { head: head, align: align };
   }
 
+  function headText(rest) {
+    var end = rest.length;
+    while (end > 0 && /\s/.test(rest.charAt(end - 1))) end--;
+    while (end > 0 && rest.charAt(end - 1) === '#') end--;
+    while (end > 0 && /\s/.test(rest.charAt(end - 1))) end--;
+    return rest.slice(0, end);
+  }
+
   function parse(lines, live) {
     var out = [], starts = [], para = [], paraAt = 0, i = 0, m;
     var flush = function () {
@@ -103,12 +114,12 @@
           if (lines[i].trim().indexOf(mark) === 0 && /^\s*[`~]+\s*$/.test(lines[i])) { closed = true; i++; break; }
           body.push(lines[i]);
         }
-        open({ kind: 'code', lang: m[2], text: body.join('\n'), open: !closed }, at);
+        open({ kind: 'code', lang: LANG.exec(line.slice(line.indexOf(mark) + mark.length))[1], text: body.join('\n'), open: !closed }, at);
         continue;
       }
       if (!line.trim()) { flush(); i++; continue; }
-      if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) {
-        open({ kind: 'h', level: m[1].length, text: m[2] }, at);
+      if ((m = HEADING.exec(line)) && !BREAKS.test(tb = headText(line.slice(m[0].length)))) {
+        open({ kind: 'h', level: m[1].length, text: tb }, at);
         i++;
         continue;
       }

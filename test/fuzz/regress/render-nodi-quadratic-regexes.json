@@ -1,0 +1,78 @@
+{
+ "campaign": "render",
+ "seed": 0,
+ "profile": "desktop",
+ "invariant": "main-thread-freeze",
+ "message": "quadratic regexes in nodi spans/blocks: a 64 KB reply of unclosed ** held the main thread for seconds, an unclosed fence line of spaces or a heading of spaces for far longer",
+ "owner": "fixed: bounded inline spans, linear fence and heading",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "bold-unclosed",
+     "n": 16000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  },
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "bold-unclosed",
+     "n": 4000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 40
+  },
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "link-open",
+     "n": 4000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  },
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "fence-spaces",
+     "n": 16000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  },
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "heading-ws",
+     "n": 4000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  },
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "ticks-mixed",
+     "n": 200
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  }
+ ]
+}

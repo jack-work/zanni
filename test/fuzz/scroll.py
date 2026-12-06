@@ -285,10 +285,14 @@ def scenario(p, streaming, static=True, engine="chromium", dynamics_on=True):
         p.to_bottom()
         p.js("document.querySelector('[data-zr-scroll]').focus({ preventScroll: true })")
         before = p.scroller()["top"]
+        first = p.js("Math.min(...[...document.querySelectorAll('.nodi-turn')].map((t) => Number(t.dataset.turn)))")
         page.keyboard.press(key)
         time.sleep(0.9)
         after = p.scroller()["top"]
-        if key == "End":
+        if key == "Home":
+            paged = p.js("Math.min(...[...document.querySelectorAll('.nodi-turn')].map((t) => Number(t.dataset.turn)))") < first
+            p.record("keys.home-scrolls-up-or-pages-older", after < before - 20 or paged, "%.0f to %.0f, older page %s" % (before, after, "loaded" if paged else "not loaded"))
+        elif key == "End":
             p.record("keys.end-stays-at-bottom", p.dist() <= 3, "%.0f short" % p.dist())
         else:
             p.record("keys.%s-scrolls-up" % label, after < before - 20, "%.0f to %.0f" % (before, after))

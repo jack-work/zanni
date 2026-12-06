@@ -99,6 +99,10 @@ class Stack:
                 buf += chunk
         return json.loads(buf or b"{}")
 
+    def reply(self, text, chunks=0):
+        req = urllib.request.Request(self.base + "/__reply", data=json.dumps({"text": text, "chunks": chunks}).encode(), method="POST")
+        urllib.request.urlopen(req, timeout=5).read()
+
     def state(self):
         return json.load(urllib.request.urlopen(self.base + "/__state"))
 
