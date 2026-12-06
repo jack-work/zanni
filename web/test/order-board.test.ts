@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "figaro-forms";
-import { ageLabel, ageTone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, idsOf, linksIn, logHref } from "../src/order/board";
+import { ageLabel, ageTone, askGone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, idsOf, linksIn, logHref } from "../src/order/board";
 import type { FormRead, Read } from "../src/order/derive";
 
 const NOW = new Date(2026, 10, 25, 20, 0).getTime();
@@ -131,6 +131,39 @@ describe("the board", () => {
     expect(board.asks.map((a) => a.key)).toEqual(["dated", "undated"]);
     expect(board.unread).toEqual(["@c0de0102"]);
     expect(board.settled).toBe(false);
+  });
+});
+
+describe("an entry's links", () => {
+  it("lists each link once and shows commits with no repo unlinked", () => {
+    const [ask] = boardOf(
+      [
+        queue({
+          twice: { title: "Twice", state: "open", attention: BOSS, branch: "lane/c0de", commits: ["c0ffee2", "c0ffee2"], links: ["https://example.org/a", "https://example.org/a"], body: { uri: "https://example.org/a" }, detail: "See c0ffee2 and https://example.org/a." },
+        }),
+      ],
+      NOW,
+    ).asks;
+    expect(ask!.links).toEqual([
+      { label: "lane/c0de", href: undefined },
+      { label: "c0ffee2", href: undefined },
+      { label: "https://example.org/a", href: "https://example.org/a" },
+    ]);
+  });
+
+  it("dedupes against the repo's own commit links", () => {
+    const [ask] = boardOf([queue({ one: { title: "One", state: "open", attention: BOSS, repo: "zanni", commits: ["c0ffee2", "c0ffee2"], detail: "Tip c0ffee2." } })], NOW).asks;
+    expect(ask!.links).toEqual([{ label: "c0ffee2", href: commitHref("zanni", "c0ffee2") }]);
+  });
+});
+
+describe("a deep link to an ask", () => {
+  it("is gone once the board has settled without it", () => {
+    const board = boardOf([crown({ here: "Still here." })], NOW);
+    expect(askGone(board, askId("pending", "@c0de0001", "here"))).toBe(false);
+    expect(askGone(board, askId("pending", "@c0de0001", "closed"))).toBe(true);
+    expect(askGone(board, undefined)).toBe(false);
+    expect(askGone({ ...board, settled: false }, "pending:c0de0001:closed")).toBe(false);
   });
 });
 

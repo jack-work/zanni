@@ -3,11 +3,15 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { answerStateOf, answerValue, pathOfAsk, refusalText, sha256Hex, shownText, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local } from "./answers";
 import { Button, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
-import { ageLabel, ageTone, boardOf, type Board, type BoardAsk } from "./board";
+import { ageLabel, ageTone, askGone, boardOf, type Board, type BoardAsk } from "./board";
 import { shortId } from "./roles";
 import { orderHash } from "./queue";
-import { Status } from "./standing";
-import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, viewAtom } from "./state";
+import { Status, StandingNote } from "./standing";
+import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, treeStateAtom, viewAtom } from "./state";
+
+import { standingOf } from "./derive";
+
+export const ASK_GONE = "That ask is no longer open.";
 
 const TICK_MS = 60_000;
 
@@ -89,6 +93,7 @@ function AnswerBox({ ask, answer }: { ask: BoardAsk; answer: ReturnType<typeof u
     </div>
   );
 }
+
 
 function Age({ ask, now }: { ask: BoardAsk; now: number }) {
   const tone = ageTone(ask.since, now);
@@ -188,8 +193,10 @@ export function BoardPage({ open }: { open: string | undefined }) {
   const link = useAtomValue(linkAtom);
   const reads = useAtomValue(readsAtom);
   const known = useAtomValue(knownIdsAtom);
+  const tree = useAtomValue(treeStateAtom);
   const now = useTick(TICK_MS);
   const board = useMemo(() => boardOf(reads, now, known), [reads, now, known]);
+  const standing = board.settled && tree ? standingOf({ live: link === "live", complete: true, tree: tree.freshness, forms: reads.map((r) => r.form) }) : "current";
   return (
     <div className="ord" data-link={link}>
       <header className="ord-bar">
@@ -209,6 +216,12 @@ export function BoardPage({ open }: { open: string | undefined }) {
           <SignedOut client={client} />
         ) : (
           <>
+            <StandingNote standing={standing} link={link} />
+            {tree?.ready && askGone(board, open) && (
+              <p className="ord-note" role="status" data-field="gone">
+                {ASK_GONE}
+              </p>
+            )}
             {board.unread.length > 0 && (
               <p className="ord-standing" role="status" data-field="unread">
                 {"Could not read " + board.unread.map(shortId).join(", ") + "; asks there are missing."}

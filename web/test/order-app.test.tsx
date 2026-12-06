@@ -653,3 +653,12 @@ describe("the order page: what a repaint costs", () => {
     expect(vi.mocked(layoutModule.layoutOf).mock.calls.length).toBe(layouts);
   });
 });
+
+describe("the order page: the asks board", () => {
+  it("says a deep-linked ask is no longer open, and not before the forms are read", async () => {
+    window.location.hash = "#/asks/" + encodeURIComponent("pending:c0de0001:long-closed");
+    mount();
+    await waitFor(() => expect(document.querySelector('[data-field="gone"]')?.textContent).toBe("That ask is no longer open."), { timeout: 3000 });
+    expect(document.querySelector('[data-field="standing"]')).toBeNull();
+  });
+});

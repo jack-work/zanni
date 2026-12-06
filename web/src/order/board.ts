@@ -193,14 +193,22 @@ function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
 
 function entryLinks(e: Entry, words: string, isId: IsId): KeelLink[] {
   const out: KeelLink[] = [];
-  if (e.repo && e.branch) out.push({ label: e.branch, href: branchHref(e.repo, e.branch) });
-  if (e.repo) for (const c of e.commits) out.push({ label: c, href: commitHref(e.repo, c) });
-  for (const l of e.links) out.push({ label: l, href: safeHref(l) });
-  if (e.body) out.push({ label: e.body.uri, href: safeHref(e.body.uri) });
-  const seen = new Set(out.map((l) => l.href ?? l.label));
-  for (const l of linksIn(words, e.repo, isId)) if (!seen.has(l.href ?? l.label)) out.push(l);
+  const seen = new Set<string>();
+  const push = (l: KeelLink) => {
+    const key = l.href ?? "text:" + l.label;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(l);
+  };
+  if (e.branch) push({ label: e.branch, href: e.repo ? branchHref(e.repo, e.branch) : undefined });
+  for (const c of e.commits) push({ label: c, href: e.repo ? commitHref(e.repo, c) : undefined });
+  for (const l of e.links) push({ label: l, href: safeHref(l) });
+  if (e.body) push({ label: e.body.uri, href: safeHref(e.body.uri) });
+  for (const l of linksIn(words, e.repo, isId)) push(l);
   return out;
 }
+
+export const askGone = (board: Board, open: string | undefined): boolean => open !== undefined && board.settled && !board.asks.some((a) => a.id === open);
 
 const extraText = (e: Entry, key: string): string => text(e.extra.find(([k]) => k === key)?.[1]);
 
