@@ -45,8 +45,8 @@ assert.equal(placet.delta({ op: 'set', current: '"x"', new: '"y"' }), '');
 assert.equal(placet.delta({ op: 'set', new: '1' }), '');
 assert.equal(placet.delta({ op: 'remove', key: 'elicit.x' }), '');
 
-assert.equal(placet.routeFor('@96447061', 'r7f3a'), '#/r/%4096447061/r7f3a');
-assert.deepEqual(placet.parseRoute('#/r/%4096447061/r7f3a'), { filing: '@96447061', id: 'r7f3a' });
+assert.equal(placet.routeFor('@c0dec69e', 'r7f3a'), '#/r/%40c0dec69e/r7f3a');
+assert.deepEqual(placet.parseRoute('#/r/%40c0dec69e/r7f3a'), { filing: '@c0dec69e', id: 'r7f3a' });
 assert.equal(placet.parseRoute('#/r/a/b/c'), null);
 assert.equal(placet.parseRoute('#/r/%E0%A4%A/x'), null, 'a malformed escape is no route');
 assert.equal(placet.parseRoute(''), null);

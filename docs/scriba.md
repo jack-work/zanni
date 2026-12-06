@@ -110,7 +110,7 @@ layer walks the stashed text, so it has to tell the two kinds apart.
 
 Both indices address the same stash; only the sentinel differs.
 
-They shared one sentinel until 661bf8bc reported it. A line that was exactly
+They shared one sentinel until c0de7de1 reported it. A line that was exactly
 one token was treated as a code block, so a paragraph containing only a link,
 or only inline code, came out as a bare `<a>` with no `<p>`. Consumers were
 wrapping non-block lines themselves to work around it.

@@ -98,13 +98,13 @@
     },
     {
       "id": "@7e1a0003",
-      "name": "Edge Engineer",
+      "name": "Ember Engineer",
       "target": "c0ffee03c0ffee03c0ffee03c0ffee03",
       "form": {
-        "name": "Edge Engineer",
-        "role-name": "Edge Engineer",
+        "name": "Ember Engineer",
+        "role-name": "Ember Engineer",
         "target-aria": "c0ffee03c0ffee03c0ffee03c0ffee03",
-        "charter": "Invented charter for Edge Engineer.",
+        "charter": "Invented charter for Ember Engineer.",
         "chartered": {
           "seat": "edge",
           "reports-to": "@c0de0001",
@@ -758,7 +758,7 @@
               "role": "Widget Engineer",
               "aria": "c0ffee01c0ffee01c0ffee01c0ffee01"
             },
-            "owner": "Edge Engineer",
+            "owner": "Ember Engineer",
             "principal": "ada",
             "attention": "none",
             "body": {
@@ -773,7 +773,7 @@
               "9be02e7"
             ],
             "claimed_by": {
-              "role": "Edge Engineer",
+              "role": "Ember Engineer",
               "aria": "c0ffee04c0ffee04c0ffee04c0ffee04",
               "at": "2026-11-25T19:55:00Z",
               "lease_until": "2026-11-25T20:25:00Z"
@@ -791,7 +791,7 @@
               {
                 "at": "2026-11-25T14:00:00Z",
                 "by": {
-                  "role": "Edge Engineer",
+                  "role": "Ember Engineer",
                   "aria": "c0ffee04c0ffee04c0ffee04c0ffee04"
                 },
                 "note": "Superseded by 0.4.1."
@@ -802,7 +802,7 @@
               "role": "Quartermaster",
               "aria": "c0ffee02c0ffee02c0ffee02c0ffee02"
             },
-            "owner": "Edge Engineer",
+            "owner": "Ember Engineer",
             "principal": "ada",
             "attention": "none",
             "body": {

@@ -25,19 +25,19 @@
   function demo(now) {
     return [
       seal({
-        filing: '@96447061', filer_name: 'King of Spain', id: 'r7f3a', verb: 'figaro.model',
-        target: '947bf85d94293547cd5cfbaf84e9e3cf', target_name: 'Figaro Engineer', state: 'pending',
+        filing: '@c0dec69e', filer_name: 'King of Malta', id: 'r7f3a', verb: 'figaro.model',
+        target: 'c0de7695adcb8c98348351d977975bbc', target_name: 'Falcon Engineer', state: 'pending',
         reason: 'The Engineer is out of Gemini quota; move him to claude-opus-4-5 for the release window.',
         expires: iso(now + 3 * 3600000), version: 41, applied: false, at_succession: false,
-        raw: '{"verb":"figaro.model","target":"947bf85d94293547cd5cfbaf84e9e3cf","set":{"system.model":"claude-opus-4-5"}}',
+        raw: '{"verb":"figaro.model","target":"c0de7695adcb8c98348351d977975bbc","set":{"system.model":"claude-opus-4-5"}}',
         lines: [
           { op: 'set', key: 'system.model', current: '"gpt-6.1"', new: '"claude-opus-4-5"' },
           { op: 'remove', key: 'elicit.r7f3a' }
         ]
       }),
       seal({
-        filing: '@2e0bb68c', filer_name: 'Ministro de TV', id: 'k2m9x', verb: 'role.model',
-        target: '@62c5c9bf8794ec5b8d1d00d05dd26c69', target_name: 'Il Zanni', state: 'pending',
+        filing: '@c0de0c00', filer_name: 'Ministro de TV', id: 'k2m9x', verb: 'role.model',
+        target: '@c0dee13eb5f05c04735d9a321e6fbc98', target_name: 'Il Pittore', state: 'pending',
         reason: 'Zanni needs the KIC seat for the usage proposal.',
         expires: iso(now + 20 * 60000), version: 8, applied: false, at_succession: true,
         lines: [
@@ -47,8 +47,8 @@
         ]
       }),
       seal({
-        filing: '@96447061', filer_name: 'King of Spain', id: 'ttl4', verb: 'figaro.ttl',
-        target: 'a515eb45ef3a1c39bcfbdf253d7f1aaa', target_name: 'Il Zanni VIII', state: 'pending',
+        filing: '@c0dec69e', filer_name: 'King of Malta', id: 'ttl4', verb: 'figaro.ttl',
+        target: 'c0debef4ec0095072221d7dbdfcf4a81', target_name: 'Il Pittore VIII', state: 'pending',
         reason: '', expires: iso(now + 26 * 3600000), version: 41, applied: true, at_succession: false,
         lines: [
           { op: 'set', key: 'system.ttl', current: '"0"', new: '"0"' },
@@ -56,8 +56,8 @@
         ]
       }),
       seal({
-        filing: '@ee927149', filer_name: 'Figaro Engineer', id: 'q9z', verb: 'figaro.quota',
-        target: '947bf85d94293547cd5cfbaf84e9e3cf', target_name: 'Figaro Engineer', state: 'pending',
+        filing: '@c0de0759', filer_name: 'Falcon Engineer', id: 'q9z', verb: 'figaro.quota',
+        target: 'c0de7695adcb8c98348351d977975bbc', target_name: 'Falcon Engineer', state: 'pending',
         reason: 'Fan-out for the approvals build.', expires: iso(now + 5 * 3600000), version: 17,
         applied: false, at_succession: false,
         lines: [
@@ -67,7 +67,7 @@
         ]
       }),
       seal({
-        filing: '@96447061', filer_name: 'King of Spain', id: 'w1', verb: 'figaro.nuke', target: '', state: 'pending',
+        filing: '@c0dec69e', filer_name: 'King of Malta', id: 'w1', verb: 'figaro.nuke', target: '', state: 'pending',
         refusal: 'unknown verb "figaro.nuke"', reason: 'Please delete the store.', expires: iso(now + 9 * 3600000),
         version: 41, applied: false, at_succession: false,
         raw: '{"verb":"figaro.nuke","reason":"Please delete the store."}',
@@ -80,7 +80,7 @@
     var evil = '<img src=x onerror="window.__pwned=1">';
     return [
       seal({
-        filing: '@96447061', filer_name: evil, id: 'h1', verb: 'figaro.model<b>',
+        filing: '@c0dec69e', filer_name: evil, id: 'h1', verb: 'figaro.model<b>',
         target: 'aria"><script>window.__pwned=1</script>', target_name: evil, state: evil,
         reason: '<script>window.__pwned=1</script>' + evil + ' \u202eelif\u202c and \u200bzero\u200bwidth ' + 'x'.repeat(6000),
         expires: iso(now + 2 * 3600000), version: 3, applied: false, at_succession: false,
@@ -93,7 +93,7 @@
         ]
       }),
       seal({
-        filing: '@96447061', filer_name: 'King of Spain', id: 'h2', verb: 'figaro.nuke', target: '', state: 'pending',
+        filing: '@c0dec69e', filer_name: 'King of Malta', id: 'h2', verb: 'figaro.nuke', target: '', state: 'pending',
         refusal: evil + ' deny only', reason: evil, expires: iso(now + 4 * 3600000), version: 3, applied: false,
         at_succession: false, raw: evil, lines: [{ op: 'remove', key: 'elicit.h2' }]
       })

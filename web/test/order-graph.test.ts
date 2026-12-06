@@ -20,16 +20,16 @@ const edge = (kind: string, a: string, b: string): GraphEdge | undefined => grap
 describe("the graph of one central command", () => {
   it("has a role form node for every chartered seat, held or vacant", () => {
     const roles = graph.nodes.filter((n) => n.kind === "role").map((n) => n.label);
-    expect(roles.sort()).toEqual(["@Backend Lead", "@Bridge Knight", "@Crown", "@Edge Engineer", "@Frontier Knight", "@Frontier Strategist", "@Lost Lead", "@Widget Engineer"]);
+    expect(roles.sort()).toEqual(["@Backend Lead", "@Bridge Knight", "@Crown", "@Ember Engineer", "@Frontier Knight", "@Frontier Strategist", "@Lost Lead", "@Widget Engineer"]);
   });
 
   it("targets each held role form at its holder's aria and leaves vacant ones untargeted", () => {
-    expect(edges("target").sort()).toEqual(["@Bridge Knight > aria Bridge Knight", "@Crown > aria Crown", "@Edge Engineer > aria Edge Engineer", "@Frontier Knight > aria Frontier Knight", "@Frontier Strategist > aria Frontier Strategist", "@Widget Engineer > aria Widget Engineer"]);
+    expect(edges("target").sort()).toEqual(["@Bridge Knight > aria Bridge Knight", "@Crown > aria Crown", "@Ember Engineer > aria Ember Engineer", "@Frontier Knight > aria Frontier Knight", "@Frontier Strategist > aria Frontier Strategist", "@Widget Engineer > aria Widget Engineer"]);
     for (const vacant of ["@c0de0004", "@c0de0005"]) expect(graph.edges.filter((e) => e.kind === "target" && e.a === vacant)).toEqual([]);
   });
 
   it("draws arias under their nearest chartered ancestor in the drawn tree", () => {
-    expect(edges("under").sort()).toEqual(["aria Crown > aria Edge Engineer", "aria Crown > aria Frontier Knight", "aria Frontier Knight > aria Frontier Strategist", "aria Frontier Knight > aria Widget Engineer", "aria Frontier Knight > forks"]);
+    expect(edges("under").sort()).toEqual(["aria Crown > aria Ember Engineer", "aria Crown > aria Frontier Knight", "aria Frontier Knight > aria Frontier Strategist", "aria Frontier Knight > aria Widget Engineer", "aria Frontier Knight > forks"]);
   });
 
   it("draws role forms under the form their reports-to names, and queue forms under their role", () => {
@@ -37,7 +37,7 @@ describe("the graph of one central command", () => {
       "@Bridge Knight > @Backend Lead",
       "@Bridge Knight > Backend Handoff",
       "@Crown > @Bridge Knight",
-      "@Crown > @Edge Engineer",
+      "@Crown > @Ember Engineer",
       "@Crown > @Frontier Knight",
       "@Frontier Knight > @Frontier Strategist",
       "@Frontier Knight > Deploy Queue",
@@ -49,7 +49,7 @@ describe("the graph of one central command", () => {
   });
 
   it("points a study from the studied queue form to the aria that studies it, and drops one it cannot find", () => {
-    expect(edges("study").sort()).toEqual(["Deploy Queue > aria Edge Engineer", "Frontier Handoff > aria Frontier Knight", "Review Queue > aria Crown"]);
+    expect(edges("study").sort()).toEqual(["Deploy Queue > aria Ember Engineer", "Frontier Handoff > aria Frontier Knight", "Review Queue > aria Crown"]);
   });
 
   it("flags a seat drawn under someone other than its reports-to, and keeps its form where it declares", () => {
@@ -96,7 +96,7 @@ describe("the graph of one central command", () => {
 describe("the command view", () => {
   it("keeps the central command and the seats drawn directly under it, one node each", () => {
     const view = collapse(graph);
-    expect(view.nodes.map((n) => n.label).sort()).toEqual(["Bridge Knight", "Crown", "Edge Engineer", "Frontier Knight", "Review Queue"]);
+    expect(view.nodes.map((n) => n.label).sort()).toEqual(["Bridge Knight", "Crown", "Ember Engineer", "Frontier Knight", "Review Queue"]);
   });
 
   it("folds deeper seats into their ancestor and counts them", () => {

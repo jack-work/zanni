@@ -209,7 +209,7 @@ const ROOTS: readonly TreeNodeData[] = [
         label: "arias",
         count: 4,
         children: [
-          { id: "a1", label: "zanni", count: 8, role: "@zanni", mantra: "Zanni: ship ordine & Sugiyama layered layout", here: true },
+          { id: "a1", label: "zanni", count: 8, role: "@zanni", mantra: "Pittore: ship board & layered layout", here: true },
           { id: "a2", label: "Frontend Engineer", count: 8, role: "@lane", mantra: "Frontend Engineer / figchat web", children: [{ id: "a3", label: "Review", count: 3, mantra: "Review: livedoc settle" }] },
           { id: "a4", label: "Backend", count: 6, mantra: "Backend: spain edge" },
         ],

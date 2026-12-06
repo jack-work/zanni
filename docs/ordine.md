@@ -13,7 +13,7 @@ style or handler of its own; `packages.order-site` builds it.
 
 ```html
 <main data-ordine="hierarchy" data-ordine-drift="drift" data-ordine-title="Order"
-      data-ordine-ui-owner="@flypaper-atlas" data-ordine-interval="30000"></main>
+      data-ordine-ui-owner="@copper-lantern" data-ordine-interval="30000"></main>
 ```
 
 `ordine.auto(document)` runs when the script loads: every `[data-ordine]` host
@@ -57,8 +57,8 @@ never holds a bridge token and never selects keys.
 const view = ordine.mount(document.getElementById('order'));
 const feed = ordine.feed(view, {
   url: 'hierarchy',
-  uiOwner: '@flypaper-atlas',
-  deploymentOwner: '@frosting-pushup',
+  uiOwner: '@copper-lantern',
+  deploymentOwner: '@velvet-anchor',
   interval: 30000
 });
 ```

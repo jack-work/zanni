@@ -75,7 +75,7 @@
         output_base: big ? 1200 : 0, opened_at: at - 600, started_at: at - 500, finished_at: at - 100
       });
     }
-    if (i % 7 === 4) node({ type: 'steering', role: 'input', markdown: 'also check the dark theme', sender: aid(9), sender_name: 'Il Zanni' });
+    if (i % 7 === 4) node({ type: 'steering', role: 'input', markdown: 'also check the dark theme', sender: aid(9), sender_name: 'Il Pittore' });
     node({ type: 'prose', markdown: OPENERS[i % OPENERS.length] + BODIES[i % BODIES.length] });
     if (i === 5) node({ type: 'sparkle', markdown: 'a node kind nobody planned for', extra: 'shown, not dropped' });
     if (extra) extra(t, node);
@@ -90,7 +90,7 @@
     turns[2].nodes.push({ type: 'prose', role: 'output', at: turns[2].at + 9000, markdown: EVIL + ' and ' + BIDI + ' and [x](javascript:alert(1))' });
     turns[2].nodes.push({ type: 'tool', role: 'output', at: turns[2].at + 9500, name: EVIL, tool_call_id: 'call_evil', status: 'ok', args: { command: EVIL }, summary: 'command=' + EVIL, output: EVIL, output_base: 0 });
     turns[8].inquiry_segments = [
-      { name: 'Il Zanni', sender: aid(2), text: 'The pass is ready for review.' },
+      { name: 'Il Pittore', sender: aid(2), text: 'The pass is ready for review.' },
       { name: 'the King', sender: 'king', text: 'Ship it behind the flag.' },
       { text: 'And tell me when it is up.' }
     ];
@@ -148,7 +148,7 @@
       core.ids = ids = Object.assign({ main: o.fixture.attend }, o.fixture.ids || {});
       core.fixture = o.fixture;
     } else {
-    add(ids.main, { state: 'idle', mantra: 'Zanni: ship ordine & Sugiyama layered layout', roles: ['@zanni'], handle: 'zanni' }, seedMain(base - Math.max(0, history - 26) * 61000, history));
+    add(ids.main, { state: 'idle', mantra: 'Pittore: ship board & layered layout', roles: ['@zanni'], handle: 'zanni' }, seedMain(base - Math.max(0, history - 26) * 61000, history));
     add(ids.lane, { state: 'idle', mantra: 'Frontend Engineer / figchat web', parent: ids.main, roles: ['@lane'] }, seedSmall(4, base, 1));
     var self = aid(2);
     var deltas = {};

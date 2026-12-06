@@ -93,7 +93,7 @@ test.describe("the order page against the fake door", () => {
   test("draws the graph of one central command and fits the screen", async ({ page }, info) => {
     const { errors } = await visit(page);
     await settle(page);
-    await expect(labels(page, "role")).toHaveText(["@Crown", "@Frontier Knight", "@Frontier Strategist", "@Widget Engineer", "@Edge Engineer", "@Bridge Knight", "@Backend Lead", "@Lost Lead"]);
+    await expect(labels(page, "role")).toHaveText(["@Crown", "@Frontier Knight", "@Frontier Strategist", "@Widget Engineer", "@Ember Engineer", "@Bridge Knight", "@Backend Lead", "@Lost Lead"]);
     await expect(labels(page, "queue")).toHaveText(["Deploy Queue", "Frontier Handoff", "Widget Work", "Backend Handoff", "Review Queue"]);
     await expect(page.locator(".ord-card, .ord-seats")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp("#/" + encodeURIComponent(CROWN) + "$"));
