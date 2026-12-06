@@ -3,6 +3,7 @@ import type { AriaClient } from "figaro-forms/aria";
 import { boundFormAtom, treeAtom } from "figaro-forms/aria/jotai";
 import { connectionLinkAtom, type Link } from "zanni-react/jotai/state/link";
 import { boardHash, parseBoardRoute, type BoardRoute } from "./board";
+import { ANSWERS_FORM, type Local } from "./answers";
 import { TOPOLOGY_FORM } from "./charter";
 import { canonFor, completeOf, readsOf, standingOf, viewOf, type OrderView, type Read, type Standing } from "./derive";
 import { orderHash, parseOrderRoute, type GraphView, type OrderRoute } from "./queue";
@@ -52,6 +53,13 @@ export const linkAtom = atom<Link>((get) => {
   const client = get(orderClientAtom);
   return client ? get(connectionLinkAtom(client)) : "detached";
 });
+
+export const answersFormAtom = atom((get) => {
+  const client = get(orderClientAtom);
+  return client ? get(boundFormAtom(client, ANSWERS_FORM)) : null;
+});
+
+export const localAnswersAtom = atom<ReadonlyMap<string, Local>>(new Map());
 
 export const canonAtom = atom((get) => canonFor(get(treeStateAtom)));
 

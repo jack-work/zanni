@@ -489,13 +489,16 @@
       },
       'figaro.set': function (c, id, p) {
         var a = core.arias[p.figaro_id];
-        if (!a) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
+        var plain = Object.prototype.hasOwnProperty.call(core.forms, p.figaro_id);
+        if (o.writable && o.writable.indexOf(p.figaro_id) < 0) { core.refused = (core.refused || []).concat([p.figaro_id]); fail(c, id, -32020, 'figaro: set on ' + p.figaro_id + ' denied to this principal'); return; }
+        if (!a && !plain) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
         var keys = patchKeys(p.patch || {}, '');
         var reserved = keys.filter(function (k) { return /^(system|runtime)(\.|$)/.test(k) || k === 'name' || k === 'role-name'; });
         if (reserved.length) { fail(c, id, -32020, reserved[0] + ' is reserved: the gateway may not write it'); return; }
         var next = applyPatch(p.patch || {}, formRoot(p.figaro_id));
-        a.edited = next;
-        if (typeof next.mantra === 'string') a.row.mantra = next.mantra;
+        if (plain) core.forms[p.figaro_id] = next;
+        else a.edited = next;
+        if (a && typeof next.mantra === 'string') a.row.mantra = next.mantra;
         var v = (formVer[p.figaro_id] || 1) + 1;
         formVer[p.figaro_id] = v;
         core.sets = (core.sets || []).concat([{ id: p.figaro_id, keys: keys }]);
@@ -662,6 +665,7 @@
       if (id === '@topology') return clone(core.topology || {});
       if (id === ASKS_FORM) return clone(core.orders);
       if (core.roles[id]) return clone(core.roles[id].form);
+      if (Object.prototype.hasOwnProperty.call(core.forms, id)) return clone(core.forms[id]);
       var a = core.arias[id];
       if (!a) return null;
       if (a.edited) return clone(a.edited);
@@ -687,6 +691,8 @@
     core.setOrders = function (root) { core.orders = clone(root); pushForm(ASKS_FORM); };
     core.topology = clone(o.topology || {});
     core.setTopology = function (root) { core.topology = clone(root); pushForm('@topology'); };
+    core.forms = clone(o.forms || {});
+    core.setForm = function (id, root) { core.forms[id] = clone(root); pushForm(id); };
     core.roles = {};
     (o.roles || []).forEach(function (r) { core.roles[r.id] = clone(r); });
     core.setRole = function (rid, form) { core.roles[rid].form = clone(form); pushForm(rid); pushForm('@arias'); };
