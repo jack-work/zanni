@@ -1,6 +1,5 @@
 'use strict';
 const fs = require('node:fs');
-const path = require('node:path');
 const strati = require('../../assets/strati/strati.js');
 const ordine = require('../../assets/ordine/ordine.js');
 
@@ -372,13 +371,11 @@ function bench() {
       const open = ordine.layout(model, { expanded: busiest[0] });
       row.busiest = { id: busiest[0], lanes: busiest[1].lanes.length, forks: busiest[1].forks.length, nodes: open.nodes.length };
       row.layoutOpen = time(() => ordine.layout(model, { expanded: busiest[0] }), 5);
-      const edges = (model.communications || []).filter(c => c.from === busiest[0] || c.to === busiest[0]).slice(0, 1);
       const probe = { from: open.nodes.find(n => n.kind === 'lead' && n.id !== busiest[0])?.id, to: busiest[0], kind: 'ui' };
       row.handoffRoute_one = time(() => ordine.handoffRoute(open, probe), 5);
       const fromSelected = model.communications.filter(c => c.from === probe.from);
       row.handoffs_for_one_selection = fromSelected.length;
       row.handoffRoute_all_for_selection = time(() => fromSelected.forEach(c => ordine.handoffRoute(open, c)), 3);
-      void edges;
     }
     table.ordine.push(row);
   }
@@ -422,4 +419,3 @@ if (opt('canary', false)) {
   console.error(list.length + ' distinct findings');
   process.exitCode = list.length ? 1 : 0;
 }
-void path;

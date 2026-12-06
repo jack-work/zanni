@@ -32,6 +32,13 @@ assert.equal(ordine.driftFor(model, null).state, 'failed');
 assert.equal(ordine.driftFor(model, { roles: 'x' }).state, 'failed');
 assert.equal(ordine.driftFor(model, { roles: [{ id: 'short', status: 'drift' }] }).outside.length, 1, 'ids too short to match prefix-wise do not match anything');
 
+const near = { root: '@frontend-lead', roles: [{ id: '@frontend-lead', title: 'Lead', manager: null }, { id: '@frontend-lead-2', title: 'Lead 2', manager: '@frontend-lead' }] };
+const nd = ordine.driftFor(near, { roles: [{ id: '@frontend-lead-2', status: 'drift', changes: [] }, { id: '@frontend-lead', status: 'ok', changes: [] }] });
+assert.equal(nd.roles['@frontend-lead-2'].status, 'drift', 'drift goes to the exact role id before a shorter id that prefixes it');
+assert.equal(nd.roles['@frontend-lead'].status, 'ok');
+const twin = { root: '@c0ffee00', roles: [{ id: '@c0ffee00', title: 'Root', manager: null }, { id: '@c0ffee0011', title: 'A', manager: '@c0ffee00' }, { id: '@c0ffee0022', title: 'B', manager: '@c0ffee00' }] };
+assert.deepEqual(ordine.driftFor(twin, { roles: [{ id: '@c0ffee001', status: 'drift', changes: [] }] }).outside.map(o => o.id), ['@c0ffee001'], 'a prefix that fits two roles goes to neither');
+
 function reply(status, json) { return { status, json: async () => json }; }
 const order = { root: '@king', forms: [{ id: '@king', parent: null, target_aria: 'a', state: { 'role-name': 'King of Malta' } }, { id: '@kingdeputy1', parent: '@king', target_aria: 'b', state: { 'role-name': 'Deputy' } }], topology: {}, arias: [{ id: 'a', state: 'active' }, { id: 'b', state: 'idle' }] };
 const hierarchy = { status: 'current', observed_at: 't', orders: [order] };

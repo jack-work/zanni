@@ -161,6 +161,30 @@ var strati = (function () {
     return { ...edge, points: simplify(path) };
   }
 
+  function countCrossings(order, segmentsByRank) {
+    const pos = new Map();
+    order.forEach(layer => layer.forEach((id, idx) => pos.set(id, idx)));
+    let count = 0;
+    for (let r = 0; r + 1 < order.length; r++) {
+      const segs = segmentsByRank[r].map(seg => [pos.get(seg.from), pos.get(seg.to)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const tree = new Array(order[r + 1].length + 2).fill(0);
+      let inserted = 0;
+      for (let i = 0; i < segs.length;) {
+        let end = i;
+        while (end < segs.length && segs[end][0] === segs[i][0]) end++;
+        for (let k = i; k < end; k++) {
+          let upto = 0;
+          for (let at = segs[k][1] + 1; at > 0; at -= at & -at) upto += tree[at];
+          count += inserted - upto;
+        }
+        for (let k = i; k < end; k++) for (let at = segs[k][1] + 1; at < tree.length; at += at & -at) tree[at]++;
+        inserted += end - i;
+        i = end;
+      }
+    }
+    return count;
+  }
+
   function assignBandRanks(ids, links, compare, allowCycles) {
     const adj = new Map(ids.map(id => [id, []]));
     for (const [i, e] of links.entries()) adj.get(e.from).push({ to: e.to, idx: i });
@@ -379,28 +403,7 @@ var strati = (function () {
     const segmentsByRank = Array.from({ length: expanded.length }, () => []);
     for (const s of linkSegments) segmentsByRank[rankOf.get(s.from)].push(s);
 
-    function crossingCount(order) {
-      const pos = positions(order);
-      let count = 0;
-      for (let r = 0; r + 1 < order.length; r++) {
-        const segs = segmentsByRank[r].map(seg => [pos.get(seg.from), pos.get(seg.to)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-        const tree = new Array(order[r + 1].length + 2).fill(0);
-        let inserted = 0;
-        for (let i = 0; i < segs.length;) {
-          let end = i;
-          while (end < segs.length && segs[end][0] === segs[i][0]) end++;
-          for (let k = i; k < end; k++) {
-            let upto = 0;
-            for (let at = segs[k][1] + 1; at > 0; at -= at & -at) upto += tree[at];
-            count += inserted - upto;
-          }
-          for (let k = i; k < end; k++) for (let at = segs[k][1] + 1; at < tree.length; at += at & -at) tree[at]++;
-          inserted += end - i;
-          i = end;
-        }
-      }
-      return count;
-    }
+    const crossingCount = order => countCrossings(order, segmentsByRank);
 
     const crossingsBefore = crossingCount(expanded);
     let best = expanded.map(l => l.slice()), bestScore = crossingsBefore;
@@ -808,11 +811,12 @@ var strati = (function () {
     }
 
     const sanitized = new Map();
+    const duplicates = [];
     for (const item of rawForms) {
       if (!item || !item.id) continue;
       const state = item.state && typeof item.state === 'object' ? item.state : item;
       const id = String(item.id);
-      if (sanitized.has(id)) throw new Error('Duplicate form id: ' + id);
+      if (sanitized.has(id)) { if (!duplicates.includes(id)) duplicates.push(id); continue; }
       const title = String(state['role-name'] || state.name || item.name || state.title || item.handle || id).trim();
       const targetAria = cleanParent(item.target_aria ?? state['target-aria'] ?? state.target_aria);
       const rawParent = cleanParent(item.parent ?? state.parent);
@@ -841,12 +845,14 @@ var strati = (function () {
       });
     }
 
+    const byHandle = new Map();
+    for (const f of sanitized.values()) if (f.handle && !byHandle.has(f.handle)) byHandle.set(f.handle, f.id);
     function resolveKnownId(ref) {
       if (!ref) return null;
       if (sanitized.has(ref)) return ref;
-      for (const f of sanitized.values()) {
-        if (f.handle === ref || (ref.startsWith('@') && ref.length >= 6 && f.id.startsWith(ref))) return f.id;
-      }
+      if (byHandle.has(ref)) return byHandle.get(ref);
+      if (!ref.startsWith('@') || ref.length < 6) return null;
+      for (const f of sanitized.values()) if (f.id.startsWith(ref)) return f.id;
       return null;
     }
 
@@ -862,21 +868,23 @@ var strati = (function () {
     if (!rootId || !sanitized.has(rootId)) throw new Error('Missing visible root form');
 
     const inSubtree = new Map();
-    function depthFromRoot(id, trail = new Set()) {
-      if (id === rootId) return 0;
-      if (inSubtree.has(id)) return inSubtree.get(id);
-      if (trail.has(id)) return -1;
-      const f = sanitized.get(id);
-      if (!f || !f.parentId) {
-        inSubtree.set(id, -1);
-        return -1;
+    inSubtree.set(rootId, 0);
+    function depthFromRoot(id) {
+      const path = [], onPath = new Set();
+      let cur = id, base = -1;
+      while (true) {
+        if (inSubtree.has(cur)) { base = inSubtree.get(cur); break; }
+        if (onPath.has(cur)) break;
+        const f = sanitized.get(cur);
+        path.push(cur); onPath.add(cur);
+        if (!f || !f.parentId) break;
+        cur = f.parentId;
       }
-      trail.add(id);
-      const pd = depthFromRoot(f.parentId, trail);
-      trail.delete(id);
-      const d = pd >= 0 ? pd + 1 : -1;
-      inSubtree.set(id, d);
-      return d;
+      for (let i = path.length - 1; i >= 0; i--) {
+        base = base >= 0 ? base + 1 : -1;
+        inSubtree.set(path[i], base);
+      }
+      return inSubtree.get(id);
     }
 
     const candidates = [];
@@ -1093,12 +1101,14 @@ var strati = (function () {
       roles,
       workers,
       communications,
+      duplicates,
       nodes: graphNodes,
       edges: graphEdges
     };
   }
 
   return {
+    crossings: countCrossings,
     layout: layoutLayered,
     layoutLayered,
     mergeSegments,

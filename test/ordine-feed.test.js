@@ -98,6 +98,21 @@ const current = { status: 'current', observed_at: '2026-11-17T04:00:00Z', orders
   const before = polled.states.length;
   await quiet.poll();
   assert.deepEqual(polled.states.slice(before).map(s => s.status), ['current'], 'a quiet poll keeps the tree until its reply');
+  for (const down of [new Error('network'), reply(503, { status: 'unavailable' }), reply(502, {}), reply(200, new Error('bad json'))]) {
+    answer = down;
+    const mark = polled.states.length;
+    assert.equal(await quiet.poll(), 'stale', 'a failed quiet poll keeps the chart and calls it stale');
+    assert.deepEqual(polled.states.slice(mark).map(s => s.status), ['stale']);
+    assert.deepEqual(quiet.roots(), ['@king', '@other'], 'a stale feed keeps its orders');
+  }
+  answer = new Error('network');
+  assert.equal(await quiet.poll(), 'stale', 'stale stays stale on the next failed poll');
+  answer = reply(200, current);
+  assert.equal(await quiet.poll(), 'current', 'a good poll after stale is current again');
+  answer = new Error('network');
+  assert.equal(await quiet.refresh(), 'unavailable', 'a loud refresh that fails is unavailable');
+  answer = reply(200, current);
+  await quiet.refresh();
   answer = reply(403, { status: 'denied' });
   await quiet.poll();
   assert.equal(polled.last().status, 'denied', 'a refused poll withdraws the tree');
@@ -107,6 +122,13 @@ const current = { status: 'current', observed_at: '2026-11-17T04:00:00Z', orders
   assert.deepEqual(quiet.roots(), []);
   quiet.close();
   assert.equal(await quiet.refresh(), 'closed');
+
+  const doubled = fakeView();
+  const twice = { ...order, forms: [...order.forms, { ...order.forms[1], target_aria: 'aria-other' }] };
+  const dupFeed = ordine.feed(doubled, { url: 'hierarchy', immediate: false, fetch: async () => reply(200, { status: 'current', orders: [twice] }) });
+  assert.equal(await dupFeed.refresh(), 'current', 'a duplicate form id does not take the order down');
+  assert.deepEqual(doubled.last().model.duplicates, ['@eng']);
+  dupFeed.close();
 
   console.log('Order feed: current projection, No owned orders, refusals, malformed replies, stale replies and quiet polls pass');
 })().catch(e => { console.error(e); process.exit(1); });

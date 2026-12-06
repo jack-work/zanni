@@ -63,6 +63,11 @@ export const localAnswersAtom = atom<ReadonlyMap<string, Local>>(new Map());
 
 export const canonAtom = atom((get) => canonFor(get(treeStateAtom)));
 
+export const knownIdsAtom = atom<string[]>((get) => {
+  const tree = get(treeStateAtom);
+  return tree ? [...tree.nodes.values()].flatMap((n) => (n.target ? [n.id, n.target] : [n.id])) : [];
+});
+
 export const readsAtom = atom<Read[]>((get) => {
   const client = get(orderClientAtom);
   const tree = get(treeStateAtom);

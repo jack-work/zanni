@@ -45,7 +45,8 @@ function checkGraph(graph, note) {
   }
   assert.ok(graph.segments.length <= graph.edges.reduce((n, e) => n + e.points.length - 1, 0));
   for (const g of graph.groups) {
-    const members = new Set(graph.edges.filter(e => e.from === g.id).map(e => e.to).concat(g.id));
+    const members = new Set([g.id]);
+    for (let grew = true; grew;) { grew = false; for (const e of graph.edges) if (members.has(e.from) && !members.has(e.to)) { members.add(e.to); grew = true; } }
     for (const n of graph.nodes) assert.equal(inside(n, g), members.has(n.id), `${note}: the region of ${g.id} and ${n.id}`);
     for (const n of graph.nodes) if (!members.has(n.id)) assert.ok(!overlap(n, g), `${note}: ${n.id} sits on the region of ${g.id}`);
     assert.ok(g.caption.y >= Math.max(...graph.nodes.filter(n => members.has(n.id)).map(n => n.y + n.height)), note + ': the caption sits under the last item');
@@ -175,6 +176,15 @@ for (let round = 0; round < 160; round++) {
   }
   assert.deepEqual(ordine.layout(model), closed);
 }
+
+const nested = { root: 'r', roles: [{ id: 'r', title: 'Root', manager: null }, { id: 'l', title: 'Lead', manager: 'r' }, { id: 's1', title: 'Staff 1', manager: 'l' }, { id: 's2', title: 'Staff 2', manager: 's1' }, { id: 's3', title: 'Staff 3', manager: 'l' }] };
+const nestedOpen = ordine.layout(nested, { expanded: 'l' });
+checkGraph(nestedOpen, 'nested staff');
+assert.deepEqual(nestedOpen.edges.filter(e => e.to.startsWith('s')).map(e => e.from + '>' + e.to), ['l>s1', 's1>s2', 'l>s3'], 'a staff role under another staff role is drawn under its manager');
+const s1 = nestedOpen.nodes.find(n => n.id === 's1'), s2 = nestedOpen.nodes.find(n => n.id === 's2');
+assert.ok(s2.y > s1.y + s1.height && s2.x > s1.x, 'nested staff sits below and indented from its manager');
+const chain = { root: 'r', roles: [{ id: 'r', title: 'Root', manager: null }, { id: 'l', title: 'Lead', manager: 'r' }, ...Array.from({ length: 12 }, (_, i) => ({ id: 'c' + i, title: 'C' + i, manager: i ? 'c' + (i - 1) : 'l' }))] };
+checkGraph(ordine.layout(chain, { expanded: 'l' }), 'a chain of twelve staff');
 
 assert.throws(() => ordine.layout({ ...approved, roles: [...approved.roles, approved.roles[1]] }), /Duplicate/);
 assert.throws(() => ordine.layout({ ...approved, roles: approved.roles.map(r => r.id === 'systems' ? { ...r, manager: 'ui' } : r) }), /Disconnected/);

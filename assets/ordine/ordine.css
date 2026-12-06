@@ -57,6 +57,8 @@ body:has(> .ordine) { margin: 0; }
 .ordine-dot { display: inline-block; flex: none; width: 8px; height: 8px; background: var(--ordine-line); }
 .ordine-live[data-state=live] .ordine-dot, .ordine-dot.ordine-active { background: var(--ordine-ui); }
 .ordine-dot.ordine-idle { background: var(--ordine-deployment); }
+.ordine-live[data-state=stale] { color: var(--ordine-deployment); }
+.ordine-live[data-state=stale] .ordine-dot { background: var(--ordine-deployment); }
 .ordine-dot.ordine-dormant { background: transparent; border: 1px solid var(--ordine-muted); }
 .ordine-blank { padding: 48px 20px; text-align: center; font-size: 20px; color: var(--ordine-muted); }
 
@@ -126,7 +128,7 @@ body:has(> .ordine) { margin: 0; }
 .ordine-rank { display: flex; align-items: center; gap: 6px; font: 15px/1 var(--z-mono); color: var(--ordine-muted); white-space: nowrap; overflow: hidden; }
 .ordine-rank span { overflow: hidden; text-overflow: ellipsis; }
 .ordine-summary { font-size: 14.5px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.ordine-fold { flex: none; display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 12px; border: 0; border-top: 1px solid var(--ordine-rule); background: none; font: 15px/1 var(--z-mono); color: var(--ordine-ui); text-align: left; white-space: nowrap; }
+.ordine-fold { flex: none; display: flex; align-items: center; gap: 7px; height: min(48px, max(26px, calc(25px / var(--ordine-zoom, 1)))); padding: 0 12px; border: 0; border-top: 1px solid var(--ordine-rule); background: none; font: 15px/1 var(--z-mono); color: var(--ordine-ui); text-align: left; white-space: nowrap; }
 .ordine-fold:hover, .ordine-open .ordine-fold { background: color-mix(in srgb, var(--ordine-ui) 12%, transparent); }
 .ordine-root { background: var(--ordine-accent); border-color: var(--ordine-accent); color: var(--z-on-accent, #f6ede2); }
 .ordine-root .ordine-pick { padding: 10px 14px; gap: 5px; }
@@ -160,7 +162,7 @@ body:has(> .ordine) { margin: 0; }
 .ordine-details-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ordine-details h2 { margin: 8px 0 4px; font: 400 31px/1.1 var(--z-display); letter-spacing: .01em; color: var(--ordine-accent-ink); }
 .ordine-reports { color: var(--ordine-muted); }
-.ordine-link { padding: 0; border: 0; background: none; color: var(--ordine-accent-ink) !important; text-decoration: underline; text-underline-offset: .15em; font-size: inherit; }
+.ordine-link { min-height: 24px; padding: 0; border: 0; background: none; color: var(--ordine-accent-ink) !important; text-decoration: underline; text-underline-offset: .15em; font-size: inherit; }
 .ordine-mantra { margin-top: 4px !important; font-style: italic; }
 .ordine-details section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ordine-rule); }
 .ordine-details h3 { font: 15px/1.1 var(--z-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ordine-muted); margin: 0 0 7px; }

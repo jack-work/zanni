@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "figaro-forms";
-import { ageLabel, ageTone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, linksIn, logHref } from "../src/order/board";
+import { ageLabel, ageTone, askGone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, idsOf, linksIn, logHref } from "../src/order/board";
 import type { FormRead, Read } from "../src/order/derive";
 
 const NOW = new Date(2026, 10, 25, 20, 0).getTime();
@@ -32,6 +32,28 @@ describe("the dates an ask's text names", () => {
     expect(datesIn("at 2026-11-20T10:00:00Z", NOW)).toEqual([Date.parse("2026-11-20T10:00:00Z")]);
     expect(datesIn("lanes L1-L7, 1-3 days, v0.102.1, ports 9114/9124", NOW)).toEqual([]);
   });
+
+  it("does not read a deadline or a range as the day an ask was made", () => {
+    const now = new Date(2026, 11, 6, 12).getTime();
+    expect(datesIn("decide by 12-20", now)).toEqual([]);
+    expect(datesIn("asked 12-05, decide by 12-20", now)).toEqual([new Date(2026, 11, 5).getTime()]);
+    expect(datesIn("takes 10-15 minutes", now)).toEqual([]);
+    expect(datesIn("needs 10-12 GB", now)).toEqual([]);
+    expect(datesIn("due 2026-12-20, opened 2026-12-01", now)).toEqual([new Date(2026, 11, 1).getTime()]);
+    expect(datesIn("ship 12-20", now)).toEqual([]);
+  });
+
+  it("reads a date far ahead as last year's", () => {
+    const now = new Date(2027, 0, 2, 12).getTime();
+    expect(datesIn("left open 12-30", now)).toEqual([new Date(2026, 11, 30).getTime()]);
+    expect(datesIn("since 12-31 23:xx", now)).toEqual([new Date(2026, 11, 31, 23, 0).getTime()]);
+  });
+
+  it("gives a deadline-only ask no age", () => {
+    const now = new Date(2026, 11, 6, 12).getTime();
+    const [ask] = boardOf([crown({ pick: "Pick the widget, decide by 12-20." })], now).asks;
+    expect(ask!.since).toBeUndefined();
+  });
 });
 
 describe("links an ask's text points at", () => {
@@ -56,6 +78,18 @@ describe("links an ask's text points at", () => {
   it("links a log path and a URL, and finds no sha inside the URL", () => {
     const links = linksIn("Read ~/.captains-log/2026/11/24/c0de-plan.md and https://example.org/x/c0ffee12345/y.");
     expect(links.map((l) => l.href)).toEqual(["https://example.org/x/c0ffee12345/y", logHref("2026/11/24/c0de-plan.md")]);
+  });
+
+  it("does not read a form id or a known aria id as a commit", () => {
+    expect(linksIn("zanni form @c0ffee12 waits")).toEqual([]);
+    const isId = idsOf(["7e1a0b2cdeadbeef7e1a0b2cdeadbeef", "@c0de0001"]);
+    expect(linksIn("zanni from blue-lantern 7e1a0b2c", "", isId)).toEqual([]);
+    expect(linksIn("zanni dev c0de4e8", "", isId)).toEqual([{ label: "c0de4e8", href: commitHref("zanni", "c0de4e8") }]);
+  });
+
+  it("knows the aria ids its forms and tree name", () => {
+    const [ask] = boardOf([crown({ "zanni-pick": "Ask feedface1 or c0ffee01 about c0de4e8." })], NOW, ["feedface1234"]).asks;
+    expect(ask!.links.map((l) => l.label)).toEqual(["c0de4e8"]);
   });
 
   it("does not read a 32 digit aria id or a word as a commit", () => {
@@ -97,6 +131,39 @@ describe("the board", () => {
     expect(board.asks.map((a) => a.key)).toEqual(["dated", "undated"]);
     expect(board.unread).toEqual(["@c0de0102"]);
     expect(board.settled).toBe(false);
+  });
+});
+
+describe("an entry's links", () => {
+  it("lists each link once and shows commits with no repo unlinked", () => {
+    const [ask] = boardOf(
+      [
+        queue({
+          twice: { title: "Twice", state: "open", attention: BOSS, branch: "lane/c0de", commits: ["c0ffee2", "c0ffee2"], links: ["https://example.org/a", "https://example.org/a"], body: { uri: "https://example.org/a" }, detail: "See c0ffee2 and https://example.org/a." },
+        }),
+      ],
+      NOW,
+    ).asks;
+    expect(ask!.links).toEqual([
+      { label: "lane/c0de", href: undefined },
+      { label: "c0ffee2", href: undefined },
+      { label: "https://example.org/a", href: "https://example.org/a" },
+    ]);
+  });
+
+  it("dedupes against the repo's own commit links", () => {
+    const [ask] = boardOf([queue({ one: { title: "One", state: "open", attention: BOSS, repo: "zanni", commits: ["c0ffee2", "c0ffee2"], detail: "Tip c0ffee2." } })], NOW).asks;
+    expect(ask!.links).toEqual([{ label: "c0ffee2", href: commitHref("zanni", "c0ffee2") }]);
+  });
+});
+
+describe("a deep link to an ask", () => {
+  it("is gone once the board has settled without it", () => {
+    const board = boardOf([crown({ here: "Still here." })], NOW);
+    expect(askGone(board, askId("pending", "@c0de0001", "here"))).toBe(false);
+    expect(askGone(board, askId("pending", "@c0de0001", "closed"))).toBe(true);
+    expect(askGone(board, undefined)).toBe(false);
+    expect(askGone({ ...board, settled: false }, "pending:c0de0001:closed")).toBe(false);
   });
 });
 

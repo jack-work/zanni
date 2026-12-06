@@ -52,7 +52,7 @@ export const askId = (kind: AskKind, form: string, key: string): string => kind 
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/g;
 const LOG_RE = /(?:~\/\.captains-log\/|(?<![\w/]))(20\d\d\/[01]\d\/[0-3]\d\/[\w.-]+\.md)\b/g;
 const BRANCH_RE = new RegExp("(?<![\\w/.-])((?:" + BRANCH_PREFIXES.join("|") + ")\\/[\\w./-]*[\\w-])", "g");
-const SHA_RE = /(?<![\w/.-])([0-9a-f]{40}|[0-9a-f]{7,12})(?![\w-])/g;
+const SHA_RE = /(?<![\w/.@-])([0-9a-f]{40}|[0-9a-f]{7,12})(?![\w-])/g;
 const WORD_RE = /[a-z][a-z0-9-]*[a-z0-9]/g;
 
 function trimUrl(url: string): string {
@@ -70,7 +70,16 @@ export const repoIn = (key: string): string => key.split(/[-_.]/).find((w) => KE
 
 const looksLikeSha = (s: string): boolean => /\d/.test(s) && /[a-f]/.test(s);
 
-export function linksIn(text: string, repoHint = ""): KeelLink[] {
+export type IsId = (hex: string) => boolean;
+
+const noIds: IsId = () => false;
+
+export function idsOf(known: Iterable<string>): IsId {
+  const ids = [...new Set([...known].map(bare).filter((id) => id.length >= 7))];
+  return (hex) => ids.some((id) => id.startsWith(hex));
+}
+
+export function linksIn(text: string, repoHint = "", isId: IsId = noIds): KeelLink[] {
   const out: KeelLink[] = [];
   const seen = new Set<string>();
   const push = (label: string, href: string | undefined) => {
@@ -92,7 +101,7 @@ export function linksIn(text: string, repoHint = ""): KeelLink[] {
     push(m[1]!, repo ? branchHref(repo, m[1]!) : undefined);
   }
   for (const m of rest.matchAll(SHA_RE)) {
-    if (!looksLikeSha(m[1]!)) continue;
+    if (!looksLikeSha(m[1]!) || isId(m[1]!)) continue;
     const repo = repoBefore(rest, m.index!, repoHint);
     push(m[1]!, repo ? commitHref(repo, m[1]!) : undefined);
   }
@@ -106,23 +115,38 @@ function digit(c: string | undefined): number {
   return c === undefined || c === "x" ? 0 : Number(c);
 }
 
+const DAY = 86_400_000;
+const FOLD_AFTER = 300 * DAY;
+const UNIT_AFTER = /^\s*(?:min(?:ute)?s?|h|hrs?|hours?|days?|d|weeks?|wks?|months?|ms|s|secs?|seconds?|[kmgt]i?b|px|%|items?|lanes?|forms?|arias?)\b/i;
+const AHEAD_BEFORE = /\b(?:by|before|until|till|due|deadline|after|ends?|expires?|ttl|on or before|no later than)[\s:]*$/i;
+const PAST_BEFORE = /\b(?:asked|since|from|raised|opened|filed|posted|sent|started)[\s:]*$/i;
+
+function shortDate(t: number, past: boolean, now: number, month: number, day: number, hour: number, minute: number): number | undefined {
+  if (t <= now + DAY) return t;
+  if (past || t - now > FOLD_AFTER) return new Date(new Date(now).getFullYear() - 1, month, day, hour, minute).getTime();
+  return undefined;
+}
+
 export function datesIn(text: string, now: number): number[] {
   const out: number[] = [];
   let rest = text;
+  const before = (at: number): string => text.slice(Math.max(0, at - 24), at);
   for (const m of text.matchAll(ISO_RE)) {
-    const t = m[4] ? Date.parse(m[0]) : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-    if (!Number.isNaN(t)) out.push(t);
     rest = rest.replace(m[0], " ".repeat(m[0].length));
+    if (AHEAD_BEFORE.test(before(m.index!))) continue;
+    const t = m[4] ? Date.parse(m[0]) : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+    if (!Number.isNaN(t) && t <= now + DAY) out.push(t);
   }
   const year = new Date(now).getFullYear();
   for (const m of rest.matchAll(SHORT_RE)) {
+    const at = m.index!;
+    if (UNIT_AFTER.test(rest.slice(at + m[0].length)) || AHEAD_BEFORE.test(before(at))) continue;
     const month = Number(m[1]) - 1;
     const day = Number(m[2]);
     const hour = m[3] ? Number(m[3]) : 0;
     const minute = m[3] ? digit(m[4]) * 10 + digit(m[5]) : 0;
-    let t = new Date(year, month, day, hour, minute).getTime();
-    if (t > now + 86_400_000) t = new Date(year - 1, month, day, hour, minute).getTime();
-    out.push(t);
+    const t = shortDate(new Date(year, month, day, hour, minute).getTime(), PAST_BEFORE.test(before(at)), now, month, day, hour, minute);
+    if (t !== undefined) out.push(t);
   }
   return out;
 }
@@ -136,7 +160,7 @@ const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
 
-function pendingOf(read: Read, now: number): BoardAsk[] {
+function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
   const comms = read.form.root.comms;
   const pending = isObject(comms) ? comms.pending : undefined;
   if (!isObject(pending)) return [];
@@ -161,26 +185,34 @@ function pendingOf(read: Read, now: number): BoardAsk[] {
         state: "pending",
         since,
         approx: at === undefined && since !== undefined,
-        links: linksIn(body, repoIn(key)),
+        links: linksIn(body, repoIn(key), isId),
       },
     ];
   });
 }
 
-function entryLinks(e: Entry, words: string): KeelLink[] {
+function entryLinks(e: Entry, words: string, isId: IsId): KeelLink[] {
   const out: KeelLink[] = [];
-  if (e.repo && e.branch) out.push({ label: e.branch, href: branchHref(e.repo, e.branch) });
-  if (e.repo) for (const c of e.commits) out.push({ label: c, href: commitHref(e.repo, c) });
-  for (const l of e.links) out.push({ label: l, href: safeHref(l) });
-  if (e.body) out.push({ label: e.body.uri, href: safeHref(e.body.uri) });
-  const seen = new Set(out.map((l) => l.href ?? l.label));
-  for (const l of linksIn(words, e.repo)) if (!seen.has(l.href ?? l.label)) out.push(l);
+  const seen = new Set<string>();
+  const push = (l: KeelLink) => {
+    const key = l.href ?? "text:" + l.label;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(l);
+  };
+  if (e.branch) push({ label: e.branch, href: e.repo ? branchHref(e.repo, e.branch) : undefined });
+  for (const c of e.commits) push({ label: c, href: e.repo ? commitHref(e.repo, c) : undefined });
+  for (const l of e.links) push({ label: l, href: safeHref(l) });
+  if (e.body) push({ label: e.body.uri, href: safeHref(e.body.uri) });
+  for (const l of linksIn(words, e.repo, isId)) push(l);
   return out;
 }
 
+export const askGone = (board: Board, open: string | undefined): boolean => open !== undefined && board.settled && !board.asks.some((a) => a.id === open);
+
 const extraText = (e: Entry, key: string): string => text(e.extra.find(([k]) => k === key)?.[1]);
 
-function queueAsksOf(read: Read): BoardAsk[] {
+function queueAsksOf(read: Read, isId: IsId): BoardAsk[] {
   if (!read.queue) return [];
   const queue = read.queue;
   return entriesOf(read.form.root as JsonObject)
@@ -200,7 +232,7 @@ function queueAsksOf(read: Read): BoardAsk[] {
         state: e.state,
         since: instant(e.stateAt),
         approx: false,
-        links: entryLinks(e, blocked + "\n" + detail),
+        links: entryLinks(e, blocked + "\n" + detail, isId),
       };
     });
 }
@@ -212,7 +244,8 @@ export function byAge(a: BoardAsk, b: BoardAsk): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-export function boardOf(reads: readonly Read[], now: number): Board {
+export function boardOf(reads: readonly Read[], now: number, known: Iterable<string> = []): Board {
+  const isId = idsOf([...known, ...reads.flatMap((r) => [r.id, r.role?.target ?? ""])]);
   const asks: BoardAsk[] = [];
   const unread: string[] = [];
   let settled = true;
@@ -226,7 +259,7 @@ export function boardOf(reads: readonly Read[], now: number): Board {
       continue;
     }
     if (r.form.phase !== "ready") continue;
-    asks.push(...pendingOf(r, now), ...queueAsksOf(r));
+    asks.push(...pendingOf(r, now, isId), ...queueAsksOf(r, isId));
   }
   return { asks: asks.sort(byAge), unread, settled };
 }

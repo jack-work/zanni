@@ -183,4 +183,31 @@ for (const stray of [strayCycles, [selfParent], [{ id: '@d', state: { name: 'D',
   assert.deepEqual(kept.roles.map(r => r.id), ['@king', '@lead'], 'a cycle outside the root subtree leaves the order standing and is not drawn');
 }
 
+const twice = strati.fromForms({ root: '@root', forms: [
+  { id: '@root', parent: null, target_aria: 'a', state: { name: 'Root' } },
+  { id: '@lead', parent: '@root', target_aria: 'b', state: { name: 'Lead' } },
+  { id: '@lead', parent: '@root', target_aria: 'c', state: { name: 'Lead again' } }
+] });
+assert.deepEqual(twice.roles.map(r => [r.id, r.title]), [['@root', 'Root'], ['@lead', 'Lead']], 'a duplicate form id keeps the first form and leaves the order standing');
+assert.deepEqual(twice.duplicates, ['@lead'], 'the dropped duplicate is named');
+assert.deepEqual(strati.fromForms({ root: '@root', forms: [{ id: '@root', parent: null, target_aria: 'a', state: { name: 'Root' } }] }).duplicates, []);
+
+const chain = [{ id: '@n0', parent: null, target_aria: 'a0', state: { name: 'Root' } }];
+for (let i = 1; i < 20000; i++) chain.push({ id: '@n' + i, parent: '@n' + (i - 1), target_aria: 'a' + i, state: { name: 'N' + i } });
+assert.equal(strati.fromForms({ root: '@n0', forms: chain.slice().reverse() }).roles.length, 20000, 'a long chain listed child-first does not overflow the stack');
+
+let crossSeed = 7;
+const crossRand = n => (crossSeed = (crossSeed * 1664525 + 1013904223) >>> 0) % n;
+for (let round = 0; round < 400; round++) {
+  const order = Array.from({ length: 2 + crossRand(4) }, (_, r) => Array.from({ length: 1 + crossRand(7) }, (_, i) => r + ':' + i));
+  const byRank = order.map(() => []);
+  for (let r = 0; r + 1 < order.length; r++) for (let k = crossRand(12); k > 0; k--) byRank[r].push({ from: order[r][crossRand(order[r].length)], to: order[r + 1][crossRand(order[r + 1].length)] });
+  const at = new Map(order.flatMap(layer => layer.map((id, i) => [id, i])));
+  let brute = 0;
+  for (const segs of byRank) for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    if ((at.get(segs[i].from) - at.get(segs[j].from)) * (at.get(segs[i].to) - at.get(segs[j].to)) < 0) brute++;
+  }
+  assert.equal(strati.crossings(order, byRank), brute, 'the crossing count matches a brute-force pair count, multi-edges and shared ends included');
+}
+
 console.log('strati: orthogonal and bundled Sugiyama layout, bands, cycle policy, A* routing and Figaro forms projection pass');

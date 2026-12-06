@@ -76,7 +76,7 @@ var ordine = (function () {
 
 
   const SHEET = { width: 1124, axis: 562, bus: 178, top: 224, pitch: 230, row: 196, columns: 3 };
-  const STAFF = { width: 160, height: 118, lead: 32, drop: 46, columns: [28, 214] };
+  const STAFF = { width: 160, height: 118, lead: 32, drop: 46, gap: 24, indent: 16, squeeze: 80, columns: [28, 214] };
   const ROWS = { rail: 32, x: 50, width: 324, gap: 6, lane: 34, fork: 52 };
 
   function members(model, id) {
@@ -122,13 +122,33 @@ var ordine = (function () {
       edges.push({ from: model.root, to: expanded, points: [{ x: axis, y: foot }, { x: axis, y: SHEET.bus }, { x: trunk, y: SHEET.bus }, { x: trunk, y: lead.y }] });
       const inside = members(model, expanded);
       let cursor = base;
-      inside.staff.forEach((role, i) => {
-        const column = i % 2;
+      const depthOf = new Map([[expanded, 0]]), boxOf = new Map();
+      for (const role of inside.staff) depthOf.set(role.id, depthOf.get(role.manager) + 1);
+      const deepest = Math.max(1, ...depthOf.values());
+      const step = deepest > 1 ? Math.min(STAFF.indent, STAFF.squeeze / (deepest - 1)) : 0;
+      const nests = new Set(inside.staff.filter(r => depthOf.get(r.id) > 1).map(r => r.manager));
+      let column = 0;
+      inside.staff.forEach(role => {
+        const depth = depthOf.get(role.id);
+        if (depth > 1) {
+          const boss = boxOf.get(role.manager), x = STAFF.columns[0] + step * (depth - 1);
+          const box = { id: role.id, kind: 'staff', x, y: cursor + STAFF.gap, width: STAFF.width - step * (depth - 1), height: STAFF.height }, rail = boss.x + step / 2, mid = box.y + box.height / 2;
+          nodes.push(box);
+          boxOf.set(role.id, box);
+          edges.push({ from: role.manager, to: role.id, points: [{ x: rail, y: boss.y + boss.height }, { x: rail, y: mid }, { x: box.x, y: mid }] });
+          cursor = box.y + box.height;
+          return;
+        }
+        const alone = nests.has(role.id);
+        if (alone && column) { column = 0; }
         if (!column) cursor += STAFF.lead;
-        const bus = cursor, box = { id: role.id, kind: 'staff', x: STAFF.columns[column], y: bus + STAFF.drop, width: STAFF.width, height: STAFF.height };
+        const bus = column ? cursor - STAFF.height - STAFF.drop : cursor;
+        const box = { id: role.id, kind: 'staff', x: STAFF.columns[column], y: bus + STAFF.drop, width: STAFF.width, height: STAFF.height };
         nodes.push(box);
+        boxOf.set(role.id, box);
         edges.push({ from: expanded, to: role.id, points: [{ x: trunk, y: base }, { x: trunk, y: bus }, { x: box.x + 80, y: bus }, { x: box.x + 80, y: box.y }] });
-        if (column || i === inside.staff.length - 1) cursor = box.y + box.height;
+        cursor = box.y + box.height;
+        column = alone || column ? 0 : 1;
       });
       const workers = new Map((model.workers || []).map(w => [w.id, w]));
       function depth(item) {
@@ -294,13 +314,13 @@ var ordine = (function () {
     return blocks.filter(Boolean);
   }
 
-  const MESSAGES = { loading: 'Waiting for the authorized order', resyncing: 'Resyncing the authorized order', stale: 'Order unavailable: waiting for a current projection', unavailable: 'Order unavailable', empty: 'No owned orders', denied: 'Order unavailable', signedout: 'Sign in to view your order' };
+  const MESSAGES = { loading: 'Waiting for the authorized order', resyncing: 'Resyncing the authorized order', stale: 'Out of date: showing the last order, retrying', unavailable: 'Order unavailable', empty: 'No owned orders', denied: 'Order unavailable', signedout: 'Sign in to view your order' };
 
   function mount(host, options = {}) {
     if (!host || host.ordine) throw new Error('Order view requires an unused host');
     const doc = host.ownerDocument, win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
     let model = null, graph = null, selected = null, expanded = null, view = 'map', query = '', showHandoffs = false, driftOnly = false;
-    let zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, destroyed = false, signature = '', counts = '', sheet = 0;
+    let zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, destroyed = false, signature = '', counts = '', sheet = 0, restoring = false;
     const listeners = [];
     const still = win.matchMedia('(prefers-reduced-motion: reduce)'), narrow = win.matchMedia('(max-width: 1160px)');
     function el(tag, text, cls) {
@@ -447,7 +467,15 @@ var ordine = (function () {
       tools.hidden = view !== 'map';
       hint.hidden = !!expanded;
     }
+    function boundPan() {
+      if (!graph || !viewport.clientWidth) return;
+      const w = graph.width * zoom, h = graph.height * zoom, vw = viewport.clientWidth, vh = viewport.clientHeight || h;
+      const keepX = Math.min(64, w), keepY = Math.min(64, h);
+      pan = { x: Math.min(vw - keepX, Math.max(keepX - w, pan.x)), y: Math.min(vh - keepY, Math.max(keepY - h, pan.y)) };
+    }
     function applyCamera() {
+      boundPan();
+      scene.style.setProperty('--ordine-zoom', String(zoom));
       scene.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
       zoomLabel.textContent = Math.round(zoom * 100) + '%';
     }
@@ -458,8 +486,20 @@ var ordine = (function () {
       const tall = Math.max(room, Math.ceil(graph.height * zoom) + 76) + 'px';
       if (viewport.style.height !== tall) viewport.style.height = tall;
       const spare = viewport.clientWidth - graph.width * zoom, open = graph.groups[0];
-      if (!held) pan = { x: spare < 0 && open ? 8 - open.x * zoom : spare / 2, y: 16 };
+      if (!held) { pan = { x: spare < 0 && open ? 8 - open.x * zoom : spare / 2, y: 16 }; reveal(doc.activeElement); }
       applyCamera();
+    }
+    function reveal(target) {
+      const node = target && cards.contains(target) && target.matches(':focus-visible') ? target.closest('.ordine-node') : null;
+      const id = node && (node.dataset.role || node.dataset.item);
+      const box = id && graph ? graph.nodes.find(b => b.id === id) : null;
+      if (!box) return false;
+      const margin = 8, vw = viewport.clientWidth, vh = viewport.clientHeight;
+      const shift = (lo, size, room) => lo < margin || size > room - margin * 2 ? margin - lo : lo + size > room - margin ? room - margin - lo - size : 0;
+      const dx = shift(pan.x - viewport.scrollLeft + box.x * zoom, box.width * zoom, vw), dy = shift(pan.y - viewport.scrollTop + box.y * zoom, box.height * zoom, vh);
+      if (!dx && !dy) return false;
+      pan = { x: pan.x + dx, y: pan.y + dy };
+      return true;
     }
     function scheduleFit() {
       if (frame) win.cancelAnimationFrame(frame);
@@ -597,7 +637,7 @@ var ordine = (function () {
       if (focusId) {
         const again = [...cards.querySelectorAll('[data-role],[data-item]')].find(n => (n.dataset.role || n.dataset.item) === focusId);
         const target = again && (again.dataset.item ? again : again.querySelector(focusFold ? '.ordine-fold' : '.ordine-pick') || again.querySelector('.ordine-pick'));
-        if (target) target.focus({ preventScroll: true });
+        if (target) { restoring = true; try { target.focus({ preventScroll: true }); } finally { restoring = false; } }
       }
     }
     function inner(role, into) {
@@ -768,6 +808,7 @@ var ordine = (function () {
     }
     function update(state) {
       if (destroyed) throw new Error('Detached order view');
+      if (state.status === 'stale' && model) { status.textContent = MESSAGES.stale; live.dataset.state = 'stale'; return; }
       if (state.status !== 'current') { clear(MESSAGES[state.status] || 'Order unavailable'); return; }
       let next, keep = expanded;
       try {
@@ -791,7 +832,7 @@ var ordine = (function () {
       const all = leads().map(id => members(model, id)), lanes = all.reduce((n, m) => n + m.lanes.length, 0), forks = all.reduce((n, m) => n + m.forks.length, 0);
       counts = model.roles.length + (model.roles.length === 1 ? ' role' : ' roles') + (lanes ? ' · ' + lanes + ' lanes' : '') + (forks ? ' · ' + forks + ' live forks' : '');
       crumb.textContent = roles().get(model.root).title;
-      sub.textContent = counts + '. Temporary work stays with its owner.';
+      sub.textContent = counts + '. Temporary work stays with its owner.' + (model.duplicates && model.duplicates.length ? ' Skipped a second form named ' + model.duplicates.join(', ') + '.' : '');
       meta.textContent = driftSummary(model.drift);
       meta.hidden = !meta.textContent;
       if (first) { viewport.hidden = view !== 'map'; legend.hidden = view !== 'map'; owners.hidden = view !== 'owners'; }
@@ -835,21 +876,14 @@ var ordine = (function () {
     listen(viewport, 'lostpointercapture', endPointer);
     listen(viewport, 'scroll', () => {
       if (!viewport.scrollLeft && !viewport.scrollTop) return;
-      held = true;
       pan = { x: pan.x - viewport.scrollLeft, y: pan.y - viewport.scrollTop };
+      if (drag) drag = { ...drag, px: drag.px - viewport.scrollLeft, py: drag.py - viewport.scrollTop };
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
       applyCamera();
     });
     listen(viewport, 'focusin', e => {
-      const node = e.target.closest && e.target.closest('.ordine-node');
-      if (!node || !e.target.matches(':focus-visible')) return;
-      const r = node.getBoundingClientRect(), v = viewport.getBoundingClientRect(), margin = 8;
-      const shift = (lo, hi, vlo, vhi) => lo < vlo || hi - lo > vhi - vlo - margin * 2 ? vlo + margin - lo : hi > vhi ? vhi - margin - hi : 0;
-      const dx = shift(r.left, r.right, v.left, v.right), dy = shift(r.top, r.bottom, v.top, v.bottom);
-      if (!dx && !dy) return;
-      held = true;
-      pan = { x: pan.x + dx, y: pan.y + dy };
+      if (restoring || !reveal(e.target)) return;
       applyCamera();
     });
     listen(viewport, 'wheel', e => {
@@ -886,11 +920,22 @@ var ordine = (function () {
     return engine.fromForms(snapshot, options);
   }
 
+  const bareForm = id => String(id || '').replace(/^@/, '');
+
   function sameForm(a, b) {
-    const x = String(a || '').replace(/^@/, ''), y = String(b || '').replace(/^@/, '');
+    const x = bareForm(a), y = bareForm(b);
     if (!x || !y) return false;
     const n = Math.min(x.length, y.length);
     return n >= 8 && x.slice(0, n) === y.slice(0, n);
+  }
+
+  function formOwner(known, id) {
+    const want = bareForm(id);
+    const names = k => [k.id, ...k.alias];
+    const exact = known.find(k => names(k).some(a => bareForm(a) === want));
+    if (exact) return exact;
+    const hits = known.filter(k => names(k).some(a => sameForm(a, want)));
+    return hits.length === 1 ? hits[0] : undefined;
   }
 
   function driftFor(model, body) {
@@ -902,7 +947,7 @@ var ordine = (function () {
       const status = ['ok', 'drift', 'error', 'missing', 'extra'].includes(r.status) ? r.status : 'error';
       const changes = Array.isArray(r.changes) ? r.changes.filter(c => c && typeof c.key === 'string').map(c => ({ key: c.key, live: typeof c.live === 'string' ? c.live : JSON.stringify(c.live === undefined ? null : c.live), want: typeof c.want === 'string' ? c.want : JSON.stringify(c.want === undefined ? null : c.want) })) : [];
       const entry = { status, changes, unseated: r.unseated === true, error: typeof r.error === 'string' ? r.error : '', role: typeof r.role === 'string' ? r.role : '' };
-      const hit = known.find(k => sameForm(k.id, r.id) || k.alias.some(a => sameForm(a, r.id)));
+      const hit = formOwner(known, r.id);
       if (!hit) { out.outside.push({ id: r.id, ...entry }); continue; }
       const prior = out.roles[hit.id];
       if (!prior) { out.roles[hit.id] = entry; continue; }
@@ -951,24 +996,27 @@ var ordine = (function () {
     async function refresh(quiet) {
       if (closed) return 'closed';
       const mine = ++generation;
-      if (!(quiet === true && last === 'current')) {
+      const holding = quiet === true && (last === 'current' || last === 'stale') && orders.length > 0;
+      if (!holding) {
         orders = [];
         show({ status: last === 'loading' ? 'loading' : 'resyncing' });
       }
+      const failed = () => show({ status: holding ? 'stale' : 'unavailable' });
       let res, body;
       try {
         res = await fetchFn(url, { headers: options.headers || {}, credentials: 'same-origin', cache: 'no-store' });
       } catch (_) {
-        return mine === generation && !closed ? show({ status: 'unavailable' }) : 'superseded';
+        return mine === generation && !closed ? failed() : 'superseded';
       }
       if (mine !== generation || closed) return 'superseded';
-      if (res.status !== 200) return show({ status: REFUSALS[res.status] || 'unavailable' });
+      if (res.status === 401 || res.status === 403) { orders = []; return show({ status: REFUSALS[res.status] }); }
+      if (res.status !== 200) return failed();
       try { body = await res.json(); } catch (_) { body = null; }
       if (mine !== generation || closed) return 'superseded';
-      if (!body || typeof body !== 'object') return show({ status: 'unavailable' });
+      if (!body || typeof body !== 'object') return failed();
       if (body.status === 'empty') return show({ status: 'empty' });
-      if (body.status !== 'current' || !Array.isArray(body.orders)) return show({ status: 'unavailable' });
-      if (body.orders.some(o => !o || typeof o.root !== 'string' || !Array.isArray(o.forms))) return show({ status: 'unavailable' });
+      if (body.status !== 'current' || !Array.isArray(body.orders)) return failed();
+      if (body.orders.some(o => !o || typeof o.root !== 'string' || !Array.isArray(o.forms))) return failed();
       orders = body.orders;
       if (driftUrl) {
         driftBody = null;
