@@ -52,7 +52,7 @@ export const askId = (kind: AskKind, form: string, key: string): string => kind 
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/g;
 const LOG_RE = /(?:~\/\.captains-log\/|(?<![\w/]))(20\d\d\/[01]\d\/[0-3]\d\/[\w.-]+\.md)\b/g;
 const BRANCH_RE = new RegExp("(?<![\\w/.-])((?:" + BRANCH_PREFIXES.join("|") + ")\\/[\\w./-]*[\\w-])", "g");
-const SHA_RE = /(?<![\w/.-])([0-9a-f]{40}|[0-9a-f]{7,12})(?![\w-])/g;
+const SHA_RE = /(?<![\w/.@-])([0-9a-f]{40}|[0-9a-f]{7,12})(?![\w-])/g;
 const WORD_RE = /[a-z][a-z0-9-]*[a-z0-9]/g;
 
 function trimUrl(url: string): string {
@@ -70,7 +70,16 @@ export const repoIn = (key: string): string => key.split(/[-_.]/).find((w) => KE
 
 const looksLikeSha = (s: string): boolean => /\d/.test(s) && /[a-f]/.test(s);
 
-export function linksIn(text: string, repoHint = ""): KeelLink[] {
+export type IsId = (hex: string) => boolean;
+
+const noIds: IsId = () => false;
+
+export function idsOf(known: Iterable<string>): IsId {
+  const ids = [...new Set([...known].map(bare).filter((id) => id.length >= 7))];
+  return (hex) => ids.some((id) => id.startsWith(hex));
+}
+
+export function linksIn(text: string, repoHint = "", isId: IsId = noIds): KeelLink[] {
   const out: KeelLink[] = [];
   const seen = new Set<string>();
   const push = (label: string, href: string | undefined) => {
@@ -92,7 +101,7 @@ export function linksIn(text: string, repoHint = ""): KeelLink[] {
     push(m[1]!, repo ? branchHref(repo, m[1]!) : undefined);
   }
   for (const m of rest.matchAll(SHA_RE)) {
-    if (!looksLikeSha(m[1]!)) continue;
+    if (!looksLikeSha(m[1]!) || isId(m[1]!)) continue;
     const repo = repoBefore(rest, m.index!, repoHint);
     push(m[1]!, repo ? commitHref(repo, m[1]!) : undefined);
   }
@@ -151,7 +160,7 @@ const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
 
-function pendingOf(read: Read, now: number): BoardAsk[] {
+function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
   const comms = read.form.root.comms;
   const pending = isObject(comms) ? comms.pending : undefined;
   if (!isObject(pending)) return [];
@@ -176,26 +185,26 @@ function pendingOf(read: Read, now: number): BoardAsk[] {
         state: "pending",
         since,
         approx: at === undefined && since !== undefined,
-        links: linksIn(body, repoIn(key)),
+        links: linksIn(body, repoIn(key), isId),
       },
     ];
   });
 }
 
-function entryLinks(e: Entry, words: string): KeelLink[] {
+function entryLinks(e: Entry, words: string, isId: IsId): KeelLink[] {
   const out: KeelLink[] = [];
   if (e.repo && e.branch) out.push({ label: e.branch, href: branchHref(e.repo, e.branch) });
   if (e.repo) for (const c of e.commits) out.push({ label: c, href: commitHref(e.repo, c) });
   for (const l of e.links) out.push({ label: l, href: safeHref(l) });
   if (e.body) out.push({ label: e.body.uri, href: safeHref(e.body.uri) });
   const seen = new Set(out.map((l) => l.href ?? l.label));
-  for (const l of linksIn(words, e.repo)) if (!seen.has(l.href ?? l.label)) out.push(l);
+  for (const l of linksIn(words, e.repo, isId)) if (!seen.has(l.href ?? l.label)) out.push(l);
   return out;
 }
 
 const extraText = (e: Entry, key: string): string => text(e.extra.find(([k]) => k === key)?.[1]);
 
-function queueAsksOf(read: Read): BoardAsk[] {
+function queueAsksOf(read: Read, isId: IsId): BoardAsk[] {
   if (!read.queue) return [];
   const queue = read.queue;
   return entriesOf(read.form.root as JsonObject)
@@ -215,7 +224,7 @@ function queueAsksOf(read: Read): BoardAsk[] {
         state: e.state,
         since: instant(e.stateAt),
         approx: false,
-        links: entryLinks(e, blocked + "\n" + detail),
+        links: entryLinks(e, blocked + "\n" + detail, isId),
       };
     });
 }
@@ -227,7 +236,8 @@ export function byAge(a: BoardAsk, b: BoardAsk): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-export function boardOf(reads: readonly Read[], now: number): Board {
+export function boardOf(reads: readonly Read[], now: number, known: Iterable<string> = []): Board {
+  const isId = idsOf([...known, ...reads.flatMap((r) => [r.id, r.role?.target ?? ""])]);
   const asks: BoardAsk[] = [];
   const unread: string[] = [];
   let settled = true;
@@ -241,7 +251,7 @@ export function boardOf(reads: readonly Read[], now: number): Board {
       continue;
     }
     if (r.form.phase !== "ready") continue;
-    asks.push(...pendingOf(r, now), ...queueAsksOf(r));
+    asks.push(...pendingOf(r, now, isId), ...queueAsksOf(r, isId));
   }
   return { asks: asks.sort(byAge), unread, settled };
 }

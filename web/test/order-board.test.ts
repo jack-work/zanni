@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "figaro-forms";
-import { ageLabel, ageTone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, linksIn, logHref } from "../src/order/board";
+import { ageLabel, ageTone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, idsOf, linksIn, logHref } from "../src/order/board";
 import type { FormRead, Read } from "../src/order/derive";
 
 const NOW = new Date(2026, 10, 25, 20, 0).getTime();
@@ -78,6 +78,18 @@ describe("links an ask's text points at", () => {
   it("links a log path and a URL, and finds no sha inside the URL", () => {
     const links = linksIn("Read ~/.captains-log/2026/11/24/c0de-plan.md and https://example.org/x/c0ffee12345/y.");
     expect(links.map((l) => l.href)).toEqual(["https://example.org/x/c0ffee12345/y", logHref("2026/11/24/c0de-plan.md")]);
+  });
+
+  it("does not read a form id or a known aria id as a commit", () => {
+    expect(linksIn("zanni form @c0ffee12 waits")).toEqual([]);
+    const isId = idsOf(["7e1a0b2cdeadbeef7e1a0b2cdeadbeef", "@c0de0001"]);
+    expect(linksIn("zanni from blue-lantern 7e1a0b2c", "", isId)).toEqual([]);
+    expect(linksIn("zanni dev c0de4e8", "", isId)).toEqual([{ label: "c0de4e8", href: commitHref("zanni", "c0de4e8") }]);
+  });
+
+  it("knows the aria ids its forms and tree name", () => {
+    const [ask] = boardOf([crown({ "zanni-pick": "Ask feedface1 or c0ffee01 about c0de4e8." })], NOW, ["feedface1234"]).asks;
+    expect(ask!.links.map((l) => l.label)).toEqual(["c0de4e8"]);
   });
 
   it("does not read a 32 digit aria id or a word as a commit", () => {

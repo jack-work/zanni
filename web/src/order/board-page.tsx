@@ -7,7 +7,7 @@ import { ageLabel, ageTone, boardOf, type Board, type BoardAsk } from "./board";
 import { shortId } from "./roles";
 import { orderHash } from "./queue";
 import { Status } from "./standing";
-import { answersFormAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, viewAtom } from "./state";
+import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, viewAtom } from "./state";
 
 const TICK_MS = 60_000;
 
@@ -187,8 +187,9 @@ export function BoardPage({ open }: { open: string | undefined }) {
   const client = useAtomValue(orderClientAtom);
   const link = useAtomValue(linkAtom);
   const reads = useAtomValue(readsAtom);
+  const known = useAtomValue(knownIdsAtom);
   const now = useTick(TICK_MS);
-  const board = useMemo(() => boardOf(reads, now), [reads, now]);
+  const board = useMemo(() => boardOf(reads, now, known), [reads, now, known]);
   return (
     <div className="ord" data-link={link}>
       <header className="ord-bar">
