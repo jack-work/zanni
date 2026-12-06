@@ -162,16 +162,19 @@ describe("what is shown", () => {
   const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
 
   it("opens what is under way and folds what is settled", () => {
-    expect(rowsOf(forest, new Map(), new Set()).map((n) => n.key)).toEqual(["@a", "@b", "@d", "@c"]);
+    expect(rowsOf(forest, new Map()).map((n) => n.key)).toEqual(["@a", "@b", "@d", "@c"]);
     expect(openByDefault(forest.byKey.get("@c")!)).toBe(false);
   });
 
-  it("lets a choice override the default and a selection force its trail open", () => {
-    expect(rowsOf(forest, new Map([["@b", false]]), new Set()).map((n) => n.key)).toEqual(["@a", "@b", "@c"]);
-    expect(rowsOf(forest, new Map([["@c", true]]), new Set()).map((n) => n.key)).toEqual(["@a", "@b", "@d", "@c", "@e"]);
-    const trail = new Set(trailOf(forest, "@e"));
-    expect([...trail]).toEqual(["@c", "@a"]);
-    expect(rowsOf(forest, new Map([["@b", false]]), trail).map((n) => n.key)).toEqual(["@a", "@b", "@c", "@e"]);
+  it("lets a choice override the default", () => {
+    expect(rowsOf(forest, new Map([["@b", false]])).map((n) => n.key)).toEqual(["@a", "@b", "@c"]);
+    expect(rowsOf(forest, new Map([["@c", true]])).map((n) => n.key)).toEqual(["@a", "@b", "@d", "@c", "@e"]);
+  });
+
+  it("names the trail from a node up to its root, nearest first", () => {
+    expect(trailOf(forest, "@e")).toEqual(["@c", "@a"]);
+    expect(trailOf(forest, "@a")).toEqual([]);
+    expect(trailOf(forest, "@nowhere")).toEqual([]);
   });
 });
 

@@ -222,12 +222,13 @@ export function trailOf(forest: Forest, key: string): string[] {
   return out;
 }
 
-export function rowsOf(forest: Forest, openness: ReadonlyMap<string, boolean>, forced: ReadonlySet<string>): IssueNode[] {
+export const isOpen = (node: IssueNode, openness: ReadonlyMap<string, boolean>): boolean => node.children.length > 0 && (openness.get(node.key) ?? openByDefault(node));
+
+export function rowsOf(forest: Forest, openness: ReadonlyMap<string, boolean>): IssueNode[] {
   const rows: IssueNode[] = [];
   const walk = (node: IssueNode): void => {
     rows.push(node);
-    const open = forced.has(node.key) || (openness.get(node.key) ?? openByDefault(node));
-    if (open) node.children.forEach(walk);
+    if (isOpen(node, openness)) node.children.forEach(walk);
   };
   forest.roots.forEach(walk);
   return rows;
