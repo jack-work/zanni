@@ -60,7 +60,7 @@
     return out;
   }
 
-  var DELIM = /^\s{0,3}\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  var DELIM = /^\s{0,3}\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/;
 
   function cells(line) {
     var out = [], cur = '', tick = false, t = line.trim();
@@ -84,7 +84,7 @@
   }
 
   function tableAt(lines, i) {
-    if (i + 1 >= lines.length || lines[i].indexOf('|') < 0 || !DELIM.test(lines[i + 1]) || lines[i + 1].indexOf('-') < 0) return null;
+    if (i + 1 >= lines.length || lines[i].indexOf('|') < 0 || !DELIM.test(lines[i + 1].trimEnd()) || lines[i + 1].indexOf('-') < 0) return null;
     var head = cells(lines[i]), align = aligns(lines[i + 1]);
     if (head.length !== align.length || head.length < 1) return null;
     return { head: head, align: align };

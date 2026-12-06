@@ -22,7 +22,9 @@ const CASES = {
   'fences-open': (k) => '```\n'.repeat(k),
   'tilde-ladder': (k) => '~~~\n```\n'.repeat(Math.floor(k / 2)),
   'ticks-run': (k) => 'x' + '`'.repeat(k * 16),
-  'ticks-run-tail': (k) => '`'.repeat(k * 16) + 'x`'
+  'ticks-run-tail': (k) => '`'.repeat(k * 16) + 'x`',
+  'delim-spaces': (k) => '|a|\n|-' + ' '.repeat(k * 8) + 'x',
+  'delim-cells': (k) => '|a|\n|-' + '| - '.repeat(k) + ' '.repeat(k * 4) + 'x'
 };
 
 function cpuMs(fn) {
