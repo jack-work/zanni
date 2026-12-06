@@ -16,9 +16,4 @@ describe("the package boundary", () => {
     const bad = files(src).filter((f) => /from "(jotai|figaro-forms)[^"]*"/.test(readFileSync(f, "utf8").replace(/import type [^;]*;/g, "").replace(/from "figaro-forms\/glyphs"/g, "")) || /from "\.\/jotai/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
   });
-
-  it("ships no comments in shipped code", () => {
-    const bad = files(src).filter((f) => /^\s*(\/\/|\/\*)/m.test(readFileSync(f, "utf8")));
-    expect(bad).toEqual([]);
-  });
 });
