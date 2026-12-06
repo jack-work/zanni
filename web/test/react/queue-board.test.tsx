@@ -28,7 +28,7 @@ describe("QueueBoard", () => {
 
   it("marks each cell with its outcome and duration, and leaves absent steps empty", () => {
     render(<QueueBoard {...props} />);
-    const failed = data.commits.find((c) => c.ref === "lane/forms-signedout")!;
+    const failed = data.commits.find((c) => c.ref === "lane/sample-forms")!;
     const row = document.querySelector<HTMLElement>(`[data-trace="${failed.trace}"]`)!;
     const cells = [...row.querySelectorAll<HTMLElement>(".zr-qb-cell")];
     expect(cells.map((c) => c.dataset.outcome ?? "empty")).toEqual(["ok", "ok", "ok", "fail", "empty", "empty", "empty", "empty"]);
@@ -44,7 +44,7 @@ describe("QueueBoard", () => {
     const prod = data.commits.find((c) => c.ref === "dev" && c.repo === "zanni")!;
     const cell = document.querySelector<HTMLElement>(`[data-trace="${prod.trace}"]`)!.querySelectorAll<HTMLElement>(".zr-qb-cell")[5]!;
     expect(cell.title).toContain("prod_deploy activate ok");
-    for (const want of ["site fig.kelliher.info", "unit figchat", "actor el-zapador", "cand c-0612", "box spain"]) expect(cell.title).toContain(want);
+    for (const want of ["site fig.kelliher.info", "unit figchat", "actor el-barquero", "cand c-0612", "box spain"]) expect(cell.title).toContain(want);
   });
 
   it("folds several spans of one step into one cell: worst outcome, last duration, a count", () => {
@@ -77,7 +77,7 @@ describe("QueueBoard", () => {
 
   it("splits an acceptance failure from a clean activation", () => {
     render(<QueueBoard {...props} />);
-    const row = document.querySelector<HTMLElement>(`[data-trace="${data.commits.find((c) => c.ref === "lane/web-resume")!.trace}"]`)!;
+    const row = document.querySelector<HTMLElement>(`[data-trace="${data.commits.find((c) => c.ref === "lane/sample-resume")!.trace}"]`)!;
     const cells = [...row.querySelectorAll<HTMLElement>(".zr-qb-cell")];
     expect([cells[5]!.dataset.outcome, cells[6]!.dataset.outcome]).toEqual(["ok", "fail"]);
     const acceptance = document.querySelector<HTMLElement>('thead [data-step="prod_deploy"][data-phase="acceptance"]')!;
