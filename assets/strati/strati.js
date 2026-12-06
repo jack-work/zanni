@@ -865,7 +865,7 @@ var strati = (function () {
     function depthFromRoot(id, trail = new Set()) {
       if (id === rootId) return 0;
       if (inSubtree.has(id)) return inSubtree.get(id);
-      if (trail.has(id)) throw new Error('Cyclic form hierarchy');
+      if (trail.has(id)) return -1;
       const f = sanitized.get(id);
       if (!f || !f.parentId) {
         inSubtree.set(id, -1);
