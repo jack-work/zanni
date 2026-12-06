@@ -24,7 +24,10 @@ const CASES = {
   'ticks-run': (k) => 'x' + '`'.repeat(k * 16),
   'ticks-run-tail': (k) => '`'.repeat(k * 16) + 'x`',
   'delim-spaces': (k) => '|a|\n|-' + ' '.repeat(k * 8) + 'x',
-  'delim-cells': (k) => '|a|\n|-' + '| - '.repeat(k) + ' '.repeat(k * 4) + 'x'
+  'delim-cells': (k) => '|a|\n|-' + '| - '.repeat(k) + ' '.repeat(k * 4) + 'x',
+  'item-cr': (k) => '- ' + ' '.repeat(k * 8) + 'a\rb',
+  'item-ls': (k) => '- ' + ' '.repeat(k * 8) + 'a\u2028b',
+  'ordered-cr': (k) => '1. ' + ' '.repeat(k * 8) + 'a\rb'
 };
 
 function cpuMs(fn) {
