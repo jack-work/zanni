@@ -1,0 +1,97 @@
+import { createStore } from "jotai";
+import { AriaClient } from "figaro-forms/aria";
+import { afterEach, describe, expect, it } from "vitest";
+import { issuesAtom, openIssueAtom } from "../src/order/issues-state";
+import { orderClientAtom } from "../src/order/state";
+import { mock } from "./mock";
+
+const ROOTS = "@praxis-test-roots";
+const A = "@praxis-test-issue-1";
+const B = "@praxis-test-issue-2";
+
+const issue = (o: Record<string, unknown>) => ({ praxis: { topic: "tessera", k: 0, n: 1, status: "claimed", summary: "invented", ...o } });
+
+async function until<T>(read: () => T | undefined): Promise<T> {
+  for (let i = 0; i < 300; i++) {
+    const v = read();
+    if (v !== undefined) return v;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  throw new Error("never arrived");
+}
+
+function door(search = "?roots=" + ROOTS, hash = "#/issues") {
+  window.history.replaceState(null, "", "/" + search + hash);
+  const core = (mock as unknown as { create(o: object): any }).create({ step: 1 });
+  const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+  const store = createStore();
+  store.set(orderClientAtom, client);
+  const stop = store.sub(issuesAtom, () => {});
+  return { core, store, close: () => (stop(), client.close()) };
+}
+
+afterEach(() => window.history.replaceState(null, "", "/"));
+
+describe("the issues read", () => {
+  it("walks the roots form to the issues and grows when a child is minted", async () => {
+    const { core, store, close } = door();
+    core.setForm(ROOTS, { rows: [{ form: A, topic: "tessera", status: "split", updated_at: "2026-01-01T00:00:00Z" }] });
+    core.setForm(A, issue({ status: "split", children: [{ id: "feed00112233", state: "pending", k: 1, summary: "to come", status: "claimed" }] }));
+    const first = await until(() => {
+      const r = store.get(issuesAtom).forest.roots[0];
+      return r?.children[0]?.kind === "pending" ? r : undefined;
+    });
+    expect(first.key).toBe(A);
+    expect(first.children[0]!.summary).toBe("to come");
+
+    core.setForm(B, issue({ k: 1, parent_form: A, status: "in-progress", summary: "minted" }));
+    core.setForm(A, issue({ status: "split", children: [{ id: "feed00112233", state: "minted", number: 2, k: 1, summary: "to come", status: "claimed", form: B }] }));
+    const grown = await until(() => {
+      const c = store.get(issuesAtom).forest.roots[0]?.children[0];
+      return c?.kind === "issue" && c.status === "in-progress" ? c : undefined;
+    });
+    expect(grown.key).toBe(B);
+    expect(store.get(issuesAtom).forest.byKey.get("pending:feed00112233")).toBe(grown);
+
+    core.setForm(B, issue({ k: 1, parent_form: A, status: "done", summary: "minted" }));
+    await until(() => (store.get(issuesAtom).forest.byKey.get(B)?.status === "done" ? true : undefined));
+    close();
+  });
+
+  it("names a roots form it cannot read", async () => {
+    const { store, close } = door();
+    const read = await until(() => {
+      const r = store.get(issuesAtom).roots[0];
+      return r && r.look !== "loading" ? r : undefined;
+    });
+    expect(read).toEqual({ form: ROOTS, look: "unreadable" });
+    expect(store.get(issuesAtom).forest.roots).toEqual([]);
+    close();
+  });
+
+  it("shows the tree of a deep-linked form with no roots form, climbing by parent_form", async () => {
+    const { core, store, close } = door("", "#/issues/" + encodeURIComponent(B));
+    core.setForm(A, issue({ status: "split", children: [{ number: 2, k: 1, form: B }] }));
+    core.setForm(B, issue({ k: 1, parent_form: A }));
+    const forest = await until(() => {
+      const f = store.get(issuesAtom).forest;
+      return f.roots[0]?.children[0]?.kind === "issue" && f.roots[0].children[0].problem === undefined ? f : undefined;
+    });
+    expect(forest.roots.map((r) => r.key)).toEqual([A]);
+    expect(forest.byKey.get(B)?.parent).toBe(A);
+    close();
+  });
+
+  it("reads nothing off the issues address", async () => {
+    const { store, close } = door("?roots=" + ROOTS, "#/@96447061");
+    expect(store.get(issuesAtom).forest.roots).toEqual([]);
+    close();
+  });
+
+  it("opens a node by writing it into the address", () => {
+    const { store, close } = door();
+    store.set(openIssueAtom, B);
+    expect(window.location.hash).toBe("#/issues/" + encodeURIComponent(B));
+    close();
+  });
+});
