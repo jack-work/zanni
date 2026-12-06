@@ -376,16 +376,27 @@ var strati = (function () {
       return pos;
     }
 
+    const segmentsByRank = Array.from({ length: expanded.length }, () => []);
+    for (const s of linkSegments) segmentsByRank[rankOf.get(s.from)].push(s);
+
     function crossingCount(order) {
       const pos = positions(order);
       let count = 0;
       for (let r = 0; r + 1 < order.length; r++) {
-        const segs = linkSegments.filter(s => rankOf.get(s.from) === r);
-        for (let i = 0; i < segs.length; i++) {
-          for (let j = i + 1; j < segs.length; j++) {
-            const a = segs[i], b = segs[j];
-            if ((pos.get(a.from) - pos.get(b.from)) * (pos.get(a.to) - pos.get(b.to)) < 0) count++;
+        const segs = segmentsByRank[r].map(seg => [pos.get(seg.from), pos.get(seg.to)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const tree = new Array(order[r + 1].length + 2).fill(0);
+        let inserted = 0;
+        for (let i = 0; i < segs.length;) {
+          let end = i;
+          while (end < segs.length && segs[end][0] === segs[i][0]) end++;
+          for (let k = i; k < end; k++) {
+            let upto = 0;
+            for (let at = segs[k][1] + 1; at > 0; at -= at & -at) upto += tree[at];
+            count += inserted - upto;
           }
+          for (let k = i; k < end; k++) for (let at = segs[k][1] + 1; at < tree.length; at += at & -at) tree[at]++;
+          inserted += end - i;
+          i = end;
         }
       }
       return count;
@@ -397,14 +408,15 @@ var strati = (function () {
       const downward = sweep % 2 === 0;
       const start = downward ? 1 : expanded.length - 2;
       const end = downward ? expanded.length : -1;
+      const pos = positions(expanded);
       for (let r = start; r !== end; r += downward ? 1 : -1) {
-        const pos = positions(expanded);
         const old = new Map(expanded[r].map((id, idx) => [id, idx]));
         const scores = new Map(expanded[r].map(id => {
           const adj = (downward ? up : down).get(id) ?? [];
           return [id, adj.length ? adj.reduce((s, m) => s + pos.get(m), 0) / adj.length : old.get(id)];
         }));
         expanded[r].sort((a, b) => scores.get(a) - scores.get(b) || old.get(a) - old.get(b));
+        expanded[r].forEach((id, idx) => pos.set(id, idx));
       }
       const score = crossingCount(expanded);
       if (score < bestScore) {
@@ -853,7 +865,7 @@ var strati = (function () {
     function depthFromRoot(id, trail = new Set()) {
       if (id === rootId) return 0;
       if (inSubtree.has(id)) return inSubtree.get(id);
-      if (trail.has(id)) throw new Error('Cyclic form hierarchy');
+      if (trail.has(id)) return -1;
       const f = sanitized.get(id);
       if (!f || !f.parentId) {
         inSubtree.set(id, -1);

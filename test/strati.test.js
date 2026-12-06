@@ -176,4 +176,11 @@ assert.equal(laned.roles[2].summary, 'Owns the intent queue.');
 assert.ok(laned.roles[2].charter.includes('\n- the cut.'), 'the charter keeps its lines for the inspector');
 assert.equal(laned.roles[1].summary, 'Lead of the backend.');
 
+const strayCycles = ['@a', '@b'].map((id, i) => ({ id, parent: ['@b', '@a'][i], target_aria: 'x' + i, state: { name: 'Stray ' + id } }));
+const selfParent = { id: '@c', parent: '@c', target_aria: 'x2', state: { name: 'Self' } };
+for (const stray of [strayCycles, [selfParent], [{ id: '@d', state: { name: 'D', 'reports-to': '@e' }, target_aria: 'x3' }, { id: '@e', state: { name: 'E', 'reports-to': '@d' }, target_aria: 'x4' }]]) {
+  const kept = strati.fromForms({ root: '@king', forms: [{ id: '@king', parent: null, target_aria: 'a', state: { name: 'King' } }, { id: '@lead', parent: '@king', target_aria: 'b', state: { name: 'Lead' } }, ...stray] });
+  assert.deepEqual(kept.roles.map(r => r.id), ['@king', '@lead'], 'a cycle outside the root subtree leaves the order standing and is not drawn');
+}
+
 console.log('strati: orthogonal and bundled Sugiyama layout, bands, cycle policy, A* routing and Figaro forms projection pass');

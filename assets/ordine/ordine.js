@@ -833,6 +833,25 @@ var ordine = (function () {
     listen(viewport, 'pointerup', endPointer);
     listen(viewport, 'pointercancel', endPointer);
     listen(viewport, 'lostpointercapture', endPointer);
+    listen(viewport, 'scroll', () => {
+      if (!viewport.scrollLeft && !viewport.scrollTop) return;
+      held = true;
+      pan = { x: pan.x - viewport.scrollLeft, y: pan.y - viewport.scrollTop };
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+      applyCamera();
+    });
+    listen(viewport, 'focusin', e => {
+      const node = e.target.closest && e.target.closest('.ordine-node');
+      if (!node || !e.target.matches(':focus-visible')) return;
+      const r = node.getBoundingClientRect(), v = viewport.getBoundingClientRect(), margin = 8;
+      const shift = (lo, hi, vlo, vhi) => lo < vlo || hi - lo > vhi - vlo - margin * 2 ? vlo + margin - lo : hi > vhi ? vhi - margin - hi : 0;
+      const dx = shift(r.left, r.right, v.left, v.right), dy = shift(r.top, r.bottom, v.top, v.bottom);
+      if (!dx && !dy) return;
+      held = true;
+      pan = { x: pan.x + dx, y: pan.y + dy };
+      applyCamera();
+    });
     listen(viewport, 'wheel', e => {
       if (!e.ctrlKey) return;
       e.preventDefault();
