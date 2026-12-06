@@ -16,10 +16,10 @@ describe("deltaRowsOf, the pager's table", () => {
     expect(
       lines({
         "@f1.status": d("@f1", "studied", "set", "open", "merged"),
-        "@f1.sha": d("@f1", "studied", "set", undefined, "8b12f128"),
+        "@f1.sha": d("@f1", "studied", "set", undefined, "c0dea5b4"),
         "a1.phase": d("a1", "bound", "set", "seed", "canary"),
       }),
-    ).toEqual(["phase  seed -> canary", "@f1.sha  ∅ -> 8b12f128", "@f1.status  open -> merged"]);
+    ).toEqual(["phase  seed -> canary", "@f1.sha  ∅ -> c0dea5b4", "@f1.status  open -> merged"]);
   });
 
   it("a removed key keeps its old side, a deleted form is one banner row", () => {
@@ -53,9 +53,9 @@ describe("deltaRowsOf, the pager's table", () => {
 
   it("a fork's birth keys leave no rows, and only on the bound form", () => {
     const deltas = {
-      "a1.runtime.forked_from": d("a1", "bound", "set", undefined, "aaaa1111"),
-      "a1.system.forked_from": d("a1", "bound", "set", undefined, "aaaa1111"),
-      "a1.aria_id": d("a1", "bound", "set", undefined, "beef5678"),
+      "a1.runtime.forked_from": d("a1", "bound", "set", undefined, "c0debcf3"),
+      "a1.system.forked_from": d("a1", "bound", "set", undefined, "c0debcf3"),
+      "a1.aria_id": d("a1", "bound", "set", undefined, "c0de033b"),
       "a1.mantra": d("a1", "bound", "set", undefined, "sing"),
       "@f2.aria_id": d("@f2", "studied", "set", undefined, "kept"),
     };

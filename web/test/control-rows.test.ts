@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ctxLine, controlRows, statusWord, type ControlInput } from "zanni-react/jotai";
 
 const base: ControlInput = {
-  aria: "e36a7ec5e5b69c40c2c0c15cf2582d43",
+  aria: "c0de5472bd30d3bca9e81cdad332b26f",
   name: "tripod-onion",
   link: "live",
   running: false,
