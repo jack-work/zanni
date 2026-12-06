@@ -1,7 +1,8 @@
-import { isObject, type Json, type JsonObject } from "figaro-forms";
+import { isObject, type JsonObject } from "figaro-forms";
 import { bare } from "./charter";
 import type { Read } from "./derive";
-import { entriesOf, instant, safeHref, type Entry } from "./queue";
+import { instant, text } from "zanni-react/jotai/lib/json";
+import { entriesOf, safeHref, type Entry } from "./queue";
 
 export const BOSS = "gluck";
 
@@ -155,8 +156,6 @@ export function firstSentence(text: string): string {
   const m = /^(.+?[.?!])(\s|$)/s.exec(text.trim());
   return (m ? m[1]! : text).trim();
 }
-
-const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
 

@@ -1,6 +1,7 @@
 import type { TreeNode, TreeState } from "figaro-forms/aria";
 import { describe, expect, it } from "vitest";
-import { namerOf, rolesOf, shortId } from "../src/order/roles";
+import { shortId } from "zanni-react";
+import { namerOf, rolesOf } from "../src/order/roles";
 
 const node = (o: Partial<TreeNode> & { id: string }): TreeNode => ({ kind: "aria", label: o.id, roleName: undefined, target: undefined, handle: undefined, mantra: undefined, parent: undefined, children: [], daemon: "d", state: "idle", status: "live", roles: [], cwd: undefined, activeAt: undefined, ctx: undefined, ctxLimit: undefined, reapsAt: undefined, bound: false, ...o });
 

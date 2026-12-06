@@ -1,4 +1,4 @@
-export { bytes, clip, clock, duration, stamp, time } from "./lib/format";
+export { bytes, clip, clock, duration, plural, shortId, stamp, time } from "./lib/format";
 export { Button, ButtonGroup } from "./button";
 export type { ButtonGroupProps, ButtonProps, ButtonSize, ButtonVariant } from "./button";
 export { Shell } from "./shell";

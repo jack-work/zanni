@@ -1,3 +1,4 @@
+import { shortId } from "../../index";
 import { atom, type PrimitiveAtom } from "jotai";
 import { boundFormWriterOf } from "figaro-forms/aria";
 import { boundFormAtom } from "figaro-forms/aria/jotai";
@@ -157,7 +158,7 @@ export const runCommandAtom = atom(null, async (get, set, line: string): Promise
       const got = base ? resolveAria(base, nodes) : at ? { id: at.aria } : { why: "no aria is open" };
       if ("why" in got) return fail(doc.name + ": " + got.why + ".");
       set(goAtom, { store, aria: got.id, ...(turn ? { turn } : {}) });
-      return ok("Showing " + got.id.slice(0, 8) + ".");
+      return ok("Showing " + shortId(got.id) + ".");
     }
     case "send": {
       if (!prompt) return fail("send: the text follows --. " + (doc.usage ?? ""));
@@ -230,7 +231,7 @@ export const runCommandAtom = atom(null, async (get, set, line: string): Promise
       if (typeof id !== "string") return id;
       const node = get(treeStateAtom)?.nodes.get(id);
       const own = id === at?.aria ? get(attendedFactsAtom) : undefined;
-      const label = node?.mantra || node?.handle || own?.mantra || id.slice(0, 8);
+      const label = node?.mantra || node?.handle || own?.mantra || shortId(id);
       return ok(doc.name === "name" ? label : label + ": " + (node?.state ?? "unknown") + (node?.cwd ? "  " + node.cwd : ""));
     }
     case "state": {

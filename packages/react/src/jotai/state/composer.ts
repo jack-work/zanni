@@ -1,6 +1,6 @@
 import { atom, type PrimitiveAtom } from "jotai";
 import { flushSync } from "react-dom";
-import { transition } from "../../index";
+import { transition, shortId } from "../../index";
 import { audioSessionAtom, cancelSpeechAtom, unlockAudio } from "./audio";
 import { goAtom, attendedAtom } from "./route";
 import { rosterActionAtom } from "./roster";
@@ -264,5 +264,5 @@ export const forkAtom = atom(null, async (get, set, req: number | ForkRequest): 
     land(() => set(goAtom, { store: at.store, aria: alternative }));
     if (note) set(composerAtom(keyOf(at.store, alternative)), (s) => ({ ...s, note }));
   } else if (note) set(comp, (s) => ({ ...s, note }));
-  return { ok: true, done: "Forked into " + alternative.slice(0, 8) + "." };
+  return { ok: true, done: "Forked into " + shortId(alternative) + "." };
 });

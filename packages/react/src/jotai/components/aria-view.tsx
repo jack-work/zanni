@@ -1,4 +1,4 @@
-import { Button, LatestPill, glyphs, scrollEdge, scrollRoot, useTranscriptScroll, watchScroll, Plain, TranscriptContext, TurnView } from "../../index";
+import { Button, LatestPill, glyphs, scrollEdge, scrollRoot, useTranscriptScroll, watchScroll, Plain, TranscriptContext, TurnView, shortId } from "../../index";
 import { useAtomValue, useSetAtom } from "jotai";
 import { ariaAtom } from "figaro-forms/aria/jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -67,7 +67,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const speakingHere = speaking && speaking.aria === aria ? speaking : null;
   const forking = useAtomValue(composerAtom(keyOf(attended.store, aria))).forking;
   const row = roster.rows.find((r) => r.id === aria);
-  const heading = row ? labelOf(row) : aria.slice(0, 8);
+  const heading = row ? labelOf(row) : shortId(aria);
 
   useEffect(() => {
     if (!document.activeElement?.closest(".zr-pit-head")) headRef.current?.focus({ preventScroll: true });
@@ -159,7 +159,7 @@ export function AriaView({ attended }: { attended: Attended }) {
     () => ({
       actions: (turn: number, playable: boolean, inquiry: boolean) => <TurnActions turn={turn} playable={playable} inquiry={inquiry} />,
       below: (kind: "input" | "prose", turn: number) => <InlineActions kind={kind} turn={turn} />,
-      nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? id.slice(0, 8),
+      nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
     }),
     [tree],
   );

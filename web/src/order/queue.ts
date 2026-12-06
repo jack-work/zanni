@@ -1,4 +1,5 @@
 import { isObject, type Json, type JsonObject } from "figaro-forms";
+import { instant, text } from "zanni-react/jotai/lib/json";
 
 export interface Actor {
   readonly role: string;
@@ -64,8 +65,6 @@ export interface Branch {
 export const QUEUE_KEY = "queue";
 
 const KNOWN = new Set(["id", "kind", "title", "state", "state_at", "parent", "children", "amendments", "source", "requested_by", "owner", "claimed_by", "principal", "priority", "repo", "branch", "commits", "review", "attention", "body", "links"]);
-
-const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const strings = (v: Json | undefined): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
@@ -204,12 +203,6 @@ export function stateCounts(entries: readonly Entry[]): [string, number][] {
 
 export function wantsAttention(e: Entry): boolean {
   return e.attention === "owner";
-}
-
-export function instant(iso: string): number | undefined {
-  if (!iso) return undefined;
-  const t = Date.parse(iso);
-  return Number.isNaN(t) ? undefined : t;
 }
 
 export type Lease = { kind: "none" } | { kind: "live"; leftMs: number } | { kind: "lapsed"; overMs: number };

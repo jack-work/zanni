@@ -1,3 +1,4 @@
+import { shortId } from "../../index";
 import { useAtomValue } from "jotai";
 import { controlRows } from "../lib/control-rows";
 import { pick, valueAt } from "../lib/pit-rows";
@@ -30,7 +31,7 @@ export function ControlStatus({ attended }: { attended: Attended }) {
   const limit = pick(bound?.root, LIMIT_KEY);
   const rows = controlRows({
     aria,
-    name: row?.handle || node?.handle || aria.slice(0, 8),
+    name: row?.handle || node?.handle || shortId(aria),
     link,
     running,
     end,

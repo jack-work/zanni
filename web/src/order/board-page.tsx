@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { answerStateOf, answerValue, pathOfAsk, refusalText, sha256Hex, shownText, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local } from "./answers";
-import { Button, stamp, useTick } from "zanni-react";
+import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { ageLabel, ageTone, askGone, boardOf, type Board, type BoardAsk } from "./board";
-import { shortId } from "./roles";
 import { orderHash } from "./queue";
 import { Status, StandingNote } from "./standing";
 import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, treeStateAtom, viewAtom } from "./state";

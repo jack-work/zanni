@@ -1,4 +1,4 @@
-import { VALUE_COLUMNS, clip, stamp, type TreeNodeData } from "../../index";
+import { VALUE_COLUMNS, clip, stamp, type TreeNodeData, shortId } from "../../index";
 import type { TreeNode, TreeState } from "figaro-forms/aria";
 
 const EPOCH_MS_LOW = 1_000_000_000_000;
@@ -64,7 +64,7 @@ export function topologyNodes(tree: TreeState, here: string | undefined, forms: 
         key: n.id,
         count: keyCount(rows.get(n.id)) || kids.length,
         peek: "",
-        role: n.target ? "\u2192 " + (holder?.handle ?? holder?.label ?? n.target.slice(0, 8)) : "vacant",
+        role: n.target ? "\u2192 " + (holder?.handle ?? holder?.label ?? shortId(n.target)) : "vacant",
         here: false,
         hint: n.target ? "Enter attend the holder" : "",
         row: rows.get(n.id),

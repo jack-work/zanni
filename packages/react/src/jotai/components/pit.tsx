@@ -1,4 +1,4 @@
-import { Button, Pit as ZPit, PitList, PitRow, glyphs } from "../../index";
+import { Button, Pit as ZPit, PitList, PitRow, glyphs, shortId } from "../../index";
 import type { ReactNode } from "react";
 import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
@@ -51,7 +51,7 @@ export function Pit({ head }: { head?: ReactNode }) {
   useEffect(() => {
     if (closed) setView("list");
   }, [closed, setView]);
-  const name = attended ? own?.mantra || attended.aria.slice(0, 8) : "figaro web";
+  const name = attended ? own?.mantra || shortId(attended.aria) : "figaro web";
   return (
     <ZPit className="fw-pit" label="Controls" snap={snap} onSnapChange={setSnap} head={head}>
       <p className="fw-pit-title">
