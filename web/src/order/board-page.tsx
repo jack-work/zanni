@@ -1,16 +1,94 @@
-import { useMemo } from "react";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useEffect, useMemo, useState } from "react";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { answerStateOf, answerValue, pathOfAsk, refusalText, sha256Hex, shownText, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local } from "./answers";
 import { Button, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { ageLabel, ageTone, boardOf, type Board, type BoardAsk } from "./board";
 import { shortId } from "./roles";
 import { orderHash } from "./queue";
 import { Status } from "./standing";
-import { linkAtom, openAskAtom, orderClientAtom, readsAtom, viewAtom } from "./state";
+import { answersFormAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, viewAtom } from "./state";
 
 const TICK_MS = 60_000;
 
-export const ANSWER_NOTE = "Answering here waits on a write grant for this page. Answer the King for now.";
+const WORDS: Record<Choice, string> = { yes: "Yes", no: "No", later: "Later", other: "Other" };
+
+function useShownSha(ask: BoardAsk): string | undefined {
+  const text = shownText(ask);
+  const [sha, setSha] = useState<{ text: string; sha: string }>();
+  useEffect(() => {
+    let live = true;
+    sha256Hex(text).then((h) => live && setSha({ text, sha: h }));
+    return () => {
+      live = false;
+    };
+  }, [text]);
+  return sha?.text === text ? sha.sha : undefined;
+}
+
+function useAnswer(ask: BoardAsk): { state: AnswerState; sha: string | undefined; unread: string | undefined } {
+  const form = useAtomValue(answersFormAtom);
+  const local = useAtomValue(localAnswersAtom).get(ask.id);
+  const sha = useShownSha(ask);
+  const stored = form?.phase === "ready" ? storedAnswer(form.root, pathOfAsk(ask)) : undefined;
+  const unread = form?.refusal ? form.refusal.reason || form.refusal.kind : form?.phase === "gone" ? "the answers form is gone" : undefined;
+  return { state: answerStateOf(stored, local, sha), sha, unread };
+}
+
+function stateLine(s: AnswerState): string {
+  switch (s.kind) {
+    case "none":
+    case "checking":
+      return "";
+    case "pending":
+      return "Writing…";
+    case "refused":
+      return "Refused: " + s.reason + ". Nothing was written; tap again to retry.";
+    case "written":
+      return "Written: " + WORDS[s.answer.choice] + ". Waiting for the King to fold it.";
+    case "waiting":
+      return "Answered " + WORDS[s.answer.choice] + " " + stamp(Date.parse(s.answer.at)) + ", waiting for the King to fold.";
+    case "stale":
+      return "Answered " + WORDS[s.answer.choice] + " " + stamp(Date.parse(s.answer.at)) + " to an earlier text. The ask has changed since: answer again.";
+  }
+}
+
+function AnswerBox({ ask, answer }: { ask: BoardAsk; answer: ReturnType<typeof useAnswer> }) {
+  const client = useAtomValue(orderClientAtom);
+  const [local, setLocal] = useAtom(localAnswersAtom);
+  const [note, setNote] = useState("");
+  const { state, sha, unread } = answer;
+  const busy = state.kind === "pending" || sha === undefined || !client;
+  const put = (next: Local) => setLocal((m) => new Map(m).set(ask.id, next));
+  const tap = async (choice: Choice) => {
+    if (!client || sha === undefined || local.get(ask.id)?.phase === "pending") return;
+    const value = answerValue(choice, note, sha, new Date());
+    put({ phase: "pending", at: value.at });
+    const r = await writeAnswer(client.forms, pathOfAsk(ask), value);
+    put(r.ok ? { phase: "written", at: value.at } : { phase: "refused", reason: refusalText(r) });
+  };
+  const chosen = "answer" in state && state.kind !== "stale" ? state.answer.choice : undefined;
+  return (
+    <div className="ord-ask-answer" data-field="answer" data-state={state.kind}>
+      <textarea className="ord-ask-text" data-field="note" rows={2} placeholder="Note (needed for Other)" aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+      <div className="ord-ask-choices" role="group" aria-label="Answer">
+        {(Object.keys(WORDS) as Choice[]).map((c) => (
+          <Button key={c} size="compact" variant={chosen === c ? "accent" : "outline"} data-choice={c} aria-pressed={chosen === c} disabled={busy || (c === "other" && note.trim() === "")} onClick={() => void tap(c)}>
+            {WORDS[c]}
+          </Button>
+        ))}
+      </div>
+      {unread && (
+        <span className="ord-ask-note" data-field="answers-unread">
+          {"Could not read the answers: " + unread}
+        </span>
+      )}
+      <span className="ord-ask-note" role="status" data-field="answer-state">
+        {stateLine(state)}
+      </span>
+    </div>
+  );
+}
 
 function Age({ ask, now }: { ask: BoardAsk; now: number }) {
   const tone = ageTone(ask.since, now);
@@ -41,7 +119,7 @@ function Links({ ask }: { ask: BoardAsk }) {
   );
 }
 
-function Body({ ask, central }: { ask: BoardAsk; central: string | undefined }) {
+function Body({ ask, central, answer }: { ask: BoardAsk; central: string | undefined; answer: ReturnType<typeof useAnswer> }) {
   return (
     <div className="ord-ask-body" data-field="detail">
       {ask.context && ask.context !== ask.ask && <p className="ord-ask-context">{ask.context}</p>}
@@ -56,21 +134,18 @@ function Body({ ask, central }: { ask: BoardAsk; central: string | undefined }) 
           <span>{"comms.pending." + ask.key + " on " + shortId(ask.form)}</span>
         )}
       </p>
-      <div className="ord-ask-answer" role="group" aria-label="Answer" data-field="answer">
-        {["Yes", "No", "Later"].map((word) => (
-          <Button key={word} size="compact" disabled>
-            {word}
-          </Button>
-        ))}
-        <span className="ord-ask-note">{ANSWER_NOTE}</span>
-      </div>
+      <AnswerBox ask={ask} answer={answer} />
     </div>
   );
 }
 
+const MARK: Partial<Record<AnswerState["kind"], string>> = { pending: "writing", refused: "refused", written: "answered", waiting: "answered", stale: "stale answer" };
+
 function Row({ ask, open, now, central, toggle }: { ask: BoardAsk; open: boolean; now: number; central: string | undefined; toggle: (id: string) => void }) {
+  const answer = useAnswer(ask);
+  const mark = MARK[answer.state.kind];
   return (
-    <li className="ord-ask" data-ask={ask.id} data-kind={ask.kind} data-tone={ageTone(ask.since, now)} data-open={open ? "" : undefined}>
+    <li className="ord-ask" data-ask={ask.id} data-kind={ask.kind} data-tone={ageTone(ask.since, now)} data-open={open ? "" : undefined} data-answer={answer.state.kind}>
       <button type="button" className="ord-ask-head" aria-expanded={open} onClick={() => toggle(ask.id)}>
         <Age ask={ask} now={now} />
         <span className="ord-ask-main">
@@ -81,11 +156,11 @@ function Row({ ask, open, now, central, toggle }: { ask: BoardAsk; open: boolean
             {ask.ask}
           </span>
           <span className="ord-ask-meta" data-field="seat">
-            {ask.seat + (ask.kind === "queue" ? " · " + ask.state : "")}
+            {ask.seat + (ask.kind === "queue" ? " · " + ask.state : "") + (mark ? " · " + mark : "")}
           </span>
         </span>
       </button>
-      {open && <Body ask={ask} central={central} />}
+      {open && <Body ask={ask} central={central} answer={answer} />}
     </li>
   );
 }

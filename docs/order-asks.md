@@ -21,10 +21,23 @@ Read live through the page's door, from the forms the page already reads (every 
 
 Taken from the entry's `repo`, `branch`, `commits`, `links` and `body`, and from the text: URLs, captains-log paths (`2026/11/24/x.md`), branches (`lane/`, `feat/`, `fix/`, `prep/` and the like) and short or full shas. A branch or sha links to the repo named before it in the same sentence, else the repo the entry or pending key names; with no repo it is shown unlinked.
 
-## Answers (not wired)
+## Answers
 
-The buttons are drawn disabled: the page's gateway principal may read forms but not write them. Proposed shape, for agreement before any grant:
+An opened ask has a note field and four buttons: Yes, No, Later, Other (Other needs a note). A tap writes one key on one form, `@asks-answers` (`@b8a995b44477924b5486e2ccc53ae286`), through the figaro-forms `FormsClient`: retain the form, wait for it to load, set the path, release. Nothing else is written, and no other form is touched.
 
-- One form, `@asks-answers`, the only one the order gateway principals may write, and only under `answers.`.
-- `answers.<form>.<pending|queue>.<key>` = `{choice: "yes" | "no" | "later" | "other", note, at, ask_sha256, by}`. `ask_sha256` hashes the ask's text as shown, so an answer to text that has since changed is caught.
-- The King studies the form and folds each answer: a pending item into `comms.decisions.<key>` and out of `comms.pending`; a queue entry as an amendment with `attention` back to `owner`. He then removes the answer key.
+- Path: `answers.<form>.<kind>.<key>`, kind `pending` or `queue`. `<form>` is the asking form's id without `@`; `<form>` and `<key>` are encoded so no segment holds a dot or any other path syntax: `A-Z a-z 0-9 _ -` stay as they are, every other character becomes `~` and two upper-case hex digits per UTF-8 byte (`zanni.pick` is `zanni~2Epick`, `~` is `~7E`).
+- Value: `{choice: "yes" | "no" | "later" | "other", note, at, ask_sha256, by: "boss"}`; `at` is RFC 3339 UTC. `ask_sha256` is the SHA-256 hex (WebCrypto) of the ask as shown: the ask line, and when the context differs from it, a blank line and the context.
+
+What the opened ask says:
+
+- Writing: the set is in flight. The buttons wait.
+- Written: the daemon applied it and the form holds it.
+- Refused: the gateway's or daemon's reason. Nothing was written; the page stays usable and the write is not retried until the next tap.
+- Answered, waiting for the King to fold: the answer key is on the form and its hash matches the ask.
+- Stale: the answer's hash no longer matches the ask's text; answer again.
+
+The row's meta line carries the same mark (answered, stale answer, refused). A tap on an answered ask overwrites the answer.
+
+The King studies the form and folds each answer: a pending item into `comms.decisions.<key>` and out of `comms.pending`; a queue entry as an amendment with `attention` back to `owner`. He then removes the answer key, and the ask leaves the board with it.
+
+Grant: today the gateway role holds `set:*`, so the write passes, and it is broader than this page needs. The narrow grant (this form, under `answers.` only) comes with the gateway's per-route templates.

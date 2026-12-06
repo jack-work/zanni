@@ -1,6 +1,16 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fakeRpc, test, expect, type MockCore } from "./fixtures";
+
+const ANSWERS_FORM = /export const ANSWERS_FORM = "(@[0-9a-f]+)"/.exec(readFileSync(new URL("../src/order/answers.ts", import.meta.url), "utf8"))![1]!;
+
+interface AnswersCore extends MockCore {
+  forms: Record<string, any>;
+  calls: { method: string; params: any }[];
+  sets?: { id: string; keys: string[] }[];
+  refused?: string[];
+}
 
 const require = createRequire(import.meta.url);
 const mock = require("../../examples/aria-mock.js") as { create(o: object): MockCore };
@@ -48,8 +58,9 @@ function roles(): Role[] {
   return out;
 }
 
-async function visit(page: import("@playwright/test").Page, hash: string): Promise<string[]> {
-  const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology });
+async function visit(page: import("@playwright/test").Page, hash: string, o: { writable?: string[]; answers?: Record<string, unknown> } = {}): Promise<{ errors: string[]; core: AnswersCore }> {
+  const forms = { [ANSWERS_FORM]: { name: "asks-answers", ...(o.answers ? { answers: o.answers } : {}) } };
+  const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms, writable: o.writable ?? [ANSWERS_FORM] }) as AnswersCore;
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -65,14 +76,14 @@ async function visit(page: import("@playwright/test").Page, hash: string): Promi
   await fakeRpc(page, core);
   await page.goto(`${origin}/${hash}`);
   await page.locator(".ord-status[data-link='live']").waitFor();
-  return errors;
+  return { errors, core };
 }
 
 const ask = (page: import("@playwright/test").Page, id: string) => page.locator(`.ord-ask[data-ask="${id}"]`);
 
 test.describe("the asks board against the fake door", () => {
   test("lists every ask for the boss oldest first, age loud, and opens one on a tap", async ({ page }, info) => {
-    const errors = await visit(page, "#/asks");
+    const { errors } = await visit(page, "#/asks");
     const rows = page.locator(".ord-ask");
     await expect(rows).toHaveCount(4);
     const keys = askId("pending", CROWN, "widget-keys");
@@ -94,8 +105,9 @@ test.describe("the asks board against the fake door", () => {
     const body = ask(page, seam).locator("[data-field=detail]");
     await expect(body.locator(".ord-ask-context")).toHaveText("Design closed. Build on zanni lane/c0de-seam deadbeef7.");
     await expect(body.locator("[data-field=links] a").last()).toHaveAttribute("href", KEEL + "zanni/diff/deadbeef7");
-    await expect(body.locator("[data-field=answer] button")).toHaveCount(3);
-    for (const b of await body.locator("[data-field=answer] button").all()) await expect(b).toBeDisabled();
+    await expect(body.locator("[data-field=answer] button")).toHaveCount(4);
+    for (const c of ["yes", "no", "later"]) await expect(body.locator(`[data-choice=${c}]`)).toBeEnabled();
+    await expect(body.locator("[data-choice=other]")).toBeDisabled();
     await page.screenshot({ path: `test-results/order-asks-${info.project.name}-open.png`, fullPage: true });
 
     await ask(page, keys).locator(".ord-ask-head").click();
@@ -114,5 +126,60 @@ test.describe("the asks board against the fake door", () => {
     await expect(page.locator(".ord-ask")).toHaveCount(4);
     await page.locator(".ord-nav", { hasText: "Work orders" }).click();
     await expect(page.locator("[data-node]").first()).toBeVisible();
+  });
+});
+
+const SEAM_TEXT = "Go on lanes L1-L3.\n\nDesign closed. Build on zanni lane/c0de-seam deadbeef7.";
+const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
+const SEAM_PATH = ["answers", WIDGET.slice(1), "queue", "c0de-seam"];
+const seamAnswer = (core: AnswersCore) => SEAM_PATH.reduce((v: any, k) => v?.[k], core.forms[ANSWERS_FORM]);
+const sets = (core: AnswersCore) => core.calls.filter((c) => c.method === "figaro.set");
+
+test.describe("answering an ask against the fake door", () => {
+  test("a tap writes one answer to the answers form and shows it back", async ({ page }) => {
+    const { core, errors } = await visit(page, "#/asks/" + encodeURIComponent(askId("queue", WIDGET, "c0de-seam")));
+    const row = ask(page, askId("queue", WIDGET, "c0de-seam"));
+    const box = row.locator("[data-field=answer]");
+    await box.locator("[data-field=note]").fill("Start with L1.");
+    await box.locator("[data-choice=other]").click();
+    await expect(box).toHaveAttribute("data-state", "written");
+    await expect(box.locator("[data-field=answer-state]")).toContainText("Written: Other");
+    await expect(row.locator("[data-field=seat]")).toContainText("answered");
+    await expect(box.locator("[data-choice=other]")).toHaveAttribute("aria-pressed", "true");
+    const stored = seamAnswer(core);
+    expect(stored).toMatchObject({ choice: "other", note: "Start with L1.", ask_sha256: sha(SEAM_TEXT), by: "boss" });
+    expect(new Date(stored.at).toISOString()).toBe(stored.at);
+    expect(sets(core).map((c) => c.params.figaro_id)).toEqual([ANSWERS_FORM]);
+    expect(core.sets!.flatMap((s) => s.keys).every((k) => k.startsWith("answers."))).toBe(true);
+    expect(core.forms[ANSWERS_FORM].name).toBe("asks-answers");
+    expect(errors).toEqual([]);
+  });
+
+  test("a refused write says why, leaves the page usable and is not retried", async ({ page }) => {
+    const { core, errors } = await visit(page, "#/asks/" + encodeURIComponent(askId("queue", WIDGET, "c0de-seam")), { writable: [] });
+    const box = ask(page, askId("queue", WIDGET, "c0de-seam")).locator("[data-field=answer]");
+    await box.locator("[data-choice=yes]").click();
+    await expect(box).toHaveAttribute("data-state", "refused");
+    await expect(box.locator("[data-field=answer-state]")).toContainText("denied to this principal");
+    await expect(box.locator("[data-choice=yes]")).toBeEnabled();
+    await page.waitForTimeout(1500);
+    expect(sets(core)).toHaveLength(1);
+    expect(core.refused).toEqual([ANSWERS_FORM]);
+    await ask(page, askId("pending", CROWN, "undated")).locator(".ord-ask-head").click();
+    await expect(ask(page, askId("pending", CROWN, "undated")).locator("[data-field=answer]")).toHaveAttribute("data-state", "none");
+    expect(errors.filter((e) => !/denied/.test(e))).toEqual([]);
+  });
+
+  test("an answer already on the form waits for the King, and goes stale when the ask changes", async ({ page }) => {
+    const at = "2026-11-25T18:00:00.000Z";
+    const answers = { [WIDGET.slice(1)]: { queue: { "c0de-seam": { choice: "yes", note: "", at, ask_sha256: sha(SEAM_TEXT), by: "boss" } } }, [CROWN.slice(1)]: { pending: { "widget-keys": { choice: "no", note: "", at, ask_sha256: sha("an older text"), by: "boss" } } } };
+    await visit(page, "#/asks", { answers });
+    await expect(ask(page, askId("queue", WIDGET, "c0de-seam"))).toHaveAttribute("data-answer", "waiting");
+    await expect(ask(page, askId("pending", CROWN, "widget-keys"))).toHaveAttribute("data-answer", "stale");
+    await expect(ask(page, askId("pending", CROWN, "zanni-pick"))).toHaveAttribute("data-answer", "none");
+    await ask(page, askId("queue", WIDGET, "c0de-seam")).locator(".ord-ask-head").click();
+    await expect(ask(page, askId("queue", WIDGET, "c0de-seam")).locator("[data-field=answer-state]")).toContainText("waiting for the King to fold");
+    await ask(page, askId("pending", CROWN, "widget-keys")).locator(".ord-ask-head").click();
+    await expect(ask(page, askId("pending", CROWN, "widget-keys")).locator("[data-field=answer-state]")).toContainText("to an earlier text");
   });
 });
