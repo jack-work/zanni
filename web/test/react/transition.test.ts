@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe("transition", () => {
-  it("handles every promise of the view transition, since a skipped one rejects with AbortError", () => {
+  it("handles the ready promise, which a skipped transition rejects with AbortError, and leaves the others to report a failed update", () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
     const watched = () => ({ catch: vi.fn() });
     const t = { ready: watched(), finished: watched(), updateCallbackDone: watched() };
@@ -19,7 +19,7 @@ describe("transition", () => {
     transition(change);
     expect(change).toHaveBeenCalledOnce();
     expect(t.ready.catch).toHaveBeenCalledOnce();
-    expect(t.finished.catch).toHaveBeenCalledOnce();
-    expect(t.updateCallbackDone.catch).toHaveBeenCalledOnce();
+    expect(t.finished.catch).not.toHaveBeenCalled();
+    expect(t.updateCallbackDone.catch).not.toHaveBeenCalled();
   });
 });
