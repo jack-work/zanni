@@ -1,0 +1,18 @@
+:root { color-scheme: dark; }
+body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #1a0d0f; color: #f0dfc8; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+p { margin: 0 0 16px; color: #a5887b; }
+.option { margin: 0 0 28px; }
+.option h2 { font-size: 16px; margin: 0 0 8px; }
+.row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.wall { display: flex; gap: 14px; padding: 16px; border-radius: 18px; align-items: flex-end; }
+.wall.dark { background: linear-gradient(160deg, #0b1020, #1d2b4a 60%, #2c1a3a); }
+.wall.light { background: linear-gradient(160deg, #f4e9d6, #e2b8a0 60%, #9fb7d8); }
+.wall figure { margin: 0; text-align: center; font-size: 11px; }
+.wall.dark figure { color: #dfe6f5; }
+.wall.light figure { color: #2a2a2a; }
+.wall img { display: block; margin: 0 auto 4px; }
+.home { width: 60px; height: 60px; }
+.small { width: 40px; height: 40px; }
+.big { width: 180px; height: 180px; }
