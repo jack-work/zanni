@@ -10,7 +10,7 @@ import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIs
 
 const NARROW = "(max-width: 900px)";
 
-const ROOTS_WHY: Record<RootsRead["look"], string> = { ready: "", loading: "", refused: "closed to you", gone: "not found", unreadable: "cannot be read" };
+const ROOTS_WHY: Record<RootsRead["look"], string> = { ready: "", loading: "", refused: "closed to you", gone: "not found", unreadable: "cannot be read", failed: "failing to read" };
 
 function Counts({ forest }: { forest: Forest }) {
   const { total, pending, byStatus } = countsOf(forest);

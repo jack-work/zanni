@@ -76,6 +76,13 @@ describe("the issue forest", () => {
     expect(forest.roots[0]!.children[1]!.summary).toBe("kept from the entry");
   });
 
+  it("names a read that failed for another reason as a failure, not as closed", () => {
+    const forms: Forms = { "@a": issue({ status: "split", children: [{ number: 1, form: "@b", summary: "kept" }] }), "@b": { look: "failed", root: {} } };
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+    expect(forest.roots[0]!.children[0]).toMatchObject({ key: "@b", problem: "failed", summary: "kept" });
+    expect(forest.problems.map((p) => p.key)).toEqual(["@b"]);
+  });
+
   it("names a root row whose form is refused", () => {
     const forest = forestOf({ rows: [{ ...row("@locked"), status: "split" }], extra: [], look: lookIn({ "@locked": { look: "refused", root: {} } }) });
     expect(forest.roots[0]).toMatchObject({ key: "@locked", problem: "refused", topic: "tessera", status: "split" });
@@ -272,6 +279,8 @@ describe("how a bound form reads", () => {
     expect(lookOf({ ...base, phase: "gone" }).look).toBe("gone");
     expect(lookOf({ ...base, phase: "failed", error: "no grant names this form" }).look).toBe("refused");
     expect(lookOf({ ...base, phase: "failed", error: "figaro: form @c0ffee01 not found" }).look).toBe("gone");
+    expect(lookOf({ ...base, phase: "failed", error: "figaro.form: example-principal holds no role here" }).look).toBe("refused");
+    expect(lookOf({ ...base, phase: "failed", error: "figaro.form: upstream reset" }).look).toBe("failed");
     expect(lookOf({ ...base, phase: "failed", error: "figaro.form: aria @c0ffee01 not found" }).look).toBe("gone");
     expect(lookOf({ ...base, phase: "incompatible" }).look).toBe("unreadable");
     expect(lookOf({ ...base, refusal: { key: "", kind: "denied", reason: "" } as never }).look).toBe("refused");

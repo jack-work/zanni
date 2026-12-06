@@ -4,6 +4,7 @@ export const PROBLEM_WORD: Record<Problem, string> = {
   refused: "closed to you",
   gone: "not found",
   unreadable: "cannot be read",
+  failed: "read failed",
   loading: "loading",
   cycle: "cycle: already above",
   twice: "already shown",

@@ -3,7 +3,7 @@ import type { BoundFormState } from "figaro-forms/aria";
 
 export const STATUSES = ["posted", "claimed", "split", "in-progress", "review", "blocked", "handoff", "pr-open", "done", "resolved", "cancelled"] as const;
 
-export type Look = "ready" | "loading" | "refused" | "gone" | "unreadable";
+export type Look = "ready" | "loading" | "refused" | "gone" | "unreadable" | "failed";
 
 export interface FormLook {
   readonly look: Look;
@@ -11,16 +11,19 @@ export interface FormLook {
 }
 
 const NOT_FOUND = /\b(form|aria) \S+ not found/;
+const REFUSED = /\b(grant|role|denied|refus|door|policy|not allowed)/i;
+
+const failedLook = (error: string): Look => (NOT_FOUND.test(error) ? "gone" : REFUSED.test(error) ? "refused" : "failed");
 
 export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root" | "error">): FormLook => {
   if (form.refusal !== undefined) return { look: "refused", root: {} };
   if (form.phase === "gone") return { look: "gone", root: {} };
-  if (form.phase === "failed") return { look: NOT_FOUND.test(form.error ?? "") ? "gone" : "refused", root: {} };
+  if (form.phase === "failed") return { look: failedLook(form.error ?? ""), root: {} };
   if (form.phase === "incompatible") return { look: "unreadable", root: {} };
   return form.ready ? { look: "ready", root: form.root } : { look: "loading", root: {} };
 };
 
-export type Problem = "refused" | "gone" | "unreadable" | "loading" | "cycle" | "twice" | "malformed";
+export type Problem = "refused" | "gone" | "unreadable" | "failed" | "loading" | "cycle" | "twice" | "malformed";
 
 export interface Step {
   readonly k: number;
@@ -142,7 +145,7 @@ export function rootRowsOf(root: JsonObject): RootRow[] {
   return rows.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
 }
 
-const PROBLEM_OF: Record<Exclude<Look, "ready" | "loading">, Problem> = { refused: "refused", gone: "gone", unreadable: "unreadable" };
+const PROBLEM_OF: Record<Exclude<Look, "ready" | "loading">, Problem> = { refused: "refused", gone: "gone", unreadable: "unreadable", failed: "failed" };
 
 export function parentFormOf(root: JsonObject): string {
   const p = praxisOf(root);

@@ -47,12 +47,13 @@ top-level `parent_form`, which names its critic's register, not an issue.
   (italic) and becomes the real node when its form appears.
 - A child entry with a number and no form is drawn from the entry and flagged
   "no form": it cannot be followed.
-- A form that is closed to the reader, not found, unreadable, without praxis
+- A form that is closed to the reader, not found, unreadable, failing to read, without praxis
   keys, already shown elsewhere in the tree, or already above itself (a cycle)
   is drawn as a leaf with the reason on its row and listed under the toolbar.
   The rest of the tree stays. A read the gateway refuses is "closed to you";
   one that answers "not found" (deleted, never minted, or hidden by a grant)
-  is "not found", as is a form deleted while it is followed. Leaf keys that
+  is "not found", as is a form deleted while it is followed. A failed read
+  whose message names neither a refusal nor a missing form is "read failed". Leaf keys that
   are empty (the praxis CLI writes `contract: ""`) are not shown.
 
 ## Reading it
