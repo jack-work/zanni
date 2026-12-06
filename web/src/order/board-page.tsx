@@ -3,7 +3,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { answerStateOf, answerValue, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local } from "./answers";
 import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
-import { ageLabel, ageTone, askGone, boardOf, type Board, type BoardAsk } from "./board";
+import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk } from "./board";
 import { orderHash } from "./queue";
 import { Status, StandingNote } from "./standing";
 import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, treeStateAtom, viewAtom } from "./state";
@@ -214,7 +214,8 @@ export function BoardPage({ open }: { open: string | undefined }) {
   const known = useAtomValue(knownIdsAtom);
   const tree = useAtomValue(treeStateAtom);
   const now = useTick(TICK_MS);
-  const board = useMemo(() => boardOf(reads, now, known), [reads, now, known]);
+  const memo = useMemo(() => new LinkMemo(), []);
+  const board = useMemo(() => boardOf(reads, now, known, memo), [reads, now, known, memo]);
   const standing = board.settled && tree ? standingOf({ live: link === "live", complete: true, tree: tree.freshness, forms: reads.map((r) => r.form) }) : "current";
   return (
     <div className="ord" data-link={link}>

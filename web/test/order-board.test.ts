@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "figaro-forms";
-import { ageLabel, ageTone, askGone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, idsOf, linksIn, logHref } from "../src/order/board";
+import { ageLabel, ageTone, askGone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, idsOf, LinkMemo, LINKS_PER_ASK, linksIn, logHref, SCAN_CHARS } from "../src/order/board";
 import type { FormRead, Read } from "../src/order/derive";
 
 const NOW = new Date(2026, 10, 25, 20, 0).getTime();
@@ -96,6 +96,50 @@ describe("links an ask's text points at", () => {
 
   it("does not read a 32 digit aria id or a word as a commit", () => {
     expect(linksIn("aria c0ffee01c0ffee01c0ffee01c0ffee01 and facade decade")).toEqual([]);
+  });
+});
+
+describe("what one ask may cost", () => {
+  it("scans only the first SCAN_CHARS of a text and keeps at most LINKS_PER_ASK links", () => {
+    const many = Array.from({ length: 40 }, (_, i) => "zanni c0ffee" + (100 + i)).join(" ");
+    expect(linksIn(many)).toHaveLength(LINKS_PER_ASK);
+    const late = "x".repeat(SCAN_CHARS) + " zanni deadbeef1";
+    expect(linksIn(late)).toEqual([]);
+    const [ask] = boardOf([crown({ big: "Go? " + "y".repeat(SCAN_CHARS * 4) })], NOW).asks;
+    expect(ask!.ask).toBe("Go?");
+    expect(ask!.context).toHaveLength(4 + SCAN_CHARS * 4);
+  });
+
+  it("caps a queue entry's own commits and links too", () => {
+    const commits = Array.from({ length: 30 }, (_, i) => "c0ffee" + (100 + i));
+    const [ask] = boardOf([queue({ wide: { title: "Wide", state: "open", attention: BOSS, repo: "zanni", commits } })], NOW).asks;
+    expect(ask!.links).toHaveLength(LINKS_PER_ASK);
+  });
+
+  it("finds the repo before each ref in one pass, as the sentence rule says", () => {
+    const text = "zanni deadbeef1 figaro deadbeef2. deadbeef3; keel lane/c0de-x\nfigscope deadbeef4 and deadbeef5";
+    expect(linksIn(text).map((l) => l.href)).toEqual([
+      branchHref("keel", "lane/c0de-x"),
+      commitHref("zanni", "deadbeef1"),
+      commitHref("figaro", "deadbeef2"),
+      undefined,
+      commitHref("figscope", "deadbeef4"),
+      commitHref("figscope", "deadbeef5"),
+    ]);
+  });
+
+  it("works out an ask's links once per text, not again on every tick", () => {
+    const memo = new LinkMemo();
+    const reads = [crown({ a: "Approve zanni c0ffee1.", b: "And figaro deadbeef2." })];
+    const first = boardOf(reads, NOW, [], memo).asks;
+    const again = boardOf(reads, NOW + 60_000, [], memo).asks;
+    expect(again.map((a) => a.links)).toEqual(first.map((a) => a.links));
+    again.forEach((a, i) => expect(a.links).toBe(first[i]!.links));
+    const changed = boardOf([crown({ a: "Approve zanni c0ffee1.", b: "Now figaro deadbeef3." })], NOW, [], memo).asks;
+    expect(changed.find((a) => a.key === "a")!.links).toBe(first.find((a) => a.key === "a")!.links);
+    expect(changed.find((a) => a.key === "b")!.links).not.toBe(first.find((a) => a.key === "b")!.links);
+    const known = boardOf(reads, NOW, ["@c0ffee1aaaa"], memo).asks;
+    expect(known.find((a) => a.key === "a")!.links).toEqual([]);
   });
 });
 

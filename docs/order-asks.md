@@ -21,6 +21,8 @@ Read live through the page's door, from the forms the page already reads (every 
 
 Taken from the entry's `repo`, `branch`, `commits`, `links` and `body`, and from the text: URLs, captains-log paths (`2026/11/24/x.md`), branches (`lane/`, `feat/`, `fix/`, `prep/` and the like) and short or full shas. A branch or sha links to the repo named before it in the same sentence, else the repo the entry or pending key names; with no repo it is shown unlinked.
 
+Only the first 8192 characters of an ask's text are read for links, dates and the ask line, and an ask keeps at most 12 links; the opened ask still shows the whole text. Links are worked out once per text: the minute tick and changes to other asks reuse them.
+
 ## Answers
 
 An opened ask has a note field and four buttons: Yes, No, Later, Other (Other needs a note). A tap writes one key on one form, `@asks-answers` (`@b8a995b44477924b5486e2ccc53ae286`), through the figaro-forms `FormsClient`: retain the form, wait for it to load, set the path, release. Nothing else is written, and no other form is touched.
