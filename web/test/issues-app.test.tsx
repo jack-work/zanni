@@ -137,15 +137,15 @@ describe("the issues page: the tree", () => {
 
   it("grows when a pending child is minted and keeps the selection on it", async () => {
     const forms = tree();
-    forms[A] = issue({ status: "split", summary: "Plan the planting", children: [{ id: "feed00112233", state: "pending", k: 1, summary: "Survey", status: "claimed" }] });
-    const core = mount("?roots=" + ROOTS, "#/issues/pending%3Afeed00112233", forms);
-    await shown([A, "pending:feed00112233"]);
-    expect(row("pending:feed00112233").getAttribute("data-kind")).toBe("pending");
-    expect(row("pending:feed00112233").getAttribute("aria-selected")).toBe("true");
+    forms[A] = issue({ status: "split", summary: "Plan the planting", children: [{ id: "c0ffee112233", state: "pending", k: 1, summary: "Survey", status: "claimed" }] });
+    const core = mount("?roots=" + ROOTS, "#/issues/pending%3Ac0ffee112233", forms);
+    await shown([A, "pending:c0ffee112233"]);
+    expect(row("pending:c0ffee112233").getAttribute("data-kind")).toBe("pending");
+    expect(row("pending:c0ffee112233").getAttribute("aria-selected")).toBe("true");
     expect(detail()!.querySelector('[data-field="pending"]')).not.toBeNull();
     act(() => {
       core.setForm(B, tree()[B]);
-      core.setForm(A, issue({ status: "split", summary: "Plan the planting", children: [{ id: "feed00112233", state: "minted", number: 2, k: 1, summary: "Survey", status: "in-progress", form: B }] }));
+      core.setForm(A, issue({ status: "split", summary: "Plan the planting", children: [{ id: "c0ffee112233", state: "minted", number: 2, k: 1, summary: "Survey", status: "in-progress", form: B }] }));
     });
     await shown([A, B]);
     expect(row(B).getAttribute("data-kind")).toBe("issue");

@@ -14,8 +14,10 @@ The tree grows and nodes change status while it is open; nothing polls.
   one issue can be opened before any roots form exists.
 - `#/issues/pending:<id>`: a split child that has no form yet. When its form
   appears the node is the real one and the address is rewritten to its form.
-- `?roots=@a,@b` names the roots forms. The default list, `ROOTS_FORMS` in
-  `issues-route.ts`, is empty until the form's name is fixed in ebac.
+- `?roots=@a,@b` names the roots forms. The default list is `ROOTS_FORMS` in
+  `issues-route.ts`. ebac names a repo's roots form
+  `@ebac-gh-cache-<repo>-roots`, the repo name lower-cased with anything
+  outside `a-z0-9-` turned to `-`.
 - `?demo` and `?demo=paused`: see Demo.
 
 ## What it reads
@@ -25,6 +27,8 @@ A roots form carries rows `{form, topic, status, updated_at}`, either as
 of `internal/praxis` in ebac, nested or flat, plus `praxis.parent_form` and
 `praxis.children[]` entries `{id, number, k, summary, status, state, form}`.
 The page walks `children[].form` and never derives a form id from a number.
+The parent is `praxis.parent_form` only: an ebac issue form also carries a
+top-level `parent_form`, which names its critic's register, not an issue.
 
 - A child entry with `state: pending` and no form is drawn from the entry
   (italic) and becomes the real node when its form appears.
@@ -59,7 +63,7 @@ from a store, and a test fails if a real handle or product name enters it.
 
 ## Waiting on
 
-- the roots form's name and shape in ebac, and `parent_form` and
-  `children[].form` written at mint;
-- read grants for the order gateway principals on those forms. Until then the
-  page says the roots form cannot be read.
+- a gh-cache critic running where the order gateway reads, so the roots and
+  issue forms exist; then `ROOTS_FORMS` names its repos;
+- the ebac shape (roots form, `praxis.parent_form`, `children[].form`) and
+  the read grant for the order gateways, staged by the Figaro Engineer.

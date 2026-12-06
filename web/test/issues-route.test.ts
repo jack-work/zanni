@@ -7,9 +7,9 @@ describe("the issues address", () => {
     expect(parseIssuesRoute("#/issues")).toEqual({ node: undefined });
     expect(parseIssuesRoute("#/issues/")).toEqual({ node: undefined });
     expect(parseIssuesRoute("#/issues/%40praxis-demo-1")).toEqual({ node: "@praxis-demo-1" });
-    expect(parseIssuesRoute("#/issues/pending:feed00112233")).toEqual({ node: "pending:feed00112233" });
+    expect(parseIssuesRoute("#/issues/pending:c0ffee112233")).toEqual({ node: "pending:c0ffee112233" });
     expect(parseIssuesRoute("")).toBeUndefined();
-    expect(parseIssuesRoute("#/@96447061/node")).toBeUndefined();
+    expect(parseIssuesRoute("#/@c0de0061/node")).toBeUndefined();
     expect(parseIssuesRoute("#/issuesx")).toBeUndefined();
   });
 

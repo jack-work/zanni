@@ -119,7 +119,7 @@ const PROBLEM_OF: Record<Exclude<Look, "ready" | "loading">, Problem> = { refuse
 
 export function parentFormOf(root: JsonObject): string {
   const p = praxisOf(root);
-  return text(p?.parent_form) || text(root.parent_form);
+  return text(p?.parent_form);
 }
 
 export function topOf(form: string, look: (form: string) => FormLook): string {
@@ -178,7 +178,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
       kind,
       problem,
       parent,
-      parentForm: p ? text(p.parent_form) || text(read.root.parent_form) : "",
+      parentForm: text(p?.parent_form),
       depth,
       topic: text(p?.topic) || row?.topic || "",
       number: whole(p?.number) ?? entry?.number,

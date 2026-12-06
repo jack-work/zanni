@@ -36,7 +36,7 @@ describe("the issues read", () => {
   it("walks the roots form to the issues and grows when a child is minted", async () => {
     const { core, store, close } = door();
     core.setForm(ROOTS, { rows: [{ form: A, topic: "tessera", status: "split", updated_at: "2026-01-01T00:00:00Z" }] });
-    core.setForm(A, issue({ status: "split", children: [{ id: "feed00112233", state: "pending", k: 1, summary: "to come", status: "claimed" }] }));
+    core.setForm(A, issue({ status: "split", children: [{ id: "c0ffee112233", state: "pending", k: 1, summary: "to come", status: "claimed" }] }));
     const first = await until(() => {
       const r = store.get(issuesAtom).forest.roots[0];
       return r?.children[0]?.kind === "pending" ? r : undefined;
@@ -45,13 +45,13 @@ describe("the issues read", () => {
     expect(first.children[0]!.summary).toBe("to come");
 
     core.setForm(B, issue({ k: 1, parent_form: A, status: "in-progress", summary: "minted" }));
-    core.setForm(A, issue({ status: "split", children: [{ id: "feed00112233", state: "minted", number: 2, k: 1, summary: "to come", status: "claimed", form: B }] }));
+    core.setForm(A, issue({ status: "split", children: [{ id: "c0ffee112233", state: "minted", number: 2, k: 1, summary: "to come", status: "claimed", form: B }] }));
     const grown = await until(() => {
       const c = store.get(issuesAtom).forest.roots[0]?.children[0];
       return c?.kind === "issue" && c.status === "in-progress" ? c : undefined;
     });
     expect(grown.key).toBe(B);
-    expect(store.get(issuesAtom).forest.byKey.get("pending:feed00112233")).toBe(grown);
+    expect(store.get(issuesAtom).forest.byKey.get("pending:c0ffee112233")).toBe(grown);
 
     core.setForm(B, issue({ k: 1, parent_form: A, status: "done", summary: "minted" }));
     await until(() => (store.get(issuesAtom).forest.byKey.get(B)?.status === "done" ? true : undefined));
@@ -83,7 +83,7 @@ describe("the issues read", () => {
   });
 
   it("reads nothing off the issues address", async () => {
-    const { store, close } = door("?roots=" + ROOTS, "#/@96447061");
+    const { store, close } = door("?roots=" + ROOTS, "#/@c0de0061");
     expect(store.get(issuesAtom).forest.roots).toEqual([]);
     close();
   });

@@ -32,11 +32,11 @@ describe("the issue forest", () => {
 
   it("draws a pending child from its entry and swaps in the real node once its form is minted", () => {
     const parent = (children: JsonObject[]): JsonObject => issue({ status: "split", children });
-    const entry = { id: "feed00112233", state: "pending", k: 1, summary: "to be minted", status: "claimed" };
+    const entry = { id: "c0ffee112233", state: "pending", k: 1, summary: "to be minted", status: "claimed" };
     const before = forestOf({ rows: [row("@a")], extra: [], look: lookIn({ "@a": parent([entry]) }) });
     const pending = before.roots[0]!.children[0]!;
-    expect(pending).toMatchObject({ key: "pending:feed00112233", kind: "pending", form: undefined, summary: "to be minted", k: 1, status: "claimed", problem: undefined });
-    expect(before.byKey.get("pending:feed00112233")).toBe(pending);
+    expect(pending).toMatchObject({ key: "pending:c0ffee112233", kind: "pending", form: undefined, summary: "to be minted", k: 1, status: "claimed", problem: undefined });
+    expect(before.byKey.get("pending:c0ffee112233")).toBe(pending);
 
     const after = forestOf({
       rows: [row("@a")],
@@ -45,7 +45,7 @@ describe("the issue forest", () => {
     });
     const minted = after.roots[0]!.children[0]!;
     expect(minted).toMatchObject({ key: "@c", kind: "issue", form: "@c", number: 9, summary: "minted now", status: "in-progress" });
-    expect(after.byKey.get("pending:feed00112233")).toBe(minted);
+    expect(after.byKey.get("pending:c0ffee112233")).toBe(minted);
   });
 
   it("falls back on the entry while a minted form is still loading, and says nothing about it", () => {
@@ -133,6 +133,11 @@ describe("climbing to the top", () => {
   it("follows parent_form up to the form with none", () => {
     const forms: Forms = { "@c": issue({ parent_form: "@b" }), "@b": issue({ parent_form: "@a" }), "@a": issue({}) };
     expect(topOf("@c", lookIn(forms))).toBe("@a");
+  });
+
+  it("reads the parent from praxis only: an ebac form's own parent_form is its critic's register", () => {
+    const forms: Forms = { "@a": { ...issue({}), parent_form: "@register" }, "@register": { rows: [] } };
+    expect(topOf("@a", lookIn(forms))).toBe("@a");
   });
 
   it("stops at a form it cannot read and at a cycle", () => {
