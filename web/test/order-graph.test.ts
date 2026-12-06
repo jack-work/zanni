@@ -93,6 +93,14 @@ describe("the graph of one central command", () => {
   });
 });
 
+describe("a queue form's line", () => {
+  it("counts entries waiting on their owner as such, not as waiting on the reader", () => {
+    const sub = nodeAt(graph, "@c0de0101")!.sub;
+    expect(sub).toMatch(/\d+ need owner/);
+    expect(sub).not.toContain("need you");
+  });
+});
+
 describe("the command view", () => {
   it("keeps the central command and the seats drawn directly under it, one node each", () => {
     const view = collapse(graph);
