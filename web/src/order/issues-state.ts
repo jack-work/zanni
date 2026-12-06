@@ -1,6 +1,7 @@
 import { atom } from "jotai";
 import { boundFormAtom } from "figaro-forms/aria/jotai";
 import { forestOf, lookOf, rootRowsOf, topOf, type FormLook, type Forest } from "./issue-tree";
+import type { DemoRunner } from "./issues-demo";
 import { demoOn, issuesHash, parseIssuesRoute, rootsFormsOf } from "./issues-route";
 import { hashAtom, orderClientAtom } from "./state";
 
@@ -12,6 +13,8 @@ export const issuesSwitchesAtom = atom(() => {
 });
 
 export const demoRootsAtom = atom<readonly string[]>([]);
+
+export const demoRunnerAtom = atom<DemoRunner | null>(null);
 
 export const openIssueAtom = atom(null, (_get, set, node: string | undefined) => {
   window.location.hash = issuesHash(node);

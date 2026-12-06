@@ -25,3 +25,5 @@ export function rootsFormsOf(search: string): string[] {
 }
 
 export const demoOn = (search: string): boolean => new URLSearchParams(search).has("demo");
+
+export const demoPaused = (search: string): boolean => new URLSearchParams(search).get("demo") === "paused";

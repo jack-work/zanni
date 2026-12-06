@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoOn, issuesHash, parseIssuesRoute, rootsFormsOf } from "../src/order/issues-route";
+import { demoOn, demoPaused, issuesHash, parseIssuesRoute, rootsFormsOf } from "../src/order/issues-route";
 import { parseOrderRoute } from "../src/order/queue";
 
 describe("the issues address", () => {
@@ -38,5 +38,11 @@ describe("the page's switches", () => {
     expect(demoOn("?demo=1&x=2")).toBe(true);
     expect(demoOn("?roots=@a")).toBe(false);
     expect(demoOn("")).toBe(false);
+  });
+
+  it("starts the demo paused on ?demo=paused only", () => {
+    expect(demoPaused("?demo=paused")).toBe(true);
+    expect(demoPaused("?demo")).toBe(false);
+    expect(demoPaused("")).toBe(false);
   });
 });

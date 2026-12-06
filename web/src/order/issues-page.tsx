@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Sheet, useMedia } from "zanni-react";
 import { IssueDetail } from "./issue-detail";
 import { IssueTree, Swatch } from "./issue-tree-view";
 import { countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
-import { issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
+import type { DemoRunner } from "./issues-demo";
+import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
 
 const NARROW = "(max-width: 900px)";
 
@@ -23,6 +24,33 @@ function Counts({ forest }: { forest: Forest }) {
       ))}
       {pending > 0 && <span className="oi-count" data-field="pending-count">{pending} pending</span>}
     </span>
+  );
+}
+
+function DemoStrip({ runner }: { runner: DemoRunner }) {
+  const state = useSyncExternalStore(runner.subscribe, runner.snapshot);
+  const done = state.index >= state.total;
+  return (
+    <div className="oi-demo" data-field="demo" data-playing={state.playing} data-step={state.index}>
+      <span className="oi-demo-text">
+        Demo data, invented. {done ? "Finished" : "Step " + state.index + " of " + state.total}: {state.note}
+      </span>
+      <span className="oi-demo-keys">
+        {!done && (
+          <button type="button" className="og-chip og-plain" data-demo="toggle" onClick={() => (state.playing ? runner.pause() : runner.play())}>
+            {state.playing ? "pause" : "play"}
+          </button>
+        )}
+        {!done && (
+          <button type="button" className="og-chip og-plain" data-demo="next" onClick={() => runner.next()}>
+            next
+          </button>
+        )}
+        <button type="button" className="og-chip og-plain" data-demo="restart" onClick={() => runner.restart()}>
+          restart
+        </button>
+      </span>
+    </div>
   );
 }
 
@@ -57,6 +85,7 @@ export function IssuesPage() {
   const open = useSetAtom(openIssueAtom);
   const settle = useSetAtom(settleIssueAtom);
   const narrow = useMedia(NARROW);
+  const runner = useAtomValue(demoRunnerAtom);
   const [openness, setOpenness] = useState<ReadonlyMap<string, boolean>>(new Map());
   const selected = route?.node ? forest.byKey.get(route.node) : undefined;
   const rows = useMemo(() => rowsOf(forest, openness), [forest, openness]);
@@ -100,6 +129,7 @@ export function IssuesPage() {
           collapse all
         </button>
       </div>
+      {runner && <DemoStrip runner={runner} />}
       <Notes forest={forest} roots={roots} hasRoots={named.length > 0 || roots.length > 0} />
       <div className="og-wrap">
         <div className="oi-pane">
