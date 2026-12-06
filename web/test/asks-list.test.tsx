@@ -19,20 +19,20 @@ describe("AsksList", () => {
     expect(first.getAttribute("data-id")).toBe(asks[0]!.id);
     expect(first.querySelector(".fw-ask-stage")!.textContent).toContain("filed");
     expect(first.querySelector(".zr-pit-row-meta")!.textContent).toMatch(/^asked .* ago$/);
-    const live = rows.find((r) => r.getAttribute("data-id") === "compose-full-width")!;
+    const live = rows.find((r) => r.getAttribute("data-id") === "banner-full-span")!;
     expect(live.querySelector(".fw-ask-spans")!.textContent).toMatch(/^waited .* for lane · in lane .* · in ready .* · in cut .* · in live /);
   });
 
   it("opens the full text, owner and stage times on a tap and closes them on the next", () => {
     render(<AsksList asks={asks} now={NOW} />);
-    const row = screen.getAllByRole("button").find((r) => r.getAttribute("data-id") === "attend-any-figaro")!;
+    const row = screen.getAllByRole("button").find((r) => r.getAttribute("data-id") === "stage-any-puppet")!;
     expect(row.getAttribute("aria-expanded")).toBe("false");
     expect(row.closest("li")!.querySelector(".fw-ask-detail")).toBeNull();
     fireEvent.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("true");
     const detail = row.closest("li")!.querySelector(".fw-ask-detail") as HTMLElement;
     expect(within(detail).getByText(/Brief: ~\/\.captains-log/)).not.toBeNull();
-    expect(within(detail).getByText("Figaro Engineer")).not.toBeNull();
+    expect(within(detail).getByText("Falcon Engineer")).not.toBeNull();
     fireEvent.click(row);
     expect(row.closest("li")!.querySelector(".fw-ask-detail")).toBeNull();
   });

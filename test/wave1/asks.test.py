@@ -95,13 +95,13 @@ def main():
                     rows = pg.evaluate(ROWS)
                     rep.check([r["id"] for r in rows] == want, "%d: the rows are sorted by stage then oldest filed: %s" % (width, [r["id"] for r in rows][:6]))
                     rep.check(all(r["stage"] == orders["orders"][r["id"]]["state"] for r in rows), "%d: each row names the stage it has reached" % width)
-                    row = next(r for r in rows if r["id"] == "compose-full-width")
+                    row = next(r for r in rows if r["id"] == "banner-full-span")
                     rep.check(row["age"] == "asked 2d 10h ago", "%d: age since filed: %r" % (width, row["age"]))
                     rep.check(
                         row["spans"] == "waited 10m for lane · in lane 1d 13h · in ready 24m · in cut 11h 41m · in live 8h 35m",
                         "%d: time in each stage: %r" % (width, row["spans"]),
                     )
-                    bad = next(r for r in rows if r["id"] == "backups")
+                    bad = next(r for r in rows if r["id"] == "cellar-inventory")
                     rep.check(bad["spans"].startswith("waited <1m for lane"), "%d: a back-filled stamp before its predecessor reads as no time: %r" % (width, bad["spans"]))
                     pg.locator(".zr-pit-knob").focus()
                     pg.keyboard.press("ArrowUp")
@@ -131,15 +131,15 @@ def main():
                     pg.locator("[data-action=asks]").click()
                     until(pg, "document.querySelectorAll('.fw-ask').length === %d" % len(want), 5000)
                     moved = json.loads(json.dumps(orders))
-                    o = moved["orders"]["backups"]
+                    o = moved["orders"]["cellar-inventory"]
                     o["stages"]["ready"] = "2026-11-23T21:00:00-05:00"
                     o["state"] = "ready"
                     door.set_orders(moved)
-                    until(pg, "document.querySelector('.fw-ask[data-id=backups] .fw-ask-stage').textContent.includes('ready')", 5000)
+                    until(pg, "document.querySelector('.fw-ask[data-id=cellar-inventory] .fw-ask-stage').textContent.includes('ready')", 5000)
                     ids = pg.evaluate(ROWS)
                     got = [r["id"] for r in ids]
                     rep.check(got == expected_ids(moved["orders"]), "a stage moved in the form moves the row: %s" % got[-5:])
-                    rep.check(got.index("backups") > got.index("hands-free-autoplay"), "the moved ask sorts past the lane asks")
+                    rep.check(got.index("cellar-inventory") > got.index("relay-autoplay"), "the moved ask sorts past the lane asks")
                 finally:
                     ctx.close()
 
