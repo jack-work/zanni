@@ -1,5 +1,5 @@
 import { groupWork, stepsTitle, type Work } from "./work";
-import { duration, time } from "./lib/format";
+import { duration, shortId, time } from "./lib/format";
 import { createContext, memo, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Fold } from "./fold";
 import { Spinner } from "./spinner";
@@ -336,7 +336,7 @@ const TurnHeading = memo(function TurnHeading({ turn, forkedFrom }: { turn: numb
   return (
     <>
       <span className="nodi-turn-no">Turn {turn}</span>
-      {forkedFrom && <span className="nodi-turn-fork">{glyphs.fork + " " + (hooks.nameOf?.(forkedFrom) ?? forkedFrom.slice(0, 8))}</span>}
+      {forkedFrom && <span className="nodi-turn-fork">{glyphs.fork + " " + (hooks.nameOf?.(forkedFrom) ?? shortId(forkedFrom))}</span>}
     </>
   );
 });
