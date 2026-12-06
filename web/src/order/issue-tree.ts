@@ -168,9 +168,27 @@ interface Seed {
   readonly entryIndex: number;
 }
 
-const parentFormIn = (read: FormLook): string => (read.look === "ready" ? parentFormOf(read.root) : "");
+interface Parsed {
+  readonly read: FormLook;
+  readonly p: JsonObject | undefined;
+  readonly entries: readonly Entry[];
+}
 
-function underSomeone(starts: readonly string[], look: (form: string) => FormLook, graftsOf: (form: string) => readonly string[]): Set<string> {
+function parser(look: (form: string) => FormLook): (form: string) => Parsed {
+  const memo = new Map<string, Parsed>();
+  return (form) => {
+    let got = memo.get(form);
+    if (!got) {
+      const read = look(form);
+      const p = read.look === "ready" ? praxisOf(read.root) : undefined;
+      got = { read, p, entries: p ? entriesOf(p.children) : [] };
+      memo.set(form, got);
+    }
+    return got;
+  };
+}
+
+function underSomeone(starts: readonly string[], parsed: (form: string) => Parsed, graftsOf: (form: string) => readonly string[]): Set<string> {
   const under = new Set<string>();
   const seen = new Set<string>();
   const stack = [...starts];
@@ -178,10 +196,9 @@ function underSomeone(starts: readonly string[], look: (form: string) => FormLoo
     const form = stack.pop()!;
     if (seen.has(form)) continue;
     seen.add(form);
-    const read = look(form);
-    const p = read.look === "ready" ? praxisOf(read.root) : undefined;
+    const { p, entries } = parsed(form);
     if (!p) continue;
-    for (const next of [...entriesOf(p.children).map((e) => e.form), ...graftsOf(form)]) {
+    for (const next of [...entries.map((e) => e.form), ...graftsOf(form)]) {
       if (!next) continue;
       under.add(next);
       stack.push(next);
@@ -196,19 +213,19 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
   const claimed = new Set<string>();
   const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, row: undefined, entry: undefined, entryIndex: 0 }))];
   const rowOf = new Map(o.rows.map((r) => [r.form, r] as const));
+  const parsed = parser(o.look);
   const grafts = new Map<string, string[]>();
   for (const seed of new Set(seeds.map((s) => s.form))) {
-    const up = parentFormIn(o.look(seed));
+    const up = text(parsed(seed).p?.parent_form);
     if (up && up !== seed) grafts.set(up, [...(grafts.get(up) ?? []), seed]);
   }
   const graftsOf = (form: string): readonly string[] => grafts.get(form) ?? [];
-  const under = underSomeone(seeds.map((s) => s.form), o.look, graftsOf);
+  const under = underSomeone(seeds.map((s) => s.form), parsed, graftsOf);
 
   const build = (seed: Seed, parent: string | undefined, depth: number, ancestors: ReadonlySet<string>): IssueNode => {
     const { form, row, entry } = seed;
     const pendingId = entry?.id ?? "";
-    const read: FormLook = form ? o.look(form) : { look: "loading", root: {} };
-    const p = read.look === "ready" ? praxisOf(read.root) : undefined;
+    const { read, p, entries } = form ? parsed(form) : { read: { look: "loading", root: {} } as FormLook, p: undefined, entries: [] };
     const kind: IssueNode["kind"] = form ? "issue" : entry?.state === "pending" ? "pending" : "unlinked";
     let problem: Problem | undefined;
     if (form && ancestors.has(form)) problem = "cycle";
@@ -223,7 +240,6 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
 
     const children: IssueNode[] = [];
     if (p && problem === undefined) {
-      const entries = entriesOf(p.children);
       const next = new Set(ancestors).add(form);
       entries.forEach((e, i) => children.push(build({ form: e.form, row: undefined, entry: e, entryIndex: i }, key, depth + 1, next)));
       const listed = new Set(entries.map((e) => e.form));
