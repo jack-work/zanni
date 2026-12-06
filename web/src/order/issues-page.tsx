@@ -3,7 +3,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { Sheet, useMedia } from "zanni-react";
 import { IssueDetail } from "./issue-detail";
 import { IssueTree, Swatch } from "./issue-tree-view";
-import { blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
+import { CHILDREN_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
 import type { DemoRunner } from "./issues-demo";
 import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
@@ -56,6 +56,7 @@ function DemoStrip({ runner }: { runner: DemoRunner }) {
 
 function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly RootsRead[]; hasRoots: boolean }) {
   const bad = roots.filter((r) => ROOTS_WHY[r.look]);
+  const capped = [...new Set(forest.byKey.values())].filter((n) => n.dropped > 0);
   return (
     <>
       {!hasRoots && forest.roots.length === 0 && (
@@ -66,6 +67,11 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
       {bad.map((r) => (
         <p key={r.form} className="og-note" data-field="roots-note">
           Roots form {r.form} is {ROOTS_WHY[r.look]}.
+        </p>
+      ))}
+      {capped.map((n) => (
+        <p key={n.key} className="og-note" data-field="dropped-note">
+          {(n.form ?? labelOf(n)) + " lists " + n.dropped + " pieces past the first " + CHILDREN_CAP + "; they are not shown or followed."}
         </p>
       ))}
       {forest.problems.length > 0 && (

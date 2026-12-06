@@ -23,7 +23,7 @@ export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" 
   return form.ready ? { look: "ready", root: form.root } : { look: "loading", root: {} };
 };
 
-export type Problem = "refused" | "gone" | "unreadable" | "failed" | "loading" | "cycle" | "twice" | "malformed";
+export type Problem = "refused" | "gone" | "unreadable" | "failed" | "loading" | "cycle" | "twice" | "malformed" | "badform";
 
 export interface Step {
   readonly k: number;
@@ -56,6 +56,7 @@ export interface IssueNode {
   readonly blockedBy: readonly string[];
   readonly leaf: readonly (readonly [string, Json])[];
   readonly children: readonly IssueNode[];
+  readonly dropped: number;
 }
 
 export interface QueueLink {
@@ -83,6 +84,7 @@ export interface Forest {
 interface Entry {
   readonly id: string;
   readonly form: string;
+  readonly badForm: boolean;
   readonly state: string;
   readonly number: number | undefined;
   readonly k: number | undefined;
@@ -120,14 +122,23 @@ function stepsOf(v: Json | undefined): Step[] {
   });
 }
 
-function entriesOf(v: Json | undefined): Entry[] {
-  if (!Array.isArray(v)) return [];
-  return v.flatMap((c): Entry[] => {
+export const CHILDREN_CAP = 500;
+
+const FORM_ID = /^@[0-9a-f]{32}$/;
+
+export const isFormId = (v: string): boolean => FORM_ID.test(v);
+
+function entriesOf(v: Json | undefined): { entries: Entry[]; dropped: number } {
+  if (!Array.isArray(v)) return { entries: [], dropped: 0 };
+  const entries = v.slice(0, CHILDREN_CAP).flatMap((c): Entry[] => {
     const bare = whole(c);
-    if (bare !== undefined && !isObject(c)) return [{ id: "", form: "", state: "", number: bare, k: undefined, summary: "", status: "" }];
+    if (bare !== undefined && !isObject(c)) return [{ id: "", form: "", badForm: false, state: "", number: bare, k: undefined, summary: "", status: "" }];
     if (!isObject(c)) return [];
-    return [{ id: text(c.id), form: text(c.form), state: text(c.state), number: whole(c.number), k: whole(c.k), summary: text(c.summary), status: text(c.status) }];
+    const named = text(c.form);
+    const form = isFormId(named) ? named : "";
+    return [{ id: text(c.id), form, badForm: named !== "" && !form, state: text(c.state), number: whole(c.number), k: whole(c.k), summary: text(c.summary), status: text(c.status) }];
   });
+  return { entries, dropped: Math.max(0, v.length - CHILDREN_CAP) };
 }
 
 function queueOf(v: Json | undefined): QueueLink | undefined {
@@ -189,6 +200,7 @@ interface Parsed {
   readonly read: FormLook;
   readonly p: JsonObject | undefined;
   readonly entries: readonly Entry[];
+  readonly dropped: number;
 }
 
 function parser(look: (form: string) => FormLook): (form: string) => Parsed {
@@ -198,7 +210,7 @@ function parser(look: (form: string) => FormLook): (form: string) => Parsed {
     if (!got) {
       const read = look(form);
       const p = read.look === "ready" ? praxisOf(read.root) : undefined;
-      got = { read, p, entries: p ? entriesOf(p.children) : [] };
+      got = { read, p, ...entriesOf(p?.children) };
       memo.set(form, got);
     }
     return got;
@@ -246,6 +258,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     const { form, entry } = seed;
     const pendingId = entry?.id ?? "";
     const { read, p, entries } = form ? parsed(form) : { read: { look: "loading", root: {} } as FormLook, p: undefined, entries: [] };
+    const badForm = !form && entry?.badForm === true;
     const kind: IssueNode["kind"] = form ? "issue" : entry?.state === "pending" ? "pending" : "unlinked";
     let problem: Problem | undefined;
     if (form && onPath.has(form)) problem = "cycle";
@@ -253,6 +266,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     else if (!form && pendingId && pendingKeys.has(pendingId)) problem = "twice";
     else if (form && read.look !== "ready") problem = read.look === "loading" ? "loading" : PROBLEM_OF[read.look];
     else if (form && !p) problem = "malformed";
+    else if (badForm) problem = "badform";
     if (form && problem !== "cycle" && problem !== "twice") claimed.add(form);
     const again = problem === "cycle" || problem === "twice";
     if (pendingId && !again) pendingKeys.add(pendingId);
@@ -275,6 +289,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     const { seed, parent, depth, key, aliases, kind, problem, p, children } = f;
     const { form, row, entry } = seed;
     if (p && problem === undefined) onPath.delete(form);
+    const dropped = p && problem === undefined ? parsed(form).dropped : 0;
     const queue = queueOf(p?.queue);
     const leaf = p ? LEAF_KEYS.flatMap((name): (readonly [string, Json])[] => (blank(p[name]) ? [] : [[name, p[name]!] as const])) : [];
     const node: IssueNode = {
@@ -303,6 +318,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
       blockedBy: formsIn(p?.blocked_by),
       leaf,
       children,
+      dropped,
     };
     for (const name of [key, ...aliases]) if (!byKey.has(name)) byKey.set(name, node);
     if (problem && problem !== "loading") problems.push(node);

@@ -6,8 +6,8 @@ import { orderClientAtom } from "../src/order/state";
 import { mock } from "./mock";
 
 const ROOTS = "@praxis-test-roots";
-const A = "@praxis-test-issue-1";
-const B = "@praxis-test-issue-2";
+const A = "@7e1a0000000000000000000000000001";
+const B = "@7e1a0000000000000000000000000002";
 
 const issue = (o: Record<string, unknown>) => ({ praxis: { topic: "tessera", k: 0, n: 1, status: "claimed", summary: "invented", ...o } });
 

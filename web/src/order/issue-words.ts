@@ -9,6 +9,7 @@ export const PROBLEM_WORD: Record<Problem, string> = {
   cycle: "cycle: already above",
   twice: "already shown",
   malformed: "no praxis keys",
+  badform: "not a form id",
 };
 
 export function stackOf(node: IssueNode): string {

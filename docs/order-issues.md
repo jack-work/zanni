@@ -47,6 +47,10 @@ top-level `parent_form`, which names its critic's register, not an issue.
   (italic) and becomes the real node when its form appears.
 - A child entry with a number and no form is drawn from the entry and flagged
   "no form": it cannot be followed.
+- `children[].form` is followed only when it is a form id, `@` and 32
+  lower-case hex; any other value is drawn from the entry as "not a form id".
+  An issue shows and follows at most its first 500 entries (`CHILDREN_CAP`);
+  its row, its detail and a note under the toolbar say how many more it lists.
 - A form that is closed to the reader, not found, unreadable, failing to read, without praxis
   keys, already shown elsewhere in the tree, or already above itself (a cycle)
   is drawn as a leaf with the reason on its row and listed under the toolbar.

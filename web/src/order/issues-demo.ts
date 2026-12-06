@@ -32,7 +32,7 @@ interface Draft {
   kids: Kid[];
 }
 
-export const formOf = (number: number): string => "@praxis-demo-issue-" + number;
+export const formOf = (number: number): string => "@7e1a" + String(number).padStart(28, "0");
 
 type Seed = Pick<Draft, "number" | "topic" | "summary"> & Partial<Omit<Draft, "number" | "topic" | "summary">>;
 

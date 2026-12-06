@@ -7,10 +7,10 @@ import { orderClientAtom } from "../src/order/state";
 import { mock } from "./mock";
 
 const ROOTS = "@praxis-test-roots";
-const A = "@praxis-test-issue-1";
-const B = "@praxis-test-issue-2";
-const C = "@praxis-test-issue-3";
-const D = "@praxis-test-issue-4";
+const A = "@7e1a0000000000000000000000000001";
+const B = "@7e1a0000000000000000000000000002";
+const C = "@7e1a0000000000000000000000000003";
+const D = "@7e1a0000000000000000000000000004";
 
 const issue = (o: Record<string, unknown>) => ({ praxis: { topic: "orchard", k: 0, n: 1, status: "claimed", summary: "invented", ...o } });
 
@@ -105,7 +105,7 @@ describe("the issues page: the tree", () => {
     const forms = tree();
     const core = mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(D), forms);
     await shown([A, B, C, D]);
-    const E = "@praxis-test-issue-5";
+    const E = "@7e1a0000000000000000000000000005";
     core.setForm(E, issue({ k: 3, n: 3, number: 5, parent_form: A, status: "done", summary: "Fence it", children: [{ number: 4, k: 1, summary: "Mark them", status: "done", form: D }] }));
     core.setForm(A, issue({ ...(forms[A].praxis as object), children: [...((forms[A].praxis as unknown as { children: object[] }).children), { number: 5, k: 3, summary: "Fence it", status: "done", form: E }] }));
     await shown([A, B, C, D, E]);
@@ -197,6 +197,15 @@ describe("the issues page: the tree", () => {
     await waitFor(() => expect(detail()!.querySelectorAll("[data-field=blocks] li")).toHaveLength(1));
     expect(said.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
     said.mockRestore();
+  });
+
+  it("says how many pieces past the cap an issue lists and does not draw them", async () => {
+    const forms = tree();
+    (forms[A].praxis as Record<string, unknown>).children = Array.from({ length: 600 }, (_, i) => ({ id: "c0ffee" + String(i).padStart(6, "0"), state: "pending", k: i + 1, summary: "piece " + i, status: "claimed" }));
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(A), forms);
+    await waitFor(() => expect(row(A)?.querySelector('[data-field="dropped"]')?.textContent).toBe("+100 not shown"), { timeout: 3000 });
+    expect(document.querySelector('[data-field="dropped-note"]')?.textContent).toBe(A + " lists 100 pieces past the first 500; they are not shown or followed.");
+    expect(detail()!.querySelector('[data-field="dropped"]')?.textContent).toContain("100 more pieces");
   });
 
   it("names a form that is not there and a roots form that is not there", async () => {
