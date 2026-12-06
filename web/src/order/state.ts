@@ -2,6 +2,7 @@ import { atom } from "jotai";
 import type { AriaClient } from "figaro-forms/aria";
 import { boundFormAtom, treeAtom } from "figaro-forms/aria/jotai";
 import { connectionLinkAtom, type Link } from "zanni-react/jotai/state/link";
+import { boardHash, parseBoardRoute, type BoardRoute } from "./board";
 import { TOPOLOGY_FORM } from "./charter";
 import { canonFor, completeOf, readsOf, standingOf, viewOf, type OrderView, type Read, type Standing } from "./derive";
 import { orderHash, parseOrderRoute, type GraphView, type OrderRoute } from "./queue";
@@ -17,6 +18,13 @@ hashAtom.onMount = (set) => {
 };
 
 export const orderRouteAtom = atom<OrderRoute>((get) => parseOrderRoute(get(hashAtom)));
+
+export const boardRouteAtom = atom<BoardRoute | undefined>((get) => parseBoardRoute(get(hashAtom)));
+
+export const openAskAtom = atom(null, (_get, set, id: string | undefined) => {
+  window.history.replaceState(null, "", boardHash(id));
+  set(hashAtom, window.location.hash);
+});
 
 const askedAtom = atom((get) => get(orderRouteAtom).central);
 
