@@ -662,6 +662,7 @@
       if (id === '@topology') return clone(core.topology || {});
       if (id === ASKS_FORM) return clone(core.orders);
       if (core.roles[id]) return clone(core.roles[id].form);
+      if (core.forms[id]) return clone(core.forms[id]);
       var a = core.arias[id];
       if (!a) return null;
       if (a.edited) return clone(a.edited);
@@ -691,6 +692,10 @@
     (o.roles || []).forEach(function (r) { core.roles[r.id] = clone(r); });
     core.setRole = function (rid, form) { core.roles[rid].form = clone(form); pushForm(rid); pushForm('@arias'); };
     core.addRole = function (r) { core.roles[r.id] = clone(r); pushForm('@arias'); };
+    core.forms = {};
+    Object.keys(o.forms || {}).forEach(function (id) { core.forms[id] = clone(o.forms[id]); });
+    core.setForm = function (id, root) { core.forms[id] = clone(root); pushForm(id); };
+    core.dropForm = function (id) { delete core.forms[id]; pushForm(id); };
 
     core.attach = function (sink) {
       var conn = { sink: sink, follows: {}, open: true };
