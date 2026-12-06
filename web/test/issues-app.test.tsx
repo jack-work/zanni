@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AriaClient } from "figaro-forms/aria";
 import { App } from "../src/order/app";
 import { orderClientAtom } from "../src/order/state";
@@ -184,6 +184,19 @@ describe("the issues page: the tree", () => {
     await waitFor(() => expect(detail()!.getAttribute("data-key")).toBe(C));
     expect(detail()!.querySelector("[data-field=blocks]")?.textContent).toContain("Survey");
     expect(row(B).getAttribute("data-link")).toBe("blocked");
+  });
+
+  it("lists a blocker repeated in blocked_by once, with no clashing React keys", async () => {
+    const forms = tree();
+    Object.assign(forms[B].praxis as Record<string, unknown>, { blocked_by: [C, C, C] });
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(B), forms);
+    await waitFor(() => expect(detail()!.querySelectorAll("[data-field=blocked-by] li")).toHaveLength(1), { timeout: 3000 });
+    expect(row(B).querySelector('[data-field="blocked-by"]')?.textContent).toContain("1");
+    fireEvent.click(detail()!.querySelector<HTMLButtonElement>("[data-field=blocked-by] button")!);
+    await waitFor(() => expect(detail()!.querySelectorAll("[data-field=blocks] li")).toHaveLength(1));
+    expect(said.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
+    said.mockRestore();
   });
 
   it("names a form that is not there and a roots form that is not there", async () => {

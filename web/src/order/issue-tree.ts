@@ -137,7 +137,7 @@ function queueOf(v: Json | undefined): QueueLink | undefined {
   return q.form || q.entry || q.state ? q : undefined;
 }
 
-const formsIn = (v: Json | undefined): string[] => (Array.isArray(v) ? v.flatMap((x) => (typeof x === "string" && x.startsWith("@") ? [x] : [])) : []);
+const formsIn = (v: Json | undefined): string[] => (Array.isArray(v) ? [...new Set(v.flatMap((x) => (typeof x === "string" && x.startsWith("@") ? [x] : [])))] : []);
 
 export function rootRowsOf(root: JsonObject): RootRow[] {
   const listed = Array.isArray(root.rows) ? root.rows : Object.values(root);
