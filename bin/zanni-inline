@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/* zanni-inline — put a component's defs, styles and script INTO a document.
- *
- * Not a nicety: `filter: url(#id)` resolves only within the same document,
- * and external `url(sprite.svg#id)` is Firefox-only in practice. A linked
- * stylesheet cannot carry boil. So the build step is the delivery mechanism.
- *
- *   zanni-inline [--assets DIR] [--component boil]... IN.html [-o OUT.html]
- *
- * Each component replaces its marker (`<!-- zanni:boil -->`) wherever the
- * author put it — conventionally just inside <body>. Writes to stdout unless
- * -o is given. Exits 2 if a requested component's marker is absent, because
- * a silent no-op is exactly the failure this library exists to prevent.
- */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -21,7 +8,7 @@ let assets = process.env.ZANNI_ASSETS || path.join(__dirname, '..', 'assets');
 let components = [];
 let out = null;
 let input = null;
-const sets = {};   // --set boil.text.scale=2.4
+const sets = {};
 
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
@@ -81,13 +68,6 @@ for (const name of components) {
   const parts = ['<!-- zanni:' + name + ' begin (zanni ' + manifest.version + ') -->'];
   const head = [];
   for (const f of c.files) {
-    /* A stylesheet link and its preconnects belong in the head — a warm-up
-       that arrives after the request it was warming is decoration. Anything
-       named *.head.html goes there; everything else lands at the marker. */
-    /* A component may GENERATE its block instead of shipping it flat, when
-       what it emits depends on parameters — boil's filter defs cannot be a
-       static file, because SVG filter attributes are not CSS and so the only
-       place a knob can live is here. */
     if (f.endsWith('.gen.js')) {
       const gen = require(path.join(dir, f));
       const mine = {};
