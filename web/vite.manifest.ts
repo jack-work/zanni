@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import type { Plugin } from "vite";
 
@@ -30,6 +30,33 @@ const ICONS = [
   { file: "icons/icon-512.png", sizes: "512x512", purpose: "any" },
   { file: "icons/icon-maskable-512.png", sizes: "512x512", purpose: "maskable" },
 ] as const;
+
+const OPTION_NAMES = ["today: proscenium arch", "oro: full bleed", "kanagawa arch", "silhouette on the stage (proposed default)", "silhouette on velvet", "silhouette on paper", "the whole square, bled"];
+
+export function iconShapeMock(): Plugin {
+  return {
+    name: "figaro-icon-shape-mock",
+    apply: "build",
+    generateBundle() {
+      const dir = resolve(here, "icons/mock");
+      const refs = new Map<string, string>();
+      for (const file of readdirSync(dir).filter((f) => f.endsWith(".png") || f.endsWith(".css"))) {
+        const ref = this.emitFile({ type: "asset", name: "icon-shape-" + file, source: readFileSync(resolve(dir, file)) });
+        refs.set(file, "./" + basename(this.getFileName(ref)));
+      }
+      const cell = (n: number, cls: string) => `<figure><img class="${cls}" src="${refs.get(`option-${n}.png`)}" alt=""></figure>`;
+      const options = OPTION_NAMES.map((name, i) => {
+        const n = i + 1;
+        const wall = (tone: string) => `<div class="wall ${tone}">${cell(n, "home")}${cell(n, "small")}${cell(n, "big")}</div>`;
+        return `<section class="option"><h2>${n}. ${name}</h2><div class="row">${wall("dark")}${wall("light")}</div></section>`;
+      }).join("\n");
+      const html = readFileSync(resolve(dir, "index.html"), "utf8")
+        .replace("./mock.css", refs.get("mock.css")!)
+        .replace("@OPTIONS@", options);
+      this.emitFile({ type: "asset", name: "icon-shape.html", source: html });
+    },
+  };
+}
 
 export function webAppManifest(): Plugin {
   const colour = stageColour();
