@@ -76,7 +76,7 @@ var ordine = (function () {
 
 
   const SHEET = { width: 1124, axis: 562, bus: 178, top: 224, pitch: 230, row: 196, columns: 3 };
-  const STAFF = { width: 160, height: 118, lead: 32, drop: 46, columns: [28, 214] };
+  const STAFF = { width: 160, height: 118, lead: 32, drop: 46, gap: 24, indent: 16, squeeze: 80, columns: [28, 214] };
   const ROWS = { rail: 32, x: 50, width: 324, gap: 6, lane: 34, fork: 52 };
 
   function members(model, id) {
@@ -122,13 +122,33 @@ var ordine = (function () {
       edges.push({ from: model.root, to: expanded, points: [{ x: axis, y: foot }, { x: axis, y: SHEET.bus }, { x: trunk, y: SHEET.bus }, { x: trunk, y: lead.y }] });
       const inside = members(model, expanded);
       let cursor = base;
-      inside.staff.forEach((role, i) => {
-        const column = i % 2;
+      const depthOf = new Map([[expanded, 0]]), boxOf = new Map();
+      for (const role of inside.staff) depthOf.set(role.id, depthOf.get(role.manager) + 1);
+      const deepest = Math.max(1, ...depthOf.values());
+      const step = deepest > 1 ? Math.min(STAFF.indent, STAFF.squeeze / (deepest - 1)) : 0;
+      const nests = new Set(inside.staff.filter(r => depthOf.get(r.id) > 1).map(r => r.manager));
+      let column = 0;
+      inside.staff.forEach(role => {
+        const depth = depthOf.get(role.id);
+        if (depth > 1) {
+          const boss = boxOf.get(role.manager), x = STAFF.columns[0] + step * (depth - 1);
+          const box = { id: role.id, kind: 'staff', x, y: cursor + STAFF.gap, width: STAFF.width - step * (depth - 1), height: STAFF.height }, rail = boss.x + step / 2, mid = box.y + box.height / 2;
+          nodes.push(box);
+          boxOf.set(role.id, box);
+          edges.push({ from: role.manager, to: role.id, points: [{ x: rail, y: boss.y + boss.height }, { x: rail, y: mid }, { x: box.x, y: mid }] });
+          cursor = box.y + box.height;
+          return;
+        }
+        const alone = nests.has(role.id);
+        if (alone && column) { column = 0; }
         if (!column) cursor += STAFF.lead;
-        const bus = cursor, box = { id: role.id, kind: 'staff', x: STAFF.columns[column], y: bus + STAFF.drop, width: STAFF.width, height: STAFF.height };
+        const bus = column ? cursor - STAFF.height - STAFF.drop : cursor;
+        const box = { id: role.id, kind: 'staff', x: STAFF.columns[column], y: bus + STAFF.drop, width: STAFF.width, height: STAFF.height };
         nodes.push(box);
+        boxOf.set(role.id, box);
         edges.push({ from: expanded, to: role.id, points: [{ x: trunk, y: base }, { x: trunk, y: bus }, { x: box.x + 80, y: bus }, { x: box.x + 80, y: box.y }] });
-        if (column || i === inside.staff.length - 1) cursor = box.y + box.height;
+        cursor = box.y + box.height;
+        column = alone || column ? 0 : 1;
       });
       const workers = new Map((model.workers || []).map(w => [w.id, w]));
       function depth(item) {
