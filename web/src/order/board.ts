@@ -1,0 +1,270 @@
+import { isObject, type Json, type JsonObject } from "figaro-forms";
+import { bare } from "./charter";
+import type { Read } from "./derive";
+import { entriesOf, instant, safeHref, type Entry } from "./queue";
+
+export const BOSS = "gluck";
+
+const FINISHED = new Set(["done", "cancelled"]);
+
+export type AskKind = "pending" | "queue";
+
+export interface KeelLink {
+  readonly label: string;
+  readonly href: string | undefined;
+}
+
+export interface BoardAsk {
+  readonly id: string;
+  readonly kind: AskKind;
+  readonly form: string;
+  readonly key: string;
+  readonly title: string;
+  readonly ask: string;
+  readonly context: string;
+  readonly seat: string;
+  readonly state: string;
+  readonly since: number | undefined;
+  readonly approx: boolean;
+  readonly links: readonly KeelLink[];
+}
+
+export interface Board {
+  readonly asks: readonly BoardAsk[];
+  readonly unread: readonly string[];
+  readonly settled: boolean;
+}
+
+export const KEEL = "https://keel.kelliher.info/_keel/";
+export const KEEL_OWNER = "jack";
+export const LOG_REPO = "captains-log-entries";
+export const KEEL_REPOS = new Set(["approvals", "cheroot-config", "ebac", "figaro", "figaro-forms", "figla", "figscope", "hush", "keel", "kelliher-web", "kingdom", "paperd", "rou2", "spain-flake", "zanni"]);
+const BRANCH_PREFIXES = ["lane", "feat", "fix", "prep", "scratch", "design", "study", "integ", "zapador", "release"];
+
+const keelRepo = (repo: string): string => KEEL + KEEL_OWNER + "-" + repo;
+
+export const commitHref = (repo: string, sha: string): string => keelRepo(repo) + "/diff/" + encodeURIComponent(sha);
+export const branchHref = (repo: string, branch: string): string => keelRepo(repo) + "/commits/" + encodeURIComponent(branch);
+export const logHref = (path: string): string => keelRepo(LOG_REPO) + "/blob/master/" + path.split("/").map(encodeURIComponent).join("/");
+
+export const askId = (kind: AskKind, form: string, key: string): string => kind + ":" + bare(form) + ":" + key;
+
+const URL_RE = /https?:\/\/[^\s<>"')\]]+/g;
+const LOG_RE = /(?:~\/\.captains-log\/|(?<![\w/]))(20\d\d\/[01]\d\/[0-3]\d\/[\w.-]+\.md)\b/g;
+const BRANCH_RE = new RegExp("(?<![\\w/.-])((?:" + BRANCH_PREFIXES.join("|") + ")\\/[\\w./-]*[\\w-])", "g");
+const SHA_RE = /(?<![\w/.-])([0-9a-f]{40}|[0-9a-f]{7,12})(?![\w-])/g;
+const WORD_RE = /[a-z][a-z0-9-]*[a-z0-9]/g;
+
+function trimUrl(url: string): string {
+  return url.replace(/[.,;:!?]+$/, "");
+}
+
+function repoBefore(text: string, at: number, hint: string): string {
+  const start = Math.max(text.lastIndexOf(". ", at), text.lastIndexOf("; ", at), text.lastIndexOf("\n", at), 0);
+  let found = "";
+  for (const m of text.slice(start, at).matchAll(WORD_RE)) if (KEEL_REPOS.has(m[0])) found = m[0];
+  return found || hint;
+}
+
+export const repoIn = (key: string): string => key.split(/[-_.]/).find((w) => KEEL_REPOS.has(w)) ?? "";
+
+const looksLikeSha = (s: string): boolean => /\d/.test(s) && /[a-f]/.test(s);
+
+export function linksIn(text: string, repoHint = ""): KeelLink[] {
+  const out: KeelLink[] = [];
+  const seen = new Set<string>();
+  const push = (label: string, href: string | undefined) => {
+    const key = href ?? "text:" + label;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ label, href });
+  };
+  let rest = text;
+  for (const m of text.matchAll(URL_RE)) {
+    const url = trimUrl(m[0]);
+    const safe = safeHref(url);
+    if (safe) push(url, safe);
+    rest = rest.replace(m[0], " ".repeat(m[0].length));
+  }
+  for (const m of rest.matchAll(LOG_RE)) push(m[1]!, logHref(m[1]!));
+  for (const m of rest.matchAll(BRANCH_RE)) {
+    const repo = repoBefore(rest, m.index!, repoHint);
+    push(m[1]!, repo ? branchHref(repo, m[1]!) : undefined);
+  }
+  for (const m of rest.matchAll(SHA_RE)) {
+    if (!looksLikeSha(m[1]!)) continue;
+    const repo = repoBefore(rest, m.index!, repoHint);
+    push(m[1]!, repo ? commitHref(repo, m[1]!) : undefined);
+  }
+  return out;
+}
+
+const ISO_RE = /\b(20\d\d)-([01]\d)-([0-3]\d)(?:T(\d\d):(\d\d)(?::(\d\d))?(Z|[+-]\d\d:?\d\d)?)?/g;
+const SHORT_RE = /(?<![\d-])(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d-])(?:\s*~?\s*([01]\d|2[0-3]):([0-5x])([0-9x])?)?/g;
+
+function digit(c: string | undefined): number {
+  return c === undefined || c === "x" ? 0 : Number(c);
+}
+
+export function datesIn(text: string, now: number): number[] {
+  const out: number[] = [];
+  let rest = text;
+  for (const m of text.matchAll(ISO_RE)) {
+    const t = m[4] ? Date.parse(m[0]) : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+    if (!Number.isNaN(t)) out.push(t);
+    rest = rest.replace(m[0], " ".repeat(m[0].length));
+  }
+  const year = new Date(now).getFullYear();
+  for (const m of rest.matchAll(SHORT_RE)) {
+    const month = Number(m[1]) - 1;
+    const day = Number(m[2]);
+    const hour = m[3] ? Number(m[3]) : 0;
+    const minute = m[3] ? digit(m[4]) * 10 + digit(m[5]) : 0;
+    let t = new Date(year, month, day, hour, minute).getTime();
+    if (t > now + 86_400_000) t = new Date(year - 1, month, day, hour, minute).getTime();
+    out.push(t);
+  }
+  return out;
+}
+
+export function firstSentence(text: string): string {
+  const m = /^(.+?[.?!])(\s|$)/s.exec(text.trim());
+  return (m ? m[1]! : text).trim();
+}
+
+const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
+
+const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
+
+function pendingOf(read: Read, now: number): BoardAsk[] {
+  const comms = read.form.root.comms;
+  const pending = isObject(comms) ? comms.pending : undefined;
+  if (!isObject(pending)) return [];
+  const seat = read.role?.name ?? read.queue?.name ?? read.id;
+  return Object.keys(pending).flatMap((key) => {
+    const raw = pending[key];
+    const body = typeof raw === "string" ? raw : isObject(raw) ? text(raw.text) : "";
+    if (!body) return [];
+    const at = isObject(raw) ? instant(text(raw.at)) : undefined;
+    const dates = at === undefined ? datesIn(body, now) : [];
+    const since = at ?? (dates.length ? Math.min(...dates) : undefined);
+    return [
+      {
+        id: askId("pending", read.id, key),
+        kind: "pending" as const,
+        form: read.id,
+        key,
+        title: humanKey(key),
+        ask: firstSentence(body),
+        context: body,
+        seat: (isObject(raw) && text(raw.seat)) || seat,
+        state: "pending",
+        since,
+        approx: at === undefined && since !== undefined,
+        links: linksIn(body, repoIn(key)),
+      },
+    ];
+  });
+}
+
+function entryLinks(e: Entry, words: string): KeelLink[] {
+  const out: KeelLink[] = [];
+  if (e.repo && e.branch) out.push({ label: e.branch, href: branchHref(e.repo, e.branch) });
+  if (e.repo) for (const c of e.commits) out.push({ label: c, href: commitHref(e.repo, c) });
+  for (const l of e.links) out.push({ label: l, href: safeHref(l) });
+  if (e.body) out.push({ label: e.body.uri, href: safeHref(e.body.uri) });
+  const seen = new Set(out.map((l) => l.href ?? l.label));
+  for (const l of linksIn(words, e.repo)) if (!seen.has(l.href ?? l.label)) out.push(l);
+  return out;
+}
+
+const extraText = (e: Entry, key: string): string => text(e.extra.find(([k]) => k === key)?.[1]);
+
+function queueAsksOf(read: Read): BoardAsk[] {
+  if (!read.queue) return [];
+  const queue = read.queue;
+  return entriesOf(read.form.root as JsonObject)
+    .filter((e) => e.attention === BOSS && !FINISHED.has(e.state))
+    .map((e) => {
+      const blocked = extraText(e, "blocked_on");
+      const detail = extraText(e, "detail") || e.amendments.at(-1)?.note || "";
+      return {
+        id: askId("queue", queue.id, e.id),
+        kind: "queue" as const,
+        form: queue.id,
+        key: e.id,
+        title: e.title || e.id,
+        ask: blocked || firstSentence(detail),
+        context: detail,
+        seat: e.claimedBy?.role || e.owner || e.requestedBy?.role || queue.name,
+        state: e.state,
+        since: instant(e.stateAt),
+        approx: false,
+        links: entryLinks(e, blocked + "\n" + detail),
+      };
+    });
+}
+
+export function byAge(a: BoardAsk, b: BoardAsk): number {
+  const ta = a.since ?? Infinity;
+  const tb = b.since ?? Infinity;
+  if (ta !== tb) return ta < tb ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+export function boardOf(reads: readonly Read[], now: number): Board {
+  const asks: BoardAsk[] = [];
+  const unread: string[] = [];
+  let settled = true;
+  for (const r of reads) {
+    if (r.form.refusal !== undefined || r.form.phase === "gone") {
+      unread.push(r.id);
+      continue;
+    }
+    if (r.form.phase === "loading") {
+      settled = false;
+      continue;
+    }
+    if (r.form.phase !== "ready") continue;
+    asks.push(...pendingOf(r, now), ...queueAsksOf(r));
+  }
+  return { asks: asks.sort(byAge), unread, settled };
+}
+
+export type AgeTone = "fresh" | "day" | "days" | "weeks" | "unknown";
+
+const HOUR = 3_600_000;
+
+export function ageTone(since: number | undefined, now: number): AgeTone {
+  if (since === undefined) return "unknown";
+  const ms = now - since;
+  if (ms < 12 * HOUR) return "fresh";
+  if (ms < 48 * HOUR) return "day";
+  if (ms < 7 * 24 * HOUR) return "days";
+  return "weeks";
+}
+
+export function ageLabel(since: number | undefined, now: number): string {
+  if (since === undefined) return "?";
+  const ms = Math.max(0, now - since);
+  if (ms < HOUR) return Math.max(1, Math.floor(ms / 60_000)) + "m";
+  if (ms < 48 * HOUR) return Math.floor(ms / HOUR) + "h";
+  return Math.floor(ms / (24 * HOUR)) + "d";
+}
+
+export interface BoardRoute {
+  readonly open: string | undefined;
+}
+
+export function parseBoardRoute(hash: string): BoardRoute | undefined {
+  const m = /^#\/asks(?:\/([^?]*))?(?:\?.*)?$/.exec(hash);
+  if (!m) return undefined;
+  if (!m[1]) return { open: undefined };
+  try {
+    return { open: decodeURIComponent(m[1]) };
+  } catch {
+    return { open: undefined };
+  }
+}
+
+export const boardHash = (open?: string): string => "#/asks" + (open ? "/" + encodeURIComponent(open) : "");

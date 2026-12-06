@@ -1,4 +1,5 @@
 import type { Standing } from "./derive";
+import { PHASE_WORDS } from "zanni-react/jotai/lib/roster";
 import type { Link } from "zanni-react/jotai/state/link";
 
 export function standingText(standing: Standing, link: Link): string {
@@ -16,5 +17,13 @@ export function StandingNote({ standing, link }: { standing: Standing; link: Lin
     <p className="ord-standing" role="status" data-field="standing" data-standing={standing}>
       {text}
     </p>
+  );
+}
+
+export function Status({ link }: { link: Link }) {
+  return (
+    <span className="ord-status" data-field="link" data-link={link}>
+      {PHASE_WORDS[link] || link}
+    </span>
   );
 }
