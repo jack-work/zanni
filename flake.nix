@@ -558,7 +558,7 @@
               python3 bench/figchat_bench.py "$BUNDLE" --sha ${self.shortRev or self.dirtyShortRev or "dirty"} --out "$work/result.json" || rc=$?
               python3 bench/check.py "$work/result.json" bench/budgets.json || rc=$?
               python3 test/fuzz/regress/run.py "$BUNDLE" || rc=$?
-              for c in composer gestures network audio paced scale; do
+              for c in composer gestures network audio paced scale scroll drawer keyboard standalone; do
                 python3 test/fuzz/fuzz.py "$BUNDLE" --campaign $c --seed 1 --runs 2 --steps 25 --no-shrink --regress-dir "$work/found" || rc=$?
               done
               python3 test/timing.py "$work/timings.jsonl" "''${ZANNI_PERF_OUT:-$OLDPWD}/zanni-timings.json"
