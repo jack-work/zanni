@@ -962,7 +962,7 @@ try:
                         cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}], "timestamp": self.stamp()})
                     else:
                         pg.mouse.move(x, y)
-                        pg.mouse.down()
+                        cdp.send("Input.dispatchMouseEvent", {"type": "mousePressed", "x": x, "y": y, "button": "left", "buttons": 1, "clickCount": 1, "timestamp": self.stamp()})
 
                 def move(self, y, steps=8, gap=30):
                     y0 = self.y

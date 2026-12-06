@@ -181,6 +181,27 @@ describe("the veil of a modal Pit", () => {
     expect(veil().getAttribute("style")).toBeNull();
   });
 
+  it("settles a flick by its speed, and the same flick held still before it lifts by its position", () => {
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    const flick = (lift: number) => {
+      const { unmount } = render(<Modal />);
+      const box = screen.getByRole("textbox", { name: "Message" });
+      fireEvent.pointerDown(box, { pointerId: 2, button: 0, isPrimary: true, clientX: 100, clientY: 780, timeStamp: 1000 });
+      for (let i = 1; i <= 5; i++)
+        act(() => {
+          fireEvent.pointerMove(window, { pointerId: 2, clientX: 100, clientY: 780 - 20 * i, timeStamp: 1000 + 16 * i });
+        });
+      act(() => {
+        fireEvent.pointerUp(window, { pointerId: 2, clientX: 100, clientY: 680, timeStamp: 1080 + lift });
+      });
+      const snap = drawer().getAttribute("data-snap");
+      unmount();
+      return snap;
+    };
+    expect(flick(1), "100 px in 80 ms carries to half").toBe("half");
+    expect(flick(200), "held still for 200 ms, the speed is zero and 100 px is nearest closed").toBe("closed");
+  });
+
   it("lets a short pull fall back without ever showing more than it was given", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
     render(<Modal />);
