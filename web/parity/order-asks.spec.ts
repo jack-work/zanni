@@ -144,7 +144,7 @@ test.describe("answering an ask against the fake door", () => {
     await box.locator("[data-choice=other]").click();
     await expect(box).toHaveAttribute("data-state", "written");
     await expect(box.locator("[data-field=answer-state]")).toContainText("Written: Other");
-    await expect(row.locator("[data-field=seat]")).toContainText("answered");
+    await expect(row.locator("[data-field=who]")).toContainText("answered");
     await expect(box.locator("[data-choice=other]")).toHaveAttribute("aria-pressed", "true");
     const stored = seamAnswer(core);
     expect(stored).toMatchObject({ choice: "other", note: "Start with L1.", ask_sha256: sha(SEAM_TEXT), by: "boss" });

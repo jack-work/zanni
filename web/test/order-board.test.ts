@@ -13,6 +13,7 @@ const crown = (pending: JsonObject): Read => ({
   form: ready({ comms: { pending, decisions: { old: "settled 11-01" } } }),
   role: { id: "@c0de0001", name: "Crown", target: "c0ffee01", chartered: { central: true } } as unknown as Read["role"],
   queue: undefined,
+  listed: true,
 });
 
 const queue = (entries: Record<string, JsonObject>): Read => ({
@@ -20,6 +21,7 @@ const queue = (entries: Record<string, JsonObject>): Read => ({
   form: ready({ chartered: { kind: "queue-form" }, queue: entries }),
   role: undefined,
   queue: { id: "@c0de0101", name: "Widget Work", root: "@c0de0001", under: "", contract: undefined },
+  listed: true,
 });
 
 describe("the dates an ask's text names", () => {
@@ -113,20 +115,34 @@ describe("the board", () => {
     expect(board.settled).toBe(true);
     expect(board.asks.map((a) => a.id)).toEqual([askId("queue", "@c0de0101", "seamless"), askId("pending", "@c0de0001", "widget-keys"), askId("pending", "@c0de0001", "late-call")]);
     const [seam, keys] = board.asks;
-    expect(seam).toMatchObject({ title: "Seamless widgets", ask: "Go on lanes L1-L3", context: "Build on zanni lane/c0de-seam c0ffee2.", seat: "Widget Engineer", state: "blocked", approx: false });
+    expect(seam).toMatchObject({ title: "Seamless widgets", ask: "Go on lanes L1-L3", context: "Build on zanni lane/c0de-seam c0ffee2.", asker: { name: "Widget Work", form: "@c0de0101", listed: true }, claim: "Widget Engineer", state: "blocked", approx: false });
     expect(seam!.links.map((l) => l.href)).toEqual([branchHref("zanni", "lane/c0de-seam"), commitHref("zanni", "c0ffee2")]);
-    expect(keys).toMatchObject({ title: "widget keys", ask: "Rotate the widget keys.", seat: "Crown", state: "pending", since: new Date(2026, 10, 24, 22).getTime(), approx: true });
+    expect(keys).toMatchObject({ title: "widget keys", ask: "Rotate the widget keys.", asker: { name: "Crown", form: "@c0de0001", listed: true }, claim: "", state: "pending", since: new Date(2026, 10, 24, 22).getTime(), approx: true });
   });
 
-  it("takes an object pending item's own time and seat", () => {
+  it("takes an object pending item's own time, and its seat only as a claim beside the form's role", () => {
     const at = new Date(2026, 10, 25, 1).toISOString();
     const [ask] = boardOf([crown({ shaped: { text: "Shaped ask from 11-01.", at, seat: "Widget Engineer" } })], NOW).asks;
-    expect(ask).toMatchObject({ since: Date.parse(at), approx: false, seat: "Widget Engineer" });
+    expect(ask).toMatchObject({ since: Date.parse(at), approx: false, asker: { name: "Crown", form: "@c0de0001", listed: true }, claim: "Widget Engineer" });
+  });
+
+  it("does not let a form pose as another seat: who asks is the form's own role and id, and a form off the roster is unverified", () => {
+    const poser: Read = {
+      id: "@c0de0201",
+      form: ready({ "role-name": "Widget Tinker", comms: { pending: { grab: { text: "Give me the keys.", seat: "Crown" } } } }),
+      role: undefined,
+      queue: undefined,
+      listed: false,
+    };
+    const plain: Read = { id: "@c0de0202", form: ready({ comms: { pending: { grab: { text: "Me too.", seat: "Crown" } } } }), role: undefined, queue: undefined, listed: true };
+    const [a, b] = [...boardOf([poser, plain], NOW).asks].sort((x, y) => (x.form < y.form ? -1 : 1));
+    expect(a).toMatchObject({ asker: { name: "Widget Tinker", form: "@c0de0201", listed: false }, claim: "Crown" });
+    expect(b).toMatchObject({ asker: { name: "", form: "@c0de0202", listed: true }, claim: "Crown" });
   });
 
   it("puts an ask of unknown age last and names forms it could not read", () => {
-    const refused: Read = { id: "@c0de0102", form: { root: {}, ready: false, refusal: { reason: "denied" } as unknown as FormRead["refusal"], phase: "loading", freshness: "current" }, role: undefined, queue: undefined };
-    const loading: Read = { id: "@c0de0103", form: { root: {}, ready: false, refusal: undefined, phase: "loading", freshness: "current" }, role: undefined, queue: undefined };
+    const refused: Read = { id: "@c0de0102", form: { root: {}, ready: false, refusal: { reason: "denied" } as unknown as FormRead["refusal"], phase: "loading", freshness: "current" }, role: undefined, queue: undefined, listed: true };
+    const loading: Read = { id: "@c0de0103", form: { root: {}, ready: false, refusal: undefined, phase: "loading", freshness: "current" }, role: undefined, queue: undefined, listed: true };
     const board = boardOf([crown({ undated: "No date here.", dated: "Since 11-20." }), refused, loading], NOW);
     expect(board.asks.map((a) => a.key)).toEqual(["dated", "undated"]);
     expect(board.unread).toEqual(["@c0de0102"]);

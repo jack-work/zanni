@@ -143,6 +143,28 @@ function Body({ ask, central, answer }: { ask: BoardAsk; central: string | undef
   );
 }
 
+function Who({ ask, mark }: { ask: BoardAsk; mark: string | undefined }) {
+  const { name, form, listed } = ask.asker;
+  return (
+    <span className="ord-ask-meta" data-field="who">
+      <span data-field="asker" data-listed={listed ? "" : undefined} title={form}>
+        {name ? name + " " + shortId(form) : shortId(form)}
+      </span>
+      {!listed && (
+        <span className="ord-ask-unverified" data-field="unverified" title="This form is not in the roster">
+          {" · unverified"}
+        </span>
+      )}
+      {ask.claim && (
+        <span data-field="claim" title="Written in the ask itself, not checked">
+          {" · says “" + ask.claim + "”"}
+        </span>
+      )}
+      {(ask.kind === "queue" ? " · " + ask.state : "") + (mark ? " · " + mark : "")}
+    </span>
+  );
+}
+
 const MARK: Partial<Record<AnswerState["kind"], string>> = { pending: "writing", refused: "refused", written: "answered", waiting: "answered", stale: "stale answer" };
 
 function Row({ ask, open, now, central, toggle }: { ask: BoardAsk; open: boolean; now: number; central: string | undefined; toggle: (id: string) => void }) {
@@ -159,9 +181,7 @@ function Row({ ask, open, now, central, toggle }: { ask: BoardAsk; open: boolean
           <span className="ord-ask-line" data-field="ask">
             {ask.ask}
           </span>
-          <span className="ord-ask-meta" data-field="seat">
-            {ask.seat + (ask.kind === "queue" ? " · " + ask.state : "") + (mark ? " · " + mark : "")}
-          </span>
+          <Who ask={ask} mark={mark} />
         </span>
       </button>
       {open && <Body ask={ask} central={central} answer={answer} />}

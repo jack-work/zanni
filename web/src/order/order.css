@@ -291,6 +291,7 @@ body.ord-page {
 .ord-ask-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--z-ink); }
 .ord-ask[data-open] .ord-ask-line { display: block; -webkit-line-clamp: none; }
 .ord-ask-meta { font: 400 1rem / 1.2 var(--ord-mono); letter-spacing: 0.04em; color: var(--z-muted); }
+.ord-ask-unverified { color: var(--z-warn); }
 .ord-ask-body { display: flex; flex-direction: column; gap: var(--z-space-3, 8px); padding: 0 var(--z-space-4, 12px) var(--z-space-4, 12px); border-top: 1px solid var(--z-rule); padding-top: var(--z-space-3, 8px); }
 .ord-ask-context { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ord-ask-links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--z-space-2, 4px) var(--z-space-4, 12px); font: 400 1.0625rem / 1.3 var(--ord-mono); overflow-wrap: anywhere; }

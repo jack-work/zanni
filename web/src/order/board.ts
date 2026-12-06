@@ -15,6 +15,12 @@ export interface KeelLink {
   readonly href: string | undefined;
 }
 
+export interface Asker {
+  readonly name: string;
+  readonly form: string;
+  readonly listed: boolean;
+}
+
 export interface BoardAsk {
   readonly id: string;
   readonly kind: AskKind;
@@ -23,7 +29,8 @@ export interface BoardAsk {
   readonly title: string;
   readonly ask: string;
   readonly context: string;
-  readonly seat: string;
+  readonly asker: Asker;
+  readonly claim: string;
   readonly state: string;
   readonly since: number | undefined;
   readonly approx: boolean;
@@ -159,11 +166,19 @@ export function firstSentence(text: string): string {
 
 const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
 
+export function askerOf(read: Read): Asker {
+  const root = read.form.root;
+  const name = read.role?.name || read.queue?.name || text(root["role-name"]) || text(root.title) || text(root.name);
+  return { name, form: read.id, listed: read.listed };
+}
+
+const claimOf = (claim: string, asker: Asker): string => (claim && claim !== asker.name ? claim : "");
+
 function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
   const comms = read.form.root.comms;
   const pending = isObject(comms) ? comms.pending : undefined;
   if (!isObject(pending)) return [];
-  const seat = read.role?.name ?? read.queue?.name ?? read.id;
+  const asker = askerOf(read);
   return Object.keys(pending).flatMap((key) => {
     const raw = pending[key];
     const body = typeof raw === "string" ? raw : isObject(raw) ? text(raw.text) : "";
@@ -180,7 +195,8 @@ function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
         title: humanKey(key),
         ask: firstSentence(body),
         context: body,
-        seat: (isObject(raw) && text(raw.seat)) || seat,
+        asker,
+        claim: claimOf(isObject(raw) ? text(raw.seat) : "", asker),
         state: "pending",
         since,
         approx: at === undefined && since !== undefined,
@@ -214,6 +230,7 @@ const extraText = (e: Entry, key: string): string => text(e.extra.find(([k]) => 
 function queueAsksOf(read: Read, isId: IsId): BoardAsk[] {
   if (!read.queue) return [];
   const queue = read.queue;
+  const asker = askerOf(read);
   return entriesOf(read.form.root as JsonObject)
     .filter((e) => e.attention === BOSS && !FINISHED.has(e.state))
     .map((e) => {
@@ -227,7 +244,8 @@ function queueAsksOf(read: Read, isId: IsId): BoardAsk[] {
         title: e.title || e.id,
         ask: blocked || firstSentence(detail),
         context: detail,
-        seat: e.claimedBy?.role || e.owner || e.requestedBy?.role || queue.name,
+        asker,
+        claim: claimOf(e.claimedBy?.role || e.owner || e.requestedBy?.role || "", asker),
         state: e.state,
         since: instant(e.stateAt),
         approx: false,
