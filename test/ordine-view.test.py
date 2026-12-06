@@ -1,5 +1,6 @@
 """ordine in a real browser: a stale poll keeps the chart, targets at 320
-wide reach 24px, and pan stays bounded."""
+wide reach 24px, pan stays bounded, and a keyboard reveal neither latches
+auto-fit nor pulls a zoomed chart back on new data."""
 import os
 import sys
 
@@ -54,6 +55,35 @@ with sync_playwright() as p:
     assert pg.evaluate(SEEN), "a long drag keeps part of the chart in view"
     pg.get_by_role("button", name="Fit").click()
 
+    open_map(pg, 320)
+    pg.locator(".ordine-find input").focus()
+    for _ in range(9):
+        pg.keyboard.press("Tab")
+    focus = pg.evaluate("(() => { const a = document.activeElement, v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = a.getBoundingClientRect(); return { node: !!a.closest('.ordine-node'), inside: r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom }; })()")
+    assert focus["node"] and focus["inside"], focus
+    before = camera(pg)["zoom"]
+    pg.set_viewport_size({"width": 1280, "height": 700})
+    pg.wait_for_timeout(200)
+    assert camera(pg)["zoom"] > before, "a keyboard reveal does not stop auto-fit"
+    assert pg.evaluate("(() => { const a = document.activeElement, v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = a.getBoundingClientRect(); return r.right > v.left && r.left < v.right; })()"), "the focused card stays in view through a fit"
+
+    open_map(pg, 1280)
+    pg.locator(".ordine-find input").focus()
+    pg.keyboard.press("Tab")
+    pg.keyboard.press("Tab")
+    while not pg.evaluate("!!document.activeElement.closest('.ordine-node')"):
+        pg.keyboard.press("Tab")
+    vp = pg.locator(".ordine-viewport").bounding_box()
+    pg.mouse.move(vp["x"] + vp["width"] - 10, vp["y"] + vp["height"] - 10)
+    pg.keyboard.down("Control")
+    pg.mouse.wheel(0, -600)
+    pg.keyboard.up("Control")
+    pg.wait_for_timeout(100)
+    zoomed = camera(pg)
+    pg.evaluate("order.update({ status: 'current', model: { ...sample, roles: sample.roles.map(r => r.id === 'audit' ? { ...r, summary: 'Changed' } : r) } })")
+    pg.wait_for_timeout(100)
+    assert camera(pg) == zoomed, (camera(pg), zoomed)
+
     b.close()
 
-print("ordine view: stale keeps the chart, 24px targets at 320, bounded pan")
+print("ordine view: stale keeps the chart, 24px targets at 320, bounded pan, keyboard reveal without latching or pulling back")

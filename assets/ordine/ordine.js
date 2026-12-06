@@ -300,7 +300,7 @@ var ordine = (function () {
     if (!host || host.ordine) throw new Error('Order view requires an unused host');
     const doc = host.ownerDocument, win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
     let model = null, graph = null, selected = null, expanded = null, view = 'map', query = '', showHandoffs = false, driftOnly = false;
-    let zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, destroyed = false, signature = '', counts = '', sheet = 0;
+    let zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, destroyed = false, signature = '', counts = '', sheet = 0, restoring = false;
     const listeners = [];
     const still = win.matchMedia('(prefers-reduced-motion: reduce)'), narrow = win.matchMedia('(max-width: 1160px)');
     function el(tag, text, cls) {
@@ -466,8 +466,20 @@ var ordine = (function () {
       const tall = Math.max(room, Math.ceil(graph.height * zoom) + 76) + 'px';
       if (viewport.style.height !== tall) viewport.style.height = tall;
       const spare = viewport.clientWidth - graph.width * zoom, open = graph.groups[0];
-      if (!held) pan = { x: spare < 0 && open ? 8 - open.x * zoom : spare / 2, y: 16 };
+      if (!held) { pan = { x: spare < 0 && open ? 8 - open.x * zoom : spare / 2, y: 16 }; reveal(doc.activeElement); }
       applyCamera();
+    }
+    function reveal(target) {
+      const node = target && cards.contains(target) && target.matches(':focus-visible') ? target.closest('.ordine-node') : null;
+      const id = node && (node.dataset.role || node.dataset.item);
+      const box = id && graph ? graph.nodes.find(b => b.id === id) : null;
+      if (!box) return false;
+      const margin = 8, vw = viewport.clientWidth, vh = viewport.clientHeight;
+      const shift = (lo, size, room) => lo < margin || size > room - margin * 2 ? margin - lo : lo + size > room - margin ? room - margin - lo - size : 0;
+      const dx = shift(pan.x - viewport.scrollLeft + box.x * zoom, box.width * zoom, vw), dy = shift(pan.y - viewport.scrollTop + box.y * zoom, box.height * zoom, vh);
+      if (!dx && !dy) return false;
+      pan = { x: pan.x + dx, y: pan.y + dy };
+      return true;
     }
     function scheduleFit() {
       if (frame) win.cancelAnimationFrame(frame);
@@ -605,7 +617,7 @@ var ordine = (function () {
       if (focusId) {
         const again = [...cards.querySelectorAll('[data-role],[data-item]')].find(n => (n.dataset.role || n.dataset.item) === focusId);
         const target = again && (again.dataset.item ? again : again.querySelector(focusFold ? '.ordine-fold' : '.ordine-pick') || again.querySelector('.ordine-pick'));
-        if (target) target.focus({ preventScroll: true });
+        if (target) { restoring = true; try { target.focus({ preventScroll: true }); } finally { restoring = false; } }
       }
     }
     function inner(role, into) {
@@ -844,21 +856,14 @@ var ordine = (function () {
     listen(viewport, 'lostpointercapture', endPointer);
     listen(viewport, 'scroll', () => {
       if (!viewport.scrollLeft && !viewport.scrollTop) return;
-      held = true;
       pan = { x: pan.x - viewport.scrollLeft, y: pan.y - viewport.scrollTop };
+      if (drag) drag = { ...drag, px: drag.px - viewport.scrollLeft, py: drag.py - viewport.scrollTop };
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
       applyCamera();
     });
     listen(viewport, 'focusin', e => {
-      const node = e.target.closest && e.target.closest('.ordine-node');
-      if (!node || !e.target.matches(':focus-visible')) return;
-      const r = node.getBoundingClientRect(), v = viewport.getBoundingClientRect(), margin = 8;
-      const shift = (lo, hi, vlo, vhi) => lo < vlo || hi - lo > vhi - vlo - margin * 2 ? vlo + margin - lo : hi > vhi ? vhi - margin - hi : 0;
-      const dx = shift(r.left, r.right, v.left, v.right), dy = shift(r.top, r.bottom, v.top, v.bottom);
-      if (!dx && !dy) return;
-      held = true;
-      pan = { x: pan.x + dx, y: pan.y + dy };
+      if (restoring || !reveal(e.target)) return;
       applyCamera();
     });
     listen(viewport, 'wheel', e => {
