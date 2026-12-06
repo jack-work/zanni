@@ -294,7 +294,7 @@ var ordine = (function () {
     return blocks.filter(Boolean);
   }
 
-  const MESSAGES = { loading: 'Waiting for the authorized order', resyncing: 'Resyncing the authorized order', stale: 'Order unavailable: waiting for a current projection', unavailable: 'Order unavailable', empty: 'No owned orders', denied: 'Order unavailable', signedout: 'Sign in to view your order' };
+  const MESSAGES = { loading: 'Waiting for the authorized order', resyncing: 'Resyncing the authorized order', stale: 'Out of date: showing the last order, retrying', unavailable: 'Order unavailable', empty: 'No owned orders', denied: 'Order unavailable', signedout: 'Sign in to view your order' };
 
   function mount(host, options = {}) {
     if (!host || host.ordine) throw new Error('Order view requires an unused host');
@@ -768,6 +768,7 @@ var ordine = (function () {
     }
     function update(state) {
       if (destroyed) throw new Error('Detached order view');
+      if (state.status === 'stale' && model) { status.textContent = MESSAGES.stale; live.dataset.state = 'stale'; return; }
       if (state.status !== 'current') { clear(MESSAGES[state.status] || 'Order unavailable'); return; }
       let next, keep = expanded;
       try {
@@ -962,24 +963,27 @@ var ordine = (function () {
     async function refresh(quiet) {
       if (closed) return 'closed';
       const mine = ++generation;
-      if (!(quiet === true && last === 'current')) {
+      const holding = quiet === true && (last === 'current' || last === 'stale') && orders.length > 0;
+      if (!holding) {
         orders = [];
         show({ status: last === 'loading' ? 'loading' : 'resyncing' });
       }
+      const failed = () => show({ status: holding ? 'stale' : 'unavailable' });
       let res, body;
       try {
         res = await fetchFn(url, { headers: options.headers || {}, credentials: 'same-origin', cache: 'no-store' });
       } catch (_) {
-        return mine === generation && !closed ? show({ status: 'unavailable' }) : 'superseded';
+        return mine === generation && !closed ? failed() : 'superseded';
       }
       if (mine !== generation || closed) return 'superseded';
-      if (res.status !== 200) return show({ status: REFUSALS[res.status] || 'unavailable' });
+      if (res.status === 401 || res.status === 403) { orders = []; return show({ status: REFUSALS[res.status] }); }
+      if (res.status !== 200) return failed();
       try { body = await res.json(); } catch (_) { body = null; }
       if (mine !== generation || closed) return 'superseded';
-      if (!body || typeof body !== 'object') return show({ status: 'unavailable' });
+      if (!body || typeof body !== 'object') return failed();
       if (body.status === 'empty') return show({ status: 'empty' });
-      if (body.status !== 'current' || !Array.isArray(body.orders)) return show({ status: 'unavailable' });
-      if (body.orders.some(o => !o || typeof o.root !== 'string' || !Array.isArray(o.forms))) return show({ status: 'unavailable' });
+      if (body.status !== 'current' || !Array.isArray(body.orders)) return failed();
+      if (body.orders.some(o => !o || typeof o.root !== 'string' || !Array.isArray(o.forms))) return failed();
       orders = body.orders;
       if (driftUrl) {
         driftBody = null;

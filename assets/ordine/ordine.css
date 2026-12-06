@@ -57,6 +57,8 @@ body:has(> .ordine) { margin: 0; }
 .ordine-dot { display: inline-block; flex: none; width: 8px; height: 8px; background: var(--ordine-line); }
 .ordine-live[data-state=live] .ordine-dot, .ordine-dot.ordine-active { background: var(--ordine-ui); }
 .ordine-dot.ordine-idle { background: var(--ordine-deployment); }
+.ordine-live[data-state=stale] { color: var(--ordine-deployment); }
+.ordine-live[data-state=stale] .ordine-dot { background: var(--ordine-deployment); }
 .ordine-dot.ordine-dormant { background: transparent; border: 1px solid var(--ordine-muted); }
 .ordine-blank { padding: 48px 20px; text-align: center; font-size: 20px; color: var(--ordine-muted); }
 
