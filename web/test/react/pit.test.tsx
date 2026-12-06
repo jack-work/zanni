@@ -1,7 +1,25 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent as rtlFireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button, PIT_HALF_MIN, Pit, glyphs, pitDetents, pitDim, pitRubber, pitSettle, pitStep, pitStop, type PitFrame, type PitSnap } from "zanni-react";
+
+type StampedInit = PointerEventInit & { timeStamp?: number };
+
+function stamped(type: "pointerDown" | "pointerMove" | "pointerUp" | "pointerCancel") {
+  return (target: Element | Window, init: StampedInit) => {
+    const { timeStamp, ...rest } = init;
+    const ev = createEvent[type](target, rest);
+    if (timeStamp !== undefined) Object.defineProperty(ev, "timeStamp", { value: timeStamp });
+    return rtlFireEvent(target, ev);
+  };
+}
+
+const fireEvent = Object.assign((...args: Parameters<typeof rtlFireEvent>) => rtlFireEvent(...args), rtlFireEvent, {
+  pointerDown: stamped("pointerDown"),
+  pointerMove: stamped("pointerMove"),
+  pointerUp: stamped("pointerUp"),
+  pointerCancel: stamped("pointerCancel"),
+});
 
 const F: PitFrame = { view: 800, rest: 100, top: 0 };
 const ALL: PitSnap[] = ["closed", "half", "full"];
