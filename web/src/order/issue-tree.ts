@@ -1,0 +1,253 @@
+import { isObject, type Json, type JsonObject } from "figaro-forms";
+import type { BoundFormState } from "figaro-forms/aria";
+
+export const STATUSES = ["claimed", "split", "in-progress", "handoff", "pr-open", "done", "resolved"] as const;
+
+export type Look = "ready" | "loading" | "refused" | "gone" | "unreadable";
+
+export interface FormLook {
+  readonly look: Look;
+  readonly root: JsonObject;
+}
+
+export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root">): FormLook => {
+  if (form.refusal !== undefined) return { look: "refused", root: {} };
+  if (form.phase === "gone") return { look: "gone", root: {} };
+  if (form.phase === "failed" || form.phase === "incompatible") return { look: "unreadable", root: {} };
+  return form.ready ? { look: "ready", root: form.root } : { look: "loading", root: {} };
+};
+
+export type Problem = "refused" | "gone" | "unreadable" | "loading" | "cycle" | "twice" | "malformed";
+
+export interface Step {
+  readonly k: number;
+  readonly n: number;
+}
+
+export interface IssueNode {
+  readonly key: string;
+  readonly aliases: readonly string[];
+  readonly form: string | undefined;
+  readonly kind: "issue" | "pending" | "unlinked";
+  readonly problem: Problem | undefined;
+  readonly parent: string | undefined;
+  readonly parentForm: string;
+  readonly depth: number;
+  readonly topic: string;
+  readonly number: number | undefined;
+  readonly k: number | undefined;
+  readonly n: number | undefined;
+  readonly summary: string;
+  readonly delivers: string;
+  readonly status: string;
+  readonly reason: string;
+  readonly assignee: string;
+  readonly prs: readonly number[];
+  readonly path: readonly Step[];
+  readonly leaf: readonly (readonly [string, Json])[];
+  readonly children: readonly IssueNode[];
+}
+
+export interface RootRow {
+  readonly form: string;
+  readonly topic: string;
+  readonly status: string;
+  readonly updatedAt: string;
+}
+
+export interface Forest {
+  readonly roots: readonly IssueNode[];
+  readonly byKey: ReadonlyMap<string, IssueNode>;
+  readonly problems: readonly IssueNode[];
+}
+
+interface Entry {
+  readonly id: string;
+  readonly form: string;
+  readonly state: string;
+  readonly number: number | undefined;
+  readonly k: number | undefined;
+  readonly summary: string;
+  readonly status: string;
+}
+
+const LEAF_KEYS = ["contract", "live_change", "repro", "evidence", "files", "verify", "must_not_break", "size", "risks", "assumptions", "critical_paths", "needs", "mutation", "why", "approach"] as const;
+
+const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
+
+function whole(v: Json | undefined): number | undefined {
+  if (typeof v === "number" && Number.isInteger(v)) return v;
+  if (typeof v === "string" && /^#?\d+$/.test(v.trim())) return Number(v.trim().replace("#", ""));
+  return undefined;
+}
+
+export function praxisOf(root: JsonObject): JsonObject | undefined {
+  const nested = isObject(root.praxis) ? root.praxis : undefined;
+  const flat: Record<string, Json> = {};
+  for (const [key, value] of Object.entries(root)) if (key.startsWith("praxis.")) flat[key.slice("praxis.".length)] = value;
+  if (!nested && Object.keys(flat).length === 0) return undefined;
+  return { ...(nested ?? {}), ...flat };
+}
+
+function stepsOf(v: Json | undefined): Step[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((s) => {
+    if (!isObject(s)) return [];
+    const k = whole(s.k);
+    const n = whole(s.n);
+    return k === undefined || n === undefined ? [] : [{ k, n }];
+  });
+}
+
+function entriesOf(v: Json | undefined): Entry[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((c): Entry[] => {
+    const bare = whole(c);
+    if (bare !== undefined && !isObject(c)) return [{ id: "", form: "", state: "", number: bare, k: undefined, summary: "", status: "" }];
+    if (!isObject(c)) return [];
+    return [{ id: text(c.id), form: text(c.form), state: text(c.state), number: whole(c.number), k: whole(c.k), summary: text(c.summary), status: text(c.status) }];
+  });
+}
+
+export function rootRowsOf(root: JsonObject): RootRow[] {
+  const listed = Array.isArray(root.rows) ? root.rows : Object.values(root);
+  const rows = listed.flatMap((r): RootRow[] => (isObject(r) && text(r.form) ? [{ form: text(r.form), topic: text(r.topic), status: text(r.status), updatedAt: text(r.updated_at) }] : []));
+  return rows.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+}
+
+const PROBLEM_OF: Record<Exclude<Look, "ready" | "loading">, Problem> = { refused: "refused", gone: "gone", unreadable: "unreadable" };
+
+export function parentFormOf(root: JsonObject): string {
+  const p = praxisOf(root);
+  return text(p?.parent_form) || text(root.parent_form);
+}
+
+export function topOf(form: string, look: (form: string) => FormLook): string {
+  const seen = new Set<string>();
+  let at = form;
+  for (;;) {
+    seen.add(at);
+    const read = look(at);
+    const up = read.look === "ready" ? parentFormOf(read.root) : "";
+    if (!up || seen.has(up)) return at;
+    at = up;
+  }
+}
+
+interface Seed {
+  readonly form: string;
+  readonly row: RootRow | undefined;
+  readonly entry: Entry | undefined;
+  readonly entryIndex: number;
+}
+
+export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]; look: (form: string) => FormLook }): Forest {
+  const byKey = new Map<string, IssueNode>();
+  const problems: IssueNode[] = [];
+  const claimed = new Set<string>();
+
+  const build = (seed: Seed, parent: string | undefined, depth: number, ancestors: ReadonlySet<string>): IssueNode => {
+    const { form, row, entry } = seed;
+    const pendingId = entry?.id ?? "";
+    const read: FormLook = form ? o.look(form) : { look: "loading", root: {} };
+    const p = read.look === "ready" ? praxisOf(read.root) : undefined;
+    const kind: IssueNode["kind"] = form ? "issue" : entry?.state === "pending" ? "pending" : "unlinked";
+    let problem: Problem | undefined;
+    if (form && ancestors.has(form)) problem = "cycle";
+    else if (form && claimed.has(form)) problem = "twice";
+    else if (form && read.look !== "ready") problem = read.look === "loading" ? "loading" : PROBLEM_OF[read.look];
+    else if (form && !p) problem = "malformed";
+    if (form && problem !== "cycle" && problem !== "twice") claimed.add(form);
+    const own = form || (pendingId ? "pending:" + pendingId : "entry:" + (parent ?? "") + ":" + seed.entryIndex);
+    const again = problem === "cycle" || problem === "twice";
+    const key = again ? own + "~" + (parent ?? "") + ":" + seed.entryIndex : own;
+    const aliases = !again && pendingId && key !== "pending:" + pendingId ? ["pending:" + pendingId] : [];
+
+    const children: IssueNode[] = [];
+    if (p && problem === undefined) {
+      const entries = entriesOf(p.children);
+      const next = new Set(ancestors).add(form);
+      entries.forEach((e, i) => children.push(build({ form: e.form, row: undefined, entry: e, entryIndex: i }, key, depth + 1, next)));
+    }
+
+    const leaf = p ? LEAF_KEYS.flatMap((name): (readonly [string, Json])[] => (p[name] === undefined ? [] : [[name, p[name]!] as const])) : [];
+    const node: IssueNode = {
+      key,
+      aliases,
+      form: form || undefined,
+      kind,
+      problem,
+      parent,
+      parentForm: p ? text(p.parent_form) || text(read.root.parent_form) : "",
+      depth,
+      topic: text(p?.topic) || row?.topic || "",
+      number: whole(p?.number) ?? entry?.number,
+      k: whole(p?.k) ?? entry?.k,
+      n: whole(p?.n),
+      summary: text(p?.summary) || entry?.summary || "",
+      delivers: text(p?.delivers),
+      status: text(p?.status) || entry?.status || row?.status || (kind === "pending" ? "pending" : ""),
+      reason: text(p?.reason),
+      assignee: text(p?.assignee),
+      prs: Array.isArray(p?.prs) ? (p!.prs as readonly Json[]).flatMap((x) => (whole(x) === undefined ? [] : [whole(x)!])) : [],
+      path: stepsOf(p?.path),
+      leaf,
+      children,
+    };
+    for (const name of [key, ...aliases]) if (!byKey.has(name)) byKey.set(name, node);
+    if (problem && problem !== "loading") problems.push(node);
+    return node;
+  };
+
+  const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, row: undefined, entry: undefined, entryIndex: 0 }))];
+  const roots: IssueNode[] = [];
+  for (const seed of seeds) {
+    if (claimed.has(seed.form)) continue;
+    roots.push(build(seed, undefined, 0, new Set()));
+  }
+  return { roots, byKey, problems };
+}
+
+const SETTLED = new Set(["done", "resolved"]);
+
+export const openByDefault = (node: IssueNode): boolean => node.children.length > 0 && !SETTLED.has(node.status);
+
+export function trailOf(forest: Forest, key: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let at = forest.byKey.get(key)?.parent; at && !seen.has(at); at = forest.byKey.get(at)?.parent) {
+    seen.add(at);
+    out.push(at);
+  }
+  return out;
+}
+
+export function rowsOf(forest: Forest, openness: ReadonlyMap<string, boolean>, forced: ReadonlySet<string>): IssueNode[] {
+  const rows: IssueNode[] = [];
+  const walk = (node: IssueNode): void => {
+    rows.push(node);
+    const open = forced.has(node.key) || (openness.get(node.key) ?? openByDefault(node));
+    if (open) node.children.forEach(walk);
+  };
+  forest.roots.forEach(walk);
+  return rows;
+}
+
+export function countsOf(forest: Forest): { total: number; byStatus: [string, number][]; pending: number } {
+  const counts = new Map<string, number>();
+  let total = 0;
+  let pending = 0;
+  const seen = new Set<IssueNode>();
+  for (const node of forest.byKey.values()) {
+    if (seen.has(node) || node.problem === "cycle" || node.problem === "twice") continue;
+    seen.add(node);
+    total++;
+    if (node.kind === "pending") pending++;
+    counts.set(node.status || "unknown", (counts.get(node.status || "unknown") ?? 0) + 1);
+  }
+  const rank = (s: string): number => {
+    const i = (STATUSES as readonly string[]).indexOf(s);
+    return i < 0 ? STATUSES.length : i;
+  };
+  return { total, pending, byStatus: [...counts].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])) };
+}

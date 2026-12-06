@@ -1,0 +1,188 @@
+import type { JsonObject } from "figaro-forms";
+import type { BoundFormState } from "figaro-forms/aria";
+import { describe, expect, it } from "vitest";
+import { countsOf, forestOf, lookOf, openByDefault, rootRowsOf, rowsOf, topOf, trailOf, type FormLook, type RootRow } from "../src/order/issue-tree";
+
+type Forms = Record<string, FormLook | JsonObject>;
+
+const ready = (root: JsonObject): FormLook => ({ look: "ready", root });
+const issue = (o: JsonObject): JsonObject => ({ praxis: { topic: "tessera", k: 0, n: 2, status: "claimed", summary: "an invented summary", ...o } });
+const row = (form: string, topic = "tessera"): RootRow => ({ form, topic, status: "claimed", updatedAt: "" });
+
+const lookIn = (forms: Forms) => (form: string): FormLook => {
+  const found = forms[form];
+  if (!found) return { look: "gone", root: {} };
+  return "look" in found && typeof found.look === "string" ? (found as FormLook) : ready(found as JsonObject);
+};
+
+describe("the issue forest", () => {
+  it("builds nodes from nested and flat praxis keys and numbers written as text", () => {
+    const forms: Forms = {
+      "@a": { "praxis.topic": "tessera", "praxis.k": "0", "praxis.n": 1, "praxis.status": "split", "praxis.summary": "root", "praxis.children": [{ number: "#7", k: 1, summary: "first", status: "claimed", form: "@b" }] },
+      "@b": issue({ k: 1, n: 1, parent: 4, parent_form: "@a", summary: "first piece", delivers: "a thing", status: "in-progress", assignee: "ant", prs: [12, "#13"], path: [{ k: 2, n: 5 }], size: "S", files: ["x.go"] }),
+    };
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+    const [root] = forest.roots;
+    expect(root).toMatchObject({ key: "@a", kind: "issue", status: "split", k: 0, n: 1, summary: "root", depth: 0 });
+    const piece = root!.children[0]!;
+    expect(piece).toMatchObject({ key: "@b", parent: "@a", parentForm: "@a", depth: 1, summary: "first piece", delivers: "a thing", status: "in-progress", assignee: "ant", prs: [12, 13], path: [{ k: 2, n: 5 }], number: 7 });
+    expect(piece.leaf).toEqual([["files", ["x.go"]], ["size", "S"]]);
+    expect(forest.problems).toEqual([]);
+  });
+
+  it("draws a pending child from its entry and swaps in the real node once its form is minted", () => {
+    const parent = (children: JsonObject[]): JsonObject => issue({ status: "split", children });
+    const entry = { id: "feed00112233", state: "pending", k: 1, summary: "to be minted", status: "claimed" };
+    const before = forestOf({ rows: [row("@a")], extra: [], look: lookIn({ "@a": parent([entry]) }) });
+    const pending = before.roots[0]!.children[0]!;
+    expect(pending).toMatchObject({ key: "pending:feed00112233", kind: "pending", form: undefined, summary: "to be minted", k: 1, status: "claimed", problem: undefined });
+    expect(before.byKey.get("pending:feed00112233")).toBe(pending);
+
+    const after = forestOf({
+      rows: [row("@a")],
+      extra: [],
+      look: lookIn({ "@a": parent([{ ...entry, state: "minted", number: 9, form: "@c" }]), "@c": issue({ k: 1, n: 1, number: 9, status: "in-progress", summary: "minted now" }) }),
+    });
+    const minted = after.roots[0]!.children[0]!;
+    expect(minted).toMatchObject({ key: "@c", kind: "issue", form: "@c", number: 9, summary: "minted now", status: "in-progress" });
+    expect(after.byKey.get("pending:feed00112233")).toBe(minted);
+  });
+
+  it("falls back on the entry while a minted form is still loading, and says nothing about it", () => {
+    const forms: Forms = { "@a": issue({ status: "split", children: [{ number: 3, k: 1, summary: "waiting", status: "claimed", form: "@c" }] }), "@c": { look: "loading", root: {} } };
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+    expect(forest.roots[0]!.children[0]).toMatchObject({ key: "@c", problem: "loading", summary: "waiting", status: "claimed" });
+    expect(forest.problems).toEqual([]);
+  });
+
+  it("names a form that is missing, refused or unreadable, and keeps the siblings", () => {
+    const forms: Forms = {
+      "@a": issue({
+        status: "split",
+        children: [
+          { number: 1, form: "@gone" },
+          { number: 2, form: "@refused", summary: "kept from the entry" },
+          { number: 3, form: "@broken" },
+          { number: 4, form: "@fine" },
+        ],
+      }),
+      "@refused": { look: "refused", root: {} },
+      "@broken": { look: "unreadable", root: {} },
+      "@fine": issue({ k: 4, summary: "fine" }),
+    };
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+    expect(forest.roots[0]!.children.map((c) => [c.key, c.problem])).toEqual([["@gone", "gone"], ["@refused", "refused"], ["@broken", "unreadable"], ["@fine", undefined]]);
+    expect(forest.problems.map((p) => p.key)).toEqual(["@gone", "@refused", "@broken"]);
+    expect(forest.roots[0]!.children[1]!.summary).toBe("kept from the entry");
+  });
+
+  it("names a root row whose form is refused", () => {
+    const forest = forestOf({ rows: [{ ...row("@locked"), status: "split" }], extra: [], look: lookIn({ "@locked": { look: "refused", root: {} } }) });
+    expect(forest.roots[0]).toMatchObject({ key: "@locked", problem: "refused", topic: "tessera", status: "split" });
+    expect(forest.problems).toHaveLength(1);
+  });
+
+  it("names a form with no praxis keys as malformed", () => {
+    const forest = forestOf({ rows: [row("@odd")], extra: [], look: lookIn({ "@odd": { title: "not an issue" } }) });
+    expect(forest.roots[0]).toMatchObject({ problem: "malformed", children: [] });
+  });
+
+  it("refuses a cycle: the form that would reappear under itself is drawn as a leaf and named", () => {
+    const forms: Forms = {
+      "@a": issue({ status: "split", children: [{ number: 1, form: "@b" }] }),
+      "@b": issue({ k: 1, status: "split", children: [{ number: 2, form: "@a" }] }),
+    };
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+    const again = forest.roots[0]!.children[0]!.children[0]!;
+    expect(again).toMatchObject({ form: "@a", problem: "cycle", children: [] });
+    expect(again.key).not.toBe("@a");
+    expect(forest.byKey.get("@a")).toBe(forest.roots[0]);
+    expect(forest.problems).toEqual([again]);
+    expect(countsOf(forest).total).toBe(2);
+  });
+
+  it("refuses a form reached by two parents the second time", () => {
+    const forms: Forms = {
+      "@a": issue({ status: "split", children: [{ number: 1, form: "@c" }, { number: 2, form: "@c" }] }),
+      "@c": issue({ k: 1 }),
+    };
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+    expect(forest.roots[0]!.children.map((c) => c.problem)).toEqual([undefined, "twice"]);
+    expect(new Set(forest.roots[0]!.children.map((c) => c.key)).size).toBe(2);
+  });
+
+  it("starts from extra forms outside the roots, once", () => {
+    const forms: Forms = { "@a": issue({ status: "split", children: [{ number: 1, form: "@b" }] }), "@b": issue({ k: 1, parent_form: "@a" }) };
+    const forest = forestOf({ rows: [row("@a")], extra: ["@a", "@b"], look: lookIn(forms) });
+    expect(forest.roots.map((r) => r.key)).toEqual(["@a"]);
+    const lone = forestOf({ rows: [], extra: ["@b"], look: lookIn(forms) });
+    expect(lone.roots.map((r) => r.key)).toEqual(["@b"]);
+  });
+
+  it("counts issues by status in order of a normal run and counts pending ones", () => {
+    const forms: Forms = {
+      "@a": issue({ status: "split", children: [{ id: "aa", state: "pending", summary: "p", status: "claimed" }, { number: 2, form: "@b" }] }),
+      "@b": issue({ k: 2, status: "done" }),
+    };
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+    expect(countsOf(forest)).toEqual({ total: 3, pending: 1, byStatus: [["claimed", 1], ["split", 1], ["done", 1]] });
+  });
+});
+
+describe("climbing to the top", () => {
+  it("follows parent_form up to the form with none", () => {
+    const forms: Forms = { "@c": issue({ parent_form: "@b" }), "@b": issue({ parent_form: "@a" }), "@a": issue({}) };
+    expect(topOf("@c", lookIn(forms))).toBe("@a");
+  });
+
+  it("stops at a form it cannot read and at a cycle", () => {
+    expect(topOf("@c", lookIn({ "@c": issue({ parent_form: "@hidden" }) }))).toBe("@hidden");
+    expect(topOf("@a", lookIn({ "@a": issue({ parent_form: "@b" }), "@b": issue({ parent_form: "@a" }) }))).toBe("@b");
+  });
+});
+
+describe("the roots form", () => {
+  it("reads rows from a rows array or from keyed rows, newest first, and skips what is not a row", () => {
+    const a = { form: "@a", topic: "one", status: "split", updated_at: "2026-01-01T00:00:00Z" };
+    const b = { form: "@b", topic: "two", status: "claimed", updated_at: "2026-02-01T00:00:00Z" };
+    expect(rootRowsOf({ rows: [a, b, "stray", { topic: "no form" }] }).map((r) => r.form)).toEqual(["@b", "@a"]);
+    expect(rootRowsOf({ x1: a, x2: b, note: "hello" }).map((r) => r.form)).toEqual(["@b", "@a"]);
+    expect(rootRowsOf({})).toEqual([]);
+  });
+});
+
+describe("what is shown", () => {
+  const forms: Forms = {
+    "@a": issue({ status: "split", children: [{ number: 1, form: "@b" }, { number: 2, form: "@c" }] }),
+    "@b": issue({ k: 1, status: "split", children: [{ number: 3, form: "@d" }] }),
+    "@c": issue({ k: 2, status: "done", children: [{ number: 4, form: "@e" }] }),
+    "@d": issue({ k: 1 }),
+    "@e": issue({ k: 1, status: "done" }),
+  };
+  const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
+
+  it("opens what is under way and folds what is settled", () => {
+    expect(rowsOf(forest, new Map(), new Set()).map((n) => n.key)).toEqual(["@a", "@b", "@d", "@c"]);
+    expect(openByDefault(forest.byKey.get("@c")!)).toBe(false);
+  });
+
+  it("lets a choice override the default and a selection force its trail open", () => {
+    expect(rowsOf(forest, new Map([["@b", false]]), new Set()).map((n) => n.key)).toEqual(["@a", "@b", "@c"]);
+    expect(rowsOf(forest, new Map([["@c", true]]), new Set()).map((n) => n.key)).toEqual(["@a", "@b", "@d", "@c", "@e"]);
+    const trail = new Set(trailOf(forest, "@e"));
+    expect([...trail]).toEqual(["@c", "@a"]);
+    expect(rowsOf(forest, new Map([["@b", false]]), trail).map((n) => n.key)).toEqual(["@a", "@b", "@c", "@e"]);
+  });
+});
+
+describe("how a bound form reads", () => {
+  const base: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root"> = { ready: false, phase: "loading", refusal: undefined, root: {} };
+  it("maps phases to what the page can say", () => {
+    expect(lookOf({ ...base, phase: "loading" }).look).toBe("loading");
+    expect(lookOf({ ...base, ready: true, root: { a: 1 } }).look).toBe("ready");
+    expect(lookOf({ ...base, phase: "gone" }).look).toBe("gone");
+    expect(lookOf({ ...base, phase: "failed" }).look).toBe("unreadable");
+    expect(lookOf({ ...base, phase: "incompatible" }).look).toBe("unreadable");
+    expect(lookOf({ ...base, refusal: { key: "", kind: "denied", reason: "" } as never }).look).toBe("refused");
+  });
+});
