@@ -100,7 +100,9 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const last = useRef(0);
   const turned = useRef(-Infinity);
   const jumped = useRef(-Infinity);
-  const shifted = useRef(-Infinity);
+  const evicting = useRef(false);
+  const shed = useRef<{ px: number; at: number } | null>(null);
+  const prior = useRef(turns);
   const place = useRef<{ turn: number; at: number } | null>(null);
   const held = useRef(turns);
   held.current = turns;
@@ -137,7 +139,9 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     const now = performance.now();
     if (y < last.current - 1) {
       const gone = end - y;
-      if (pinned.current && now - shifted.current < COAST_MS) {
+      const lost = shed.current;
+      shed.current = null;
+      if (pinned.current && lost && now - lost.at < COAST_MS && last.current - y <= lost.px + AT_END) {
         last.current = y;
         put(root, end);
         return end;
@@ -184,6 +188,16 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     fit();
     document.querySelectorAll<HTMLElement>(".nodi-turn").forEach((t) => (heights.current[t.dataset.turn!] = t.offsetHeight + SPACING));
     const oldest = turns[0]?.turn ?? 0;
+    if (evicting.current) {
+      const was = prior.current;
+      let px = 0;
+      for (let i = 0; i < was.length && was[i]!.turn < oldest; i++) px += sizeIn(heights.current, was, i);
+      if (px > 0) {
+        evicting.current = false;
+        shed.current = { px, at: performance.now() };
+      }
+    }
+    prior.current = turns;
     for (const k of Object.keys(heights.current)) if (Number(k) < oldest) delete heights.current[k];
     fit();
 
@@ -286,7 +300,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const readerAt = useCallback(() => (pinned.current ? undefined : place.current?.turn), []);
 
   const shifting = useCallback(() => {
-    shifted.current = performance.now();
+    evicting.current = true;
   }, []);
 
   return { spans, away, toEnd, latest, reveal, readerAt, shifting };

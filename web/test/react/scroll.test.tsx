@@ -67,7 +67,9 @@ function scene(count: number) {
   const view = render(<Harness turns={turnsOf(count)} sizes={sizes} out={out} />);
   const root = view.container.querySelector<HTMLElement>("[data-zr-scroll]")!;
   geometry(root, sizes);
-  const again = (n: number) => view.rerender(<Harness turns={turnsOf(n)} sizes={sizes} out={out} />);
+  const again = Object.assign((n: number) => view.rerender(<Harness turns={turnsOf(n)} sizes={sizes} out={out} />), {
+    from: (from: number, n: number) => view.rerender(<Harness turns={turnsOf(n, from)} sizes={sizes} out={out} />),
+  });
   return { root, sizes, out, again };
 }
 
@@ -101,21 +103,74 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop, "a commit does not pull a reader who scrolled away back to the end").toBe(100);
   });
 
-  it("keeps a pinned reader at the end when an eviction above jumps the view up", () => {
+  function evicted() {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(376);
     const { root, sizes, out, again } = scene(12);
     again(13);
     expect(root.scrollTop).toBe(4200);
-    act(() => {
+    const shed = (from: number, n: number) => {
       out.current!.shifting();
       sizes.height = 3000;
-      root.scrollTop = 1000;
+      again.from(from, n);
+    };
+    return { root, sizes, out, again, shed };
+  }
+
+  const jump = (root: HTMLElement, to: number) =>
+    act(() => {
+      root.scrollTop = to;
       root.dispatchEvent(new Event("scroll"));
     });
+
+  it("keeps a pinned reader at the end when an eviction above jumps the view up by no more than it shed", () => {
+    const { root, sizes, out, again, shed } = evicted();
+    shed(6, 8);
+    expect(root.scrollTop).toBe(2200);
+    jump(root, 2200 - 2000);
     expect(root.scrollTop, "the jump is the eviction's, not the reader's").toBe(2200);
     expect(out.current!.readerAt()).toBeUndefined();
     sizes.height = 4000;
-    again(14);
+    again.from(6, 9);
     expect(root.scrollTop).toBe(3200);
+  });
+
+  it("lets go when a gestureless scroll after an eviction moves further than the eviction shed", () => {
+    const { root, out, shed } = evicted();
+    shed(6, 8);
+    jump(root, 0);
+    expect(root.scrollTop, "a status-bar tap to the top stays at the top").toBe(0);
+    expect(out.current!.readerAt()).toBeDefined();
+  });
+
+  it("re-pins once per eviction, so a later gestureless scroll stays where it is", () => {
+    const { root, out, shed } = evicted();
+    shed(6, 8);
+    jump(root, 1000);
+    expect(root.scrollTop).toBe(2200);
+    jump(root, 1600);
+    expect(root.scrollTop, "Shift+Space after the eviction's jump is the reader's").toBe(1600);
+    expect(out.current!.readerAt()).toBeDefined();
+  });
+
+  it("does not re-pin on shifting alone, before any turn has gone", () => {
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    act(() => out.current!.shifting());
+    sizes.height = 3000;
+    jump(root, 1000);
+    expect(root.scrollTop).toBe(1000);
+    expect(out.current!.readerAt()).toBeDefined();
+  });
+
+  it("lets go on a wheel up inside the eviction's window", () => {
+    const { root, out, shed } = evicted();
+    shed(6, 8);
+    act(() => {
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, bubbles: true }));
+    });
+    jump(root, 2160);
+    expect(root.scrollTop).toBe(2160);
+    expect(out.current!.readerAt()).toBeDefined();
   });
 
   it("still lets go on the same jump when nothing was evicted", () => {
