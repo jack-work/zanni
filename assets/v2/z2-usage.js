@@ -2,8 +2,9 @@
   "use strict";
 
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var WINDOW_NAMES = { five_hour: "5 h", seven_day: "7 d", seven_day_opus: "7 d Opus", seven_day_sonnet: "7 d Sonnet", overage: "overage", daily: "1 d" };
-  var STATUS_WORDS = { allowed_warning: "warning", rejected: "limit reached" };
+  var WINDOW_NAMES = { five_hour: "5 h", seven_day: "7 d", seven_day_opus: "7 d Opus", seven_day_sonnet: "7 d Sonnet", overage: "overage", daily: "1 d", month: "month" };
+  var STATUS_WORDS = { allowed_warning: "warning", rejected: "limit reached", low: "running low", exhausted: "used up" };
+  var STATUS_TONES = { ok: "allowed", low: "allowed_warning", exhausted: "rejected" };
   var OBSERVED_STALE_MS = 5 * 60000;
   var HOT_PERCENT = 90;
 
@@ -337,7 +338,8 @@
       var fetched = Date.parse(w.fetched_at);
       var age = Number.isFinite(fetched) ? now() - fetched : null;
       var status = w.status || "unknown";
-      var tone = w.stale ? "stale" : status === "rejected" ? "rejected" : known && w.used_percent >= HOT_PERCENT ? "hot" : status;
+      var base = STATUS_TONES[status] || status;
+      var tone = w.stale ? "stale" : base === "rejected" ? "rejected" : known && w.used_percent >= HOT_PERCENT ? "hot" : base;
       return { known: known, stale: !!w.stale, age: age, status: status, tone: tone };
     }
 

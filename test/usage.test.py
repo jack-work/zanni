@@ -356,6 +356,25 @@ with sync_playwright() as p:
         assert "98% left" not in tip
         pg.close()
     phone.close()
+
+    cp = browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme="light")
+    cp.goto(page_url + "?copilot&open")
+    cp.locator(".z2-usage-prov-h").first.click()
+    ok, low, out = (cp.locator(".z2-usage-plan[data-key='p:copilot-%s']" % k) for k in ("ok", "low", "out"))
+    assert [r.locator(".z2-usage-win").text_content() for r in (ok, low, out)] == ["month"] * 3, "a monthly quota is labelled month, not its raw name"
+    assert ok.get_attribute("data-tone") == "allowed" and ok.locator(".z2-usage-state").is_hidden(), "ok is the allowed tone and says nothing"
+    assert low.get_attribute("data-tone") == "hot" and low.locator(".z2-usage-state").text_content() == "running low"
+    assert out.get_attribute("data-tone") == "rejected" and out.locator(".z2-usage-state").text_content() == "used up"
+    tok = lambda v: cp.evaluate("v => { const e = document.createElement('i'); e.style.color = 'var(' + v + ')'; document.querySelector('.z2-usage').appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c }", v)
+    fill = lambda r: r.locator("> .z2-usage-meter .z2-usage-meter-fill").evaluate("e => getComputedStyle(e).fill")
+    assert fill(ok) == tok("--z-ok") and fill(low) == tok("--z-hot") and fill(out) == tok("--z-fail"), (fill(ok), fill(low), fill(out))
+    assert out.locator("> .z2-usage-pct > .z2-usage-val").evaluate(COLOR) == tok("--z-fail") and out.locator("> .z2-usage-pct > .z2-usage-val").text_content() == "0"
+    assert cp.locator(".z2-usage-sum .z2-usage-low").get_attribute("data-tip-text") == "Copilot Pro low-seat has 7% left on its month window; Copilot Pro out-seat has 0% left on its month window.", "low and exhausted seats raise the headline mark"
+    cp.evaluate("(() => { const d = structuredClone(USAGE_COPILOT); d.providers[0].plans[1].windows[0].used_percent = 80; usage.update(d) })()")
+    assert low.get_attribute("data-tone") == "allowed_warning" and fill(low) == tok("--z-warn"), "under 90% used, low reads as a warning"
+    cp.evaluate("(() => { const d = structuredClone(USAGE_COPILOT); d.providers[0].plans[1].windows[0].status = 'mystery'; d.providers[0].plans[1].windows[0].used_percent = 80; usage.update(d) })()")
+    assert low.get_attribute("data-tone") == "mystery" and low.locator(".z2-usage-state").is_hidden(), "negative control: an unknown status takes no tone and no word"
+    cp.close()
     browser.close()
 
 print("usage: ok")

@@ -576,6 +576,122 @@ window.USAGE_RECENT = {
   }
  ]
 };
+window.USAGE_COPILOT = {
+ "generated_at": "2026-11-19T06:34:14Z",
+ "from": "2026-11-18T06:34:14Z",
+ "to": "2026-11-19T06:34:14Z",
+ "sources": {},
+ "providers": [
+  {
+   "provider": "copilot",
+   "label": "GitHub Copilot",
+   "plans": [
+    {
+     "plan": "copilot-ok",
+     "label": "copilot_pro",
+     "account": "ok-seat",
+     "binding": "month",
+     "windows": [
+      {
+       "window": "month",
+       "used_percent": 40,
+       "reset_at": "2026-12-01T00:00:00Z",
+       "status": "ok",
+       "source": "observed_headers",
+       "fetched_at": "2026-11-19T06:30:00Z",
+       "stale": false
+      }
+     ],
+     "access": [
+      {
+       "gateway": "direct",
+       "host": "desk",
+       "via": "copilot-ok",
+       "requests": 30,
+       "input_tokens": 27000,
+       "output_tokens": 3600,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "cache_read_share": 0.0,
+       "priced_requests": 0,
+       "list_cost_usd": null,
+       "last_seen": "2026-11-19T06:20:00Z",
+       "observed": []
+      }
+     ]
+    },
+    {
+     "plan": "copilot-low",
+     "label": "copilot_pro",
+     "account": "low-seat",
+     "binding": "month",
+     "windows": [
+      {
+       "window": "month",
+       "used_percent": 93,
+       "reset_at": "2026-12-01T00:00:00Z",
+       "status": "low",
+       "source": "observed_headers",
+       "fetched_at": "2026-11-19T06:30:00Z",
+       "stale": false
+      }
+     ],
+     "access": [
+      {
+       "gateway": "direct",
+       "host": "desk",
+       "via": "copilot-low",
+       "requests": 20,
+       "input_tokens": 18000,
+       "output_tokens": 2400,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "cache_read_share": 0.0,
+       "priced_requests": 0,
+       "list_cost_usd": null,
+       "last_seen": "2026-11-19T06:20:00Z",
+       "observed": []
+      }
+     ]
+    },
+    {
+     "plan": "copilot-out",
+     "label": "copilot_pro",
+     "account": "out-seat",
+     "binding": "month",
+     "windows": [
+      {
+       "window": "month",
+       "used_percent": 100,
+       "reset_at": "2026-12-01T00:00:00Z",
+       "status": "exhausted",
+       "source": "observed_headers",
+       "fetched_at": "2026-11-19T06:30:00Z",
+       "stale": false
+      }
+     ],
+     "access": [
+      {
+       "gateway": "direct",
+       "host": "desk",
+       "via": "copilot-out",
+       "requests": 10,
+       "input_tokens": 9000,
+       "output_tokens": 1200,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "cache_read_share": 0.0,
+       "priced_requests": 0,
+       "list_cost_usd": null,
+       "last_seen": "2026-11-19T06:20:00Z",
+       "observed": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+};
 window.USAGE_NOW = Date.parse("2026-11-19T06:34:20Z");
 window.USAGE_OPENED = [];
 window.usage = z2.usageBand(document.getElementById("usage"), {
@@ -592,4 +708,5 @@ window.usage = z2.usageBand(document.getElementById("usage"), {
   },
   onOpen: function (ref) { window.USAGE_OPENED.push(ref); }
 });
-if (!/[?&]hold\b/.test(location.search)) window.usage.update(window.USAGE_SPAIN, window.USAGE_RECENT);
+if (/[?&]copilot\b/.test(location.search)) window.usage.update(window.USAGE_COPILOT, null);
+else if (!/[?&]hold\b/.test(location.search)) window.usage.update(window.USAGE_SPAIN, window.USAGE_RECENT);
