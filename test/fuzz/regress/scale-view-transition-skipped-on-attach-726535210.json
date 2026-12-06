@@ -1,0 +1,16 @@
+{
+ "campaign": "scale",
+ "seed": 726535210,
+ "profile": "phone",
+ "invariant": "console-error",
+ "message": "pageerror: Transition was skipped; AbortError: Transition was skipped",
+ "owner": "fig-fixes lane (motion.ts transition catches the skipped promises)",
+ "status": "xfail",
+ "strict": [],
+ "actions": [
+  {
+   "k": "attach",
+   "to": "main"
+  }
+ ]
+}
