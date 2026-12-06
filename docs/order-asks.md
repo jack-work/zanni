@@ -35,10 +35,11 @@ What the opened ask says:
 - Writing: the set is in flight. The buttons wait.
 - Written: the daemon applied it and the form holds it.
 - Refused: the gateway's or daemon's reason. Nothing was written; the page stays usable and the write is not retried until the next tap.
+- Unknown: the set had no reply in 15 seconds. The answer may or may not land (the forms replica still holds the edit and sends it when the connection comes back; the page itself does not retry). The buttons wait; "Check the form" re-reads what the daemon has confirmed on `@asks-answers`: if it holds this answer, it is written; if not and nothing is left unsent, the ask is open to answer again; if the page still holds it unsent, it stays unknown.
 - Answered, waiting for the King to fold: the answer key is on the form and its hash matches the ask.
 - Stale: the answer's hash no longer matches the ask's text; answer again.
 
-The row's meta line carries the same mark (answered, stale answer, refused). A tap on an answered ask overwrites the answer.
+The row's meta line carries the same mark (answered, stale answer, refused, unknown). A tap on an answered ask overwrites the answer.
 
 ## The pin
 
