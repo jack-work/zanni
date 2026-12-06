@@ -1,0 +1,313 @@
+{
+  "forms": {
+    "@c0ffee00000000000000000000007001": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7001,
+        "state": "OPEN",
+        "title": "Orchard",
+        "updated_at": "2026-12-01T10:00:00Z",
+        "url": "https://github.com/example/orchard/issues/7001"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [
+          {
+            "form": "@c0ffee00000000000000000000007002",
+            "id": "c0ffee000002",
+            "k": 1,
+            "number": 7002,
+            "status": "done",
+            "summary": "Dig the rows"
+          },
+          {
+            "form": "@c0ffee00000000000000000000007003",
+            "id": "c0ffee000003",
+            "k": 2,
+            "number": 7003,
+            "status": "claimed",
+            "summary": "Graft the saplings"
+          },
+          {
+            "id": "c0ffee000004",
+            "k": 3,
+            "number": 7004,
+            "state": "pending",
+            "status": "claimed",
+            "summary": "Fence the field"
+          }
+        ],
+        "contract": "",
+        "delivers": "Rows of trees",
+        "id": "c0ffee000001",
+        "k": 0,
+        "n": 3,
+        "number": 7001,
+        "parent": 0,
+        "prs": [],
+        "status": "split",
+        "summary": "Plant the orchard",
+        "topic": "Orchard"
+      }
+    },
+    "@c0ffee00000000000000000000007002": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7002,
+        "state": "OPEN",
+        "title": "Orchard",
+        "updated_at": "2026-12-02T10:00:00Z",
+        "url": "https://github.com/example/orchard/issues/7002"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [],
+        "contract": "",
+        "delivers": "Dig the rows, delivered",
+        "files": [
+          "web/src/orchard.ts"
+        ],
+        "id": "c0ffee000002",
+        "k": 1,
+        "live_change": "no",
+        "mutation": "none: an invented piece",
+        "n": 3,
+        "number": 7002,
+        "parent": 7001,
+        "parent_form": "@c0ffee00000000000000000000007001",
+        "prs": [],
+        "status": "done",
+        "summary": "Dig the rows",
+        "topic": "Orchard",
+        "verify": [
+          "npm test -- orchard"
+        ]
+      }
+    },
+    "@c0ffee00000000000000000000007003": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7003,
+        "state": "OPEN",
+        "title": "Orchard",
+        "updated_at": "2026-12-03T10:00:00Z",
+        "url": "https://github.com/example/orchard/issues/7003"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [
+          {
+            "form": "@c0ffee00000000000000000000007005",
+            "id": "c0ffee000005",
+            "k": 1,
+            "number": 7005,
+            "status": "in-progress",
+            "summary": "Cut the scions"
+          },
+          {
+            "id": "c0ffee000006",
+            "k": 2,
+            "state": "pending",
+            "status": "claimed",
+            "summary": "Bind the grafts"
+          }
+        ],
+        "contract": "",
+        "delivers": "Grafted saplings",
+        "id": "c0ffee000003",
+        "k": 2,
+        "n": 2,
+        "number": 7003,
+        "parent": 7001,
+        "parent_form": "@c0ffee00000000000000000000007001",
+        "prs": [],
+        "status": "split",
+        "summary": "Graft the saplings",
+        "topic": "Orchard"
+      }
+    },
+    "@c0ffee00000000000000000000007004": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7004,
+        "state": "OPEN",
+        "title": "Orchard",
+        "url": "https://github.com/example/orchard/issues/7004"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [],
+        "contract": "",
+        "delivers": "Fence the field, delivered",
+        "files": [
+          "web/src/orchard.ts"
+        ],
+        "id": "c0ffee000004",
+        "k": 3,
+        "live_change": "no",
+        "mutation": "none: an invented piece",
+        "n": 3,
+        "number": 7004,
+        "parent": 7001,
+        "parent_form": "@c0ffee00000000000000000000007001",
+        "prs": [],
+        "status": "claimed",
+        "summary": "Fence the field",
+        "topic": "Orchard",
+        "verify": [
+          "npm test -- orchard"
+        ]
+      }
+    },
+    "@c0ffee00000000000000000000007005": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7005,
+        "state": "OPEN",
+        "title": "Orchard",
+        "updated_at": "2026-12-04T10:00:00Z",
+        "url": "https://github.com/example/orchard/issues/7005"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [],
+        "contract": "",
+        "delivers": "Cut the scions, delivered",
+        "files": [
+          "web/src/orchard.ts"
+        ],
+        "id": "c0ffee000005",
+        "k": 1,
+        "live_change": "no",
+        "mutation": "none: an invented piece",
+        "n": 2,
+        "number": 7005,
+        "parent": 7003,
+        "parent_form": "@c0ffee00000000000000000000007003",
+        "prs": [],
+        "status": "in-progress",
+        "summary": "Cut the scions",
+        "topic": "Orchard",
+        "verify": [
+          "npm test -- orchard"
+        ]
+      }
+    },
+    "@c0ffee00000000000000000000007007": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7007,
+        "state": "OPEN",
+        "title": "Rootstock",
+        "updated_at": "2026-12-05T10:00:00Z",
+        "url": "https://github.com/example/orchard/issues/7007"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [],
+        "contract": "",
+        "delivers": "A rootstock",
+        "id": "c0ffee000007",
+        "k": 0,
+        "n": 1,
+        "number": 7007,
+        "parent": 7003,
+        "parent_form": "@c0ffee00000000000000000000007003",
+        "prs": [],
+        "status": "claimed",
+        "summary": "Choose a rootstock",
+        "topic": "Rootstock"
+      }
+    },
+    "@c0ffee00000000000000000000007010": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7010,
+        "state": "OPEN",
+        "title": "Hives",
+        "updated_at": "2026-12-05T12:00:00Z",
+        "url": "https://github.com/example/orchard/issues/7010"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [],
+        "contract": "",
+        "delivers": "Two hives",
+        "id": "c0ffee000008",
+        "k": 0,
+        "n": 1,
+        "number": 7010,
+        "parent": 0,
+        "prs": [],
+        "status": "claimed",
+        "summary": "Keep bees",
+        "topic": "Hives"
+      }
+    },
+    "@c0ffee00000000000000000000007011": {
+      "gh": {
+        "author": "example-bot",
+        "kind": "issue",
+        "number": 7011,
+        "state": "OPEN",
+        "title": "Pond",
+        "updated_at": "2026-11-20T10:00:00Z",
+        "url": "https://github.com/example/orchard/issues/7011"
+      },
+      "praxis": {
+        "assignee": "",
+        "children": [],
+        "contract": "",
+        "delivers": "A pond",
+        "id": "c0ffee000009",
+        "k": 0,
+        "n": 1,
+        "number": 7011,
+        "parent": 0,
+        "prs": [],
+        "reason": "wont-do",
+        "status": "resolved",
+        "summary": "Dig a pond",
+        "topic": "Pond"
+      }
+    },
+    "@c0ffee00000000000000000000009999": {
+      "rows": [
+        {
+          "form": "@c0ffee00000000000000000000007010",
+          "status": "claimed",
+          "topic": "Hives",
+          "updated_at": "2026-12-05T12:00:00Z"
+        },
+        {
+          "form": "@c0ffee00000000000000000000007007",
+          "status": "claimed",
+          "topic": "Rootstock",
+          "updated_at": "2026-12-05T10:00:00Z"
+        },
+        {
+          "form": "@c0ffee00000000000000000000007001",
+          "status": "split",
+          "topic": "Orchard",
+          "updated_at": "2026-12-01T10:00:00Z"
+        },
+        {
+          "form": "@c0ffee00000000000000000000007011",
+          "status": "resolved",
+          "topic": "Pond",
+          "updated_at": "2026-11-20T10:00:00Z"
+        }
+      ]
+    }
+  },
+  "made_by": "ebac plugins/github/internal/ghcache TestTheIssueTreesFixtureIsWrittenByTheSyncsOwnCode (creator.mint, rootsWrites; children[] as cmd/praxis cmdSplit writes them)",
+  "roots": "@c0ffee00000000000000000000009999",
+  "synthetic": true
+}

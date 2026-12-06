@@ -483,6 +483,7 @@
           reply(c, id, { snapshot: clone(core.queues[p.figaro_id] || { epoch: 'e0', len: 0, order: [], items: {} }), version: 1, incarnation: formInc[p.figaro_id + '/queue'] || 1, origin: p.client || '' });
           return;
         }
+        if (core.denied[p.figaro_id]) { fail(c, id, -32020, core.denied[p.figaro_id]); return; }
         var root = formRoot(p.figaro_id);
         if (!root) { fail(c, id, -32000, 'figaro: form ' + p.figaro_id + ' not found'); return; }
         reply(c, id, { snapshot: root, version: formVer[p.figaro_id] || 1, incarnation: formInc[p.figaro_id] || 1, origin: p.client || '' });
@@ -507,6 +508,7 @@
         core.conns.slice().forEach(function (k) { if (k.open && k.follows[p.figaro_id]) k.sink.text(text); });
       },
       'figaro.follow': function (c, id, p) {
+        if (core.denied[p.figaro_id]) { fail(c, id, -32020, core.denied[p.figaro_id]); return; }
         if (formRoot(p.figaro_id) && !core.arias[p.figaro_id]) { c.follows[p.figaro_id] = true; reply(c, id, { ok: true, figaro_id: p.figaro_id }); return; }
         if (!core.arias[p.figaro_id]) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
         c.follows[p.figaro_id] = true;
@@ -697,6 +699,15 @@
     (o.roles || []).forEach(function (r) { core.roles[r.id] = clone(r); });
     core.setRole = function (rid, form) { core.roles[rid].form = clone(form); pushForm(rid); pushForm('@arias'); };
     core.addRole = function (r) { core.roles[r.id] = clone(r); pushForm('@arias'); };
+    core.forms = {};
+    Object.keys(o.forms || {}).forEach(function (id) { core.forms[id] = clone(o.forms[id]); });
+    core.setForm = function (id, root) { core.forms[id] = clone(root); pushForm(id); };
+    core.dropForm = function (id) {
+      delete core.forms[id];
+      var text = JSON.stringify({ jsonrpc: '2.0', method: 'figaro.closed', params: { figaro_id: id } });
+      core.conns.slice().forEach(function (c) { if (c.open && c.follows[id]) c.sink.text(text); });
+    };
+    core.denied = Object.assign({}, o.denied || {});
 
     core.attach = function (sink) {
       var conn = { sink: sink, follows: {}, open: true };

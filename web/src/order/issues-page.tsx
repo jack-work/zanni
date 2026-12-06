@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { Sheet, useMedia } from "zanni-react";
+import { IssueDetail } from "./issue-detail";
+import { IssueTree, Swatch } from "./issue-tree-view";
+import { blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
+import { labelOf } from "./issue-words";
+import type { DemoRunner } from "./issues-demo";
+import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
+
+const NARROW = "(max-width: 900px)";
+
+const ROOTS_WHY: Record<RootsRead["look"], string> = { ready: "", loading: "", refused: "closed to you", gone: "not found", unreadable: "cannot be read" };
+
+function Counts({ forest }: { forest: Forest }) {
+  const { total, pending, byStatus } = countsOf(forest);
+  return (
+    <span className="oi-counts" data-field="counts">
+      <span className="oi-count" data-field="total">{total === 1 ? "1 issue" : total + " issues"}</span>
+      {byStatus.map(([status, n]) => (
+        <span key={status} className="oi-count" data-count={status}>
+          <Swatch status={status} /> {n} {status}
+        </span>
+      ))}
+      {pending > 0 && <span className="oi-count" data-field="pending-count">{pending} pending</span>}
+    </span>
+  );
+}
+
+function DemoStrip({ runner }: { runner: DemoRunner }) {
+  const state = useSyncExternalStore(runner.subscribe, runner.snapshot);
+  const done = state.index >= state.total;
+  return (
+    <div className="oi-demo" data-field="demo" data-playing={state.playing} data-step={state.index}>
+      <span className="oi-demo-text">
+        Demo data, invented. {done ? "Finished" : "Step " + state.index + " of " + state.total}: {state.note}
+      </span>
+      <span className="oi-demo-keys">
+        {!done && (
+          <button type="button" className="og-chip og-plain" data-demo="toggle" onClick={() => (state.playing ? runner.pause() : runner.play())}>
+            {state.playing ? "pause" : "play"}
+          </button>
+        )}
+        {!done && (
+          <button type="button" className="og-chip og-plain" data-demo="next" onClick={() => runner.next()}>
+            next
+          </button>
+        )}
+        <button type="button" className="og-chip og-plain" data-demo="restart" onClick={() => runner.restart()}>
+          restart
+        </button>
+      </span>
+    </div>
+  );
+}
+
+function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly RootsRead[]; hasRoots: boolean }) {
+  const bad = roots.filter((r) => ROOTS_WHY[r.look]);
+  return (
+    <>
+      {!hasRoots && forest.roots.length === 0 && (
+        <p className="og-note" data-field="no-roots">
+          No roots form is named. Open an issue by its form, #/issues/&lt;form&gt;, or name a roots form with ?roots=&lt;form&gt;.
+        </p>
+      )}
+      {bad.map((r) => (
+        <p key={r.form} className="og-note" data-field="roots-note">
+          Roots form {r.form} is {ROOTS_WHY[r.look]}.
+        </p>
+      ))}
+      {forest.problems.length > 0 && (
+        <p className="og-note" data-field="problems">
+          {forest.problems.length === 1 ? "1 form is" : forest.problems.length + " forms are"} not shown in full:{" "}
+          {forest.problems.map((p) => (p.form ?? labelOf(p)) + " (" + p.problem + ")").join(", ")}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function IssuesPage() {
+  const { forest, roots } = useAtomValue(issuesAtom);
+  const route = useAtomValue(issuesRouteAtom);
+  const { roots: named } = useAtomValue(issuesSwitchesAtom);
+  const open = useSetAtom(openIssueAtom);
+  const settle = useSetAtom(settleIssueAtom);
+  const narrow = useMedia(NARROW);
+  const runner = useAtomValue(demoRunnerAtom);
+  const [openness, setOpenness] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const selected = route?.node ? forest.byKey.get(route.node) : undefined;
+  const rows = useMemo(() => rowsOf(forest, openness), [forest, openness]);
+  const blocks = useMemo(() => blocksOf(forest), [forest]);
+  const linked = useMemo(() => {
+    const out = new Map<string, "blocker" | "blocked">();
+    if (!selected) return out;
+    for (const f of selected.blockedBy) {
+      const n = forest.byKey.get(f);
+      if (n) out.set(n.key, "blocker");
+    }
+    for (const k of selected.form ? (blocks.get(selected.form) ?? []) : []) out.set(k, "blocked");
+    return out;
+  }, [selected, forest, blocks]);
+
+  const trail = useMemo(() => (selected ? trailOf(forest, selected.key) : []), [forest, selected?.key]);
+  const trailKey = trail.join("\n");
+
+  useEffect(() => {
+    if (!selected) return;
+    if (route?.node !== selected.key) settle(selected.key);
+    setOpenness((m) => {
+      const shut = trail.filter((k) => !isOpen(forest.byKey.get(k)!, m));
+      return shut.length === 0 ? m : new Map([...m, ...shut.map((k) => [k, true] as const)]);
+    });
+  }, [selected?.key, trailKey]);
+
+  useEffect(() => {
+    if (!selected) return;
+    for (const el of document.querySelectorAll<HTMLElement>(".oi-row")) if (el.getAttribute("data-key") === selected.key) el.scrollIntoView({ block: "nearest" });
+  }, [selected?.key, rows.length]);
+
+  const toggle = useCallback(
+    (key: string, to?: boolean) => {
+      const node = forest.byKey.get(key);
+      if (!node) return;
+      setOpenness((m) => new Map(m).set(key, to ?? !isOpen(node, m)));
+    },
+    [forest],
+  );
+  const fold = (to: boolean): void => setOpenness(new Map([...forest.byKey.values()].filter((n) => n.children.length > 0).map((n) => [n.key, to] as const)));
+
+  const detail = selected ? <IssueDetail node={selected} forest={forest} blocks={selected.form ? (blocks.get(selected.form) ?? []) : []} onOpen={open} /> : <p className="og-hint oi-none">Select an issue.</p>;
+
+  return (
+    <section className="og oi" data-field="issues" data-selected={selected?.key}>
+      <div className="og-bar" role="toolbar" aria-label="Issue tree">
+        <Counts forest={forest} />
+        <span className="og-sep" />
+        <button type="button" className="og-chip og-plain" onClick={() => fold(true)}>
+          expand all
+        </button>
+        <button type="button" className="og-chip og-plain" onClick={() => fold(false)}>
+          collapse all
+        </button>
+      </div>
+      {runner && <DemoStrip runner={runner} />}
+      <Notes forest={forest} roots={roots} hasRoots={named.length > 0 || roots.length > 0} />
+      <div className="og-wrap">
+        <div className="oi-pane">
+          {rows.length > 0 ? <IssueTree rows={rows} openness={openness} selected={selected?.key} linked={linked} onSelect={open} onToggle={toggle} /> : <p className="og-hint oi-none" data-field="empty">No issues to show.</p>}
+        </div>
+        {!narrow && (
+          <aside className="og-side" aria-live="polite">
+            {detail}
+          </aside>
+        )}
+      </div>
+      {narrow && (
+        <Sheet open={selected !== undefined} onClose={() => open(undefined)} title={selected ? labelOf(selected) || "Issue" : ""} label="Issue detail" className="oi-sheet">
+          {detail}
+        </Sheet>
+      )}
+    </section>
+  );
+}

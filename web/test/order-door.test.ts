@@ -59,4 +59,19 @@ describe("the fake door's role forms", () => {
     stop();
     client.close();
   });
+
+  it("serves a plain form by id, pushes a change, and closes it once it is dropped", async () => {
+    const { core, client, store } = door();
+    const id = "@plain-form-1";
+    core.setForm(id, { praxis: { topic: "t", status: "claimed" } });
+    const stop = store.sub(boundFormAtom(client, id), () => {});
+    const first = await until(() => (store.get(boundFormAtom(client, id)).ready ? store.get(boundFormAtom(client, id)).root : undefined));
+    expect(first).toEqual({ praxis: { topic: "t", status: "claimed" } });
+    core.setForm(id, { praxis: { topic: "t", status: "done" } });
+    await until(() => ((store.get(boundFormAtom(client, id)).root.praxis as { status: string } | undefined)?.status === "done" ? true : undefined));
+    core.dropForm(id);
+    await until(() => (store.get(boundFormAtom(client, id)).phase === "gone" ? true : undefined));
+    stop();
+    client.close();
+  });
 });
