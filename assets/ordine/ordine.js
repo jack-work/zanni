@@ -791,7 +791,7 @@ var ordine = (function () {
       const all = leads().map(id => members(model, id)), lanes = all.reduce((n, m) => n + m.lanes.length, 0), forks = all.reduce((n, m) => n + m.forks.length, 0);
       counts = model.roles.length + (model.roles.length === 1 ? ' role' : ' roles') + (lanes ? ' · ' + lanes + ' lanes' : '') + (forks ? ' · ' + forks + ' live forks' : '');
       crumb.textContent = roles().get(model.root).title;
-      sub.textContent = counts + '. Temporary work stays with its owner.';
+      sub.textContent = counts + '. Temporary work stays with its owner.' + (model.duplicates && model.duplicates.length ? ' Skipped a second form named ' + model.duplicates.join(', ') + '.' : '');
       meta.textContent = driftSummary(model.drift);
       meta.hidden = !meta.textContent;
       if (first) { viewport.hidden = view !== 'map'; legend.hidden = view !== 'map'; owners.hidden = view !== 'owners'; }

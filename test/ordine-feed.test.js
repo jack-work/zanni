@@ -108,5 +108,12 @@ const current = { status: 'current', observed_at: '2026-11-17T04:00:00Z', orders
   quiet.close();
   assert.equal(await quiet.refresh(), 'closed');
 
+  const doubled = fakeView();
+  const twice = { ...order, forms: [...order.forms, { ...order.forms[1], target_aria: 'aria-other' }] };
+  const dupFeed = ordine.feed(doubled, { url: 'hierarchy', immediate: false, fetch: async () => reply(200, { status: 'current', orders: [twice] }) });
+  assert.equal(await dupFeed.refresh(), 'current', 'a duplicate form id does not take the order down');
+  assert.deepEqual(doubled.last().model.duplicates, ['@eng']);
+  dupFeed.close();
+
   console.log('Order feed: current projection, No owned orders, refusals, malformed replies, stale replies and quiet polls pass');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -183,4 +183,13 @@ for (const stray of [strayCycles, [selfParent], [{ id: '@d', state: { name: 'D',
   assert.deepEqual(kept.roles.map(r => r.id), ['@king', '@lead'], 'a cycle outside the root subtree leaves the order standing and is not drawn');
 }
 
+const twice = strati.fromForms({ root: '@root', forms: [
+  { id: '@root', parent: null, target_aria: 'a', state: { name: 'Root' } },
+  { id: '@lead', parent: '@root', target_aria: 'b', state: { name: 'Lead' } },
+  { id: '@lead', parent: '@root', target_aria: 'c', state: { name: 'Lead again' } }
+] });
+assert.deepEqual(twice.roles.map(r => [r.id, r.title]), [['@root', 'Root'], ['@lead', 'Lead']], 'a duplicate form id keeps the first form and leaves the order standing');
+assert.deepEqual(twice.duplicates, ['@lead'], 'the dropped duplicate is named');
+assert.deepEqual(strati.fromForms({ root: '@root', forms: [{ id: '@root', parent: null, target_aria: 'a', state: { name: 'Root' } }] }).duplicates, []);
+
 console.log('strati: orthogonal and bundled Sugiyama layout, bands, cycle policy, A* routing and Figaro forms projection pass');

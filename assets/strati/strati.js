@@ -808,11 +808,12 @@ var strati = (function () {
     }
 
     const sanitized = new Map();
+    const duplicates = [];
     for (const item of rawForms) {
       if (!item || !item.id) continue;
       const state = item.state && typeof item.state === 'object' ? item.state : item;
       const id = String(item.id);
-      if (sanitized.has(id)) throw new Error('Duplicate form id: ' + id);
+      if (sanitized.has(id)) { if (!duplicates.includes(id)) duplicates.push(id); continue; }
       const title = String(state['role-name'] || state.name || item.name || state.title || item.handle || id).trim();
       const targetAria = cleanParent(item.target_aria ?? state['target-aria'] ?? state.target_aria);
       const rawParent = cleanParent(item.parent ?? state.parent);
@@ -1093,6 +1094,7 @@ var strati = (function () {
       roles,
       workers,
       communications,
+      duplicates,
       nodes: graphNodes,
       edges: graphEdges
     };
