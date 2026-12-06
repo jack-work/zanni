@@ -49,9 +49,16 @@ CSP would block it. `THIRD-PARTY.txt` carries the notices and the upstream map.
 ## Home screen
 
 The page installs to an iPhone home screen and opens standalone. `index.html`
-carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`, the
-`black-translucent` status bar style, the home screen title and a 180 px opaque
-`apple-touch-icon`. `web/vite.manifest.ts` emits the manifest and its three
+carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`, the home
+screen title and a 180 px opaque `apple-touch-icon`. It sets no status bar
+style: on iOS 26 a `black-translucent` app is frosted under the status bar
+whatever the page paints, and launched upright it starts a status bar short,
+leaving an empty band at the bottom (WebKit bugs 301108 and 317153). Without
+the style the page starts below the status bar, and iOS fills the bar with the
+colour of the fixed or sticky box under its top centre, which is `.fw-status`
+(sticky, full width, the composer's colour). iOS reads the style when the app is
+added, so an app added before this keeps the old bar until it is removed and
+added again. `web/vite.manifest.ts` emits the manifest and its three
 icons (192, 512 and a 512 maskable) as hashed assets and puts the manifest link
 and `theme-color` into the built page. The manifest's two colours and
 `theme-color` are `--stage` from `gesso.css`, which is the composer's colour.
@@ -85,11 +92,12 @@ in the page policy (`lib/figchat-routes.nix` has it) and should answer a
 `.webmanifest` under `/chat/assets/` as `application/manifest+json`; Caddy's
 mime table has no entry for the extension.
 
-In standalone the status bar floats over the page. `.fw-status` pads its top by
-`env(safe-area-inset-top)`, the composer and the drawer's last row keep clear of
+`.fw-status` pads its top by `env(safe-area-inset-top)` (0 in a fresh
+install, the status bar's height in one added with the old style), the composer and the drawer's last row keep clear of
 the bottom inset, the drawer's full stop sits under the top inset, and in
 landscape the edges keep clear of the notch. `test/standalone.test.py` checks
-this with Chromium's safe area override.
+this with Chromium's safe area override, and in both engines that the box under
+the status bar's hit point is a full-width bar in the composer's colour.
 
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
