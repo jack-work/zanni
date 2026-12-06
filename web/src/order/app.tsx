@@ -6,6 +6,7 @@ import { boardHash, boardOf } from "./board";
 import { BoardPage } from "./board-page";
 import { EntrySheet } from "./entry-sheet";
 import { GraphPage } from "./graph-page";
+import { IssuesApp } from "./issues-app";
 import { useRoleQueue } from "./queue-detail";
 import { orderHash } from "./queue";
 import { namerOf } from "./roles";
@@ -13,6 +14,8 @@ import { scoped, type PageContext } from "./rows";
 import { Status, StandingNote } from "./standing";
 import { queueFormsOf, sameId, type QueueForm } from "./charter";
 import type { MissingWhy, OrderView, Standing } from "./derive";
+import { issuesHash } from "./issues-route";
+import { issuesRouteAtom } from "./issues-state";
 import { boardRouteAtom, carryCentralAtom, linkAtom, openAtom, orderClientAtom, orderRouteAtom, pageAtom, readsAtom, treeStateAtom, type Page } from "./state";
 
 const LOADING = "Loading…";
@@ -111,6 +114,9 @@ function OrderApp() {
         <span className="ord-mark">order</span>
         <h1 className="ord-h1">Work orders</h1>
         <AsksLink />
+        <a className="ord-link ord-nav" href={issuesHash()}>
+          Issues
+        </a>
         <Status link={link} />
       </header>
       <main className="ord-main" data-standing={shown.standing} tabIndex={-1}>
@@ -134,5 +140,6 @@ function AsksLink() {
 
 export function App() {
   const board = useAtomValue(boardRouteAtom);
-  return board ? <BoardPage open={board.open} /> : <OrderApp />;
+  const issues = useAtomValue(issuesRouteAtom);
+  return issues ? <IssuesApp /> : board ? <BoardPage open={board.open} /> : <OrderApp />;
 }
