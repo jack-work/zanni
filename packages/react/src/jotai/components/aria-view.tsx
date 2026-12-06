@@ -55,7 +55,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const [baseline, setBaseline] = useState<number | null>(null);
   const live = snap.phase === "live";
   const olderAvailable = snap.olderAvailable === true;
-  const { spans, away, toEnd, latest, reveal, readerAt } = useTranscriptScroll(turns, paneRef, followed);
+  const { spans, away, toEnd, latest, reveal, readerAt, shifting } = useTranscriptScroll(turns, paneRef, followed);
   useFirstFrame(followed);
 
   const link = useAtomValue(linkAtom);
@@ -150,9 +150,10 @@ export function AriaView({ attended }: { attended: Attended }) {
     const cut = cutOf(run, farCut(turns, windowTop));
     if (!cut) return;
     const displaced = releasesReader(run, readerAt());
+    shifting();
     releaseBefore(stream, cut);
     if (displaced) toEnd();
-  }, [turns, windowTop, followed, loadingOlder, client, aria, toEnd, readerAt]);
+  }, [turns, windowTop, followed, loadingOlder, client, aria, toEnd, readerAt, shifting]);
 
   const tree = useAtomValue(treeStateAtom);
   const transcript = useMemo(

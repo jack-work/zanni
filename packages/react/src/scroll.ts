@@ -81,6 +81,7 @@ export interface TranscriptScroll {
   readonly latest: (list: HTMLElement | null) => void;
   readonly reveal: (turn: number) => void;
   readonly readerAt: () => number | undefined;
+  readonly shifting: () => void;
 }
 
 type Aim = { readonly end: true } | { readonly end: false; readonly turn: number };
@@ -99,6 +100,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const last = useRef(0);
   const turned = useRef(-Infinity);
   const jumped = useRef(-Infinity);
+  const shifted = useRef(-Infinity);
   const place = useRef<{ turn: number; at: number } | null>(null);
   const held = useRef(turns);
   held.current = turns;
@@ -135,6 +137,11 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     const now = performance.now();
     if (y < last.current - 1) {
       const gone = end - y;
+      if (pinned.current && now - shifted.current < COAST_MS) {
+        last.current = y;
+        put(root, end);
+        return end;
+      }
       if (gone > AT_END && now - jumped.current < COAST_MS && gone <= root.clientHeight) {
         last.current = y;
         put(root, end);
@@ -278,5 +285,9 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
 
   const readerAt = useCallback(() => (pinned.current ? undefined : place.current?.turn), []);
 
-  return { spans, away, toEnd, latest, reveal, readerAt };
+  const shifting = useCallback(() => {
+    shifted.current = performance.now();
+  }, []);
+
+  return { spans, away, toEnd, latest, reveal, readerAt, shifting };
 }
