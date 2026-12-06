@@ -20,7 +20,9 @@ const CASES = {
   'lines': (k) => 'line\n'.repeat(k),
   'items': (k) => '- item\n'.repeat(k),
   'fences-open': (k) => '```\n'.repeat(k),
-  'tilde-ladder': (k) => '~~~\n```\n'.repeat(Math.floor(k / 2))
+  'tilde-ladder': (k) => '~~~\n```\n'.repeat(Math.floor(k / 2)),
+  'ticks-run': (k) => 'x' + '`'.repeat(k * 16),
+  'ticks-run-tail': (k) => '`'.repeat(k * 16) + 'x`'
 };
 
 function cpuMs(fn) {
