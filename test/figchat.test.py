@@ -952,11 +952,12 @@ try:
                 clock = 0.0
 
                 def stamp(self, advance=0.0):
-                    Finger.clock = max(Finger.clock, time.time()) + advance
+                    Finger.clock += advance
                     return Finger.clock
 
                 def down(self, x, y):
                     self.x, self.y = x, y
+                    Finger.clock = max(Finger.clock, time.time())
                     if phone:
                         cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}], "timestamp": self.stamp()})
                     else:
