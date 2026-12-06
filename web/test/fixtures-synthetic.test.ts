@@ -3,17 +3,35 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const roots = ["test/fixtures", "../test/wave1/fixtures"];
+const sources = ["test", "../test"];
 const banned: [string, RegExp][] = [
   ["a home directory", /\/home\/|\/Users\//],
   ["an email address", /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.(com|info|org|net|dev|io)\b/],
   ["the owner's name", /gluck/i],
 ];
 
+const inventedPrefixes = ["c0de", "c0ffee", "7e1a", "feedface", "deadbeef", "abcdef", "0123456789"];
+const idLike = /(?<![0-9A-Za-z])((?:%40|@)?)([0-9a-f]{8,40})(?![0-9A-Za-z])/g;
+const markedSynthetic = new Set(["test/fixtures/find/corpus.json"]);
+
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
+    if (path.endsWith("/fuzz") || path.endsWith("/node_modules")) return [];
     return statSync(path).isDirectory() ? files(path) : [path];
   });
+}
+
+function realLookingIds(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(idLike)) {
+    const [, mark, run] = m as unknown as [string, string, string];
+    if (!mark && !/[a-f]/.test(run)) continue;
+    if (/^(.)\1+$/.test(run)) continue;
+    if (inventedPrefixes.some((p) => run.startsWith(p))) continue;
+    out.push(mark + run);
+  }
+  return out;
 }
 
 describe("fixtures never come from a real store", () => {
@@ -27,4 +45,26 @@ describe("fixtures never come from a real store", () => {
   it("the find corpus says it is synthetic", () => {
     expect(JSON.parse(readFileSync("test/fixtures/find/corpus.json", "utf8")).synthetic).toBe(true);
   });
+
+  it("the order queue says it is a sample and keeps to sample lanes", () => {
+    for (const path of ["test/fixtures/orders.json", "../test/wave1/fixtures/orders.json"]) {
+      const form = JSON.parse(readFileSync(path, "utf8")) as { name: string; orders: Record<string, { lane: string }> };
+      expect(form.name, path).toBe("sample-orders");
+      for (const [slug, order] of Object.entries(form.orders)) expect(order.lane.startsWith("fleet.lane.sample."), path + " " + slug).toBe(true);
+    }
+  });
+});
+
+describe("ids in fixtures and tests are invented ones", () => {
+  it("the check itself tells an invented id from a real-looking one", () => {
+    expect(realLookingIds('{"id": "c0de0001c0de0001c0de0001c0de0001", "at": "@c0de0099", "n": 1795633852694}')).toEqual([]);
+    expect(realLookingIds("@4f6f2a1b and 0721c22bfa86d935d17748d782523ba3 and %4096447a61")).toEqual(["@4f6f2a1b", "0721c22bfa86d935d17748d782523ba3", "%4096447a61"]);
+  });
+
+  for (const path of [...roots, ...sources].flatMap(files)) {
+    if (markedSynthetic.has(path) || !/\.(json|txt|ansi|js|py|ts|tsx)$/.test(path) || path.endsWith("fixtures-synthetic.test.ts")) continue;
+    it(path, () => {
+      expect(realLookingIds(readFileSync(path, "utf8")), path + " carries ids that do not start with an invented prefix").toEqual([]);
+    });
+  }
 });
