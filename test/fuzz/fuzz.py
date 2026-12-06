@@ -2,7 +2,7 @@
 
   fuzz.py BUNDLE [--campaign composer|gestures|network|all] [--seed N|random]
           [--runs K | --minutes M] [--steps N] [--gateway PATH] [--regress-dir D]
-          [--replay FILE] [--no-shrink]
+          [--replay FILE] [--no-shrink] [--allow INVARIANT,...]
 
 A run's actions come from random.Random(seed) alone, so a seed replays the
 same list. A failing run is shrunk to a minimal action list and written to
@@ -40,12 +40,14 @@ def main():
     ap.add_argument("--shrink-seconds", type=int, default=240)
     ap.add_argument("--strict", default="")
     ap.add_argument("--keep-going", action="store_true")
+    ap.add_argument("--allow", default="", help="invariants already filed under regress as xfail: reported, not counted")
     o = ap.parse_args()
     bundle = os.path.abspath(o.bundle)
     seed = random.SystemRandom().randrange(1, 2 ** 31) if o.seed == "random" else int(o.seed)
     names = list(ALL) if o.campaign == "all" else o.campaign.split(",")
     found = []
     strict = tuple(x for x in o.strict.split(",") if x)
+    allowed = {x for x in o.allow.split(",") if x}
     with sync_playwright() as p:
         browser = Browsers(p, ARGS)
         if o.replay:
@@ -76,6 +78,9 @@ def main():
                 f = execute(browser, bundle, c, doc["profile"], doc["actions"], o.gateway, strict=strict)
                 print("%s seed %d (%s, %d steps): %s %.1fs" % (name, s, doc["profile"], len(doc["actions"]), "ok" if f is None else "FAIL " + str(f), time.time() - t0), flush=True)
                 if f is None:
+                    continue
+                if f.invariant in allowed:
+                    print("  known, filed under regress: %s" % f.invariant, flush=True)
                     continue
                 actions = doc["actions"][:f.step + 1] if f.step is not None and f.step < len(doc["actions"]) else doc["actions"]
                 if not o.no_shrink:
