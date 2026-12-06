@@ -101,6 +101,19 @@ describe("the issues page: the tree", () => {
     expect(detail()!.getAttribute("data-key")).toBe(D);
   });
 
+  it("opens the new trail when the selected node moves under a folded parent", async () => {
+    const forms = tree();
+    const core = mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(D), forms);
+    await shown([A, B, C, D]);
+    const E = "@praxis-test-issue-5";
+    core.setForm(E, issue({ k: 3, n: 3, number: 5, parent_form: A, status: "done", summary: "Fence it", children: [{ number: 4, k: 1, summary: "Mark them", status: "done", form: D }] }));
+    core.setForm(A, issue({ ...(forms[A].praxis as object), children: [...((forms[A].praxis as unknown as { children: object[] }).children), { number: 5, k: 3, summary: "Fence it", status: "done", form: E }] }));
+    await shown([A, B, C, D, E]);
+    core.setForm(C, issue({ k: 2, n: 2, number: 3, parent_form: A, status: "done", summary: "Dig the rows" }));
+    await shown([A, B, C, E, D]);
+    expect(row(D).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("opens a deep link to a form the roots form does not list, from its parent_form", async () => {
     mount("", "#/issues/" + encodeURIComponent(D));
     await shown([A, B, C, D]);

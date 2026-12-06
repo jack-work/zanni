@@ -101,15 +101,17 @@ export function IssuesPage() {
     return out;
   }, [selected, forest, blocks]);
 
+  const trail = useMemo(() => (selected ? trailOf(forest, selected.key) : []), [forest, selected?.key]);
+  const trailKey = trail.join("\n");
+
   useEffect(() => {
     if (!selected) return;
     if (route?.node !== selected.key) settle(selected.key);
-    const trail = trailOf(forest, selected.key);
     setOpenness((m) => {
       const shut = trail.filter((k) => !isOpen(forest.byKey.get(k)!, m));
       return shut.length === 0 ? m : new Map([...m, ...shut.map((k) => [k, true] as const)]);
     });
-  }, [selected?.key]);
+  }, [selected?.key, trailKey]);
 
   useEffect(() => {
     if (!selected) return;
