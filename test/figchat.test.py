@@ -39,8 +39,11 @@ def settle_motion(pg):
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
 
 
+VT_IDLE = "!document.documentElement.dataset.vt && !document.getAnimations().some(a => a.effect && String(a.effect.pseudoElement || '').startsWith('::view-transition'))"
+
+
 def open_pit(pg):
-    until(pg, "!document.documentElement.dataset.vt")
+    until(pg, VT_IDLE)
     if not pg.locator(".zr-pit[role=dialog]").count():
         pg.locator(".zr-pit-knob").focus()
         pg.keyboard.press("Enter")
@@ -748,6 +751,7 @@ try:
         pg.locator(".zr-input").fill("half a thought")
         pg.wait_for_timeout(600)
         pg.locator(".fw-back").click()
+        until(pg, "location.hash === '#/'")
         open_tree(pg)
         pg.locator(".zr-tree-row[data-id='%s']" % ("c0ffee04" * 4)).click()
         until(pg, "document.querySelector('.fw').dataset.link === 'live'")
