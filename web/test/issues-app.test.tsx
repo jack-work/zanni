@@ -109,6 +109,7 @@ describe("the issues page: the tree", () => {
     core.setForm(E, issue({ k: 3, n: 3, number: 5, parent_form: A, status: "done", summary: "Fence it", children: [{ number: 4, k: 1, summary: "Mark them", status: "done", form: D }] }));
     core.setForm(A, issue({ ...(forms[A].praxis as object), children: [...((forms[A].praxis as unknown as { children: object[] }).children), { number: 5, k: 3, summary: "Fence it", status: "done", form: E }] }));
     await shown([A, B, C, D, E]);
+    core.setForm(D, issue({ ...(forms[D].praxis as object), parent_form: E }));
     core.setForm(C, issue({ k: 2, n: 2, number: 3, parent_form: A, status: "done", summary: "Dig the rows" }));
     await shown([A, B, C, E, D]);
     expect(row(D).getAttribute("aria-selected")).toBe("true");

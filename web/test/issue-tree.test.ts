@@ -197,15 +197,37 @@ describe("the issue forest", () => {
     expect(forest.problems).toEqual([]);
   });
 
-  it("draws a child listed in another repo's roots once, under its parent, whichever roots form came first", () => {
+  it("keeps a root of another repo's roots where it is when an issue lists it, and names the claim", () => {
     const forms: Forms = {
       [id("a")]: issue({ status: "split", children: [{ number: 5, k: 1, form: id("other") }] }),
       [id("other")]: issue({ k: 0, topic: "other repo" }),
     };
-    const forest = forestOf({ rows: [row(id("other"), "other repo"), row(id("a"))], extra: [], look: lookIn(forms) });
-    expect(forest.roots.map((r) => r.key)).toEqual([id("a")]);
-    expect(forest.byKey.get(id("other"))).toMatchObject({ parent: id("a"), problem: undefined });
-    expect(forest.problems).toEqual([]);
+    const forest = forestOf({ rows: [row(id("a")), row(id("other"), "other repo")], extra: [], look: lookIn(forms) });
+    expect(forest.roots.map((r) => r.key)).toEqual([id("a"), id("other")]);
+    const claim = forest.roots[0]!.children[0]!;
+    expect(claim).toMatchObject({ form: id("other"), problem: "elsewhere", children: [] });
+    expect(claim.key).not.toBe(id("other"));
+    expect(forest.byKey.get(id("other"))).toBe(forest.roots[1]);
+    expect(forest.problems).toEqual([claim]);
+    expect(countsOf(forest).total).toBe(2);
+  });
+
+  it("hangs a child under the parent its own parent_form names, whoever else lists it first", () => {
+    const forms: Forms = {
+      [id("thief")]: issue({ status: "split", children: [{ number: 9, k: 1, form: id("b") }] }),
+      [id("a")]: issue({ status: "split", children: [{ number: 2, k: 1, form: id("b") }] }),
+      [id("b")]: issue({ k: 1, parent_form: id("a"), summary: "mine" }),
+    };
+    const forest = forestOf({ rows: [row(id("thief")), row(id("a"))], extra: [], look: lookIn(forms) });
+    expect(forest.byKey.get(id("b"))).toMatchObject({ parent: id("a"), problem: undefined, summary: "mine" });
+    expect(forest.roots[0]!.children[0]).toMatchObject({ form: id("b"), problem: "elsewhere" });
+    expect(forest.problems.map((p) => [p.form, p.problem])).toEqual([[id("b"), "elsewhere"]]);
+  });
+
+  it("keeps a claim on a form with no parent_form that no roots row lists", () => {
+    const forms: Forms = { [id("a")]: issue({ status: "split", children: [{ number: 5, k: 1, form: id("b") }] }), [id("b")]: issue({ k: 1 }) };
+    const forest = forestOf({ rows: [row(id("a"))], extra: [], look: lookIn(forms) });
+    expect(forest.byKey.get(id("b"))).toMatchObject({ parent: id("a"), problem: undefined });
   });
 
   it("does not hang a node twice when its parent lists it and its parent_form names the parent", () => {

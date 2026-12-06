@@ -23,7 +23,7 @@ export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" 
   return form.ready ? { look: "ready", root: form.root } : { look: "loading", root: {} };
 };
 
-export type Problem = "refused" | "gone" | "unreadable" | "failed" | "loading" | "cycle" | "twice" | "malformed" | "badform";
+export type Problem = "refused" | "gone" | "unreadable" | "failed" | "loading" | "cycle" | "twice" | "malformed" | "badform" | "elsewhere";
 
 export interface Step {
   readonly k: number;
@@ -191,6 +191,7 @@ interface Frame {
 
 interface Seed {
   readonly form: string;
+  readonly claimer: string;
   readonly row: RootRow | undefined;
   readonly entry: Entry | undefined;
   readonly entryIndex: number;
@@ -217,7 +218,7 @@ function parser(look: (form: string) => FormLook): (form: string) => Parsed {
   };
 }
 
-function underSomeone(starts: readonly string[], parsed: (form: string) => Parsed, graftsOf: (form: string) => readonly string[]): Set<string> {
+function underSomeone(starts: readonly string[], parsed: (form: string) => Parsed, graftsOf: (form: string) => readonly string[], claimOk: (parent: string, child: string) => boolean): Set<string> {
   const under = new Set<string>();
   const seen = new Set<string>();
   const stack = [...starts];
@@ -227,7 +228,7 @@ function underSomeone(starts: readonly string[], parsed: (form: string) => Parse
     seen.add(form);
     const { p, entries } = parsed(form);
     if (!p) continue;
-    for (const next of [...entries.map((e) => e.form), ...graftsOf(form)]) {
+    for (const next of [...entries.flatMap((e) => (e.form && claimOk(form, e.form) ? [e.form] : [])), ...graftsOf(form)]) {
       if (!next) continue;
       under.add(next);
       stack.push(next);
@@ -240,7 +241,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
   const byKey = new Map<string, IssueNode>();
   const problems: IssueNode[] = [];
   const claimed = new Set<string>();
-  const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, row: undefined, entry: undefined, entryIndex: 0 }))];
+  const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, claimer: "", row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, claimer: "", row: undefined, entry: undefined, entryIndex: 0 }))];
   const rowOf = new Map(o.rows.map((r) => [r.form, r] as const));
   const parsed = parser(o.look);
   const grafts = new Map<string, string[]>();
@@ -249,7 +250,12 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     if (up && up !== seed) grafts.set(up, [...(grafts.get(up) ?? []), seed]);
   }
   const graftsOf = (form: string): readonly string[] => grafts.get(form) ?? [];
-  const under = underSomeone(seeds.map((s) => s.form), parsed, graftsOf);
+  const claimOk = (parent: string, child: string): boolean => {
+    const { read, p } = parsed(child);
+    const own = read.look === "ready" ? text(p?.parent_form) : "";
+    return own ? own === parent : !rowOf.has(child);
+  };
+  const under = underSomeone(seeds.map((s) => s.form), parsed, graftsOf, claimOk);
 
   const pendingKeys = new Set<string>();
   const onPath = new Set<string>();
@@ -262,13 +268,14 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     const kind: IssueNode["kind"] = form ? "issue" : entry?.state === "pending" ? "pending" : "unlinked";
     let problem: Problem | undefined;
     if (form && onPath.has(form)) problem = "cycle";
+    else if (form && seed.claimer && !claimOk(seed.claimer, form)) problem = "elsewhere";
     else if (form && claimed.has(form)) problem = "twice";
     else if (!form && pendingId && pendingKeys.has(pendingId)) problem = "twice";
     else if (form && read.look !== "ready") problem = read.look === "loading" ? "loading" : PROBLEM_OF[read.look];
     else if (form && !p) problem = "malformed";
     else if (badForm) problem = "badform";
-    if (form && problem !== "cycle" && problem !== "twice") claimed.add(form);
-    const again = problem === "cycle" || problem === "twice";
+    const again = problem === "cycle" || problem === "twice" || problem === "elsewhere";
+    if (form && !again) claimed.add(form);
     if (pendingId && !again) pendingKeys.add(pendingId);
     const own = form || (pendingId ? "pending:" + pendingId : "entry:" + (parent ?? "") + ":" + seed.entryIndex);
     const key = again ? own + "~" + (parent ?? "") + ":" + seed.entryIndex : own;
@@ -276,11 +283,11 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     const kids: Seed[] = [];
     if (p && problem === undefined) {
       onPath.add(form);
-      entries.forEach((e, i) => kids.push({ form: e.form, row: undefined, entry: e, entryIndex: i }));
+      entries.forEach((e, i) => kids.push({ form: e.form, claimer: form, row: undefined, entry: e, entryIndex: i }));
       const listed = new Set(entries.map((e) => e.form));
       graftsOf(form)
         .filter((g) => !listed.has(g))
-        .forEach((g, i) => kids.push({ form: g, row: rowOf.get(g), entry: undefined, entryIndex: entries.length + i }));
+        .forEach((g, i) => kids.push({ form: g, claimer: "", row: rowOf.get(g), entry: undefined, entryIndex: entries.length + i }));
     }
     return { seed, parent, depth, key, aliases, kind, problem, p, kids, next: 0, children: [] };
   };
@@ -386,7 +393,7 @@ export function countsOf(forest: Forest): { total: number; byStatus: [string, nu
   let pending = 0;
   const seen = new Set<IssueNode>();
   for (const node of forest.byKey.values()) {
-    if (seen.has(node) || node.problem === "cycle" || node.problem === "twice") continue;
+    if (seen.has(node) || node.problem === "cycle" || node.problem === "twice" || node.problem === "elsewhere") continue;
     seen.add(node);
     total++;
     if (node.kind === "pending") pending++;
