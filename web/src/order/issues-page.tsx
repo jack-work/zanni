@@ -6,7 +6,6 @@ import { IssueTree, Swatch } from "./issue-tree-view";
 import { countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
 import { issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
-import { shortId } from "./roles";
 
 const NARROW = "(max-width: 900px)";
 
@@ -44,7 +43,7 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
       {forest.problems.length > 0 && (
         <p className="og-note" data-field="problems">
           {forest.problems.length === 1 ? "1 form is" : forest.problems.length + " forms are"} not shown in full:{" "}
-          {forest.problems.map((p) => (p.form ? shortId(p.form) : labelOf(p)) + " (" + p.problem + ")").join(", ")}
+          {forest.problems.map((p) => (p.form ?? labelOf(p)) + " (" + p.problem + ")").join(", ")}
         </p>
       )}
     </>

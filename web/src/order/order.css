@@ -300,7 +300,7 @@ body.ord-page {
 
 .oi { --oi-step: 16px; }
 .oi-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; font: 400 1.0625rem / 1.4 var(--ord-mono); letter-spacing: 0.04em; color: var(--og-dim); }
-.oi-count { display: inline-flex; align-items: center; gap: 6px; }
+.oi-count { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .oi-pane { flex: 1 1 auto; min-width: 0; max-height: 78dvh; overflow: auto; overscroll-behavior: contain; }
 .oi-none { padding: 14px; }
 .oi-tree { list-style: none; margin: 0; padding: 0; }
@@ -366,6 +366,9 @@ body.ord-page {
 .oi-leaf-json { margin: 0; font: 400 0.9375rem / 1.3 var(--ord-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 900px) {
+  .oi .og-bar { flex-wrap: wrap; overflow: visible; }
+  .oi-counts { flex: 1 1 100%; }
+  .oi .og-sep { display: none; }
   .oi-pane { max-height: none; }
   .oi-row { padding-right: 8px; }
   .oi-tags { max-width: 38%; }

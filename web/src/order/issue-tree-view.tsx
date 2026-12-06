@@ -55,7 +55,7 @@ function Row({ node, open, selected, current, onSelect, onToggle, grab }: { node
         <span className="oi-tag" data-field="status">
           {statusOf(node)}
         </span>
-        {expandable && !open && <span className="oi-tag" data-field="folded">{node.children.length}</span>}
+        {expandable && !open && <span className="oi-tag" data-field="folded" title={node.children.length + " folded"}>+{node.children.length}</span>}
       </span>
     </li>
   );
