@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 
 require(path.join(__dirname, "..", "assets", "v2", "z2-usage.js"));
-const { usageSeats, usagePrimary } = globalThis.z2;
+const { usageSeats, usagePrimary, usageWindowName } = globalThis.z2;
 const name = (pl) => pl.label;
 const seats = (plans) => Object.fromEntries(Object.entries(usageSeats(plans, name)).map(([k, v]) => [k, v.n]));
 
@@ -17,6 +17,9 @@ assert.deepEqual(seats([{ plan: "anthropic-kic", label: "t", account: "kic" }]),
 assert.deepEqual(seats([{ plan: "anthropic-max", label: "max", account: "personal" }, { plan: "anthropic-personal", label: "key", account: "personal" }]), {},
   "one account under two products is not two seats");
 assert.deepEqual(seats([{ plan: "unidentified", label: "t", account: null }, { plan: "unidentified-2", label: "t", account: null }]), {}, "plans with no account are not seats");
+
+assert.equal(usageWindowName("month"), "month");
+assert.equal(usageWindowName("seven_day"), "7 d");
 
 const recent = (rows) => ({ from: "2026-11-19T05:00:00Z", to: "2026-11-19T06:00:00Z", providers: [{ provider: "anthropic",
   plans: rows.map(([plan, ...access]) => ({ plan, access: access.map(([requests, last_seen]) => ({ requests, last_seen })) })) }] });
