@@ -192,4 +192,8 @@ assert.deepEqual(twice.roles.map(r => [r.id, r.title]), [['@root', 'Root'], ['@l
 assert.deepEqual(twice.duplicates, ['@lead'], 'the dropped duplicate is named');
 assert.deepEqual(strati.fromForms({ root: '@root', forms: [{ id: '@root', parent: null, target_aria: 'a', state: { name: 'Root' } }] }).duplicates, []);
 
+const chain = [{ id: '@n0', parent: null, target_aria: 'a0', state: { name: 'Root' } }];
+for (let i = 1; i < 20000; i++) chain.push({ id: '@n' + i, parent: '@n' + (i - 1), target_aria: 'a' + i, state: { name: 'N' + i } });
+assert.equal(strati.fromForms({ root: '@n0', forms: chain.slice().reverse() }).roles.length, 20000, 'a long chain listed child-first does not overflow the stack');
+
 console.log('strati: orthogonal and bundled Sugiyama layout, bands, cycle policy, A* routing and Figaro forms projection pass');

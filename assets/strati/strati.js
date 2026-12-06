@@ -842,12 +842,14 @@ var strati = (function () {
       });
     }
 
+    const byHandle = new Map();
+    for (const f of sanitized.values()) if (f.handle && !byHandle.has(f.handle)) byHandle.set(f.handle, f.id);
     function resolveKnownId(ref) {
       if (!ref) return null;
       if (sanitized.has(ref)) return ref;
-      for (const f of sanitized.values()) {
-        if (f.handle === ref || (ref.startsWith('@') && ref.length >= 6 && f.id.startsWith(ref))) return f.id;
-      }
+      if (byHandle.has(ref)) return byHandle.get(ref);
+      if (!ref.startsWith('@') || ref.length < 6) return null;
+      for (const f of sanitized.values()) if (f.id.startsWith(ref)) return f.id;
       return null;
     }
 
@@ -863,21 +865,23 @@ var strati = (function () {
     if (!rootId || !sanitized.has(rootId)) throw new Error('Missing visible root form');
 
     const inSubtree = new Map();
-    function depthFromRoot(id, trail = new Set()) {
-      if (id === rootId) return 0;
-      if (inSubtree.has(id)) return inSubtree.get(id);
-      if (trail.has(id)) return -1;
-      const f = sanitized.get(id);
-      if (!f || !f.parentId) {
-        inSubtree.set(id, -1);
-        return -1;
+    inSubtree.set(rootId, 0);
+    function depthFromRoot(id) {
+      const path = [], onPath = new Set();
+      let cur = id, base = -1;
+      while (true) {
+        if (inSubtree.has(cur)) { base = inSubtree.get(cur); break; }
+        if (onPath.has(cur)) break;
+        const f = sanitized.get(cur);
+        path.push(cur); onPath.add(cur);
+        if (!f || !f.parentId) break;
+        cur = f.parentId;
       }
-      trail.add(id);
-      const pd = depthFromRoot(f.parentId, trail);
-      trail.delete(id);
-      const d = pd >= 0 ? pd + 1 : -1;
-      inSubtree.set(id, d);
-      return d;
+      for (let i = path.length - 1; i >= 0; i--) {
+        base = base >= 0 ? base + 1 : -1;
+        inSubtree.set(path[i], base);
+      }
+      return inSubtree.get(id);
     }
 
     const candidates = [];
