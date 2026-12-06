@@ -1,14 +1,3 @@
-/* zanni · stilo — the writing surface.
- *
- * The stylus to scriba's copyist: one writes, the other transcribes. A
- * textarea wearing data-stilo gains a Write/Preview pair and a technical
- * face, and stays the same textarea underneath so a form still submits it.
- *
- * Preview is scriba's job. If scriba is not on the page the preview tab
- * shows plain text rather than lying about markup it cannot render.
- *
- * docs/stilo.md
- */
 'use strict';
 
 (function (root, factory) {
@@ -67,8 +56,6 @@
       view.hidden = !previewing;
       area.hidden = previewing;
       if (!previewing) { area.focus(); return; }
-      /* Rendered at the moment it is shown, never on every keystroke: the
-         point of a tab is that the cost is paid once. */
       var text = area.value;
       if (!text.trim()) {
         view.textContent = '';
@@ -83,8 +70,6 @@
     write.addEventListener('click', function () { show('write'); });
     read.addEventListener('click', function () { show('preview'); });
 
-    /* A long description is easier to write than to submit: the save button
-       may be scrolled away, so give the surface a commit key. */
     area.addEventListener('keydown', function (ev) {
       if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
         ev.preventDefault();

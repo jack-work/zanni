@@ -1,25 +1,3 @@
-/* zanni · phosphor — the CRT veil.
- *
- * Named for the coating a cathode-ray tube glows through: the scanline is an
- * artefact of that screen, not a decoration added to it. One horizontal comb
- * — 1px of near-black over 2px of nothing — multiplied into whatever is
- * beneath, at half strength.
- *
- * It is an OVERLAY, so it needs a positioned ancestor and it must not eat
- * clicks. Two ways to wear it:
- *
- *   <div class="phosphor-host">        an element whose ::after is the veil
- *     …
- *   </div>
- *
- *   <div class="phosphor"></div>       an explicit sibling, when you need to
- *                                      control where it sits on the z-axis
- *
- * Deliberately NOT applied to the whole page by default. A veil over <body>
- * covers position:fixed chrome as well, and mix-blend-mode: multiply against
- * a transparent backdrop is a well-known way to get a grey rectangle.
- */
-
 .phosphor,
 .phosphor-host::after {
   content: '';
@@ -38,25 +16,6 @@
 
 .phosphor-host { position: relative; }
 
-/* SOFT — the comb blurred into a wave.
- *
- * The default comb is a square wave: full ink for a pixel, nothing for two.
- * Honest to a CRT seen up close, and on a dense modern display it reads as a
- * fence — worse, a 1px bar on a fractional device-pixel grid aliases into
- * moiré as the page scrolls.
- *
- * This ramps instead of stepping: ink at the line, clear by the middle of the
- * pitch, ink again at the next. A triangular wave rather than a square one,
- * which is what a defocused scanline actually looks like.
- *
- * No blur filter, deliberately. `filter: blur()` here would cost a raster
- * pass AND would blur the content beneath rather than the veil, since the
- * veil is the overlay's own background. The gradient softens for free.
- *
- * Both selectors are compound on purpose. A bare `.phosphor-soft` would match
- * the HOST element and paint the box itself instead of its overlay — I wrote
- * that bug, and the panel went opaque black. zanni-check now forbids it.
- */
 .phosphor.phosphor-soft,
 .phosphor-host.phosphor-soft::after {
   background: repeating-linear-gradient(
@@ -67,9 +26,6 @@
   );
 }
 
-/* The gentle sibling of the comb: a slow bloom from the centre, as if the
- * tube were warm. Opt-in, and it respects reduced motion — this one CAN be
- * stopped by CSS, because it is a CSS animation and not SMIL. */
 .phosphor-bloom {
   position: absolute;
   inset: 0;
