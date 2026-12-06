@@ -82,10 +82,9 @@ from a store, and a test fails if a real handle or product name enters it.
 
 ## Conformance and scale
 
-`web/test/fixtures/issue-trees/orchard.json` is written by ebac's own code
-(`plugins/github`: `ISSUE_TREES_FIXTURE=<path> go test ./internal/ghcache -run
-TestTheIssueTreesFixture`, on keel ebac `refs/scratch/lane/issue-trees-fixture`)
-and `issue-tree-ebac.test.ts` reads it. `parity/order-issues-scale.spec.ts`
+`web/test/fixtures/issue-trees/orchard.json` is written by the issue
+mirror's own code from an invented tree, and `issue-tree-ebac.test.ts` reads
+it. `parity/order-issues-scale.spec.ts`
 measures a 500 issue, 5 level, 40 root forest in desktop Chromium (first row,
 all rows, follow cost, heap); `bench/budgets.json` covers figchat only.
 
@@ -93,5 +92,5 @@ all rows, follow cost, heap); `bench/budgets.json` covers figchat only.
 
 - a gh-cache critic running where the order gateway reads, so the roots and
   issue forms exist; then `ROOTS_FORMS` names its repos;
-- the ebac shape (roots form, `praxis.parent_form`, `children[].form`) and
-  the read grant for the order gateways, staged by the Figaro Engineer.
+- the mirror's shape (roots form, `praxis.parent_form`, `children[].form`)
+  and the read grant for the order gateways.
