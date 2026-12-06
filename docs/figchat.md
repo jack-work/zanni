@@ -64,11 +64,14 @@ and `theme-color` into the built page. The manifest's two colours and
 `theme-color` are `--stage` from `gesso.css`, which is the composer's colour.
 The icons are `web/icons/*.png`, drawn by `bin/figchat-icons` from the 26 px
 head in `assets/parla` and the tokens in `gesso.css`: every head pixel is a whole
-number of icon pixels, and the ground around it is the page's own two-colour
-dither, one head pixel to a cell. The default is the head in an arch with a
-two-tone gold edge on the stage. `bin/figchat-icons --option N --out web/icons`
-redraws the set for another option, and `--preview DIR` draws all of them to look
-at. The 180 px icon and the 192 and 512 px ones are opaque (iOS paints a
+number of icon pixels. iOS masks the icon to its own rounded square, which a
+page cannot change, so the icon is the head's silhouette (the paper backdrop
+cut away, a two-tone gold edge) drawn whole inside the mask's safe area on the
+page's two-colour dither, one head pixel to a cell. `bin/figchat-icons
+--option N --out web/icons` redraws the set for another option (the default is
+4, `silhouette`), `--preview DIR` draws all of them to look at, and `--mock
+web/icons/mock` redraws the pictures `web/icons/mock` shows under the mask:
+the build emits that page as `assets/icon-shape-<hash>.html`. The 180 px icon and the 192 and 512 px ones are opaque (iOS paints a
 transparent icon black); the maskable one keeps everything but its ground inside
 the middle 80% circle.
 
@@ -77,7 +80,7 @@ Safari builds no launch screen from the manifest's `background_color` and icon
 The launch image it takes is a `<link rel="apple-touch-startup-image">` whose
 media query names the screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists the
 portrait screens of the iPhones iOS 26 runs on, `bin/figchat-icons` draws one image
-for each (the page's ground with the icon's arch at its centre, in the dither the
+for each (the page's ground with the icon's silhouette at its centre, in the dither the
 page paints, so opening the app does not flash another ground), and the plugin
 emits them as hashed assets and writes the links. Landscape launches and iPads
 get iOS's own screen. The images are read when the app is added to the home
