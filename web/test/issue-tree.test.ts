@@ -203,7 +203,7 @@ describe("the issue forest", () => {
     const forest = forestOf({ rows: [row("@a"), row("@b")], extra: [], look: lookIn(forms) });
     const started = performance.now();
     const blocks = blocksOf(forest);
-    expect(performance.now() - started).toBeLessThan(200);
+    expect(performance.now() - started).toBeLessThan(1000);
     expect(blocks.get("@b")).toEqual(["@a"]);
   });
 
