@@ -24,6 +24,7 @@
   }
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function holdFor(text) { var m = /\[hold(?: (\d+))?\]/.exec(text); return m ? Number(m[1] || 4000) : null; }
 
   var QUESTIONS = [
     'Where did the layered layout pass leave the crossing count?',
@@ -378,7 +379,7 @@
         gap(function () { emit(a, t, [{ id: idx, set: { input: raw } }]); });
         gap(function () { emit(a, t, [{ id: idx, set: { args: args, summary: 'command=' + args.command }, unset: ['input'] }]); });
         gap(function () { emit(a, t, [{ id: idx, set: { started_at: clock() } }]); });
-        gap(function () { emit(a, t, [{ id: idx, set: { output: 'ok  \tfigaro/api/livedoc\t0.213s', finished_at: clock() } }]); }, /\[hold\]/.test(text) ? 4000 : step * 3);
+        gap(function () { emit(a, t, [{ id: idx, set: { output: 'ok  \tfigaro/api/livedoc\t0.213s', finished_at: clock() } }]); }, holdFor(text) || step * 3);
         gap(function () { emit(a, t, [{ id: idx, set: { status: 'ok' } }]); });
         gap(function () {
           if (!a.queue.length) return;

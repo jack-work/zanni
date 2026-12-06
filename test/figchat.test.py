@@ -488,7 +488,7 @@ try:
             for sel, what in ((".zr-send", "send"), (".zr-attach", "attach"), (".zr-command", "command")):
                 assert_centred(pg.locator(sel), "the %s pill's glyph at %d %s" % (what, width, scheme), blank_ok=(what == "attach"))
             assert pg.locator(".zr-send").get_attribute("aria-label") == "Send"
-            send(pg, "please run the tests")
+            send(pg, "please run the tests [hold 15000]")
             pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool[data-status='running']")
             thinking = pg.locator(".nodi-turn[data-turn='27'] .nodi-thinking")
             assert thinking.evaluate("n => n.open") is True, "thinking is open while it streams"
