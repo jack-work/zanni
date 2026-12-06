@@ -1,7 +1,7 @@
 import type { JsonObject } from "figaro-forms";
 import type { BoundFormState } from "figaro-forms/aria";
 import { describe, expect, it } from "vitest";
-import { countsOf, forestOf, lookOf, openByDefault, rootRowsOf, rowsOf, topOf, trailOf, type FormLook, type RootRow } from "../src/order/issue-tree";
+import { blocksOf, countsOf, forestOf, lookOf, openByDefault, rootRowsOf, rowsOf, topOf, trailOf, type FormLook, type RootRow } from "../src/order/issue-tree";
 
 type Forms = Record<string, FormLook | JsonObject>;
 
@@ -154,6 +154,29 @@ describe("the issue forest", () => {
     const forest = forestOf({ rows: [row("@b"), row("@a")], extra: [], look: lookIn(forms) });
     expect(forest.roots[0]!.children.map((c) => c.key)).toEqual(["@b"]);
     expect(forest.problems).toEqual([]);
+  });
+
+  it("reads the work-order keys: owner, lane, queue and blocked_by, and draws the queue state when praxis has no status", () => {
+    const queue = { form: "@c0de0101", entry: "c0ffee0001", state: "review", priority: 2, attention: "gluck", state_at: "2026-12-06T10:00:00Z" };
+    const forms: Forms = {
+      "@a": { praxis: { topic: "plain", k: 0, n: 1, summary: "a plain form", owner: "Widget Engineer", lane: "c0ffee00c0ffee00c0ffee00c0ffee00", queue, blocked_by: ["@b", 7, "not a form"] } },
+      "@b": issue({ status: "claimed" }),
+    };
+    const forest = forestOf({ rows: [row("@a"), row("@b")], extra: [], look: lookIn(forms) });
+    expect(forest.byKey.get("@a")).toMatchObject({
+      status: "review",
+      owner: "Widget Engineer",
+      lane: "c0ffee00c0ffee00c0ffee00c0ffee00",
+      queue: { form: "@c0de0101", entry: "c0ffee0001", state: "review", priority: "2", attention: "gluck", stateAt: "2026-12-06T10:00:00Z" },
+      blockedBy: ["@b"],
+    });
+    expect(forest.byKey.get("@b")).toMatchObject({ status: "claimed", owner: "", lane: "", queue: undefined, blockedBy: [] });
+    expect(blocksOf(forest).get("@b")).toEqual(["@a"]);
+  });
+
+  it("keeps praxis.status over the queue state when both are there", () => {
+    const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn({ "@a": issue({ status: "pr-open", queue: { form: "@q", state: "in-progress" } }) }) });
+    expect(forest.roots[0]!.status).toBe("pr-open");
   });
 
   it("counts issues by status in order of a normal run and counts pending ones", () => {

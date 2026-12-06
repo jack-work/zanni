@@ -340,7 +340,7 @@ body.ord-page {
 .oi-label { flex: none; font: 400 1.0625rem / 1.3 var(--ord-mono); letter-spacing: 0.04em; color: var(--og-gold); }
 .oi-summary { min-width: 0; font: 400 1rem / 1.3 var(--ord-prose); overflow-wrap: anywhere; }
 .oi-summary[data-empty] { color: var(--og-dim); }
-.oi-row[data-status="done"] .oi-summary, .oi-row[data-status="resolved"] .oi-summary { color: var(--og-dim); }
+.oi-row[data-status="done"] .oi-summary, .oi-row[data-status="resolved"] .oi-summary, .oi-row[data-status="cancelled"] .oi-summary { color: var(--og-dim); }
 .oi-row[data-kind="pending"] .oi-summary { font-style: italic; }
 .oi-tags { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 45%; }
 .oi-tag { padding: 0 8px; border: 1px solid var(--og-line); border-radius: 999px; font: 400 1rem / 1.35 var(--ord-mono); letter-spacing: 0.04em; color: var(--og-dim); white-space: nowrap; }
@@ -377,3 +377,10 @@ body.ord-page {
 .oi-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 8px 14px; border-bottom: 1px solid var(--og-line); background: color-mix(in srgb, var(--og-gold) 10%, transparent); font: 400 1.0625rem / 1.3 var(--ord-mono); letter-spacing: 0.04em; color: var(--og-gold); }
 .oi-demo-text { min-width: 0; flex: 1 1 18rem; overflow-wrap: anywhere; }
 .oi-demo-keys { display: flex; gap: 6px; }
+.oi-row[data-link] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--og-flow) 55%, transparent); }
+.oi-row[data-link="blocker"] .oi-label::before { content: "⟶ "; color: var(--og-flow); }
+.oi-tag[data-tone="edge"] { color: var(--og-flow); border-style: dashed; }
+.oi-sw[data-status="posted"] { --c: var(--og-dim); border-style: dotted; }
+.oi-sw[data-status="review"] { --c: var(--og-flow); background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
+.oi-sw[data-status="blocked"] { --c: var(--og-target); border-radius: 2px; }
+.oi-sw[data-status="cancelled"] { --c: var(--og-dim); background: linear-gradient(45deg, transparent 45%, var(--c) 45% 55%, transparent 55%); }

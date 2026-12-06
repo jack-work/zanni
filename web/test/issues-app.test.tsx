@@ -155,6 +155,24 @@ describe("the issues page: the tree", () => {
     await waitFor(() => expect(row(B).getAttribute("data-status")).toBe("done"));
   });
 
+  it("shows a work order's owner, lane, queue and blockers, and marks the blocking rows", async () => {
+    const forms = tree();
+    const b = forms[B].praxis as Record<string, unknown>;
+    Object.assign(b, { owner: "Widget Engineer", lane: "c0ffee00c0ffee00c0ffee00c0ffee00", blocked_by: [C], queue: { form: "@c0de0101", entry: "c0ffee0001", state: "review", priority: 1, attention: "owner", state_at: "" } });
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(B), forms);
+    await waitFor(() => expect(fact("owner")).toBe("Widget Engineer"), { timeout: 3000 });
+    expect(fact("lane")).toBe("c0ffee00c0ffee00c0ffee00c0ffee00");
+    expect(fact("priority")).toBe("1");
+    expect(fact("attention")).toBe("owner");
+    expect(detail()!.querySelector<HTMLAnchorElement>("[data-field=queue_entry] a")!.getAttribute("href")).toContain(encodeURIComponent("@c0de0101") + "/c0ffee0001");
+    expect(row(B).querySelector('[data-field="blocked-by"]')?.textContent).toContain("1");
+    expect(row(C).getAttribute("data-link")).toBe("blocker");
+    fireEvent.click(detail()!.querySelector<HTMLButtonElement>("[data-field=blocked-by] button")!);
+    await waitFor(() => expect(detail()!.getAttribute("data-key")).toBe(C));
+    expect(detail()!.querySelector("[data-field=blocks]")?.textContent).toContain("Survey");
+    expect(row(B).getAttribute("data-link")).toBe("blocked");
+  });
+
   it("names a form that is not there and a roots form that is not there", async () => {
     const forms = tree();
     delete (forms as Record<string, unknown>)[B];

@@ -115,7 +115,16 @@ const START: Step = {
     w.edit(200, { status: "split", kids: [{ id: "c1de00000001", k: 1, number: 201, summary: "Sort the windfall apples" }, { id: "c1de00000002", k: 2, number: 202, summary: "Mill the pressing run" }, { id: "c1de00000003", k: 3, number: 203, summary: "Bottle and label" }] });
     w.add({ number: 201, topic: "cider", parent: 200, k: 1, n: 3, summary: "Sort the windfall apples", status: "done", delivers: "Sound apples in one crate", assignee: "ant-1" });
     w.add({ number: 202, topic: "cider", parent: 200, k: 2, n: 3, summary: "Mill the pressing run", status: "pr-open", prs: [41], assignee: "ant-3", delivers: "One pressing run milled" });
-    w.add({ number: 203, topic: "cider", parent: 200, k: 3, n: 3, summary: "Bottle and label", delivers: "Bottles filled and labelled" });
+    w.add({
+      number: 203,
+      topic: "cider",
+      parent: 200,
+      k: 3,
+      n: 3,
+      summary: "Bottle and label",
+      delivers: "Bottles filled and labelled",
+      leaf: { owner: "Cellar Keeper", queue: { form: "@praxis-demo-queue", entry: "c1de0000a203", state: "posted", priority: 2, attention: "owner", state_at: "2026-12-06T09:00:00Z" }, blocked_by: [formOf(202)] },
+    });
     w.add({ number: 100, topic: "orchard", summary: "Plan the orchard planting", delivers: "A planting plan the whole row follows" });
     w.roots.push(100, 200);
   },

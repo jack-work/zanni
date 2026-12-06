@@ -1,7 +1,7 @@
 import { isObject, type Json, type JsonObject } from "figaro-forms";
 import type { BoundFormState } from "figaro-forms/aria";
 
-export const STATUSES = ["claimed", "split", "in-progress", "handoff", "pr-open", "done", "resolved"] as const;
+export const STATUSES = ["posted", "claimed", "split", "in-progress", "review", "blocked", "handoff", "pr-open", "done", "resolved", "cancelled"] as const;
 
 export type Look = "ready" | "loading" | "refused" | "gone" | "unreadable";
 
@@ -47,8 +47,21 @@ export interface IssueNode {
   readonly assignee: string;
   readonly prs: readonly number[];
   readonly path: readonly Step[];
+  readonly owner: string;
+  readonly lane: string;
+  readonly queue: QueueLink | undefined;
+  readonly blockedBy: readonly string[];
   readonly leaf: readonly (readonly [string, Json])[];
   readonly children: readonly IssueNode[];
+}
+
+export interface QueueLink {
+  readonly form: string;
+  readonly entry: string;
+  readonly state: string;
+  readonly priority: string;
+  readonly attention: string;
+  readonly stateAt: string;
 }
 
 export interface RootRow {
@@ -113,6 +126,15 @@ function entriesOf(v: Json | undefined): Entry[] {
     return [{ id: text(c.id), form: text(c.form), state: text(c.state), number: whole(c.number), k: whole(c.k), summary: text(c.summary), status: text(c.status) }];
   });
 }
+
+function queueOf(v: Json | undefined): QueueLink | undefined {
+  if (!isObject(v)) return undefined;
+  const priority = typeof v.priority === "number" ? String(v.priority) : text(v.priority);
+  const q = { form: text(v.form), entry: text(v.entry), state: text(v.state), priority, attention: text(v.attention), stateAt: text(v.state_at) };
+  return q.form || q.entry || q.state ? q : undefined;
+}
+
+const formsIn = (v: Json | undefined): string[] => (Array.isArray(v) ? v.flatMap((x) => (typeof x === "string" && x.startsWith("@") ? [x] : [])) : []);
 
 export function rootRowsOf(root: JsonObject): RootRow[] {
   const listed = Array.isArray(root.rows) ? root.rows : Object.values(root);
@@ -210,6 +232,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
         .forEach((g, i) => children.push(build({ form: g, row: rowOf.get(g), entry: undefined, entryIndex: entries.length + i }, key, depth + 1, next)));
     }
 
+    const queue = queueOf(p?.queue);
     const leaf = p ? LEAF_KEYS.flatMap((name): (readonly [string, Json])[] => (blank(p[name]) ? [] : [[name, p[name]!] as const])) : [];
     const node: IssueNode = {
       key,
@@ -226,11 +249,15 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
       n: whole(p?.n),
       summary: text(p?.summary) || entry?.summary || "",
       delivers: text(p?.delivers),
-      status: text(p?.status) || entry?.status || row?.status || (kind === "pending" ? "pending" : ""),
+      status: text(p?.status) || queue?.state || entry?.status || row?.status || (kind === "pending" ? "pending" : ""),
       reason: text(p?.reason),
       assignee: text(p?.assignee),
       prs: Array.isArray(p?.prs) ? (p!.prs as readonly Json[]).flatMap((x) => (whole(x) === undefined ? [] : [whole(x)!])) : [],
       path: stepsOf(p?.path),
+      owner: text(p?.owner),
+      lane: text(p?.lane),
+      queue,
+      blockedBy: formsIn(p?.blocked_by),
       leaf,
       children,
     };
@@ -250,7 +277,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
   return { roots: placed.sort((a, b) => a[0] - b[0]).map(([, node]) => node), byKey, problems };
 }
 
-const SETTLED = new Set(["done", "resolved"]);
+const SETTLED = new Set(["done", "resolved", "cancelled"]);
 
 export const openByDefault = (node: IssueNode): boolean => node.children.length > 0 && !SETTLED.has(node.status);
 
@@ -293,4 +320,15 @@ export function countsOf(forest: Forest): { total: number; byStatus: [string, nu
     return i < 0 ? STATUSES.length : i;
   };
   return { total, pending, byStatus: [...counts].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])) };
+}
+
+export function blocksOf(forest: Forest): ReadonlyMap<string, readonly string[]> {
+  const out = new Map<string, string[]>();
+  const seen = new Set<IssueNode>();
+  for (const node of forest.byKey.values()) {
+    if (seen.has(node)) continue;
+    seen.add(node);
+    for (const b of node.blockedBy) out.set(b, [...(out.get(b) ?? []), node.key]);
+  }
+  return out;
 }

@@ -58,6 +58,24 @@ describe("the issues read", () => {
     close();
   });
 
+  it("finds roots forms named by queue forms' issue_roots, besides ?roots=", async () => {
+    window.history.replaceState(null, "", "/#/issues");
+    const core = (mock as unknown as { create(o: object): any }).create({
+      step: 1,
+      roles: [{ id: "@c0de0101", name: "Widget Work", target: "", form: { name: "Widget Work", chartered: { kind: "queue-form", root: "@c0de0001", under: "@c0de0001" }, issue_roots: ROOTS, queue: {} } }],
+      forms: { [ROOTS]: { rows: [{ form: A, topic: "tessera", status: "claimed", updated_at: "" }] }, [A]: issue({}) },
+    });
+    const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+    const store = createStore();
+    store.set(orderClientAtom, client);
+    const stop = store.sub(issuesAtom, () => {});
+    const root = await until(() => store.get(issuesAtom).forest.roots[0]);
+    expect(root.key).toBe(A);
+    expect(store.get(issuesAtom).roots.map((r) => r.form)).toEqual([ROOTS]);
+    stop();
+    client.close();
+  });
+
   it("names a roots form it cannot read", async () => {
     const { store, close } = door();
     const read = await until(() => {

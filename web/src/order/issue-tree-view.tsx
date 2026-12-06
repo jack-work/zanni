@@ -8,7 +8,7 @@ export function Swatch({ status }: { status: string }) {
   return <i className="oi-sw" data-status={status} aria-hidden="true" />;
 }
 
-function Row({ node, open, selected, current, onSelect, onToggle, grab }: { node: IssueNode; open: boolean; selected: boolean; current: boolean; onSelect: (key: string) => void; onToggle: (key: string, open?: boolean) => void; grab: (key: string, el: HTMLLIElement | null) => void }) {
+function Row({ node, open, selected, current, link, onSelect, onToggle, grab }: { node: IssueNode; open: boolean; selected: boolean; current: boolean; link: "blocker" | "blocked" | undefined; onSelect: (key: string) => void; onToggle: (key: string, open?: boolean) => void; grab: (key: string, el: HTMLLIElement | null) => void }) {
   const expandable = node.children.length > 0;
   const click = (e: MouseEvent) => {
     if ((e.target as HTMLElement).closest(".oi-twist")) return;
@@ -28,6 +28,7 @@ function Row({ node, open, selected, current, onSelect, onToggle, grab }: { node
       data-status={statusOf(node)}
       data-problem={node.problem}
       data-depth={Math.min(node.depth, DEPTH_CAP)}
+      data-link={link}
       onClick={click}
     >
       <span className="oi-guide" aria-hidden="true" />
@@ -52,6 +53,11 @@ function Row({ node, open, selected, current, onSelect, onToggle, grab }: { node
             no form
           </span>
         )}
+        {node.blockedBy.length > 0 && (
+          <span className="oi-tag" data-field="blocked-by" data-tone="edge" title={"blocked by " + node.blockedBy.join(", ")}>
+            ⟵ {node.blockedBy.length}
+          </span>
+        )}
         <span className="oi-tag" data-field="status">
           {statusOf(node)}
         </span>
@@ -61,7 +67,7 @@ function Row({ node, open, selected, current, onSelect, onToggle, grab }: { node
   );
 }
 
-export function IssueTree({ rows, openness, selected, onSelect, onToggle }: { rows: readonly IssueNode[]; openness: ReadonlyMap<string, boolean>; selected: string | undefined; onSelect: (key: string) => void; onToggle: (key: string, open?: boolean) => void }) {
+export function IssueTree({ rows, openness, selected, linked, onSelect, onToggle }: { rows: readonly IssueNode[]; openness: ReadonlyMap<string, boolean>; selected: string | undefined; linked: ReadonlyMap<string, "blocker" | "blocked">; onSelect: (key: string) => void; onToggle: (key: string, open?: boolean) => void }) {
   const [focus, setFocus] = useState<string>();
   const els = useRef(new Map<string, HTMLLIElement>());
   const moved = useRef<string | undefined>(undefined);
@@ -116,7 +122,7 @@ export function IssueTree({ rows, openness, selected, onSelect, onToggle }: { ro
   return (
     <ul className="oi-tree" role="tree" aria-label="Issues" onKeyDown={key} onFocus={(e) => setFocus((e.target as HTMLElement).closest<HTMLElement>("[data-key]")?.getAttribute("data-key") ?? undefined)}>
       {rows.map((node) => (
-        <Row key={node.key} node={node} open={isOpen(node, openness)} selected={selected === node.key} current={current === node.key} onSelect={onSelect} onToggle={onToggle} grab={(k, el) => (el ? els.current.set(k, el) : els.current.delete(k))} />
+        <Row key={node.key} node={node} open={isOpen(node, openness)} selected={selected === node.key} current={current === node.key} link={linked.get(node.key)} onSelect={onSelect} onToggle={onToggle} grab={(k, el) => (el ? els.current.set(k, el) : els.current.delete(k))} />
       ))}
     </ul>
   );

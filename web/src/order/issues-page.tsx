@@ -3,7 +3,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { Sheet, useMedia } from "zanni-react";
 import { IssueDetail } from "./issue-detail";
 import { IssueTree, Swatch } from "./issue-tree-view";
-import { countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
+import { blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
 import type { DemoRunner } from "./issues-demo";
 import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
@@ -89,6 +89,17 @@ export function IssuesPage() {
   const [openness, setOpenness] = useState<ReadonlyMap<string, boolean>>(new Map());
   const selected = route?.node ? forest.byKey.get(route.node) : undefined;
   const rows = useMemo(() => rowsOf(forest, openness), [forest, openness]);
+  const blocks = useMemo(() => blocksOf(forest), [forest]);
+  const linked = useMemo(() => {
+    const out = new Map<string, "blocker" | "blocked">();
+    if (!selected) return out;
+    for (const f of selected.blockedBy) {
+      const n = forest.byKey.get(f);
+      if (n) out.set(n.key, "blocker");
+    }
+    for (const k of selected.form ? (blocks.get(selected.form) ?? []) : []) out.set(k, "blocked");
+    return out;
+  }, [selected, forest, blocks]);
 
   useEffect(() => {
     if (!selected) return;
@@ -115,7 +126,7 @@ export function IssuesPage() {
   );
   const fold = (to: boolean): void => setOpenness(new Map([...forest.byKey.values()].filter((n) => n.children.length > 0).map((n) => [n.key, to] as const)));
 
-  const detail = selected ? <IssueDetail node={selected} forest={forest} onOpen={open} /> : <p className="og-hint oi-none">Select an issue.</p>;
+  const detail = selected ? <IssueDetail node={selected} forest={forest} blocks={selected.form ? (blocks.get(selected.form) ?? []) : []} onOpen={open} /> : <p className="og-hint oi-none">Select an issue.</p>;
 
   return (
     <section className="og oi" data-field="issues" data-selected={selected?.key}>
@@ -133,7 +144,7 @@ export function IssuesPage() {
       <Notes forest={forest} roots={roots} hasRoots={named.length > 0 || roots.length > 0} />
       <div className="og-wrap">
         <div className="oi-pane">
-          {rows.length > 0 ? <IssueTree rows={rows} openness={openness} selected={selected?.key} onSelect={open} onToggle={toggle} /> : <p className="og-hint oi-none" data-field="empty">No issues to show.</p>}
+          {rows.length > 0 ? <IssueTree rows={rows} openness={openness} selected={selected?.key} linked={linked} onSelect={open} onToggle={toggle} /> : <p className="og-hint oi-none" data-field="empty">No issues to show.</p>}
         </div>
         {!narrow && (
           <aside className="og-side" aria-live="polite">
