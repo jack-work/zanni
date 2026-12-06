@@ -9,6 +9,7 @@ SELECTORS = {
     "turn-head": ".nodi-turn-head",
     "fold": ".zr-fold > summary, .nodi-sum",
     "pit-body": ".zr-pit-body",
+    "pit-close": ".zr-pit-close",
     "scrim": ".zr-pit-scrim",
     "older": ".fw-older",
     "status": ".fw-status",
