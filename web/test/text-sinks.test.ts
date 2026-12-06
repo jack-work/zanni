@@ -12,7 +12,8 @@ function sources(dir: string): string[] {
 const SINKS = /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|new Function|\beval\(/;
 
 it("no source reaches an HTML-parsing sink", () => {
-  const bad = sources(join(import.meta.dirname, "..", "src")).filter((p) => SINKS.test(readFileSync(p, "utf8")));
+  const roots = [join(import.meta.dirname, "..", "src"), join(import.meta.dirname, "..", "..", "packages", "react", "src")];
+  const bad = roots.flatMap(sources).filter((p) => SINKS.test(readFileSync(p, "utf8")));
   expect(bad).toEqual([]);
 });
 
