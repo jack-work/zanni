@@ -48,7 +48,8 @@ body.fw-page {
 .fw h1:focus { outline: none; }
 
 .fw-status {
-  position: relative;
+  position: sticky;
+  top: 0;
   flex: none;
   z-index: 3;
   display: flex;

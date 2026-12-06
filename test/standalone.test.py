@@ -112,6 +112,34 @@ def png_colours(body):
     return [tuple(plte[i : i + 3]) for i in range(0, len(plte), 3)]
 
 
+TOP_EDGE = """() => {
+  const x = innerWidth / 2, y = 4;
+  let n = document.elementFromPoint(x, y);
+  const walk = [];
+  let blurred = false;
+  while (n && n !== document.documentElement) {
+    const cs = getComputedStyle(n);
+    walk.push(n.className || n.tagName);
+    if (cs.backdropFilter && cs.backdropFilter !== 'none') blurred = true;
+    if (cs.position === 'fixed' || cs.position === 'sticky') {
+      const b = n.getBoundingClientRect();
+      return { found: walk.join(' < '), width: b.width, height: b.height, top: b.top, colour: cs.backgroundColor, opacity: +cs.opacity, visible: cs.visibility, blurred, view: innerWidth, tall: innerHeight };
+    }
+    n = n.parentElement;
+  }
+  return { found: null, walk: walk.join(' < ') };
+}"""
+
+
+def top_edge(engine, pg, ground, where):
+    edge = pg.evaluate(TOP_EDGE)
+    assert edge["found"], "%s %s: under the status bar's hit point (top centre, 4 px down) a fixed or sticky box paints the bar, or iOS 26 frosts the strip: %s" % (engine, where, edge)
+    assert edge["top"] <= 0 and edge["height"] > 10 and edge["height"] < 1.05 * edge["tall"], "%s %s: the box starts at the top and is a bar, not a sliver: %s" % (engine, where, edge)
+    assert edge["width"] >= 0.9 * (edge["view"] - 8), "%s %s: the box spans 90%% of the width, as WebKit asks: %s" % (engine, where, edge)
+    assert edge["visible"] == "visible" and edge["opacity"] >= 0.1 and not edge["blurred"], "%s %s: the box is visible and carries no backdrop filter: %s" % (engine, where, edge)
+    assert hexed(edge["colour"]) == ground, "%s %s: the box is the composer's colour, which iOS extends behind the clock: %s against %s" % (engine, where, edge["colour"], ground)
+
+
 def near(a, b, what, tol=3):
     assert max(abs(x - y) for x, y in zip(a, b)) <= tol, "%s: %s against %s" % (what, a, b)
 
@@ -131,7 +159,7 @@ def home_screen(engine, ctx, pg, d):
     ground = hexed(head["ground"])
 
     assert head["capable"] == "yes" and head["mobileCapable"] == "yes", "%s: the page asks to open standalone: %s" % (engine, head)
-    assert head["bar"] == "black-translucent", "%s: the status bar floats over the dark page: %s" % (engine, head["bar"])
+    assert head["bar"] is None, "%s: no status bar style; iOS 26 frosts a black-translucent bar and starts the app a status bar short, leaving a band at the bottom: %s" % (engine, head["bar"])
     assert head["title"] == "figaro", "%s: the home screen label: %s" % (engine, head["title"])
     assert "viewport-fit=cover" in head["viewport"], "%s: the page reaches under the notch, so the safe areas are its own to keep: %s" % (engine, head["viewport"])
     assert head["theme"] == ground, "%s: theme-color is the composer's colour: %s against %s" % (engine, head["theme"], ground)
@@ -199,8 +227,27 @@ def home_screen(engine, ctx, pg, d):
     moved = pg.evaluate("""() => { const s = document.querySelector('.zr-scroll'); const room = s.scrollHeight - s.clientHeight; s.scrollTop = 0; s.scrollTop = 40; return { room, top: s.scrollTop }; }""")
     assert moved["room"] > 40 and moved["top"] > 0, "%s: the transcript still scrolls: %s" % (engine, moved)
 
+    top_edge(engine, pg, ground, "at rest")
     assert not violations, "%s: nothing the home screen needs is refused by the page's policy: %s" % (engine, violations)
     return head
+
+
+def fresh_install(ctx, pg):
+    cdp = ctx.new_cdp_session(pg)
+    cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "bottom": 34, "left": 0, "right": 0}})
+    pg.wait_for_timeout(300)
+    ground = hexed(pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-head')).backgroundColor"))
+    got = pg.evaluate("""() => { const s = document.querySelector('.fw-status').getBoundingClientRect(), sh = document.querySelector('.zr-shell').getBoundingClientRect(); return { top: s.top, bottom: s.bottom, shell: sh.bottom, view: innerHeight }; }""")
+    assert got["top"] == 0 and got["bottom"] <= 30, "a fresh install starts below the status bar, so the bar sits at the page's top with no inset above it: %s" % got
+    assert got["shell"] == got["view"], "the shell reaches the bottom of the viewport, no band under it: %s" % got
+    pg.locator(".zr-pit-knob").press("ArrowUp")
+    pg.wait_for_selector(".zr-pit[data-snap='half']")
+    pg.locator(".zr-pit-knob").press("ArrowUp")
+    pg.wait_for_selector(".zr-pit[data-snap='full']")
+    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+    top_edge("chromium", pg, ground, "drawer full")
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
 
 
 def safe_areas(ctx, pg, d):
@@ -263,6 +310,7 @@ with sync_playwright() as p:
     seen = cdp.send("Page.getAppManifest")
     assert not seen.get("errors"), "chromium parses the manifest without complaint: %s" % seen.get("errors")
     assert json.loads(seen["data"])["display"] == "standalone"
+    fresh_install(ctx, pg)
     safe_areas(ctx, pg, d)
     ctx.close()
     chromium.close()
