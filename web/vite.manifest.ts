@@ -31,8 +31,6 @@ const ICONS = [
   { file: "icons/icon-maskable-512.png", sizes: "512x512", purpose: "maskable" },
 ] as const;
 
-const OPTION_NAMES = ["today: proscenium arch", "oro: full bleed", "kanagawa arch", "silhouette on the stage (proposed default)", "silhouette on velvet", "silhouette on paper", "the whole square, bled"];
-
 export function iconShapeMock(): Plugin {
   return {
     name: "figaro-icon-shape-mock",
@@ -45,7 +43,8 @@ export function iconShapeMock(): Plugin {
         refs.set(file, "./" + basename(this.getFileName(ref)));
       }
       const cell = (n: number, cls: string) => `<figure><img class="${cls}" src="${refs.get(`option-${n}.png`)}" alt=""></figure>`;
-      const options = OPTION_NAMES.map((name, i) => {
+      const names: string[] = JSON.parse(readFileSync(resolve(dir, "options.json"), "utf8"));
+      const options = names.map((name, i) => {
         const n = i + 1;
         const wall = (tone: string) => `<div class="wall ${tone}">${cell(n, "home")}${cell(n, "small")}${cell(n, "big")}</div>`;
         return `<section class="option"><h2>${n}. ${name}</h2><div class="row">${wall("dark")}${wall("light")}</div></section>`;

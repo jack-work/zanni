@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-/* zanni-check — prove the effect survived the build.
- *
- * Lineage: this is the '[QA] the stylesheet' block of the figaro-libretto
- * qa_agent, promoted out of a page generator and made to stand alone. It
- * exists because of a real regression: a dead-CSS sweep matched one rule per
- * line, ate the last line of the boil selector list plus the body rule, and
- * the effect vanished silently. Nobody noticed until it was SEEN.
- *
- * Everything here asserts on the built HTML as TEXT, which is the layer that
- * had no cover. It adds one guard the original never had — that the classes
- * are actually WORN by some element — because a library can now fail a
- * second way: perfectly defined, never applied.
- *
- *   zanni-check FILE.html [--component boil]...
- */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -35,11 +20,6 @@ if (!file) { process.stderr.write('usage: zanni-check FILE.html\n'); process.exi
 const manifest = JSON.parse(fs.readFileSync(path.join(assets, 'manifest.json'), 'utf8'));
 const html = fs.readFileSync(file, 'utf8');
 const css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).join('\n');
-/* Assertions about what the document DOES must not be satisfied — or broken —
- * by what it SAYS. This library documents itself in comments that name the
- * very attributes being checked, so counting assertions read the stripped
- * text. The two guards about the old regression deliberately keep the raw
- * CSS, because a dangling comma is a fact about the file as written. */
 const bare = html.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
 const filters = bare.match(/<filter\b[\s\S]*?<\/filter>/g) || [];
 const filterText = filters.join('\n');
@@ -67,19 +47,10 @@ for (const name of want) {
   check('the block was injected', html.includes('<!-- zanni:' + name + ' begin'));
   check('no marker left uninlined', !html.includes(c.marker));
 
-  /* Generic, manifest-driven, and the two failures no component can afford:
-     a class the manifest promises but the stylesheet never defines, and a
-     component that is perfectly defined and worn by nobody. The second is
-     the shape the original regression took — the effect was gone and every
-     test still passed. */
   const edge = '(?![\\w-])';
   const undef = (c.classes || []).filter((cls) =>
     !new RegExp('\\.' + cls + edge + '[^{}]*\\{').test(css));
   check('every class the manifest promises has a rule', undef.length === 0, undef.join(', '));
-  /* A component whose markup is built at runtime has no class to find in
-     the source. For those the same question ("is this reachable at all, or
-     merely defined?") is asked twice instead: the script must create the
-     classes, and some element must carry the attribute that activates it. */
   if (c.constructed) {
     const built = (c.classes || []).filter((cls) =>
       new RegExp("'" + cls + "'|class': '[^']*" + cls + edge + "|class=\"[^\"]*" + cls + edge).test(html));
@@ -91,7 +62,6 @@ for (const name of want) {
   } else {
     const worn = (c.classes || []).filter((cls) =>
       new RegExp('class="[^"]*\\b' + cls + edge).test(html));
-    // docs/checks.md, "worn"
     const own = new RegExp(
       '<!-- zanni:' + name + ' (begin|head)[\\s\\S]*?<!-- zanni:' + name + ' end -->', 'g');
     const foreign = html.replace(own, '').replace(
@@ -164,9 +134,6 @@ function ordine() {
 
 function stilo() {
   console.log('[stilo] the writing surface');
-  /* Preview is scriba's work. A page that inlines the surface without the
-     renderer gets plain text, which is honest but is almost never what the
-     author meant, so the manifest declares the dependency and it is checked. */
   const needs = manifest.components.stilo.requires || [];
   needs.forEach((dep) =>
     check('it is inlined together with ' + dep,
@@ -179,8 +146,6 @@ function stilo() {
     'VT323 disintegrates small, and this is the one surface read character by character');
   check('the tabs say which one is live',
     /\[aria-selected='true'\]/.test(css) && /aria-selected/.test(html));
-  /* The textarea loses its own border to make the panel read as one object,
-     so the ring has to be put back on the wrapper or focus vanishes. */
   check('focus is still visible after the border was removed',
     /\.stilo:focus-within\s*\{/.test(css));
   check('preview renders when shown, not on every keystroke',
@@ -192,8 +157,6 @@ function stilo() {
 
 function scriba() {
   console.log('[scriba] the copyist');
-  /* The ordering that carries the security property: code is stashed, then
-     everything is escaped, and only then is anything marked up. */
   const mine = (html.split('<!-- zanni:scriba begin')[1] || '').split('<!-- zanni:scriba end')[0];
   const order = (a, b) => mine.indexOf(a) >= 0 && mine.indexOf(b) > mine.indexOf(a);
   check('it escapes before it marks up',
@@ -202,7 +165,6 @@ function scriba() {
   check('code is stashed before anything else runs',
     order('<pre><code', "s.replace(/\\[(") || order('<pre><code', 'SAFE_SCHEMES'),
     'an inline rule that reaches into code has already lost');
-  /* The browser-only law. Telegram will not execute an href; a browser will. */
   check('an href scheme must be on the allowlist',
     /SAFE_SCHEMES/.test(html) && /'javascript:'/.test(html) === false &&
     /https:/.test(html),
@@ -214,7 +176,6 @@ function scriba() {
     'every additional innerHTML is another place to audit');
   check('the rendered block has a hand',
     /\.scriba\s*\{[^{}]*font-family/.test(css));
-  /* A code span inside a pre would otherwise paint its background twice. */
   check('a code span inside a block does not paint twice',
     /\.scriba pre code\s*\{[^{}]*background:\s*none/.test(css));
   check('the technical face keeps its floor',
@@ -223,15 +184,11 @@ function scriba() {
 
 function heft() {
   console.log('[heft] the drag');
-  /* translate, not transform: a filtered or animated element usually already
-     owns its transform, and the two must stack rather than fight. */
   check('it composes via the translate property, not transform',
     /\.heft\.settling\s*\{[^{}]*transition:\s*translate/.test(css) &&
     /style\.translate\s*=/.test(html),
     'transform would fight any animation already on the element');
   check('the settle is tunable', /var\(--heft-settle/.test(css));
-  /* The bug figar.org actually hit: a held child cannot escape the stacking
-     context its parent created, so the ANCESTOR is what must be raised. */
   check('it raises the ancestor, not the child',
     /body\.hefting\s+\.heft-lift\s*\{[^{}]*z-index/.test(css),
     'a child cannot climb out of its parent stacking context');
@@ -242,8 +199,6 @@ function heft() {
     /user-drag:\s*none/.test(css) && /dragstart/.test(html));
   check('the pointer is released on cancel and blur',
     /pointercancel/.test(html) && /'blur'/.test(html));
-  /* The most expensive thing in this library is moving a filtered element:
-     it re-rasters every frame instead of ~5 times a second. */
   check('a held element drops its filter',
     /\.heft\.held\s*\{[^{}]*filter:\s*none/.test(css),
     'dragging a filtered element re-rasters it at 60fps');
@@ -256,15 +211,10 @@ function glyphmark() {
   check('it scales with nearest-neighbour', /image-rendering:\s*pixelated/.test(css));
   check('the mark is sized in whole pixels, tunably',
     /\.glyphmark\s*\{[^{}]*var\(--glyphmark-size/.test(css));
-  /* The trap this component exists to prevent: pixelated on a full-size
-     photo does nothing. If a page wears .glyphmark, the image it wears it
-     on should have come through lib.pixelate — which names its output
-     *-pixel.png — or be small by hand. This is a warning-shaped check: it
-     can only see the filename, so it says what it can see. */
   const marks = html.match(/<img[^>]*class="[^"]*glyphmark[^"]*"[^>]*>/g) || [];
   const small = (m) => {
     const uri = (m.match(/src="(data:image\/[^"]*)"/) || [])[1];
-    if (uri) return uri.length < 24000;         /* an 80px PNG is ~4KB of base64 */
+    if (uri) return uri.length < 24000;
     return /src="[^"]*(pixel|glyph)[^"]*"/.test(m);
   };
   check('the mark points at a small source', marks.every(small),
@@ -309,14 +259,8 @@ function phosphor() {
   check('the comb is a repeating linear gradient',
     /\.phosphor[\s\S]{0,400}repeating-linear-gradient\(\s*\n?\s*0deg/.test(css));
   check('it multiplies into what is beneath', /mix-blend-mode:\s*multiply/.test(css));
-  /* A veil that eats clicks is a bug report waiting to be filed. */
   check('it cannot eat clicks', /\.phosphor[\s\S]{0,200}pointer-events:\s*none/.test(css));
   check('the host is positioned', /\.phosphor-host\s*\{[^{}]*position:\s*relative/.test(css));
-  /* The bug this exists for: a bare `.phosphor-soft { background: … }` matches
-     the HOST and paints the box instead of its ::after overlay — the panel
-     goes opaque. A veil variant may only restyle the overlay or the
-     standalone sibling. A checker cannot see WHICH box a rule lands on, so
-     this asserts the selector shape that makes it impossible. */
   check('the soft variant never paints the host itself',
     !/(^|[,{}])\s*\.phosphor-soft\s*[,{]/m.test(css),
     'bare .phosphor-soft rule: it would fill the host, not the veil');
@@ -351,13 +295,9 @@ function boil() {
   check('type is re-crisped after its blur',
     /feGaussianBlur[\s\S]*?feComponentTransfer[\s\S]*?feFuncA type="table"/.test(byId('pixel-text')));
 
-  /* The stage filter must stay a pure displacement: an alpha threshold there
-     destroys low-alpha fills and dimmed layers. */
   check('the stage filter has no alpha table', !/feFuncA/.test(byId('pixel-stage')));
   check('the chrome filter has no alpha table', !/feFuncA/.test(byId('pixel-ui')));
 
-  /* Filter regions: without the enlarged box the displaced edge is clipped,
-     and the type filter's box is deliberately taller than it is wide. */
   const region = (id) => (byId(id).match(/<filter[^>]*>/) || [''])[0];
   check('the type filter enlarges its region',
     /x="-6%"/.test(region('pixel-text')) && /height="128%"/.test(region('pixel-text')));
@@ -373,19 +313,13 @@ function boil() {
   const cfg = (html.match(/id="zanni-boil-config">([^<]*)</) || [])[1];
   check('the driver config is present', !!cfg);
   let driver = null;
-  if (cfg) { try { driver = JSON.parse(cfg).driver; } catch (e) { /* reported below */ } }
+  if (cfg) { try { driver = JSON.parse(cfg).driver; } catch (e) {} }
   check('the driver config parses', driver === 'js' || driver === 'smil', String(cfg).slice(0, 80));
 
   if (driver === 'smil') {
-    /* The escape hatch. If a page opts into SMIL it must actually step
-       discretely — tweened turbulence is a heat haze, not ink. */
     check('SMIL steps its seed discretely',
       (filterText.match(/calcMode="discrete"/g) || []).length === filters.length);
   } else {
-    /* The default. A stray <animate> here would silently cost ~11x: SMIL
-       keeps the filtered subtree dirty every frame, while the JS driver
-       writes a seed only when it changes. This guard is the whole reason
-       the measurement was worth taking. */
     check('no SMIL animation is left on the filters',
       !/<animate\b/.test(filterText),
       'a SMIL animate re-rasterises the subtree every frame: ~11x the cost');
@@ -403,12 +337,7 @@ function boil() {
   ['squiggle', 'fine', 'strong', 'erode'].forEach((v) => {
     check(v + ' exists for all three registers',
       ['text', 'stage', 'ui'].every((w) => byId('pixel-' + w + '-' + v)));
-    /* The point of a variant is a LOWER baseFrequency, which is what makes
-       whole strokes bend instead of pixels fuzzing. A variant that only
-       raised the scale would erode the glyphs instead. */
     const f = parseFloat((byId('pixel-text-' + v).match(/baseFrequency="([\d.]+)"/) || [])[1]);
-    /* Each variant exists for a different WAVELENGTH regime; a variant that
-       only raised the scale would erode where it meant to bend. */
     const want = { squiggle: [0, 0.1], fine: [0.1, 0.5], strong: [0, 0.1], erode: [0.5, 2] }[v];
     check(v + ' sits in its intended wavelength band',
       f > want[0] && f <= want[1], 'baseFrequency=' + f + ' wanted ' + want.join('..'));
@@ -418,12 +347,10 @@ function boil() {
   const dangling = css.match(/,\s*\n\s*\n/g) || [];
   check('no selector list left dangling on a comma', dangling.length === 0,
     dangling.length + ' found');
-  // docs/checks.md, "the body witness"
   if (/(^|[,{}\n])\s*body\b/.test(css)) {
     check('body is still its own rule', /(^|\n)\s*body\s*\{/.test(css));
   }
 }
-
 
 console.log('[zanni] ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

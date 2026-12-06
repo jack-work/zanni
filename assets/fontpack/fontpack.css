@@ -1,20 +1,3 @@
-/* zanni · fontpack — three faces, three jobs.
- *
- * Pixel-classical is a three-register voice, and the registers do not swap:
- *
- *   Jacquard 24   display, numerals, drop caps.  A pixel blackletter; it has
- *                 one weight (400) and asking for another gets you a browser
- *                 synthesising a bold, which smears the pixel grid.
- *   Source Serif 4   prose, and act names in italic. The humane register.
- *   VT323         everything technical: commands, labels, chips, timestamps.
- *                 A CRT terminal face. NEVER below ~13px CSS — it is a
- *                 bitmap-derived design and it disintegrates when small.
- *
- * The rule that makes it read as one voice rather than three fonts: each
- * face owns a job, and no element borrows another's. Display type is not
- * body copy set larger.
- */
-
 :root {
   --fontpack-display: 'Jacquard 24', 'Cormorant Garamond', serif;
   --fontpack-prose: 'Source Serif 4', Georgia, 'Times New Roman', serif;
@@ -23,7 +6,7 @@
 
 .fontpack-display {
   font-family: var(--fontpack-display);
-  font-weight: 400;               /* the only weight it has */
+  font-weight: 400;
   letter-spacing: 0.06em;
   line-height: 1;
 }
@@ -36,6 +19,6 @@
 
 .fontpack-mono {
   font-family: var(--fontpack-mono);
-  font-size: max(13px, 1em);      /* the floor, enforced where it is worn */
+  font-size: max(13px, 1em);
   letter-spacing: 0.06em;
 }

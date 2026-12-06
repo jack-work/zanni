@@ -74,3 +74,8 @@ thing in this library. It composes with `boil` freely — but note that if you
 boil an element *whose background is the ground*, the ground boils with it and
 the dither will swim. figar.org boils type and chrome, and lets the ground lie
 still.
+
+## Selection
+
+`::selection` is painted from the palette too, or the browser's blue undoes
+the whole conceit the first time anyone drags across a line.

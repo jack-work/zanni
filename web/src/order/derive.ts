@@ -2,7 +2,8 @@ import type { BoundFormState, TreeState } from "figaro-forms/aria";
 import type { Freshness } from "figaro-forms";
 import { atlasOf, bare, canonOf, charterRoleOf, formId, overridesOf, pickCentral, queueFormOf, topologyOf, type Atlas, type Canon, type CharterRole, type QueueForm, type Topology } from "./charter";
 import { enumerateForms } from "./enumerate";
-import { rolesOf, shortId, type RoleRow } from "./roles";
+import { shortId } from "zanni-react";
+import { rolesOf, type RoleRow } from "./roles";
 
 export type FormRead = Pick<BoundFormState, "root" | "ready" | "refusal" | "phase" | "freshness">;
 

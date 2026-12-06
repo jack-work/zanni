@@ -1,6 +1,7 @@
 import { bare, drawnAncestors, sameId, standing, type Atlas, type CharterRole, type Mismatch, type QueueForm, type Seat, type Study, type Topology } from "./charter";
 import { BOSS } from "./board";
 import { leaseOf, wantsAttention, type Actor, type Entry } from "./queue";
+import { plural } from "zanni-react";
 
 export const EDGE_KINDS = ["under", "formunder", "target", "study", "lease", "flow"] as const;
 
@@ -72,8 +73,6 @@ export function edgeLabel(kind: EdgeKind, count: number, lapsed: number): string
   if (kind === "flow") return "posts " + count;
   return "";
 }
-
-const plural = (n: number, one: string, many: string): string => n + " " + (n === 1 ? one : many);
 
 function fanoutOf(roles: readonly CharterRole[]): CharterRole["fanout"] | undefined {
   return roles.map((r) => r.fanout).find((f) => f.min !== undefined || f.max !== undefined || f.quota !== undefined);

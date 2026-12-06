@@ -1,15 +1,3 @@
-/* zanni · scriba — markdown into the page.
- *
- * Named for the copyist: it transcribes, it does not compose.
- *
- * Lineage: gluck-herald's internal/md renders the same subset to Telegram
- * HTML, and this is a deliberate port of its algorithm, not a second design.
- * The ordering below (stash code, escape everything, then mark up) is the
- * part that carries the security property, and test/scriba.test.js keeps
- * herald's own corpus so a divergence in that ordering is visible.
- *
- * docs/scriba.md holds the laws and the divergences.
- */
 'use strict';
 
 (function (root, factory) {
@@ -31,28 +19,22 @@
     return escapeHTML(s).replace(/"/g, '&quot;');
   }
 
-  /* The browser-only law. herald hands its href to Telegram, which will not
-     execute it; a browser will. An unrecognised scheme is dropped rather
-     than rendered as a dead link, because a link that does nothing when
-     clicked is a worse lie than plain text. */
   function safeURL(raw) {
     var url = raw.replace(/&amp;/g, '&').trim();
-    if (/^[#/]/.test(url)) return url;                 // relative or anchor
+    if (/^[#/]/.test(url)) return url;
     var m = /^([a-zA-Z][a-zA-Z0-9+.-]*:)/.exec(url);
-    if (!m) return 'https://' + url;                   // bare domain
+    if (!m) return 'https://' + url;
     return SAFE_SCHEMES[m[1].toLowerCase()] ? url : null;
   }
 
   function toHTML(src) {
     if (src == null) return '';
     var stash = [];
-    /* docs/scriba.md, "block tokens and inline tokens". */
     function keep(html) { return '\u0000' + (stash.push(html) - 1) + '\u0000'; }
     function keepBlock(html) { return '\u0001' + (stash.push(html) - 1) + '\u0001'; }
 
     var s = String(src).replace(/\r\n/g, '\n');
 
-    /* Code first and verbatim: nothing inside it may be marked up. */
     s = s.replace(/```[ \t]*([A-Za-z0-9_+-]*)[ \t]*\n([\s\S]*?)```/g, function (_, lang, body) {
       var open = lang ? '<pre><code class="language-' + escapeAttr(lang) + '">' : '<pre><code>';
       return keepBlock(open + escapeHTML(body.replace(/\n+$/, '')) + '</code></pre>');
@@ -63,8 +45,6 @@
 
     s = escapeHTML(s);
 
-    /* Links before autolink, and both stashed, or the autolinker would
-       rewrite the href it just produced. */
     s = s.replace(/\[([^\]\n]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, function (whole, text, href) {
       var url = safeURL(href);
       return url === null ? text : keep(anchor(url, text));
@@ -78,8 +58,6 @@
     s = s.replace(/\*\*([^*\n]+)\*\*|__([^_\n]+)__/g, function (_, a, b) {
       return '<b>' + (a || b) + '</b>';
     });
-    /* The delimiter must hug its text. herald's port of this rule does not
-       require that, so it reads "2 * 3 * 4" as italics; see docs/scriba.md. */
     s = s.replace(/(^|[\s(])[*_](\S|\S[^*_\n]*\S)[*_]($|[\s).,!?;:])/g, '$1<i>$2</i>$3');
     s = s.replace(/~~([^~\n]+)~~/g, '<s>$1</s>');
 
@@ -96,14 +74,6 @@
       + text + '</a>';
   }
 
-  /* The block layer, deliberately small: headings, bullet and ordered lists,
-     rules, and paragraphs in which a single newline is a line break.
-     Anything more wants a real parser, and this is a renderer for a details
-     pane.
-
-     It walks LINES, not just blank-line chunks: a heading followed straight
-     by a list, with no blank line between them, is ordinary markdown and the
-     chunk-at-a-time version rendered it as one flat paragraph. */
   function blocks(s) {
     var out = [];
     var chunks = s.split(/\n{2,}/);
@@ -154,8 +124,6 @@
     return out.join('\n');
   }
 
-  /* The only place this library writes to the DOM. Callers hand it text;
-     it never accepts HTML from anywhere else. */
   function render(el, src) {
     if (!el) return el;
     el.innerHTML = toHTML(src);

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { isObject, type Json } from "figaro-forms";
 import { Fold, Sheet, bytes, stamp } from "zanni-react";
-import { instant, sourceHref, type Amendment, type Blob, type Entry } from "./queue";
+import { instant } from "zanni-react/jotai/lib/json";
+import { sourceHref, type Amendment, type Blob, type Entry } from "./queue";
 import type { Standing } from "./derive";
 import { Anchor, leaseText, relative, type RowContext } from "./rows";
 import { StandingNote } from "./standing";

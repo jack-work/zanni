@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_SUGGESTIONS, applyCandidate, forkSpecOf, keysOf, pathOf, planOf, suggest, tokenize, type Sources } from "zanni-react/jotai";
+import { applyCandidate, forkSpecOf, keysOf, pathOf, planOf, suggest, tokenize, type Sources } from "zanni-react/jotai";
 
 const src: Sources = {
   arias: [
@@ -110,7 +110,6 @@ describe("suggest", () => {
     expect(suggest("kill ", src).hint!.refusal).toMatch(/delegated connection/);
     expect(suggest("fork 3 -- some ", src)).toMatchObject({ items: [] });
     expect(suggest("zzz ", src).hint!.refusal).toBe("zzz: no such command");
-    expect(NO_SUGGESTIONS.items).toEqual([]);
   });
 });
 

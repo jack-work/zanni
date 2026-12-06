@@ -44,6 +44,16 @@ packages.default = zanni.lib.mkBoiledSite {
 Put `<!-- zanni:boil -->` in the page, wear `class="boil-text"`, done.
 `examples/card.html` opens in a browser with no build step.
 
+Each page in `pages` (default `[ "index.html" ]`) must carry the marker of
+every component in `components`; a missing marker fails the build, since a
+site whose effect silently did not arrive is the failure zanni exists to stop.
+`files` lays extra files over the source tree, name to derivation or path, for
+generated assets a site should not keep in git (a `lib.pixelate` output, say).
+`packages.default` is the tools with the assets they inline; `packages.assets`
+is the raw component files alone, for a consumer that bundles them itself.
+`checks.example` rebuilds `examples/card.html` from its source and fails when
+the committed copy differs.
+
 ## Cost
 
 Measured in Chrome 145, headless, CPU raster. Ratios transfer, absolutes do

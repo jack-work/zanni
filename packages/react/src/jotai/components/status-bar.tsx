@@ -1,4 +1,4 @@
-import { glyphs } from "../../index";
+import { glyphs, shortId } from "../../index";
 import { ariaFactsAtom } from "figaro-forms/aria/jotai";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
@@ -36,7 +36,7 @@ function Bar({ attended }: { attended: Attended }) {
   const failed = endState === "failed";
   const interrupted = endState === "interrupted";
   const mantra = facts.mantra ?? valueAt(bound?.root, "mantra") ?? node?.mantra ?? "";
-  const handle = node?.handle && node.handle !== mantra ? node.handle : aria.slice(0, 8);
+  const handle = node?.handle && node.handle !== mantra ? node.handle : shortId(aria);
   const used = node?.ctx ?? context;
   const ctx = ctxLine(used, node?.ctxLimit);
   const glyph = stateGlyph({ link, running, failed, interrupted, frame });

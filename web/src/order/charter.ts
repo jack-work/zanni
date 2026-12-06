@@ -1,5 +1,7 @@
 import { isObject, type Json, type JsonObject } from "figaro-forms";
 import type { TreeNode } from "figaro-forms/aria";
+import { shortId } from "zanni-react";
+import { text } from "zanni-react/jotai/lib/json";
 
 export const TOPOLOGY_FORM = "@topology";
 
@@ -65,8 +67,6 @@ export function canonOf(known: Iterable<string>): Canon {
     return hits.length === 1 ? hits[0]! : b;
   };
 }
-
-const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const count = (v: Json | undefined): number | undefined => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined);
 
@@ -212,8 +212,6 @@ const seatRank = (seat: string): number => {
 
 const byRole = (a: CharterRole, b: CharterRole): number => seatRank(a.chartered.seat) - seatRank(b.chartered.seat) || a.chartered.regiment.localeCompare(b.chartered.regiment) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-const shortOf = (id: string): string => bare(id).slice(0, 8);
-
 interface Placed {
   readonly aria: string;
   readonly roles: CharterRole[];
@@ -228,7 +226,7 @@ export function topologyOf(central: CharterRole, roles: readonly CharterRole[], 
   const queueNames = new Map(queueForms.map((q) => [bare(q.id), q.name]));
   const mine = queueForms.filter((q) => sameId(q.root, central.id)).sort(byQueue);
   const queuesOf = (role: CharterRole): QueueForm[] => mine.filter((q) => sameId(q.under, role.id));
-  const studiesOf = (role: CharterRole): Study[] => role.chartered.studies.map((id) => ({ id, name: queueNames.get(bare(id)) ?? shortOf(id), found: queueNames.has(bare(id)) }));
+  const studiesOf = (role: CharterRole): Study[] => role.chartered.studies.map((id) => ({ id, name: queueNames.get(bare(id)) ?? shortId(id), found: queueNames.has(bare(id)) }));
   const members = roles.filter((r) => sameId(r.chartered.root, central.id) || sameId(r.id, central.id));
   const held = new Map<string, Placed>();
   const vacant: CharterRole[] = [];
@@ -276,7 +274,7 @@ export function topologyOf(central: CharterRole, roles: readonly CharterRole[], 
           role,
           queues: queuesOf(role),
           studies: studiesOf(role),
-          mismatch: wrong ? { declared, declaredName: named.get(bare(declared))?.name ?? shortOf(declared), drawnUnder: (parent?.roles ?? []).map((r) => r.name) } : undefined,
+          mismatch: wrong ? { declared, declaredName: named.get(bare(declared))?.name ?? shortId(declared), drawnUnder: (parent?.roles ?? []).map((r) => r.name) } : undefined,
         };
       }),
       children: (kids.get(seat.aria) ?? []).sort(order).map(grow),

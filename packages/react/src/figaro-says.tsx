@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import figaroHeadUrl from "../../../assets/parla/figaro-head.png?inline";
-import notHere from "../../../assets/parla/not-here.json";
 
-export const notHereLines: readonly string[] = notHere;
 export const figaroHead: string = figaroHeadUrl;
 
 export interface FigaroSaysProps {

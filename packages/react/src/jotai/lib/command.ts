@@ -1,3 +1,4 @@
+import { shortId } from "../../index";
 import { pagerWebCommand, webCommandDocs, webCommands, type WebCommandDoc } from "figaro-forms/catalog";
 
 export interface Token {
@@ -186,8 +187,6 @@ export interface Sources {
   readonly outfits: readonly string[];
 }
 
-export const NO_SUGGESTIONS: Suggestions = { items: [], hint: null };
-
 const MAX_ITEMS = 12;
 
 function matching(items: readonly Candidate[], typed: string): Candidate[] {
@@ -227,8 +226,8 @@ export function suggest(line: string, src: Sources): Suggestions {
   if (!beforeDash) return { items: [], hint };
   const positional = toks.slice(1).filter((t, i, all) => !t.text.startsWith("-") && !(i > 0 && /^(--id|-O|--outfit)$/.test(all[i - 1]!.text))).length - (open && typed && !typed.startsWith("-") ? 1 : 0);
   if (prev === "-O" || prev === "--outfit") return { items: matching(src.outfits.map(plain), typed), hint };
-  if (prev === "--id") return { items: matching(src.arias.map((a) => ({ text: a.id, label: a.label, help: a.id.slice(0, 8), off: "" })), typed), hint };
-  const aria = () => matching(src.arias.map((a) => ({ text: a.id, label: a.label, help: a.id.slice(0, 8), off: "" })), typed);
+  if (prev === "--id") return { items: matching(src.arias.map((a) => ({ text: a.id, label: a.label, help: shortId(a.id), off: "" })), typed), hint };
+  const aria = () => matching(src.arias.map((a) => ({ text: a.id, label: a.label, help: shortId(a.id), off: "" })), typed);
   const keys = (plainOnly: boolean) => matching(src.keys.filter((k) => !plainOnly || !PROTECTED.test(k)).map(plain), typed);
   switch (doc.complete) {
     case "commands":

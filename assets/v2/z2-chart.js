@@ -1,32 +1,3 @@
-/* zanni2 · z2-chart.js — z2.chart: an interactive stacked-bar chart over EVENTS (one row per thing that happened: a
- * merged PR, a deploy, a page), aggregated in the browser so the reader picks how to count and how to slice.
- * Needs z2.js (z2.state). No dependencies, DOM only (no innerHTML). Styles: z2.css (.z2-chart*).
- *
- *   z2.chart(host, {
- *     id,                      URL-state prefix (?<id>.u=files&<id>.i=6h ...); defaults are never written
- *     rows,                    [{t: ms, ...}] one per event; every other field is read through the accessors below
- *     now,                     ms: the right edge (the data's fetch time; default Date.now())
- *     units:     [{key, label, of(row) -> number, fmt?(n) -> string}]       the unit toggle; first = default unless unit
- *     intervals: [{key, label, ms}]                                         bin widths; "w" aligns to Monday, "d" to
- *                                                                           local midnight, smaller to the local hour
- *     ranges:    [{key, label, ms}]                                         how far back from now
- *     splits:    [{key, label, of(row) -> series key, keep?(row) -> bool}] what one colour is; keep narrows the rows
- *                                                                           (e.g. "by stack" counts ours only, "by
- *                                                                           author" adds theirs to compare)
- *     modes:     default [per interval, running total]
- *     unit, interval, range, split, mode: default keys
- *     color(seriesKey, i) -> CSS colour (default var(--z-series-<i+1>)), order(keys) -> keys (stack order, bottom first)
- *     rowLabel(row) -> string, rowHref(row) -> url        the events listed in the tooltip of a bin (up to 8)
- *     ref(unitKey, intervalMs, splitKey) -> number | null a dashed per-bin reference line (a target), labelled "target"
- *     title (shown above the toggles), label (the plot's accessible name; default title), empty: "words when the window holds nothing", emptyClass: extra placard class
- *   }) -> { render(), set({unit, interval, range, split, mode}), destroy() }
- *
- * Interaction: the toggles are radiogroups (arrow keys move, Enter/Space pick); a toggle that cannot apply to the current
- * range (fewer than 2 bins, or more than 400) is disabled. Legend buttons hide/show a series; with any hidden, "all"
- * brings them back. The plot is one focusable control: hover or Left/Right/Home/End reads a bin into the tip
- * (aria-live), click or Enter pins it (its event links become clickable), Escape or a second click unpins. Width
- * follows the container (ResizeObserver); height is the width over phi squared, clamped.
- */
 (function (root) {
   "use strict";
   var SVGNS = "http://www.w3.org/2000/svg";
@@ -45,14 +16,11 @@
     return e;
   }
 
-  // ---- pure parts (exported for the test) ----
-
-  /** the start of t's bin: local hour (or k-hour block), local midnight, or Monday midnight */
   function align(t, ms) {
     var d = new Date(t);
     if (ms >= 7 * DAY) {
       d.setHours(0, 0, 0, 0);
-      var back = (d.getDay() + 6) % 7; // Monday = 0
+      var back = (d.getDay() + 6) % 7;
       d.setDate(d.getDate() - back);
       return d.getTime();
     }
@@ -63,7 +31,6 @@
     return d.getTime();
   }
 
-  /** the next bin start after t0 (calendar steps, so a DST day is still one day) */
   function step(t0, ms) {
     var d = new Date(t0);
     if (ms >= 7 * DAY) d.setDate(d.getDate() + 7);
@@ -72,18 +39,12 @@
     return d.getTime();
   }
 
-  /** how many bins a range holds at an interval (what disables a toggle) */
   function binCount(rangeMs, intervalMs, now) {
     var n = 0, t = align(now - rangeMs, intervalMs);
     while (t <= now && n < 10000) { t = step(t, intervalMs); n++; }
     return n;
   }
 
-  /**
-   * rows -> bins over [now - range, now]. o: {now, rangeMs, intervalMs, value(row), series(row), hidden: Set, cumulative}
-   * -> {bins: [{t0, t1, partial, total, by: {key: v}, rows}], keys (every series seen, by total desc), total, max}
-   * A row outside the window is dropped; a row whose value is not a finite number counts 0 (never NaN).
-   */
   function bin(rows, o) {
     var lo = o.now - o.rangeMs, bins = [], t = align(lo, o.intervalMs);
     while (t <= o.now && bins.length < 10000) {
@@ -99,7 +60,6 @@
       var v = +o.value(r);
       if (!isFinite(v)) v = 0;
       seen[k] = (seen[k] || 0) + v;
-      // the bin: binary search on t0
       var a = 0, b = bins.length - 1;
       while (a < b) { var m = (a + b + 1) >> 1; if (bins[m].t0 <= r.t) a = m; else b = m - 1; }
       var B = bins[a];
@@ -125,7 +85,6 @@
     return { bins: bins, keys: keys, total: total, max: max };
   }
 
-  /** about n round ticks from 0 to >= max: [0, step, 2 step, ...] (1, 2, 2.5, 5 x 10^k) */
   function ticks(max, n) {
     if (!(max > 0)) return [0, 1];
     var raw = max / Math.max(1, n || 4), p = Math.pow(10, Math.floor(Math.log10(raw))), s = p;
@@ -137,7 +96,6 @@
     return out;
   }
 
-  /** 1234 -> "1.2k", 0.5 -> "0.5", 12 -> "12" */
   function fmt(n) {
     if (n == null || !isFinite(n)) return "\u2014";
     var a = Math.abs(n);
@@ -150,7 +108,6 @@
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function day(t) { var d = new Date(t); return MON[d.getMonth()] + " " + d.getDate(); }
   function hh(t) { var d = new Date(t); return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":00"; }
-  /** the axis label of a bin and the longer one for the tip */
   function label(B, ms, long) {
     if (ms >= 7 * DAY) return (long ? "week of " : "wk ") + day(B.t0);
     if (ms >= DAY) return day(B.t0);
@@ -158,8 +115,6 @@
     if (long) return day(B.t0) + " " + hh(B.t0) + "\u2013" + hh(B.t1);
     return midnight ? day(B.t0) : hh(B.t0);
   }
-
-  // ---- the widget ----
 
   var DEFAULT_MODES = [{ key: "bin", label: "per interval" }, { key: "run", label: "running total" }];
 
@@ -211,7 +166,6 @@
     plot.append(tip);
     host.replaceChildren(wrap);
 
-    // a segmented radiogroup; disabled(key) greys an option out
     var groups = [];
     function seg(name, key, list, disabled) {
       if (list.length < 2) return;
@@ -250,7 +204,6 @@
     seg("colour by", "s", splits);
     seg("show", "m", modes);
 
-    // the interval must suit the range: else the finest allowed one that is not finer than asked, else any allowed
     function fix() {
       ["u", "r", "s", "m"].forEach(function (k) {
         var list = { u: units, r: ranges, s: splits, m: modes }[k];
@@ -286,7 +239,6 @@
       var keys = opt.order ? opt.order(data.keys.slice()) : data.keys;
       data.keys = keys;
       var f = U.fmt || fmt;
-      // legend
       legend.replaceChildren();
       keys.forEach(function (k, i) {
         var b = el("button", "z2-legend-b");
@@ -297,7 +249,7 @@
         b.append(sw, document.createTextNode(k));
         b.addEventListener("click", function () {
           if (st.h.has(k)) st.h.delete(k); else st.h.add(k);
-          if (st.h.size >= keys.length) st.h.clear(); // hiding the last one shows all again: never an empty chart by accident
+          if (st.h.size >= keys.length) st.h.clear();
           save(); render();
         });
         legend.append(b);
@@ -309,12 +261,10 @@
         legend.append(all);
       }
       legend.hidden = keys.length < 2 && !st.h.size;
-      // summary: the total, the average per interval, the peak
       var nb = data.bins.length, run = st.m === "run";
       var peak = null;
       if (!run) data.bins.forEach(function (B) { if (B.total > 0 && (!peak || B.total > peak.total)) peak = B; });
       sum.replaceChildren(el("b", null, f(data.total) + " " + U.label), " in the last " + R.label);
-      // the average is per whole interval of the range (a 14-day range is 14 days, however many bins its edges touch)
       if (!run && nb) sum.append(" \u00b7 " + f(data.total / Math.max(1, R.ms / I.ms)) + " a " + I.label + " on average");
       if (peak) sum.append(" \u00b7 peak " + f(peak.total) + " (" + label(peak, I.ms, true) + ")");
       var refV = opt.ref && !run ? opt.ref(U.key, I.ms, SP.key) : null;
@@ -339,7 +289,6 @@
       var y = function (v) { return T + ph - (v / top) * ph; };
       var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, class: "z2-chart-svg", role: "img",
         "aria-label": (opt.label || opt.title || "chart") + ": " + f(data.total) + " " + U.label + " in " + n + " bins of one " + I.label });
-      // grid + y labels
       var grid = sv("g", { class: "z2-grid", "aria-label": "grid" });
       tk.forEach(function (v) {
         var yy = Math.round(y(v)) + 0.5;
@@ -349,7 +298,6 @@
         grid.append(t);
       });
       svg.append(grid);
-      // bars
       var marks = sv("g", { class: "z2-bars" });
       geo = [];
       data.bins.forEach(function (Bn, i) {
@@ -364,7 +312,6 @@
           marks.append(r);
           acc += v;
         });
-        // the bin still filling keeps its colours (a dimmed fill reads as a series the legend lacks) and says so
         if (Bn.partial && acc > 0) {
           var sf = sv("text", { x: (x + bw / 2).toFixed(1), y: Math.max(11, y(acc) - 5).toFixed(1), "text-anchor": "middle", class: "z2-ax z2-sofar" });
           sf.textContent = "so far";
@@ -373,7 +320,6 @@
         geo.push({ x0: L + i * slot, x1: L + (i + 1) * slot, cx: x + bw / 2 });
       });
       svg.append(marks);
-      // reference (target) line
       if (refV != null && isFinite(refV) && refV > 0) {
         var ry = Math.round(y(refV)) + 0.5;
         var ref = sv("g", { class: "z2-refl", "aria-label": "rule: target" });
@@ -383,7 +329,6 @@
         ref.append(rt);
         svg.append(ref);
       }
-      // x labels: every k-th bin so no two touch (about 7 px a character + a gap)
       var xa = sv("g", { class: "z2-xaxis", "aria-label": "axis" });
       var longest = data.bins.reduce(function (m, Bn) { return Math.max(m, label(Bn, I.ms).length); }, 4);
       var every = Math.max(1, Math.ceil((longest * 7.2 + 14) / slot));
@@ -399,7 +344,6 @@
       });
       xa.append(sv("line", { x1: L, x2: W - Rp, y1: T + ph + 0.5, y2: T + ph + 0.5, class: "z2-base" }));
       svg.append(xa);
-      // the active bin's cursor band
       var cur = sv("rect", { class: "z2-cursor", y: T, height: ph, x: 0, width: 0, "aria-label": "frame" });
       cur.setAttribute("fill", "transparent");
       svg.insertBefore(cur, marks);
@@ -453,7 +397,6 @@
       }
       if (!pinned) tip.append(el("p", "z2-tip-k", "click or Enter to pin"));
       tip.hidden = false;
-      // place: beside the bin, kept inside the plot
       var pr = plot.getBoundingClientRect(), tw = tip.offsetWidth || 220;
       var left = g.cx + 14;
       if (left + tw > pr.width - 4) left = Math.max(4, g.x0 - tw - 10);

@@ -144,13 +144,13 @@ def palettes(t):
 
 
 OPTIONS = {
-    1: {"name": "proscenium", "design": "arch", "palette": "stage"},
-    2: {"name": "oro", "design": "bleed", "palette": "oro"},
-    3: {"name": "kanagawa", "design": "arch", "palette": "kanagawa"},
-    4: {"name": "silhouette", "design": "head", "palette": "stage", "flat": False},
-    5: {"name": "silhouette-velvet", "design": "head", "palette": "velvet", "flat": True},
-    6: {"name": "silhouette-paper", "design": "head", "palette": "paper", "flat": True},
-    7: {"name": "square", "design": "bleed", "palette": "natural"},
+    1: {"name": "proscenium", "label": "proscenium arch", "design": "arch", "palette": "stage"},
+    2: {"name": "oro", "label": "oro: full bleed", "design": "bleed", "palette": "oro"},
+    3: {"name": "kanagawa", "label": "kanagawa arch", "design": "arch", "palette": "kanagawa"},
+    4: {"name": "silhouette", "label": "silhouette on the stage", "design": "head", "palette": "stage", "flat": False},
+    5: {"name": "silhouette-velvet", "label": "silhouette on velvet", "design": "head", "palette": "velvet", "flat": True},
+    6: {"name": "silhouette-paper", "label": "silhouette on paper", "design": "head", "palette": "paper", "flat": True},
+    7: {"name": "square", "label": "the whole square, bled", "design": "bleed", "palette": "natural"},
 }
 DEFAULT_OPTION = 4
 
@@ -391,6 +391,8 @@ def main():
         for n, option in OPTIONS.items():
             pal = pals[option["palette"]]
             write(os.path.join(args.mock, "option-%d.png" % n), icon(option, pal, grid, 180, "any", True))
+        labels = [o["label"] + (" (default)" if n == DEFAULT_OPTION else "") for n, o in sorted(OPTIONS.items())]
+        write(os.path.join(args.mock, "options.json"), (json.dumps(labels, indent=2) + "\n").encode())
     if args.preview:
         for n, option in OPTIONS.items():
             pal = pals[option["palette"]]

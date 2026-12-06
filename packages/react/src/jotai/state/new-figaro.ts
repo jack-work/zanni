@@ -1,3 +1,4 @@
+import { shortId } from "../../index";
 import { atom } from "jotai";
 import { beginAction } from "../telemetry/trace";
 import type { AriaClient } from "figaro-forms/aria";
@@ -60,10 +61,10 @@ export const mintFigaroAtom = atom(null, async (get, set, req: { outfits: string
     try {
       await client.peek(id).qua(text);
     } catch (err) {
-      return { ok: false, why: "Created " + id.slice(0, 8) + "; first message failed: " + reason(err) };
+      return { ok: false, why: "Created " + shortId(id) + "; first message failed: " + reason(err) };
     }
   }
-  return { ok: true, done: "Created " + id.slice(0, 8) + "." };
+  return { ok: true, done: "Created " + shortId(id) + "." };
 });
 
 export const createFigaroAtom = atom(null, async (get, set, req: { outfits: string; text: string }) => {

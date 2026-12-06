@@ -20,8 +20,10 @@ and `voce`, the player, are imported from `assets/`; React draws the DOM that
 
 ## Source and build
 
-`web/` holds the app: `src/lib` (pure code and tests' subjects), `src/state`
-(Jotai atoms), `src/components`, `src/styles`. React 19, Jotai 3, TypeScript,
+The app's code lives in `packages/react/src/jotai`: `lib` (pure code and
+tests' subjects), `state` (Jotai atoms), `components`; the state-free parts are
+in `packages/react/src`. `web/src` holds `main.tsx`, `app.tsx`, `styles` and the
+order app. React 19, Jotai 3, TypeScript,
 Vite, Vitest. `figaro-forms` comes as a vendored npm tarball in `web/vendor`,
 pinned by `package-lock.json`; `bin/figchat-vendor-forms TAG` replaces it
 (`nix build <figaro-forms on keel>?ref=refs/tags/TAG#tarball`) and writes
@@ -48,64 +50,95 @@ CSP would block it. `THIRD-PARTY.txt` carries the notices and the upstream map.
 
 ## Home screen
 
-The page installs to an iPhone home screen and opens standalone. `index.html`
-carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`, the home
-screen title and a 180 px opaque `apple-touch-icon`. It sets no status bar
-style: on iOS 26 a `black-translucent` app is frosted under the status bar
-whatever the page paints, and launched upright it starts a status bar short,
-leaving an empty band at the bottom (WebKit bugs 301108 and 317153). Without
-the style the page starts below the status bar, and iOS fills the bar with the
-colour of the fixed or sticky box under its top centre, which is `.fw-status`
-(sticky, full width, the composer's colour). iOS reads the style when the app is
-added, so an app added before this keeps the old bar until it is removed and
-added again. `web/vite.manifest.ts` emits the manifest and its three
-icons (192, 512 and a 512 maskable) as hashed assets and puts the manifest link
-and `theme-color` into the built page. The manifest's two colours and
-`theme-color` are `--stage` from `gesso.css`, which is the composer's colour.
-The icons are `web/icons/*.png`, drawn by `bin/figchat-icons` from the 26 px
-head in `assets/parla` and the tokens in `gesso.css`: every head pixel is a whole
-number of icon pixels. iOS masks the icon to its own rounded square, which a
-page cannot change, so the icon is the head's silhouette (the paper backdrop
-cut away, a two-tone gold edge) drawn whole inside the mask's safe area on the
-page's two-colour dither, one head pixel to a cell. `bin/figchat-icons
---option N --out web/icons` redraws the set for another option (the default is
-4, `silhouette`), `--preview DIR` draws all of them to look at, and `--mock
-web/icons/mock` redraws the pictures `web/icons/mock` shows under the mask:
-the build emits that page as `assets/icon-shape-<hash>.html`. The 180 px icon and the 192 and 512 px ones are opaque (iOS paints a
-transparent icon black); the maskable one keeps everything but its ground inside
-the middle 80% circle.
+The page installs to an iPhone home screen and opens standalone.
+
+### Page head
+
+`index.html` carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`,
+the home screen title (`figaro`) and a 180 px opaque `apple-touch-icon`.
+`web/vite.manifest.ts` emits the manifest, its three icons (192, 512 and a 512
+maskable) and the launch images as hashed assets, and writes the manifest link,
+`theme-color` and the launch image links into the built page. The manifest's two
+colours and `theme-color` are `--stage` from `gesso.css`, the composer's colour.
+
+### Status bar
+
+The page sets no `apple-mobile-web-app-status-bar-style`. On iOS 26 a
+`black-translucent` app is frosted under the status bar whatever the page
+paints, and launched upright it starts a status bar short, leaving an empty band
+at the bottom (WebKit bugs 301108 and 317153). Without the style the page starts
+below the status bar, and iOS fills the bar with the colour of the fixed or
+sticky box under its top centre. That box is `.fw-status`: sticky at the top,
+full width, in the composer's colour.
+
+iOS reads the style when the app is added. An app added while the page still set
+`black-translucent` keeps the frosted bar until it is removed and added again;
+`.fw-status` pads its top by `env(safe-area-inset-top)`, which is 0 in a fresh
+install and the status bar's height in such an old one, so both read correctly.
+
+### Icon
+
+iOS masks the icon to its own rounded square and a page cannot change the mask,
+so the icon is the head's silhouette: the 26 px head from `assets/parla` with its
+paper backdrop cut away and a two-tone gold edge, drawn whole inside the mask's
+safe area on the page's two-colour dither, one head pixel to a cell and every
+head pixel a whole number of icon pixels. Colours are the tokens in `gesso.css`.
+The 180, 192 and 512 px icons are opaque (iOS paints a transparent icon black);
+the maskable one keeps everything but its ground inside the middle 80% circle.
+
+`bin/figchat-icons` draws them into `web/icons/*.png`:
+
+- `--out web/icons [--option N]` redraws the shipped set (icons and launch
+  images) for an option; the default is 4, `silhouette`.
+- `--preview DIR` draws every option's icons and one launch image to look at.
+- `--mock web/icons/mock` draws every option under an iOS-like mask (a
+  superellipse, n=5) and writes their names to `options.json`; the build emits
+  `web/icons/mock` as
+  `assets/icon-shape-<hash>.html`, each option at home screen, small and full
+  size on a dark and a light wallpaper.
+
+### Launch images
 
 Safari builds no launch screen from the manifest's `background_color` and icon
 (MDN lists no support, and iOS 26 notes say the same; not yet seen on a phone).
-The launch image it takes is a `<link rel="apple-touch-startup-image">` whose
-media query names the screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists the
-portrait screens of the iPhones iOS 26 runs on, `bin/figchat-icons` draws one image
-for each (the page's ground with the icon's silhouette at its centre, in the dither the
-page paints, so opening the app does not flash another ground), and the plugin
-emits them as hashed assets and writes the links. Landscape launches and iPads
-get iOS's own screen. The images are read when the app is added to the home
-screen, so a changed one needs the app removed and added again.
+It takes a `<link rel="apple-touch-startup-image">` whose media query names the
+screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists
+the portrait screens of the iPhones iOS 26 runs on; `bin/figchat-icons` draws
+one image for each, the page's ground in its dither with the icon's silhouette
+at the centre, so opening the app does not flash another ground. Landscape
+launches and iPads get iOS's own screen.
+
+### What needs a reinstall
+
+iOS reads the status bar style, the icon and the launch images when the app is
+added to the home screen. A change to any of them shows only after the app is
+removed and added again.
+
+### Manifest and the edge
 
 The manifest's `start_url` and `scope` are the absolute path the shell is served
-at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev both
-serve `/chat/`). The link says `crossorigin="use-credentials"`:
-a manifest is fetched without cookies unless it does, and the edge signs people
-in before it serves anything under `/chat/`. The edge needs `manifest-src 'self'`
-in the page policy (`lib/figchat-routes.nix` has it) and should answer a
-`.webmanifest` under `/chat/assets/` as `application/manifest+json`; Caddy's
-mime table has no entry for the extension.
+at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev
+both serve `/chat/`). The link says `crossorigin="use-credentials"`: a manifest
+is fetched without cookies unless it does, and the edge signs people in before
+it serves anything under `/chat/`. The edge needs `manifest-src 'self'` in the
+page policy (`lib/figchat-routes.nix` has it) and should answer a `.webmanifest`
+under `/chat/assets/` as `application/manifest+json`; Caddy's mime table has no
+entry for the extension.
 
-`.fw-status` pads its top by `env(safe-area-inset-top)` (0 in a fresh
-install, the status bar's height in one added with the old style), the composer and the drawer's last row keep clear of
-the bottom inset, the drawer's full stop sits under the top inset, and in
-landscape the edges keep clear of the notch. `test/standalone.test.py` checks
-this with Chromium's safe area override, and in both engines that the box under
-the status bar's hit point is a full-width bar in the composer's colour.
+### Safe areas and the window
+
+`.fw-status` keeps clear of the top inset (above), the composer and the
+drawer's last row keep clear of the bottom inset, the drawer's full stop sits
+under the top inset, and in landscape the edges keep clear of the notch.
 
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
-transcript's scroller scrolls by itself and keeps its pulls (`contain`). The test
-reads those computed values in both engines and that the scroller still moves.
+transcript's scroller scrolls by itself and keeps its pulls (`contain`).
+
+`test/standalone.test.py` checks the insets with Chromium's safe area override;
+in both engines it checks that the box under the status bar's hit point is a
+full-width bar in the composer's colour, reads the overscroll values, and checks
+the scroller still moves.
 
 ## Routes
 
@@ -151,6 +184,21 @@ not in atoms.
   second `x` asks the door, which the delegated gateway refuses, and the
   refusal is shown; `X` kills at once, as the pager's does; both refuse a role
   row. A bare root creates an aria and attends it with the pit on the Tree.
+- Asks: the pit's Asks view lists the boss's orders, read from the orders form
+  (`ASKS_FORM` in `packages/react/src/jotai/state/asks.ts`) through
+  `boundFormAtom`. Each `orders.<id>` is an object with `text`, `owner`,
+  `from`, `lane`, `tag`, `box`, `note`, `state` and `stages`, a map from
+  stage to an ISO time. The stages run filed, lane, ready, cut, live,
+  validated; the old states `new`, `taken` and `shipped` read as filed, lane
+  and live, and `filed` stands in for `stages.filed` when that is absent. An
+  order's stage is the furthest of its latest stamped stage and its `state`.
+  Rows sort by stage, then oldest filed first, then id. A row shows the stage's
+  glyph, the text, the owner ("no owner" when empty), the stage, "asked <age>
+  ago", and how long it sat in each stage it passed ("waited 2h for lane · in
+  lane 40m"); the open stage counts up to now, validated does not. A tap opens
+  the facts that are set and each stage's time. Ages tick once a minute. The
+  pit's nav shows the number of orders, validated ones included. The fold is
+  `lib/asks.ts`, tested in `web/test/asks.test.ts`.
 - Forks: after one the alternative is attended (`#/<store>/<alt>`, no turn), the
   transcript is the alternative's own history followed to its end, the status bar
   names it by handle and mantra, and there is no banner and no fork glyph there.
@@ -211,7 +259,7 @@ not in atoms.
 
 ## Audio
 
-`lib/audio-session.ts` is one state machine over the page's audio: idle,
+`packages/react/src/jotai/lib/audio-session.ts` is one state machine over the page's audio: idle,
 playing, recording, recording-with-pending. It owns `navigator.audioSession`:
 `play-and-record` while hands-free or the mic is on, `playback` otherwise.
 voce no longer touches the session.
@@ -226,7 +274,7 @@ voce no longer touches the session.
   Live audio the gateway speaks while the voice is off is ignored; audio asked
   for with Play is not.
 - Voice speaks replies from the gateway's `/audio/<aria>` into the prose node
-  that owns them, one voce player per turn (`lib/voice-hub.ts`). voce queues:
+  that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
 - Hands-free implies voice. Each arriving reply is announced with a short
   ping before its audio. A reply that arrives while the user records is held with
@@ -247,7 +295,7 @@ voce no longer touches the session.
 The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 `audio.cancel`, `error`) is in figaro-forms `docs/gateway.md`.
 
-## Icons
+## Glyph font
 
 The compose bar's two icons, the microphone (U+F130, `glyphs.voice`) and the
 paperclip (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play
@@ -271,11 +319,11 @@ still glyph, and skips the View Transition. No boil anywhere.
 
 ## Laws
 
-Server text enters only through `Plain` (`components/text.tsx`), which boxes
+Server text enters only through `Plain` (`packages/react/src/text.tsx`), which boxes
 control and bidi characters. No `dangerouslySetInnerHTML` and friends:
-`test/text-sinks.test.ts` fails on any HTML-parsing sink in `src`. Inline
+`test/text-sinks.test.ts` fails on any HTML-parsing sink in `web/src` or `packages/react/src`. Inline
 `style` is used only for the measured `--fw-composer-h` on the root, through
-the CSSOM. The views never touch `fetch` or `WebSocket`; `lib/dictation.ts`, `lib/stt.ts`
+the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/dictation.ts`, `jotai/lib/stt.ts`
 (re-transcribe), the speech transport and the figaro-forms client do.
 
 ## Benchmarks

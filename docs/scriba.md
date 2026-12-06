@@ -54,6 +54,13 @@ link at all.
 
 **Links get `rel="noopener noreferrer"`.**
 
+**Links before autolinks, both stashed,** or the autolinker would rewrite the
+href the link rule just produced.
+
+**Blocks are read line by line,** not by blank-line chunk: a heading followed
+straight by a list, with no blank line between, is ordinary markdown and must
+not come out as one flat paragraph.
+
 ## Lineage, and the one place this port is stricter
 
 This is a deliberate port of `gluck-herald`'s `internal/md`, not a second

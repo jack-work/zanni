@@ -1,25 +1,3 @@
-/* zanni2 · z2.css — the band's building blocks, over the zanni2 tokens (z2-tokens.css). v1 stays frozen beside it.
- * Every colour is a --z-* token, every size a --z-fs-* / --z-space-* step: retheme with data-theme, rescheme with
- * data-scheme, and nothing here changes. Components answer their CONTAINER, never the viewport (z2-panel is one).
- *
- *   .z2-shell     page ground + .z2-main; the HEADER is proscenio's (one implementation per concern: wear proscenio)
- *   .z2-panel     a section: container named z2-panel, heading row, optional .z2-stamp status line
- *   .z2-kpis      a strip of .z2-kpi tiles: label, value, note; .warn / .bad colour the tile only past its line
- *   .z2-table     a data table: tabular figures, sticky head, sortable (z2.js), scrolls in its own .z2-scroll box
- *   .z2-spark     an inline sparkline (z2.js draws it): line, area, dashed reference, gaps stay gaps
- *   .z2-chart     z2.chart (z2-chart.js): toggles, summary, legend, stacked bars, a pinnable tip
- *
- * The programme layout (a page of many panels; the regiment dashboards wear it):
- *   .z2-wide      the page column: the full viewport less a gutter, no reading-width cap (prose inside keeps --z-measure)
- *   .z2-dash      a dense 12-column dashboard of cards in DOM order; a card sets --span / --span-md (columns); .z2-full
- *                 takes the row; .z2-cap (with z2.dash) caps a card at --cap, its body scrolling inside, with an expand toggle
- *   .z2-seps      a separator between consecutive children: a hairline that fades at both ends, a lozenge in the middle
- *   .z2-cards     each child is a card on the ground: solid --z-card (default --z-ground-2), a rule border, an accent top edge
- *   .z2-textured  the page ground (--z-page, default --z-ground) as linen: a fine weave and a grain, both from --z-ink at
- *                 a few percent (any scheme). A page whose panels hold --z-ground-2 chips sets --z-card: var(--z-ground)
- *                 and --z-page: var(--z-ground-2), so the cards read light and the chips keep their contrast
- *   .z2-golden    inside a panel: two columns at phi : 1 (.z2-golden-rev: 1 : phi), stacked below 56rem of panel
- */
 .z2-shell, .z2-shell *, .z2-shell *::before, .z2-shell *::after, .z2-panel, .z2-panel * { box-sizing: border-box; }
 .z2-shell { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--z-ground); color: var(--z-ink);
   font: var(--z-fs-base)/var(--z-leading-body) var(--z-font); }
@@ -65,7 +43,6 @@
 .z2-spark .z2-area { fill: currentColor; opacity: 0.13; stroke: none; }
 .z2-spark .z2-ref { fill: none; stroke: var(--z-fail); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.9; }
 
-/* ---- z2.chart ---- */
 .z2-chart { display: grid; gap: var(--z-space-3); min-width: 0; }
 .z2-chart-title { margin: 0; font-size: var(--z-fs-md); font-weight: 600; }
 .z2-chart-ctl { display: flex; flex-wrap: wrap; gap: var(--z-space-3) var(--z-space-6); align-items: center; }
@@ -115,20 +92,13 @@
 .z2-empty { margin: 0; font-style: italic; color: var(--z-muted); }
 .z2-empty[hidden] { display: none; }
 
-/* ---- the programme layout ---- */
 .z2-wide { width: calc(100% - 2 * var(--z-gutter, clamp(12px, 2.4vw, 48px))); max-width: none; margin-inline: auto; }
-/* ---- the dashboard grid (Boss 11-13: "a proper dashboard, more dense and interactive") ----
-   12 columns, filled densely in DOM order. A card sets its width in columns with --span (wide: the grid >= 84rem) and
-   --span-md (56-84rem; default 6, half); under 56rem every card is the full row. .z2-full is always the full row.
-   Hidden siblings (templates, display:none) take no cell, so tooltip templates between sections never break the flow. */
 .z2-dash { container: z2-dash / inline-size; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense;
   gap: var(--z-dash-gap, var(--z-space-5)); align-items: start; }
 .z2-dash > * { min-width: 0; grid-column: span 12; }
 @container z2-dash (min-width: 56rem) { .z2-dash > * { grid-column: span var(--span-md, 6); } }
 @container z2-dash (min-width: 84rem) { .z2-dash > * { grid-column: span var(--span, var(--span-md, 6)); } }
 .z2-dash > .z2-full, .z2-dash > .z2-expanded { grid-column: 1 / -1; }
-/* a capped card (z2.dash): its head (title + .takeaway/.date lines) stays put, its body scrolls inside at --cap; "expand"
-   takes the full row with no cap. The button shows only when the body overflows or the card is expanded. */
 .z2-cap { position: relative; display: flex; flex-direction: column; max-height: var(--cap, 46rem); }
 .z2-cap > * { flex: none; }
 .z2-cap > .z2-card-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
