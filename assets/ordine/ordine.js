@@ -886,11 +886,22 @@ var ordine = (function () {
     return engine.fromForms(snapshot, options);
   }
 
+  const bareForm = id => String(id || '').replace(/^@/, '');
+
   function sameForm(a, b) {
-    const x = String(a || '').replace(/^@/, ''), y = String(b || '').replace(/^@/, '');
+    const x = bareForm(a), y = bareForm(b);
     if (!x || !y) return false;
     const n = Math.min(x.length, y.length);
     return n >= 8 && x.slice(0, n) === y.slice(0, n);
+  }
+
+  function formOwner(known, id) {
+    const want = bareForm(id);
+    const names = k => [k.id, ...k.alias];
+    const exact = known.find(k => names(k).some(a => bareForm(a) === want));
+    if (exact) return exact;
+    const hits = known.filter(k => names(k).some(a => sameForm(a, want)));
+    return hits.length === 1 ? hits[0] : undefined;
   }
 
   function driftFor(model, body) {
@@ -902,7 +913,7 @@ var ordine = (function () {
       const status = ['ok', 'drift', 'error', 'missing', 'extra'].includes(r.status) ? r.status : 'error';
       const changes = Array.isArray(r.changes) ? r.changes.filter(c => c && typeof c.key === 'string').map(c => ({ key: c.key, live: typeof c.live === 'string' ? c.live : JSON.stringify(c.live === undefined ? null : c.live), want: typeof c.want === 'string' ? c.want : JSON.stringify(c.want === undefined ? null : c.want) })) : [];
       const entry = { status, changes, unseated: r.unseated === true, error: typeof r.error === 'string' ? r.error : '', role: typeof r.role === 'string' ? r.role : '' };
-      const hit = known.find(k => sameForm(k.id, r.id) || k.alias.some(a => sameForm(a, r.id)));
+      const hit = formOwner(known, r.id);
       if (!hit) { out.outside.push({ id: r.id, ...entry }); continue; }
       const prior = out.roles[hit.id];
       if (!prior) { out.roles[hit.id] = entry; continue; }
