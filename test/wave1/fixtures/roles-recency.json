@@ -1,7 +1,7 @@
 {
  "arias": {
   "arias": {
-   "@d361270718b634c263de8faf8877c225": {
+   "@c0dea4912636ce653ec5ff96f4318aff": {
     "active_at": 1795636768078,
     "forks": {
      "pulley-neuron": {
@@ -13,8 +13,8 @@
         "active_at": 1795636770438,
         "ctx_limit": 200000,
         "cwd": "/var/tmp/wave1-capture",
-        "id": "464c92efaaeacd5cce2b4e9708cc42e9",
-        "mantra": "King of Spain fork two",
+        "id": "c0de72e0f23ad7459081a3e916cf9ca5",
+        "mantra": "King of Malta fork two",
         "recency": 1795636770438,
         "state": "idle"
        },
@@ -22,8 +22,8 @@
         "active_at": 1795636769258,
         "ctx_limit": 200000,
         "cwd": "/var/tmp/wave1-capture",
-        "id": "a321fd06abc4d94b333db899643c7071",
-        "mantra": "King of Spain fork one",
+        "id": "c0deeb5a21afba2cc5bdb33d2f4a1eae",
+        "mantra": "King of Malta fork one",
         "recency": 1795636769258,
         "state": "idle"
        },
@@ -42,45 +42,45 @@
             "bound": true,
             "ctx_limit": 200000,
             "cwd": "/var/tmp/wave1-capture",
-            "id": "ac9f97a933dc20fe81e2f73b701068af",
+            "id": "c0de5d10fe15024a0c56d908efc8e1e5",
             "mantra": "fig batch B: tree like pager",
             "recency": 1795636773999,
             "state": "idle"
            }
           },
-          "id": "0a6fda3756536cc1341818c2ddab3790",
-          "mantra": "Frontend Strategist",
+          "id": "c0deacdf8293501c8f0de8d3c9212327",
+          "mantra": "Backdrop Strategist",
           "recency": 1795636773999,
-          "role": "\"@Frontend Strategist\"",
+          "role": "\"@Backdrop Strategist\"",
           "state": "idle"
          }
         },
-        "id": "ddc1770b5e96408b59c43e35bb3bdb7b",
-        "mantra": "Figaro Engineer",
+        "id": "c0de39a1e0a2570e7055abae292b1b2f",
+        "mantra": "Falcon Engineer",
         "recency": 1795636773999,
-        "role": "\"@Figaro Engineer\"",
+        "role": "\"@Falcon Engineer\"",
         "state": "idle"
        }
       },
-      "id": "baa89025d2afe894de411e6b3253af4d",
-      "mantra": "King of Spain",
+      "id": "c0def5d2aad982add797a89204334b91",
+      "mantra": "King of Malta",
       "recency": 1795636773999,
-      "role": "\"@King of Spain\"",
+      "role": "\"@King of Malta\"",
       "state": "idle"
      }
     },
-    "id": "@d361270718b634c263de8faf8877c225",
+    "id": "@c0dea4912636ce653ec5ff96f4318aff",
     "kind": "form",
-    "name": "King of Spain",
+    "name": "King of Malta",
     "recency": 1795636773999,
     "state": "form",
-    "target": "baa89025d2afe894de411e6b3253af4d"
+    "target": "c0def5d2aad982add797a89204334b91"
    },
    "cement-remote": {
     "active_at": 1795636766894,
     "ctx_limit": 200000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "2af02f9926cb5449114b27b33e2e1e26",
+    "id": "c0de6b0a8f7c39767f181a3f59995d3a",
     "mantra": "scratch: tree sort",
     "recency": 1795636766894,
     "state": "idle"
@@ -89,7 +89,7 @@
     "active_at": 1795636775202,
     "ctx_limit": 200000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "2d609113fb8997307b3735619da870fe",
+    "id": "c0de5f24ff6258331738928625e220b1",
     "mantra": "newest: scratch",
     "recency": 1795636775202,
     "state": "idle"
@@ -98,19 +98,19 @@
     "active_at": 1795636765716,
     "ctx_limit": 200000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "5d4ef1cb3d6ba9209c890bf08a0c9113",
+    "id": "c0de3a6f11eb89e380d59071e2c4268c",
     "mantra": "older note: spain edge",
     "recency": 1795636765716,
     "state": "idle"
    }
   }
  },
- "attend": "ac9f97a933dc20fe81e2f73b701068af",
+ "attend": "c0de5d10fe15024a0c56d908efc8e1e5",
  "ids": {
-  "lane": "ac9f97a933dc20fe81e2f73b701068af"
+  "lane": "c0de5d10fe15024a0c56d908efc8e1e5"
  },
  "troupe": {
-  "a6d1d0ff-5691-4469-ba92-9ac78a496b62": {
+  "c0dee5fe-64f5-1be3-2366-c0dedcb149c5": {
    "form": "@arias",
    "self": true
   }

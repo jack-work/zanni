@@ -111,7 +111,7 @@ def main():
                     pg.keyboard.press("h")
                     got = pg.evaluate(ROWS_JS)
                     cur = [r["label"] for r in got if r["cursor"]]
-                    rep.check(cur == ["computer-railroad"], "%d: h from a leaf moves to its parent: cursor on %s" % (width, cur))
+                    rep.check(cur == ["computer-windmill"], "%d: h from a leaf moves to its parent: cursor on %s" % (width, cur))
                     pg.keyboard.press("h")
                     got = pg.evaluate(ROWS_JS)
                     rep.check("deranged-cinnamon" not in [r["label"] for r in got], "%d: h on an open row closes it" % width)
@@ -123,7 +123,7 @@ def main():
                     got = pg.evaluate(ROWS_JS)
                     rep.check(got and got[-1]["cursor"], "%d: G puts the cursor on the last row" % width)
                     pg.keyboard.press("x")
-                    until(pg, "document.body.innerText.includes('press x again to kill computer-railroad')", 3000)
+                    until(pg, "document.body.innerText.includes('press x again to kill computer-windmill')", 3000)
 
                 rep.run("%dpx: j k l h gg G x as the pager" % width, keys)
 

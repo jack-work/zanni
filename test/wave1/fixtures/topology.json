@@ -1,17 +1,17 @@
 {
- "attend": "0721c22bfa86d935d17748d782523ba3",
+ "attend": "c0de9aa204c8962727041890d56a1334",
  "ids": {
-  "root": "0721c22bfa86d935d17748d782523ba3",
-  "tailA": "306f9a3ffe688196f550cdd8b82c0588",
-  "tailB": "ce34188080700df18f6d9ac6a43e2c05",
-  "atN": "4405905e50efcae8023ab70513a06cb4",
-  "nested": "3e4b4d9179243e5240d634005b8144c5",
-  "retired": "7621c96b72d153657678732c11176126",
-  "holder": "31a2c87ece95b56673d9e2e7035d6c0c",
-  "dead": "7369f35f35c9415f64e045e2c53f5df6"
+  "root": "c0de9aa204c8962727041890d56a1334",
+  "tailA": "c0de9b1e87cfb3a9a3ebdfbf1a5fbffb",
+  "tailB": "c0de58d9868da7ba9db2dde2caae46e8",
+  "atN": "c0def98762db4dadd302383598515611",
+  "nested": "c0deafbc00ce774171c9500962c656fd",
+  "retired": "c0de9e5b3d7a26002a25ad310e175e45",
+  "holder": "c0de0b5d15f7a08a38d855b55b5716ee",
+  "dead": "c0de651f4bfc3b775c80fb69453201e7"
  },
  "troupe": {
-  "08dd4fd2-594b-40e7-841b-4029fc8402e3": {
+  "c0defbbf-0360-fd3d-8808-c0de47605234": {
    "form": "@arias",
    "self": true
   }
@@ -24,7 +24,7 @@
     "ctx_limit": 1000000,
     "cwd": "/var/tmp/wave1-capture",
     "forks": {
-     "computer-railroad": {
+     "computer-windmill": {
       "active_at": 1795248133285,
       "ctx": 32,
       "ctx_limit": 1000000,
@@ -35,15 +35,15 @@
         "ctx": 32,
         "ctx_limit": 1000000,
         "cwd": "/var/tmp/wave1-capture",
-        "id": "3e4b4d9179243e5240d634005b8144c5",
+        "id": "c0deafbc00ce774171c9500962c656fd",
         "mantra": "root of the tree",
-        "parent": "306f9a3ffe688196f550cdd8b82c0588",
+        "parent": "c0de9b1e87cfb3a9a3ebdfbf1a5fbffb",
         "state": "idle"
        }
       },
-      "id": "306f9a3ffe688196f550cdd8b82c0588",
+      "id": "c0de9b1e87cfb3a9a3ebdfbf1a5fbffb",
       "mantra": "tail fork a",
-      "parent": "0721c22bfa86d935d17748d782523ba3",
+      "parent": "c0de9aa204c8962727041890d56a1334",
       "state": "idle"
      },
      "doorstep-asocial": {
@@ -51,9 +51,9 @@
       "ctx": 32,
       "ctx_limit": 1000000,
       "cwd": "/var/tmp/wave1-capture",
-      "id": "4405905e50efcae8023ab70513a06cb4",
+      "id": "c0def98762db4dadd302383598515611",
       "mantra": "fork at turn 2",
-      "parent": "0721c22bfa86d935d17748d782523ba3",
+      "parent": "c0de9aa204c8962727041890d56a1334",
       "state": "idle"
      },
      "hubcap-kayak": {
@@ -61,9 +61,9 @@
       "ctx": 32,
       "ctx_limit": 1000000,
       "cwd": "/var/tmp/wave1-capture",
-      "id": "7621c96b72d153657678732c11176126",
+      "id": "c0de9e5b3d7a26002a25ad310e175e45",
       "mantra": "root of the tree",
-      "parent": "0721c22bfa86d935d17748d782523ba3",
+      "parent": "c0de9aa204c8962727041890d56a1334",
       "retired_at": 1795248135721,
       "state": "idle"
      },
@@ -72,13 +72,13 @@
       "ctx": 35,
       "ctx_limit": 1000000,
       "cwd": "/var/tmp/wave1-capture",
-      "id": "ce34188080700df18f6d9ac6a43e2c05",
+      "id": "c0de58d9868da7ba9db2dde2caae46e8",
       "mantra": "root of the tree",
-      "parent": "0721c22bfa86d935d17748d782523ba3",
+      "parent": "c0de9aa204c8962727041890d56a1334",
       "state": "active"
      }
     },
-    "id": "0721c22bfa86d935d17748d782523ba3",
+    "id": "c0de9aa204c8962727041890d56a1334",
     "mantra": "root of the tree",
     "state": "idle"
    },
@@ -87,7 +87,7 @@
     "ctx": 32,
     "ctx_limit": 1000000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "31a2c87ece95b56673d9e2e7035d6c0c",
+    "id": "c0de0b5d15f7a08a38d855b55b5716ee",
     "mantra": "hello holder",
     "role": "@wave1role",
     "state": "idle"
