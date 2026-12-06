@@ -242,11 +242,11 @@ try:
             assert pg.locator(".nodi-unknown").count() == 1, pg.locator(".nodi-unknown").count()
             assert "Unknown node: sparkle" in pg.locator(".nodi-unknown").inner_text()
             hydrated(9)
-            assert pg.locator(".nodi-said[data-from='aria'] .nodi-who").first.inner_text() == "Il Zanni"
+            assert pg.locator(".nodi-said[data-from='aria'] .nodi-who").first.inner_text() == "Il Pittore"
             assert pg.locator(".nodi-said[data-from='caller'] .nodi-who").first.inner_text() == "the King"
             assert pg.locator(".nodi-said[data-from='you']").count() > 3
             hydrated(5)
-            assert pg.locator(".nodi-steering .nodi-who").first.inner_text() == "Il Zanni"
+            assert pg.locator(".nodi-steering .nodi-who").first.inner_text() == "Il Pittore"
             hydrated(7)
             tool = pg.locator(".nodi-turn[data-turn='7'] .nodi-tool")
             assert tool.evaluate("n => n.open") is True, "tool blocks are open by default"
@@ -1151,7 +1151,7 @@ try:
             assert pg.evaluate("document.activeElement && document.activeElement.classList.contains('zr-tree')"), "opening the State pit focuses its tree"
             facts = pg.locator(".fw-pit-fact").all_inner_texts()
             joined = " ".join(facts)
-            assert "Live" in joined and MAIN in joined and "Zanni" in joined, facts
+            assert "Live" in joined and MAIN in joined and "Pittore" in joined, facts
             pg.locator(".fw-pit-back").click()
             assert pg.locator(".fw-head").count() == 0, "no logo below full screen"
             pg.locator(".zr-pit-knob").focus()

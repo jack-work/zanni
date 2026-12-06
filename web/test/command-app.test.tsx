@@ -205,7 +205,7 @@ describe("command mode in the composer", () => {
   it("answers :get and :hup, and never sends the command line as a message", async () => {
     await attend();
     await run("get mantra");
-    await waitFor(() => expect(document.querySelector(".fw-status-line")!.textContent).toContain("Zanni"));
+    await waitFor(() => expect(document.querySelector(".fw-status-line")!.textContent).toContain("Pittore"));
     expect(core.sent ?? []).toEqual([]);
   });
 });

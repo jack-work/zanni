@@ -34,7 +34,7 @@ with sync_playwright() as p:
     assert pg.locator("#cast .bacchetta-icon").count() == 1, "the cast button wears the glyph"
     pg.locator("#cast").click()
     names = pg.locator(".bacchetta-screen-name").all_text_contents()
-    assert names == ["Living room TV", "gluck \u00B7 desktop", "cheroot"], names
+    assert names == ["Living room TV", "boss \u00B7 desktop", "cheroot"], names
     assert pg.locator(".bacchetta-offline").count() == 1
     assert pg.evaluate("document.activeElement.classList.contains('bacchetta-screen')"), "the menu takes focus"
     pg.keyboard.press("ArrowDown")

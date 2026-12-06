@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Tree, branchPeek, inlineBranch, treeRows, type TreeNodeData } from "zanni-react";
 
 const form: TreeNodeData[] = [
-  { id: "aria_id", label: "aria_id", value: '"0da9f5cd"' },
+  { id: "aria_id", label: "aria_id", value: '"c0de889a"' },
   { id: "datetime", label: "datetime", value: '"Saturday"' },
   { id: "deep", label: "deep", children: [{ id: "deep.inner", label: "inner", children: [{ id: "deep.inner.a", label: "a", value: "1" }] }, { id: "deep.side", label: "side", value: "2" }] },
   { id: "mood", label: "mood", value: '"calm"' },
@@ -75,7 +75,7 @@ describe("Tree", () => {
   it("has no header and no arrow, and the collapsed state tree tells what is inside", () => {
     render(<Tree roots={form} mark="⌖" label="Bound form" />);
     expect(document.querySelector("th, button")).toBeNull();
-    expect(lines()).toEqual(['aria_id:  "0da9f5cd"', 'datetime: "Saturday"', "deep (2)  inner · side", 'mood:     "calm"', "system (5)  credo · cwd · model · outfit_name …"]);
+    expect(lines()).toEqual(['aria_id:  "c0de889a"', 'datetime: "Saturday"', "deep (2)  inner · side", 'mood:     "calm"', "system (5)  credo · cwd · model · outfit_name …"]);
     expect(document.querySelector("[data-cursor] .zr-tree-mark")!.textContent).toBe("⌖");
   });
 

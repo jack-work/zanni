@@ -76,7 +76,7 @@ describe("the order page: the graph", () => {
   it("draws the chartered roles of one central command, and no card list", async () => {
     mount();
     await shown();
-    expect(nodes("role").sort()).toEqual(["@Backend Lead", "@Bridge Knight", "@Crown", "@Edge Engineer", "@Frontier Knight", "@Frontier Strategist", "@Lost Lead", "@Widget Engineer"]);
+    expect(nodes("role").sort()).toEqual(["@Backend Lead", "@Bridge Knight", "@Crown", "@Ember Engineer", "@Frontier Knight", "@Frontier Strategist", "@Lost Lead", "@Widget Engineer"]);
     expect(document.querySelector(".ord-card, .ord-seats, .ord-role")).toBeNull();
     expect(document.querySelector('[data-field="graph"]')!.getAttribute("data-central")).toBe(CROWN);
   });
@@ -111,7 +111,7 @@ describe("the order page: the graph", () => {
     expect(fact("fanout", d)!).toBe("2 children · min 1 · max 2 · quota 4");
     d = await open("@Frontier Strategist");
     expect(fact("fanout", d)!).toBe("0 children · max 1 · quota 3");
-    d = await open("@Edge Engineer");
+    d = await open("@Ember Engineer");
     expect(fact("fanout", d)!).toBe("0 children · max 1 · quota 1");
     d = await open("@Crown");
     expect(field("fanout", d)).toBeNull();
@@ -130,7 +130,7 @@ describe("the order page: the graph", () => {
     await shown();
     expect(fact("mismatch", await open("@Widget Engineer"))!).toBe("drawn under Frontier Knight, charter says Frontier Strategist");
     expect(fact("mismatch", await open("@Bridge Knight"))!).toBe("drawn outside the command, charter says Crown");
-    for (const n of ["@Crown", "@Frontier Knight", "@Frontier Strategist", "@Edge Engineer"]) expect(field("mismatch", await open(n)), n).toBeNull();
+    for (const n of ["@Crown", "@Frontier Knight", "@Frontier Strategist", "@Ember Engineer"]) expect(field("mismatch", await open(n)), n).toBeNull();
   });
 
   it("marks a seat with no live holder vacant, or its holder not visible", async () => {
@@ -236,7 +236,7 @@ describe("the order page: relations and queue forms", () => {
     await shown();
     const d = await open("Crown", "aria");
     const out = within(field("outgoing", d)!).getAllByRole("link").map((a) => a.textContent);
-    expect(out).toEqual(expect.arrayContaining(["Frontier Knight", "Edge Engineer", "Deploy Queue"]));
+    expect(out).toEqual(expect.arrayContaining(["Frontier Knight", "Ember Engineer", "Deploy Queue"]));
     const inn = within(field("incoming", d)!).getAllByRole("link").map((a) => a.textContent);
     expect(inn).toEqual(expect.arrayContaining(["@Crown", "Review Queue"]));
     const link = within(field("outgoing", d)!).getAllByRole("link")[0]!;
@@ -380,7 +380,7 @@ describe("the order page: the controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "central command" }));
     await waitFor(() => expect(document.querySelector('[data-field="graph"]')!.getAttribute("data-view")).toBe("command"));
     expect(window.location.hash).toBe(hash(CROWN) + "?view=command");
-    expect(nodes().sort()).toEqual(["Bridge Knight", "Crown", "Edge Engineer", "Frontier Knight", "Review Queue"]);
+    expect(nodes().sort()).toEqual(["Bridge Knight", "Crown", "Ember Engineer", "Frontier Knight", "Review Queue"]);
     expect(edges("target")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "full graph" }));
     await waitFor(() => expect(document.querySelector('[data-field="graph"]')!.getAttribute("data-view")).toBe("full"));

@@ -44,11 +44,11 @@ describe("a turn's form deltas", () => {
   });
 
   it("opens one row per key, old to new, and shuts again", () => {
-    view(turn({ "a1.phase": d("a1", "bound", "set", "seed", "canary"), "@f1.sha": d("@f1", "studied", "set", undefined, "8b12f128"), "@f2": d("@f2", "studied", "deleted", undefined, undefined) }));
+    view(turn({ "a1.phase": d("a1", "bound", "set", "seed", "canary"), "@f1.sha": d("@f1", "studied", "set", undefined, "c0dea5b4"), "@f2": d("@f2", "studied", "deleted", undefined, undefined) }));
     fireEvent.click(mark()!);
     expect(mark()!.getAttribute("aria-expanded")).toBe("true");
     const rows = [...document.querySelectorAll(".nodi-deltas > .nodi-delta")].map((r) => r.textContent);
-    expect(rows).toEqual(["Δphaseseed -> canary", "Δ@f1.sha∅ -> 8b12f128", "⊘@f2"]);
+    expect(rows).toEqual(["Δphaseseed -> canary", "Δ@f1.sha∅ -> c0dea5b4", "⊘@f2"]);
     fireEvent.click(mark()!);
     expect(document.querySelector(".nodi-deltas")).toBeNull();
   });

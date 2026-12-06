@@ -64,7 +64,7 @@ with sync_playwright() as p:
     ids = [re.sub(r"\s+", " ", t) for t in rows.all_text_contents()]
     hrefs = [rows.nth(i).get_attribute("href") for i in range(rows.count())]
     assert [h.rsplit("/", 1)[1] for h in hrefs] == ["k2m9x", "r7f3a", "q9z", "w1", "ttl4"], "soonest expiry first: " + str(hrefs)
-    assert "Ministro de TV asks: role.model on Il Zanni" in ids[0]
+    assert "Ministro de TV asks: role.model on Il Pittore" in ids[0]
     assert page.locator(".placet-link[data-state=ready] .placet-word").all_text_contents() == ["ready", "ready", "ready"]
     assert page.locator(".placet-link[data-state=refused] .placet-word").text_content() == "deny only"
     assert page.locator(".placet-link[data-state=applied] .placet-word").text_content() == "already applied"
@@ -98,7 +98,7 @@ with sync_playwright() as p:
     foot = page.locator(".placet-foot").bounding_box()
     assert abs(foot["y"] + foot["height"] - 844) < 2, "the decision bar sits at the bottom edge"
 
-    mock_req = page.evaluate("(() => { const r = mock.find('@96447061', 'r7f3a'); return { hash: r.hash, version: r.version, token: r.token }; })()")
+    mock_req = page.evaluate("(() => { const r = mock.find('@c0dec69e', 'r7f3a'); return { hash: r.hash, version: r.version, token: r.token }; })()")
     page.locator("button[data-act=approve]").tap()
     page.wait_for_selector(".placet-result.placet-ok")
     assert page.locator(".placet-result").text_content().startswith("Approved.")
@@ -117,20 +117,20 @@ with sync_playwright() as p:
     assert page.locator(".placet-result").text_content().startswith("Denied.")
     assert page.evaluate("mock.state.posts.length") == 2 and page.evaluate("mock.state.posts[1].kind") == "deny"
 
-    go(page, "?poll=150#/r/%4096447061/w1")
+    go(page, "?poll=150#/r/%40c0dec69e/w1")
     page.wait_for_selector(".placet-patch")
     assert page.locator("button[data-act=approve]").count() == 0, "a refused request cannot be approved"
     assert page.locator("button[data-act=deny]").count() == 1
     assert "Approve is unavailable: unknown verb" in page.locator(".placet-result").text_content()
     assert "Deny only: unknown verb" in page.locator(".placet-refusal").text_content()
 
-    go(page, "?poll=150#/r/%40ee927149/q9z")
+    go(page, "?poll=150#/r/%40c0de0759/q9z")
     page.wait_for_selector(".placet-patch")
     assert page.locator(".placet-delta").all_text_contents() == ['4 to 8', 'adds "fanout"; removes "box"', 'closes this request']
 
-    go(page, "?poll=150#/r/%4096447061/r7f3a")
+    go(page, "?poll=150#/r/%40c0dec69e/r7f3a")
     page.wait_for_selector(".placet-patch")
-    page.evaluate("mock.bump('@96447061', 'r7f3a')")
+    page.evaluate("mock.bump('@c0dec69e', 'r7f3a')")
     page.wait_for_function("document.querySelector('.placet-hash strong')")
     page.wait_for_timeout(500)
     assert page.locator(".placet-changed").count() == 0, "a busy board bumping the version is not a changed patch"
@@ -139,9 +139,9 @@ with sync_playwright() as p:
     posted = page.evaluate("mock.state.posts.at(-1).body")
     assert posted["token"].endswith("-" + str(posted["version"])) and posted["version"] == 42, "the refreshed token travels, not the one rendered at open"
 
-    go(page, "?poll=150#/r/%4096447061/r7f3a")
+    go(page, "?poll=150#/r/%40c0dec69e/r7f3a")
     page.wait_for_selector(".placet-patch")
-    page.evaluate("mock.edit('@96447061', 'r7f3a', { lines: [{ op: 'set', key: 'system.model', current: '\"gpt-6.1\"', new: '\"something-else\"' }, { op: 'remove', key: 'elicit.r7f3a' }] })")
+    page.evaluate("mock.edit('@c0dec69e', 'r7f3a', { lines: [{ op: 'set', key: 'system.model', current: '\"gpt-6.1\"', new: '\"something-else\"' }, { op: 'remove', key: 'elicit.r7f3a' }] })")
     page.wait_for_selector(".placet-changed", timeout=5000)
     assert page.locator(".placet-changed").get_attribute("role") == "alert"
     assert page.locator(".placet-value").first.text_content() == '"something-else"', "the new patch is what is shown"
@@ -151,18 +151,18 @@ with sync_playwright() as p:
     assert page.locator(".placet-changed").count() == 1 and page.locator("button[data-act=approve]").is_disabled(), "polling does not clear the block"
     page.get_by_role("button", name="I have read the new patch").tap()
     assert page.locator("button[data-act=approve]").is_enabled()
-    new_hash = page.evaluate("mock.find('@96447061', 'r7f3a').hash")
+    new_hash = page.evaluate("mock.find('@c0dec69e', 'r7f3a').hash")
     page.locator("button[data-act=approve]").tap()
     page.wait_for_selector(".placet-result.placet-ok")
     assert page.evaluate("mock.state.posts.at(-1).body.hash") == new_hash
 
-    go(page, "?poll=150#/r/%4096447061/ttl4")
+    go(page, "?poll=150#/r/%40c0dec69e/ttl4")
     page.wait_for_selector(".placet-patch")
-    page.evaluate("mock.remove('@96447061', 'ttl4')")
+    page.evaluate("mock.remove('@c0dec69e', 'ttl4')")
     page.wait_for_selector("text=This request is gone", timeout=5000)
     assert page.locator("button[data-act]").count() == 0
 
-    go(page, "?poll=150#/r/%4096447061/w1")
+    go(page, "?poll=150#/r/%40c0dec69e/w1")
     page.wait_for_selector(".placet-patch")
     page.evaluate("mock.state.down = true")
     page.wait_for_function("document.querySelector('.placet-state').textContent === 'Offline'", timeout=8000)
@@ -180,7 +180,7 @@ with sync_playwright() as p:
     assert page.locator(".placet-link").first.is_visible()
     page.evaluate("mock.state.down = false")
 
-    go(page, "?poll=150#/r/%4096447061/r7f3a")
+    go(page, "?poll=150#/r/%40c0dec69e/r7f3a")
     page.wait_for_selector(".placet-patch")
     page.evaluate("mock.state.refuse = 'target version moved'")
     page.locator("button[data-act=approve]").tap()
@@ -224,13 +224,13 @@ with sync_playwright() as p:
     assert h.evaluate("document.documentElement.scrollWidth") <= 390 and h.evaluate("document.body.scrollWidth") <= 390, "hostile 6000 character text does not widen the page"
     h.locator("button[data-act=approve]").tap()
     h.wait_for_selector(".placet-result.placet-ok")
-    go(h, "?set=hostile&poll=150#/r/%4096447061/h2")
+    go(h, "?set=hostile&poll=150#/r/%40c0dec69e/h2")
     h.wait_for_selector(".placet-refusal")
     assert hostile_findings(h) == [], hostile_findings(h)
     assert EVIL in h.locator(".placet-refusal").inner_text() and EVIL in h.locator(".placet-result").inner_text()
     h.evaluate("mock.state.refuse = " + json.dumps(EVIL))
-    h.evaluate("mock.add(placetMock.seal({ filing: '@96447061', id: 'h3', verb: 'figaro.ttl', target: '', expires: new Date(Date.now()+3600000).toISOString(), version: 1, lines: [{ op: 'remove', key: 'elicit.h3' }], reason: '', applied: false, at_succession: false }))")
-    go(h, "?set=hostile&poll=150#/r/%4096447061/h1")
+    h.evaluate("mock.add(placetMock.seal({ filing: '@c0dec69e', id: 'h3', verb: 'figaro.ttl', target: '', expires: new Date(Date.now()+3600000).toISOString(), version: 1, lines: [{ op: 'remove', key: 'elicit.h3' }], reason: '', applied: false, at_succession: false }))")
+    go(h, "?set=hostile&poll=150#/r/%40c0dec69e/h1")
     h.wait_for_selector(".placet-patch")
     h.evaluate("mock.state.refuse = " + json.dumps(EVIL))
     h.locator("button[data-act=approve]").tap()
@@ -240,7 +240,7 @@ with sync_playwright() as p:
 
     for width in (320, 360):
         n = fresh(width=width, height=700)
-        go(n, "?set=hostile&poll=150#/r/%4096447061/h1")
+        go(n, "?set=hostile&poll=150#/r/%40c0dec69e/h1")
         n.wait_for_selector(".placet-patch")
         assert n.evaluate("document.documentElement.scrollWidth") <= width, "no sideways scroll at %d" % width
         n.close()

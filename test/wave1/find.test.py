@@ -18,8 +18,8 @@ from kit import Door, Report, bundle_arg, fixture, until
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROLE_FORM = "@744a27e38ebd91da1988a0445709fb7e"
-ROLE_LABEL = "@King of Spain"
+ROLE_FORM = "@c0de9d27d89c2ff1ad8c98ce2445fee0"
+ROLE_LABEL = "@King of Malta"
 
 def open_tree(pg):
     if pg.locator(".zr-pit .fw-topology [role=treeitem]").count():

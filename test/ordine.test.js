@@ -84,11 +84,11 @@ function live() {
   return {
     root: 'king',
     roles: [
-      { id: 'king', title: 'King of Spain', manager: null },
-      { id: 'backend', title: 'Backend Engineer', manager: 'king', lanes: lanes('backend', ['edge', 'flakes-charter', 'github-watcher', 'identity', 'inspector', 'keel', 'merlin', 'rou2', 'spain-executor']) },
-      { id: 'figaro', title: 'Figaro Engineer', manager: 'king', lanes: lanes('figaro', ['approvals-server', 'aria-log', 'authz-carve', 'daemon-releases', 'king-authority']) },
-      { id: 'frontend', title: 'Frontend Engineer', manager: 'king', lanes: lanes('frontend', ['approvals-app', 'big-tv', 'order-site', 'scope-ui', 'writer-resume']) },
-      { id: 'herald', title: 'Herald', manager: 'king', lanes: lanes('herald', ['threads']) },
+      { id: 'king', title: 'King of Malta', manager: null },
+      { id: 'backend', title: 'Backend Engineer', manager: 'king', lanes: lanes('backend', ['anvil', 'bellows-charter', 'cobbler-watcher', 'dowel', 'easel', 'forge', 'gimlet', 'hasp', 'ingot-runner']) },
+      { id: 'figaro', title: 'Falcon Engineer', manager: 'king', lanes: lanes('figaro', ['awning-server', 'bobbin-log', 'cleat-carve', 'dovetail-releases', 'eave-authority']) },
+      { id: 'frontend', title: 'Frontend Engineer', manager: 'king', lanes: lanes('frontend', ['arbor-app', 'bluff-tv', 'cairn-site', 'dune-ui', 'ember-resume']) },
+      { id: 'herald', title: 'Herald', manager: 'king', lanes: lanes('herald', ['spools']) },
       { id: 'release', title: 'Release Engineer', manager: 'king' }
     ],
     workers: [
@@ -96,7 +96,7 @@ function live() {
       { id: 'w2', title: 'envoy-visor', manager: 'w1', lifecycle: 'idle' },
       { id: 'w3', title: 'old-hand', manager: 'backend', lifecycle: 'dormant' },
       { id: 'w4', title: 'under-old-hand', manager: 'w3', lifecycle: 'active' },
-      { id: 'w5', title: 'rhapsody-chute', manager: 'frontend', lifecycle: 'active' },
+      { id: 'w5', title: 'larkspur-gable', manager: 'frontend', lifecycle: 'active' },
       { id: 'w6', title: 'kings-own', manager: 'king', lifecycle: 'idle' }
     ]
   };

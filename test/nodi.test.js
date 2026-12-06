@@ -44,7 +44,7 @@ async function test(name, fn) {
   await test('model: who sent an input decides how it reads', () => {
     assert.deepStrictEqual(nodi.who(undefined, undefined), { role: 'you', label: 'You' });
     assert.deepStrictEqual(nodi.who('', 'Owner'), { role: 'you', label: 'Owner' });
-    assert.deepStrictEqual(nodi.who('c0ffee02c0ffee02c0ffee02c0ffee02', 'Il Zanni'), { role: 'aria', label: 'Il Zanni' });
+    assert.deepStrictEqual(nodi.who('c0ffee02c0ffee02c0ffee02c0ffee02', 'Il Pittore'), { role: 'aria', label: 'Il Pittore' });
     assert.deepStrictEqual(nodi.who('c0ffee02c0ffee02c0ffee02c0ffee02'), { role: 'aria', label: 'c0ffee02' });
     assert.deepStrictEqual(nodi.who('king', 'the King'), { role: 'caller', label: 'the King' });
     const m = nodi.model({ closed: [{ turn: 1, from: 0, role: 'input', nodes: [], inquiry: 'a\n\nb', inquirySegments: [{ sender: 'king', name: 'the King', text: 'a' }, { text: 'b' }] }] })[0];

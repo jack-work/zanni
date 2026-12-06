@@ -178,14 +178,14 @@ with sync_playwright() as p:
     assert meter.get_attribute("aria-label") == "Claude Max 20x personal 7 d left", meter.get_attribute("aria-label")
     assert meter.locator(".z2-usage-meter-fill").get_attribute("width") == "5", "the bar is what is left, so an emptying bar is a draining plan"
     assert kic.locator(".z2-usage-other[data-key=seven_day] .z2-usage-meter").get_attribute("aria-label") == "Claude Team 5x kic seat 1 7 d left"
-    direct_req = page.locator(".z2-usage-access[data-key='a:anthropic-max:direct:gluck:anthropic'] [data-col=req]")
+    direct_req = page.locator(".z2-usage-access[data-key='a:anthropic-max:direct:desk:anthropic'] [data-col=req]")
     assert direct_req.evaluate("e => getComputedStyle(e).textDecorationLine") == "none", "values carry no dotted underline"
-    assert page.locator(".z2-usage-access[data-key='a:anthropic-max:direct:gluck:anthropic'] [data-col=cache] .z2-usage-unit").evaluate("e => getComputedStyle(e).textDecorationLine") == "underline", "explained terms keep it"
+    assert page.locator(".z2-usage-access[data-key='a:anthropic-max:direct:desk:anthropic'] [data-col=cache] .z2-usage-unit").evaluate("e => getComputedStyle(e).textDecorationLine") == "underline", "explained terms keep it"
     sec = kic.locator(".z2-usage-other[data-key=seven_day] .z2-usage-meter")
     assert sec.bounding_box()["height"] == kic.locator("> .z2-usage-meter").bounding_box()["height"], "secondary meters are as tall as the headline"
 
     via = page.locator(".z2-usage-access[data-key='a:anthropic-max:rou2:spain:anthropic-max']")
-    direct = page.locator(".z2-usage-access[data-key='a:anthropic-max:direct:gluck:anthropic']")
+    direct = page.locator(".z2-usage-access[data-key='a:anthropic-max:direct:desk:anthropic']")
     assert via.locator(".z2-usage-gw").text_content() == "rou2" and direct.locator(".z2-usage-gw").text_content() == "direct"
     assert via.locator(".z2-usage-gw").bounding_box()["x"] < via.locator(".z2-usage-where").bounding_box()["x"], "the gateway leads the line"
     assert direct.locator("[data-col=req]").text_content() == "12,515req"

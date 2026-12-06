@@ -125,30 +125,30 @@ for (let i = 1; i < secondary.points.length; i++) {
 const formsSnapshot = {
   root: '@king',
   forms: [
-    { id: '@king', handle: '@mahogany-apple', parent: 'null', target_aria: 'aria-king', state: { 'role-name': 'King of Spain', charter: 'Seat of spain. Governs releases.', system: { apiKey: 'secret-never-copy' }, handoff: '/private/path' } },
-    { id: '@coord', handle: '@actress-pledge', parent: '@king', target_aria: 'aria-king', state: { name: 'Coordinador de Spain', charter: 'Deploy queue.' } },
-    { id: '@eng', handle: '@urgent-dynamite', parent: '@king', target_aria: 'aria-eng', state: { 'role-name': 'Figaro Engineer', charter: 'Builds and releases figaro.' } },
-    { id: '@arq', handle: '@urban-olympics', parent: '@eng', target_aria: 'aria-eng', state: { 'role-name': 'El Arquitecto', lifecycle: { status: 'routing-alias' }, charter: 'Modular runtime plan.' } },
-    { id: '@arch', handle: '@shack-aidless', parent: '@eng', target_aria: '', state: { 'role-name': 'El Archivero', lifecycle: { status: 'inactive' }, charter: 'Scratch review docs.' } },
-    { id: '@zanni', handle: '@flypaper-atlas', parent: '@king', target_aria: 'aria-zanni', state: { 'role-name': 'Il Zanni', charter: 'Shared visual components.' } },
-    { id: '@zap', handle: '@frosting-pushup', parent: '@king', target_aria: 'aria-zap', state: { 'role-name': 'El Zapador', charter: 'Spain executor.' } }
+    { id: '@king', handle: '@quartz-heron', parent: 'null', target_aria: 'aria-king', state: { 'role-name': 'King of Malta', charter: 'Seat of spain. Governs releases.', system: { apiKey: 'secret-never-copy' }, handoff: '/private/path' } },
+    { id: '@coord', handle: '@ember-willow', parent: '@king', target_aria: 'aria-king', state: { name: 'Coordinador de Malta', charter: 'Deploy queue.' } },
+    { id: '@eng', handle: '@mellow-sparrow', parent: '@king', target_aria: 'aria-eng', state: { 'role-name': 'Falcon Engineer', charter: 'Builds and releases figaro.' } },
+    { id: '@arq', handle: '@cobalt-meadow', parent: '@eng', target_aria: 'aria-eng', state: { 'role-name': 'El Alcalde', lifecycle: { status: 'routing-alias' }, charter: 'Modular runtime plan.' } },
+    { id: '@arch', handle: '@saffron-kettle', parent: '@eng', target_aria: '', state: { 'role-name': 'El Albanil', lifecycle: { status: 'inactive' }, charter: 'Scratch review docs.' } },
+    { id: '@zanni', handle: '@copper-lantern', parent: '@king', target_aria: 'aria-zanni', state: { 'role-name': 'Il Pittore', charter: 'Shared visual components.' } },
+    { id: '@zap', handle: '@velvet-anchor', parent: '@king', target_aria: 'aria-zap', state: { 'role-name': 'El Barquero', charter: 'Spain executor.' } }
   ],
   topology: {
     'aria-w1': 'aria-eng',
     'aria-w2': 'aria-w1'
   },
   arias: [
-    { id: 'aria-king', handle: 'gimmick-olympics', state: 'active', mantra: 'King of Spain: central command' },
-    { id: 'aria-eng', handle: 'lukewarm-utmost', state: 'active', mantra: 'Figaro Engineer: issues' },
-    { id: 'aria-zanni', handle: 'kleenex-anxiety', state: 'active', mantra: 'Zanni: ship ordine & strati' },
-    { id: 'aria-zap', handle: 'tapestry-pageant', state: 'dormant', mantra: 'El Zapador: merges' },
-    { id: 'aria-w1', handle: 'settler-shovel', state: 'dormant', mantra: 'Pager topology views' },
-    { id: 'aria-w2', handle: 'dozed-eccentric', state: 'active', mantra: 'Layer carve trace' },
-    { id: 'aria-old', handle: 'cuisine-vexingly', state: 'dormant', mantra: 'SUCCEEDED: old holder', parent: 'aria-eng' }
+    { id: 'aria-king', handle: 'quartz-pelican', state: 'active', mantra: 'King of Malta: central command' },
+    { id: 'aria-eng', handle: 'amber-compass', state: 'active', mantra: 'Falcon Engineer: issues' },
+    { id: 'aria-zanni', handle: 'juniper-bobbin', state: 'active', mantra: 'Pittore: ship board & strati' },
+    { id: 'aria-zap', handle: 'maple-ferry', state: 'dormant', mantra: 'El Barquero: merges' },
+    { id: 'aria-w1', handle: 'pebble-orchard', state: 'dormant', mantra: 'Pager topology views' },
+    { id: 'aria-w2', handle: 'tidal-mulberry', state: 'active', mantra: 'Layer carve trace' },
+    { id: 'aria-old', handle: 'sorrel-quiver', state: 'dormant', mantra: 'SUCCEEDED: old holder', parent: 'aria-eng' }
   ]
 };
 
-const projected = ordine.fromForms(formsSnapshot, { uiOwner: '@flypaper-atlas', deploymentOwner: '@frosting-pushup' });
+const projected = ordine.fromForms(formsSnapshot, { uiOwner: '@copper-lantern', deploymentOwner: '@velvet-anchor' });
 assert.equal(projected.root, '@king');
 assert.deepEqual(projected.roles.map(r => r.id), ['@king', '@zap', '@eng', '@zanni'], 'siblings read in title order whatever order the feed lists them');
 assert.ok(!JSON.stringify(projected).includes('secret-never-copy'));
@@ -166,10 +166,10 @@ assert.equal(ordine.layout(allForms, { expanded: '@eng' }).nodes.find(n => n.id 
 const laned = ordine.fromForms({ root: '@king', forms: [
   { id: '@king', parent: null, target_aria: 'a', state: { name: 'King' } },
   { id: '@rel', parent: '@king', target_aria: 'b', state: { name: 'Release', charter: '**Owns:**\n- the intent queue;\n- the cut.\n\n**Never:**\n- writes feature code.' } },
-  { id: '@back', parent: '@king', target_aria: 'c', state: { name: 'Backend', charter: 'Lead of the backend. Runs lanes.', lanes: { rou2: 'fleet.lane.backend.rou2', keel: 'fleet.lane.backend.keel', bad: 7 } } }
+  { id: '@back', parent: '@king', target_aria: 'c', state: { name: 'Backend', charter: 'Lead of the backend. Runs lanes.', lanes: { anvil: 'fleet.lane.backend.anvil', forge: 'fleet.lane.backend.forge', bad: 7 } } }
 ] });
 assert.deepEqual(laned.roles.map(r => r.id), ['@king', '@back', '@rel'], 'a lane is not a role');
-assert.deepEqual(laned.roles[1].lanes, [{ name: 'rou2', handle: 'fleet.lane.backend.rou2' }, { name: 'keel', handle: 'fleet.lane.backend.keel' }]);
+assert.deepEqual(laned.roles[1].lanes, [{ name: 'anvil', handle: 'fleet.lane.backend.anvil' }, { name: 'forge', handle: 'fleet.lane.backend.forge' }]);
 assert.equal(laned.roles[2].lanes, undefined);
 assert.deepEqual(laned.roles[2].owns, ['the intent queue', 'the cut']);
 assert.equal(laned.roles[2].summary, 'Owns the intent queue.');

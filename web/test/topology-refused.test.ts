@@ -9,10 +9,10 @@ function twoNodes(): TreeState {
   return {
     ready: true,
     freshness: "live",
-    error: "figaro.follow: aria 9f1c0e2a-0000-4000-8000-000000000000/@arias not found",
+    error: "figaro.follow: aria c0debd4f-0000-4000-8000-000000000000/@arias not found",
     daemons: [
       { id: "alpha", self: true, form: "f", phase: "live", error: undefined, more: 0 },
-      { id: "beta", self: false, form: "f", phase: "live", error: "figaro.follow: aria 9f1c0e2a-0000-4000-8000-000000000000/@arias not found", more: 0 },
+      { id: "beta", self: false, form: "f", phase: "live", error: "figaro.follow: aria c0debd4f-0000-4000-8000-000000000000/@arias not found", more: 0 },
     ],
     roots: ["aria-a"],
     more: 0,
@@ -28,7 +28,7 @@ describe("a troupe node that refuses the caller", () => {
     expect(rows[0]!.children![0]!.children!.map((c) => c.id)).toEqual(["aria-a"]);
     expect(rows[1]!.mantra).toBe(REFUSED);
     expect(rows[1]!.children).toEqual([]);
-    expect(JSON.stringify(rows)).not.toMatch(/figaro\.follow|@arias not found|9f1c0e2a/);
+    expect(JSON.stringify(rows)).not.toMatch(/figaro\.follow|@arias not found|c0debd4f/);
   });
 });
 

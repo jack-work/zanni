@@ -1,7 +1,7 @@
 {
  "arias": {
   "arias": {
-   "@744a27e38ebd91da1988a0445709fb7e": {
+   "@c0de9d27d89c2ff1ad8c98ce2445fee0": {
     "forks": {
      "utopia-magazine": {
       "active_at": 1795633869876,
@@ -12,8 +12,8 @@
         "active_at": 1795633872145,
         "ctx_limit": 200000,
         "cwd": "/var/tmp/wave1-capture",
-        "id": "0db18bf026544348761a8caa6f62bcc6",
-        "mantra": "King of Spain fork two",
+        "id": "c0deded319122e2aefdba67c89acfc49",
+        "mantra": "King of Malta fork two",
         "state": "dormant"
        },
        "cymbal-pry": {
@@ -31,48 +31,48 @@
             "bound": true,
             "ctx_limit": 200000,
             "cwd": "/var/tmp/wave1-capture",
-            "id": "fb0937ea5122998248bef8ad29a9a0cb",
+            "id": "c0de04a55ff9b850ca484b649121091c",
             "mantra": "fig batch B: tree like pager",
             "state": "dormant"
            }
           },
-          "id": "bc0cdc692d2a8fb86c8fab44a5176f34",
-          "mantra": "Frontend Strategist",
-          "role": "\"@Frontend Strategist\"",
+          "id": "c0dec3ddef46888539b7e34d209d5b05",
+          "mantra": "Backdrop Strategist",
+          "role": "\"@Backdrop Strategist\"",
           "state": "dormant"
          }
         },
-        "id": "372e67b1c408b17da00e346a3b1db24a",
-        "mantra": "Figaro Engineer",
-        "role": "\"@Figaro Engineer\"",
+        "id": "c0de39c3acfe788f8738d2ca2365535c",
+        "mantra": "Falcon Engineer",
+        "role": "\"@Falcon Engineer\"",
         "state": "dormant"
        },
        "giftshop-handgun": {
         "active_at": 1795633871011,
         "ctx_limit": 200000,
         "cwd": "/var/tmp/wave1-capture",
-        "id": "699cdeadfc5f3bd7abdf5d5d80c163bf",
-        "mantra": "King of Spain fork one",
+        "id": "c0de37bd06bfc7c4b3a9b4e8e9eef91e",
+        "mantra": "King of Malta fork one",
         "state": "dormant"
        }
       },
-      "id": "f02581432bbcf87908043da8570f3c2c",
-      "mantra": "King of Spain",
-      "role": "\"@King of Spain\"",
+      "id": "c0dece6676966a7116b2c8ab8e1a3ecf",
+      "mantra": "King of Malta",
+      "role": "\"@King of Malta\"",
       "state": "dormant"
      }
     },
-    "id": "@744a27e38ebd91da1988a0445709fb7e",
+    "id": "@c0de9d27d89c2ff1ad8c98ce2445fee0",
     "kind": "form",
-    "name": "King of Spain",
+    "name": "King of Malta",
     "state": "form",
-    "target": "f02581432bbcf87908043da8570f3c2c"
+    "target": "c0dece6676966a7116b2c8ab8e1a3ecf"
    },
    "atypical-lasagna": {
     "active_at": 1795633868741,
     "ctx_limit": 200000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "1823184277da9d625d82cb39dbcce382",
+    "id": "c0de0dc4784e551c97ba85873c3bf863",
     "mantra": "scratch: tree sort",
     "state": "dormant"
    },
@@ -80,14 +80,14 @@
     "active_at": 1795633852694,
     "ctx_limit": 200000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "18eb960dfd183d8538edbd7dbd2246bc",
+    "id": "c0debf554d1beb119946b1cdc2f8484c",
     "state": "dormant"
    },
    "dominoes-kamikaze": {
     "active_at": 1795633867606,
     "ctx_limit": 200000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "43a1991cf5b9f788b612bb1bcb26c7e9",
+    "id": "c0dec4c2a85a761e0dece74ab6ffba55",
     "mantra": "older note: spain edge",
     "state": "dormant"
    },
@@ -95,19 +95,19 @@
     "active_at": 1795633876682,
     "ctx_limit": 200000,
     "cwd": "/var/tmp/wave1-capture",
-    "id": "786e9b5088604db4318fa8ba98e01209",
+    "id": "c0dec17a114ebd5c7e8904cbde777d9a",
     "mantra": "newest: scratch",
     "state": "dormant"
    }
   }
  },
- "attend": "fb0937ea5122998248bef8ad29a9a0cb",
+ "attend": "c0de04a55ff9b850ca484b649121091c",
  "ids": {
-  "king": "f02581432bbcf87908043da8570f3c2c",
-  "lane": "fb0937ea5122998248bef8ad29a9a0cb"
+  "king": "c0dece6676966a7116b2c8ab8e1a3ecf",
+  "lane": "c0de04a55ff9b850ca484b649121091c"
  },
  "troupe": {
-  "e3eadfbd-b5fc-4578-b86f-3acab8f411d5": {
+  "c0deaac8-c267-9297-a286-c0def6354c56": {
    "form": "@arias",
    "self": true
   }

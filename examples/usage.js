@@ -207,7 +207,7 @@ window.USAGE_SPAIN = {
       },
       {
        "gateway": "direct",
-       "host": "gluck",
+       "host": "desk",
        "via": "anthropic",
        "requests": 12515,
        "input_tokens": 29632,
@@ -507,7 +507,7 @@ window.USAGE_RECENT = {
       },
       {
        "gateway": "direct",
-       "host": "gluck",
+       "host": "desk",
        "via": "anthropic",
        "requests": 22,
        "last_seen": "2026-11-19T06:32:33Z"

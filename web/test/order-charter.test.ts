@@ -53,9 +53,9 @@ describe("reading a role form", () => {
   });
 
   it("resolves a short form id to the long id the daemon lists", () => {
-    const c = canonOf(["@c0de0001c0de0001c0de0001c0de0001", "7a4409668d09b3eb675a1dbf852ed40a"]);
+    const c = canonOf(["@c0de0001c0de0001c0de0001c0de0001", "c0dee8c9c4b07703598f11c559b32f83"]);
     expect(c("@c0de0001")).toBe("c0de0001c0de0001c0de0001c0de0001");
-    expect(c("7a440966")).toBe("7a4409668d09b3eb675a1dbf852ed40a");
+    expect(c("c0dee8c9")).toBe("c0dee8c9c4b07703598f11c559b32f83");
     expect(c("@zzzzzzzz")).toBe("zzzzzzzz");
     expect(c("c0de")).toBe("c0de");
     const twice = canonOf(["abcdef01aaaa", "abcdef01bbbb"]);

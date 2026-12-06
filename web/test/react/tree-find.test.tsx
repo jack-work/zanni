@@ -38,7 +38,7 @@ describe("the tree's find against the pager's /king on the same forms (pager-fin
     expect(shape(found)).toEqual([
       [0, daemon],
       [1, "arias"],
-      [2, "@King of Spain"],
+      [2, "@King of Malta"],
       [3, "utopia-magazine"],
       [4, "amplifier-rocket"],
       [4, "giftshop-handgun"],
@@ -47,7 +47,7 @@ describe("the tree's find against the pager's /king on the same forms (pager-fin
     ]);
     expect(found.steps.length).toBe(5);
     expect(found.best + 1).toBe(2);
-    expect(found.steps[found.best]).toBe(capture.arias.arias["@744a27e38ebd91da1988a0445709fb7e" as never] && found.rows[4]!.id);
+    expect(found.steps[found.best]).toBe(capture.arias.arias["@c0de9d27d89c2ff1ad8c98ce2445fee0" as never] && found.rows[4]!.id);
   });
 
   it("marks the matched letters in the mantra and in the leaf rows' values", () => {
@@ -56,7 +56,7 @@ describe("the tree's find against the pager's /king on the same forms (pager-fin
     expect(lit(mantra.shown?.mantra)).toEqual(["King"]);
     const role = found.rows.find((r) => r.label === "role")!;
     expect(role.leaf).toBe(true);
-    expect(role.value).toBe('"@King of Spain"');
+    expect(role.value).toBe('"@King of Malta"');
     expect(lit(role.shown?.value)).toEqual(["King"]);
   });
 

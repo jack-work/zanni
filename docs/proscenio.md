@@ -186,7 +186,7 @@ the bar: it repaints on scroll.
   explicit `enter()`, a plain-span mark, scale 1 on the receiver, `scroller`,
   never forcing a hidden header visible, the Tab-only trap, slots moved not
   cloned.
-- keel (El Taller, @2b443573): the account above is theirs. keel will move
+- keel (El Taller, @c0deea51): the account above is theirs. keel will move
   `#bar` and `bar.js` onto proscenio once built, on these terms: dark theme
   through keel's tokens, behaviour parity with each row as a browser test
   (tap guards and the sheet holding the bar included), vendored into

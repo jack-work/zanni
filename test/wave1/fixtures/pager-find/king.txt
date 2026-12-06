@@ -1,12 +1,12 @@
 /king  2/5
-  e3eadfbd-b5fc-4578-b86f-3acab8f411d5: {form: "@arias", self: true}
+  c0deaac8-c267-9297-a286-c0def6354c56: {form: "@arias", self: true}
   └─ arias (5)
-     └─ @744a27e38ebd91da1988a0445709fb7e (6)
+     └─ @c0de9d27d89c2ff1ad8c98ce2445fee0 (6)
         ├─ forks (1)
-        │  └─ utopia-magazine (8)  "@King of Spain"  "King of Spain"
+        │  └─ utopia-magazine (8)  "@King of Malta"  "King of Malta"
         │     ├─ forks (3)
-▸       │     │  ├─ amplifier-rocket (7)  "King of Spain fork two"
-        │     │  └─ giftshop-handgun (7)  "King of Spain fork one"
-        │     └─ role: "@King of Spain"
-        └─ name: King of Spain
+▸       │     │  ├─ amplifier-rocket (7)  "King of Malta fork two"
+        │     │  └─ giftshop-handgun (7)  "King of Malta fork one"
+        │     └─ role: "@King of Malta"
+        └─ name: King of Malta
 ⌕ · wrangle-buffalo · fig batch B: tree like pager                                                         0/200.0k 0.0%

@@ -3,7 +3,7 @@ import { NO_SUGGESTIONS, applyCandidate, forkSpecOf, keysOf, pathOf, planOf, sug
 
 const src: Sources = {
   arias: [
-    { id: "c0ffee01".repeat(4), label: "Zanni: ship ordine" },
+    { id: "c0ffee01".repeat(4), label: "Pittore: ship board" },
     { id: "c0ffee02".repeat(4), label: "Frontend Engineer" },
   ],
   keys: ["mantra", "system.model", "tools.shell", "runtime.pid", "name"],
@@ -95,8 +95,8 @@ describe("suggest", () => {
   });
 
   it("completes arias, keys, outfits and subcommands from what the page already knows", () => {
-    expect(suggest("attend zan", src).items.map((c) => c.label)).toEqual(["Zanni: ship ordine"]);
-    expect(suggest("fork ", src).items.map((c) => c.label)).toEqual(["Zanni: ship ordine", "Frontend Engineer"]);
+    expect(suggest("attend pit", src).items.map((c) => c.label)).toEqual(["Pittore: ship board"]);
+    expect(suggest("fork ", src).items.map((c) => c.label)).toEqual(["Pittore: ship board", "Frontend Engineer"]);
     expect(suggest("set ", src).items.map((c) => c.text)).toEqual(["mantra", "tools.shell"]);
     expect(suggest("set mantra ", src).items).toEqual([]);
     expect(suggest("new -O s", src).items.map((c) => c.text)).toEqual(["sonn5-kic", "opus5-ant"]);

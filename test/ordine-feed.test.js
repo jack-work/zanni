@@ -20,18 +20,18 @@ function deferred() {
 const order = {
   root: '@king',
   forms: [
-    { id: '@king', handle: '@mahogany-apple', parent: null, target_aria: 'aria-king', state: { 'role-name': 'King of Spain', charter: 'Seat of spain.' } },
-    { id: '@eng', handle: '@urgent-dynamite', parent: '@king', target_aria: 'aria-eng', state: { 'role-name': 'Figaro Engineer' } },
-    { id: '@zanni', handle: '@flypaper-atlas', parent: '@king', target_aria: 'aria-zanni', state: { 'role-name': 'Il Zanni' } },
-    { id: '@zap', handle: '@frosting-pushup', parent: '@king', target_aria: 'aria-zap', state: { 'role-name': 'El Zapador' } }
+    { id: '@king', handle: '@quartz-heron', parent: null, target_aria: 'aria-king', state: { 'role-name': 'King of Malta', charter: 'Seat of spain.' } },
+    { id: '@eng', handle: '@mellow-sparrow', parent: '@king', target_aria: 'aria-eng', state: { 'role-name': 'Falcon Engineer' } },
+    { id: '@zanni', handle: '@copper-lantern', parent: '@king', target_aria: 'aria-zanni', state: { 'role-name': 'Il Pittore' } },
+    { id: '@zap', handle: '@velvet-anchor', parent: '@king', target_aria: 'aria-zap', state: { 'role-name': 'El Barquero' } }
   ],
   topology: { 'aria-w1': 'aria-eng' },
   arias: [
-    { id: 'aria-king', handle: 'gimmick-olympics', state: 'active' },
-    { id: 'aria-eng', handle: 'lukewarm-utmost', state: 'active' },
-    { id: 'aria-zanni', handle: 'silicon-ocular', state: 'active' },
-    { id: 'aria-zap', handle: 'tapestry-pageant', state: 'dormant' },
-    { id: 'aria-w1', handle: 'settler-shovel', state: 'dormant', mantra: 'Pager topology views' }
+    { id: 'aria-king', handle: 'quartz-pelican', state: 'active' },
+    { id: 'aria-eng', handle: 'amber-compass', state: 'active' },
+    { id: 'aria-zanni', handle: 'hollow-thimble', state: 'active' },
+    { id: 'aria-zap', handle: 'maple-ferry', state: 'dormant' },
+    { id: 'aria-w1', handle: 'pebble-orchard', state: 'dormant', mantra: 'Pager topology views' }
   ]
 };
 const second = { root: '@other', forms: [{ id: '@other', parent: null, target_aria: 'aria-o', state: { name: 'Other order' } }], topology: {}, arias: [{ id: 'aria-o', state: 'idle' }] };
@@ -41,7 +41,7 @@ const current = { status: 'current', observed_at: '2026-11-17T04:00:00Z', orders
   const view = fakeView();
   const calls = [];
   const feed = ordine.feed(view, {
-    url: 'hierarchy', immediate: false, uiOwner: '@flypaper-atlas', deploymentOwner: '@frosting-pushup',
+    url: 'hierarchy', immediate: false, uiOwner: '@copper-lantern', deploymentOwner: '@velvet-anchor',
     fetch: async (url, init) => { calls.push([url, init]); return reply(200, current); }
   });
   assert.equal(await feed.refresh(), 'current');

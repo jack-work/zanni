@@ -1,6 +1,6 @@
 """The tree's order and role rows as the pager's :ls draws them.
 
-fixtures/pager-tree/roles-ls.txt is a tmux capture of figaro 365fa68c9's :ls
+fixtures/pager-tree/roles-ls.txt is a tmux capture of figaro's :ls
 (@arias rows carry `recency`, a role row takes its holder's) on an isolated
 daemon; roles-recency.json is that daemon's @troupe and @arias. The web serves
 the same forms, attends the same aria, and must draw the same rows: the role

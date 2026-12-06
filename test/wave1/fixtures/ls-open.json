@@ -2,7 +2,7 @@
  "rows": [
   {
    "depth": 0,
-   "label": "08dd4fd2-594b-40e7-841b-4029fc8402e3",
+   "label": "c0defbbf-0360-fd3d-8808-c0de47605234",
    "count": 2,
    "cursor": false,
    "here": true,
@@ -31,7 +31,7 @@
    "here": false,
    "role": "@wave1role",
    "mantra": "hello holder",
-   "id": "31a2c87ece95b56673d9e2e7035d6c0c",
+   "id": "c0de0b5d15f7a08a38d855b55b5716ee",
    "kind": "aria",
    "tones": {
     "label": "body",
@@ -47,7 +47,7 @@
    "hint": "Enter attend · x kill",
    "here": true,
    "mantra": "root of the tree",
-   "id": "0721c22bfa86d935d17748d782523ba3",
+   "id": "c0de9aa204c8962727041890d56a1334",
    "kind": "aria",
    "tones": {
     "row": "cursor"
@@ -60,7 +60,7 @@
    "cursor": false,
    "here": false,
    "mantra": "root of the tree",
-   "id": "ce34188080700df18f6d9ac6a43e2c05",
+   "id": "c0de58d9868da7ba9db2dde2caae46e8",
    "kind": "aria",
    "tones": {
     "label": "body",
@@ -74,7 +74,7 @@
    "cursor": false,
    "here": false,
    "mantra": "root of the tree",
-   "id": "7621c96b72d153657678732c11176126",
+   "id": "c0de9e5b3d7a26002a25ad310e175e45",
    "kind": "aria",
    "tones": {
     "label": "body",
@@ -88,7 +88,7 @@
    "cursor": false,
    "here": false,
    "mantra": "fork at turn 2",
-   "id": "4405905e50efcae8023ab70513a06cb4",
+   "id": "c0def98762db4dadd302383598515611",
    "kind": "aria",
    "tones": {
     "label": "body",
@@ -97,12 +97,12 @@
   },
   {
    "depth": 3,
-   "label": "computer-railroad",
+   "label": "computer-windmill",
    "count": 9,
    "cursor": false,
    "here": false,
    "mantra": "tail fork a",
-   "id": "306f9a3ffe688196f550cdd8b82c0588",
+   "id": "c0de9b1e87cfb3a9a3ebdfbf1a5fbffb",
    "kind": "aria",
    "tones": {
     "label": "body",

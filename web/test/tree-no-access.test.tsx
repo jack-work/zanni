@@ -7,7 +7,7 @@ import { App } from "../src/app";
 import { bootAtom } from "zanni-react/jotai";
 import { mock } from "./mock";
 
-const refusal = "figaro.follow: aria cccb44ac-420c-4d2f-b39a-78ab25c426bf/@arias not found";
+const refusal = "figaro.follow: aria c0de29fc-a3b0-299a-9144-c0de5762d09a/@arias not found";
 
 function narrowGrantDoor(): AriaClient {
   const core = mock.create({ step: 1, pageBytes: 3000 });
