@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { answerStateOf, answerValue, pathOfAsk, refusalText, sha256Hex, shownText, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local } from "./answers";
+import { answerStateOf, answerValue, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local } from "./answers";
 import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { ageLabel, ageTone, askGone, boardOf, type Board, type BoardAsk } from "./board";
@@ -16,8 +16,8 @@ const TICK_MS = 60_000;
 
 const WORDS: Record<Choice, string> = { yes: "Yes", no: "No", later: "Later", other: "Other" };
 
-function useShownSha(ask: BoardAsk): string | undefined {
-  const text = shownText(ask);
+function usePinSha(ask: BoardAsk): string | undefined {
+  const text = ask.pin;
   const [sha, setSha] = useState<{ text: string; sha: string }>();
   useEffect(() => {
     let live = true;
@@ -32,7 +32,7 @@ function useShownSha(ask: BoardAsk): string | undefined {
 function useAnswer(ask: BoardAsk): { state: AnswerState; sha: string | undefined; unread: string | undefined } {
   const form = useAtomValue(answersFormAtom);
   const local = useAtomValue(localAnswersAtom).get(ask.id);
-  const sha = useShownSha(ask);
+  const sha = usePinSha(ask);
   const stored = form?.phase === "ready" ? storedAnswer(form.root, pathOfAsk(ask)) : undefined;
   const unread = form?.refusal ? form.refusal.reason || form.refusal.kind : form?.phase === "gone" ? "the answers form is gone" : undefined;
   return { state: answerStateOf(stored, local, sha), sha, unread };

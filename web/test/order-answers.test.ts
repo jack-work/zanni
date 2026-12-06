@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EditResult, FormsClient, Json } from "figaro-forms";
-import { ANSWERS_FORM, answerOf, answerPath, answerStateOf, answerValue, decodeSegment, encodeSegment, pathOfAsk, refusalText, sha256Hex, shownText, storedAnswer, writeAnswer, type Answer } from "../src/order/answers";
+import { ANSWERS_FORM, answerOf, answerPath, answerStateOf, answerValue, decodeSegment, encodeSegment, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type Answer } from "../src/order/answers";
+import { pinOf } from "../src/order/board";
 
 const FORM = "@c0de0001c0de0001c0de0001c0de0001";
 const SHA = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -27,15 +28,20 @@ describe("answer paths", () => {
   });
 });
 
-describe("the hash over the shown text", () => {
+describe("the pin anyone can recompute from the asking form", () => {
   it("is sha256 hex", async () => {
     expect(await sha256Hex("abc")).toBe(SHA);
   });
 
-  it("covers the ask line and the context when they differ", () => {
-    expect(shownText({ ask: "Go?", context: "Go?" })).toBe("Go?");
-    expect(shownText({ ask: "Go?", context: "" })).toBe("Go?");
-    expect(shownText({ ask: "Go on L1.", context: "Design closed." })).toBe("Go on L1.\n\nDesign closed.");
+  it("is compact JSON of form id, kind, key and the stored text, nothing derived", () => {
+    expect(pinOf("c0de0001", "pending", "widget-keys", "Go? Yes.")).toBe('["@c0de0001","pending","widget-keys","Go? Yes."]');
+    expect(pinOf("@c0de0101", "queue", "c0de-seam", ["Go on L1.", ""])).toBe('["@c0de0101","queue","c0de-seam",["Go on L1.",""]]');
+  });
+
+  it("matches the docs' vectors, which python json.dumps(v, ensure_ascii=False, separators=(',', ':')) and jq -cj give too", async () => {
+    const odd = "Rotate the \u201cwidget\u201d keys.\nAsked 11-18 \u2028 na\u00efve \"q\" \\ \t";
+    expect(await sha256Hex(pinOf("@c0de0001", "pending", "widget-keys", odd))).toBe("8bc654c5daeb5db5bae42c775d74b2a73c638cc58dfe800a01ec4844d7c87cdd");
+    expect(await sha256Hex(pinOf("@c0de0101", "queue", "c0de-seam", ["Go on lanes L1-L3.", "Design closed. Build on zanni lane/c0de-seam deadbeef7."]))).toBe("73a9a4a717257b302aaafef6c7ab42842d0f85b5003745eddc24a0102e9ca76b");
   });
 });
 

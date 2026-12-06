@@ -126,6 +126,20 @@ describe("the board", () => {
     expect(ask).toMatchObject({ since: Date.parse(at), approx: false, asker: { name: "Crown", form: "@c0de0001", listed: true }, claim: "Widget Engineer" });
   });
 
+  it("pins each ask to its form, kind, key and stored text: the shown line and fallback context are not in it", () => {
+    const board = boardOf(
+      [
+        crown({ keys: "Rotate the keys. Asked 11-24.", shaped: { text: "Shaped ask.", seat: "Crown" } }),
+        queue({ seam: { title: "Seam", state: "blocked", attention: BOSS, blocked_on: "Go?", amendments: [{ note: "later note" }] } }),
+      ],
+      NOW,
+    );
+    const pin = (key: string) => board.asks.find((a) => a.key === key)!.pin;
+    expect(pin("keys")).toBe(JSON.stringify(["@c0de0001", "pending", "keys", "Rotate the keys. Asked 11-24."]));
+    expect(pin("shaped")).toBe(JSON.stringify(["@c0de0001", "pending", "shaped", "Shaped ask."]));
+    expect(pin("seam")).toBe(JSON.stringify(["@c0de0101", "queue", "seam", ["Go?", ""]]));
+  });
+
   it("does not let a form pose as another seat: who asks is the form's own role and id, and a form off the roster is unverified", () => {
     const poser: Read = {
       id: "@c0de0201",

@@ -31,6 +31,7 @@ export interface BoardAsk {
   readonly context: string;
   readonly asker: Asker;
   readonly claim: string;
+  readonly pin: string;
   readonly state: string;
   readonly since: number | undefined;
   readonly approx: boolean;
@@ -56,6 +57,8 @@ export const branchHref = (repo: string, branch: string): string => keelRepo(rep
 export const logHref = (path: string): string => keelRepo(LOG_REPO) + "/blob/master/" + path.split("/").map(encodeURIComponent).join("/");
 
 export const askId = (kind: AskKind, form: string, key: string): string => kind + ":" + bare(form) + ":" + key;
+
+export const pinOf = (form: string, kind: AskKind, key: string, stored: string | readonly [string, string]): string => JSON.stringify(["@" + bare(form), kind, key, stored]);
 
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/g;
 const LOG_RE = /(?:~\/\.captains-log\/|(?<![\w/]))(20\d\d\/[01]\d\/[0-3]\d\/[\w.-]+\.md)\b/g;
@@ -197,6 +200,7 @@ function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
         context: body,
         asker,
         claim: claimOf(isObject(raw) ? text(raw.seat) : "", asker),
+        pin: pinOf(read.id, "pending", key, body),
         state: "pending",
         since,
         approx: at === undefined && since !== undefined,
@@ -235,7 +239,8 @@ function queueAsksOf(read: Read, isId: IsId): BoardAsk[] {
     .filter((e) => e.attention === BOSS && !FINISHED.has(e.state))
     .map((e) => {
       const blocked = extraText(e, "blocked_on");
-      const detail = extraText(e, "detail") || e.amendments.at(-1)?.note || "";
+      const stored = extraText(e, "detail");
+      const detail = stored || e.amendments.at(-1)?.note || "";
       return {
         id: askId("queue", queue.id, e.id),
         kind: "queue" as const,
@@ -246,6 +251,7 @@ function queueAsksOf(read: Read, isId: IsId): BoardAsk[] {
         context: detail,
         asker,
         claim: claimOf(e.claimedBy?.role || e.owner || e.requestedBy?.role || "", asker),
+        pin: pinOf(queue.id, "queue", e.id, [blocked, stored]),
         state: e.state,
         since: instant(e.stateAt),
         approx: false,

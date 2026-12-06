@@ -26,7 +26,7 @@ Taken from the entry's `repo`, `branch`, `commits`, `links` and `body`, and from
 An opened ask has a note field and four buttons: Yes, No, Later, Other (Other needs a note). A tap writes one key on one form, `@asks-answers` (`@b8a995b44477924b5486e2ccc53ae286`), through the figaro-forms `FormsClient`: retain the form, wait for it to load, set the path, release. Nothing else is written, and no other form is touched.
 
 - Path: `answers.<form>.<kind>.<key>`, kind `pending` or `queue`. `<form>` is the asking form's id without `@`; `<form>` and `<key>` are encoded so no segment holds a dot or any other path syntax: `A-Z a-z 0-9 _ -` stay as they are, every other character becomes `~` and two upper-case hex digits per UTF-8 byte (`zanni.pick` is `zanni~2Epick`, `~` is `~7E`).
-- Value: `{choice: "yes" | "no" | "later" | "other", note, at, ask_sha256, by: "boss"}`; `at` is RFC 3339 UTC. `ask_sha256` is the SHA-256 hex (WebCrypto) of the ask as shown: the ask line, and when the context differs from it, a blank line and the context.
+- Value: `{choice: "yes" | "no" | "later" | "other", note, at, ask_sha256, by: "boss"}`; `at` is RFC 3339 UTC. `ask_sha256` pins the answer to the ask's text as stored, below.
 
 What the opened ask says:
 
@@ -38,6 +38,26 @@ What the opened ask says:
 
 The row's meta line carries the same mark (answered, stale answer, refused). A tap on an answered ask overwrites the answer.
 
-The King studies the form and folds each answer: a pending item into `comms.decisions.<key>` and out of `comms.pending`; a queue entry as an amendment with `attention` back to `owner`. He then removes the answer key, and the ask leaves the board with it.
+## The pin
+
+`ask_sha256` is the SHA-256 hex of the UTF-8 bytes of compact JSON `[form, kind, key, stored]`, recomputable from the asking form alone:
+
+- `form`: the asking form's id with `@` (the decoded `<form>` segment of the answer path, `@` in front).
+- `kind`, `key`: as in the path, decoded.
+- `stored`: for `pending`, the item as stored: the string, or its `text` when it is an object. For `queue`, the pair `[blocked_on, detail]` of the entry, each the stored string or `""`.
+
+Nothing derived is in it: not the first sentence, title, seat, links or the amendment the page falls back to for context. Compact JSON is what `JSON.stringify` writes: no spaces, non-ASCII as raw UTF-8, only `"`, `\` and control characters escaped. `jq -cj` and Python `json.dumps(v, ensure_ascii=False, separators=(",", ":"))` give the same bytes; Go's `json.Marshal` does not (it escapes `<`, `>`, `&`, U+2028 and U+2029).
+
+Vector: `["@c0de0101","queue","c0de-seam",["Go on lanes L1-L3.","Design closed. Build on zanni lane/c0de-seam deadbeef7."]]` hashes to `73a9a4a717257b302aaafef6c7ab42842d0f85b5003745eddc24a0102e9ca76b`.
+
+```sh
+printf '%s' '["@c0de0001","pending","widget-keys","Rotate the keys."]' | jq -cj . | sha256sum
+```
+
+## Folding
+
+Verify before fold: for each answer, the King reads the asking form, rebuilds `[form, kind, key, stored]` from it, hashes it and compares with `ask_sha256`. If they differ, or the ask is gone, the answer is stale: he does not fold it, and leaves it for the boss to answer again (the page shows it as stale). Only a matching answer is folded.
+
+The King studies the form and folds each matching answer: a pending item into `comms.decisions.<key>` and out of `comms.pending`; a queue entry as an amendment with `attention` back to `owner`. He then removes the answer key, and the ask leaves the board with it.
 
 Grant: today the gateway role holds `set:*`, so the write passes, and it is broader than this page needs. The narrow grant (this form, under `answers.` only) comes with the gateway's per-route templates.

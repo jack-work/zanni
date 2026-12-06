@@ -129,7 +129,7 @@ test.describe("the asks board against the fake door", () => {
   });
 });
 
-const SEAM_TEXT = "Go on lanes L1-L3.\n\nDesign closed. Build on zanni lane/c0de-seam deadbeef7.";
+const SEAM_TEXT = JSON.stringify([WIDGET, "queue", "c0de-seam", ["Go on lanes L1-L3.", "Design closed. Build on zanni lane/c0de-seam deadbeef7."]]);
 const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
 const SEAM_PATH = ["answers", WIDGET.slice(1), "queue", "c0de-seam"];
 const seamAnswer = (core: AnswersCore) => SEAM_PATH.reduce((v: any, k) => v?.[k], core.forms[ANSWERS_FORM]);

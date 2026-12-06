@@ -51,8 +51,6 @@ export const answerPath = (form: string, kind: AskKind, key: string): string[] =
 
 export const pathOfAsk = (ask: Pick<BoardAsk, "form" | "kind" | "key">): string[] => answerPath(ask.form, ask.kind, ask.key);
 
-export const shownText = (ask: Pick<BoardAsk, "ask" | "context">): string => (ask.context && ask.context !== ask.ask ? ask.ask + "\n\n" + ask.context : ask.ask);
-
 export async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", UTF8.encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
