@@ -21,6 +21,14 @@ PASTES = [
 ]
 
 
+FILES = {
+    "png": ("dot.png", "image/png", bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a2f9c1d40000000049454e44ae426082")),
+    "pdf": ("notes.pdf", "application/pdf", b"%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n"),
+    "text": ("readme.png", "image/png", b"not an image at all"),
+    "empty": ("empty.pdf", "application/pdf", b""),
+}
+
+
 def expand(spec):
     return spec["text"] if "text" in spec else spec["rep"][0] * spec["rep"][1]
 
@@ -54,6 +62,12 @@ class Composer(Campaign):
             return {"k": "clear"}
         if r < 0.92:
             return {"k": "send"}
+        if r < 0.935:
+            return {"k": "newline"}
+        if r < 0.95:
+            return {"k": "long"}
+        if r < 0.96:
+            return {"k": "attach", "files": [rng.choice(list(FILES)) for _ in range(rng.choice([1, 1, 2, 3]))]}
         if r < 0.96:
             return {"k": rng.choice(["blur", "focus"])}
         return {"k": "wait", "ms": rng.choice([50, 200, 600])}
@@ -108,6 +122,21 @@ class Composer(Campaign):
             run.typed = ""
         elif k == "send":
             self.send(run)
+        elif k == "newline":
+            self.focus(run)
+            page.keyboard.press("Shift+Enter")
+            run.typed += "\n"
+        elif k == "long":
+            if run.typed.strip():
+                return
+            self.focus(run)
+            page.keyboard.press("Control+A")
+            page.keyboard.press("Delete")
+            run.typed = "[long] go"
+            page.keyboard.insert_text(run.typed)
+            self.send(run)
+        elif k == "attach":
+            self.attach(run, a["files"])
         elif k == "blur":
             page.evaluate("document.activeElement && document.activeElement.blur()")
         elif k == "focus":
@@ -116,6 +145,25 @@ class Composer(Campaign):
             page.wait_for_timeout(a["ms"])
         else:
             raise ValueError(k)
+
+    def attach(self, run, names):
+        page = run.page
+        picker = page.locator(".fw-picker")
+        if not picker.count() or page.locator(".zr-attach[disabled]").count():
+            return
+        picker.set_input_files([{"name": FILES[n][0], "mimeType": FILES[n][1], "buffer": FILES[n][2]} for n in names])
+        end = 60
+        while end and page.locator(".zr-tray-item[data-status='uploading']").count():
+            page.wait_for_timeout(50)
+            end -= 1
+        if not end:
+            raise Failure("attach-stuck", "an attachment still reads uploading after 3s")
+        items = page.evaluate("[...document.querySelectorAll('.zr-tray-item')].map((i) => [i.dataset.status, i.title])")
+        for status, title in items:
+            if status == "failed" and not title.strip():
+                raise Failure("attach-silent", "a refused attachment shows no reason")
+        if run.engine == "chromium" and page.evaluate("document.activeElement === document.querySelector('.zr-input')") is False and run.profile == "desktop":
+            raise Failure("attach-focus", "picking a file left focus off the composer")
 
     def send(self, run):
         before = len(run.stack.state()["sent"])
@@ -143,3 +191,5 @@ class Composer(Campaign):
             raise Failure("sent-text", "typed %s, the door got %s" % (clip(run.typed), clip(got)))
         run.typed = ""
         run.page.wait_for_timeout(50)
+        if run.page.locator(".zr-tray-item[data-status='ready']").count():
+            raise Failure("attach-kept", "a sent message left its attachments in the tray")
