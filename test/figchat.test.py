@@ -40,6 +40,7 @@ def settle_motion(pg):
 
 
 def open_pit(pg):
+    until(pg, "!document.documentElement.dataset.vt")
     if not pg.locator(".zr-pit[role=dialog]").count():
         pg.locator(".zr-pit-knob").focus()
         pg.keyboard.press("Enter")
