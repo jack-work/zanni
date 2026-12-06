@@ -195,6 +195,18 @@ describe("the issue forest", () => {
     expect(blocksOf(forest).get("@b")).toEqual(["@a"]);
   });
 
+  it("a blocked_by list of 30000 repeats of one form names its blocker once and stays linear", () => {
+    const forms: Forms = {
+      "@a": { praxis: { topic: "plain", k: 0, n: 1, summary: "hostile", blocked_by: Array.from({ length: 30000 }, () => "@b") } },
+      "@b": issue({ status: "claimed" }),
+    };
+    const forest = forestOf({ rows: [row("@a"), row("@b")], extra: [], look: lookIn(forms) });
+    const started = performance.now();
+    const blocks = blocksOf(forest);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(blocks.get("@b")).toEqual(["@a"]);
+  });
+
   it("keeps praxis.status over the queue state when both are there", () => {
     const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn({ "@a": issue({ status: "pr-open", queue: { form: "@q", state: "in-progress" } }) }) });
     expect(forest.roots[0]!.status).toBe("pr-open");

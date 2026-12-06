@@ -231,7 +231,10 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
   const grafts = new Map<string, string[]>();
   for (const seed of new Set(seeds.map((s) => s.form))) {
     const up = text(parsed(seed).p?.parent_form);
-    if (up && up !== seed) grafts.set(up, [...(grafts.get(up) ?? []), seed]);
+    if (!up || up === seed) continue;
+    const list = grafts.get(up);
+    if (list) list.push(seed);
+    else grafts.set(up, [seed]);
   }
   const graftsOf = (form: string): readonly string[] => grafts.get(form) ?? [];
   const under = underSomeone(seeds.map((s) => s.form), parsed, graftsOf);
@@ -386,7 +389,11 @@ export function blocksOf(forest: Forest): ReadonlyMap<string, readonly string[]>
   for (const node of forest.byKey.values()) {
     if (seen.has(node)) continue;
     seen.add(node);
-    for (const b of node.blockedBy) out.set(b, [...(out.get(b) ?? []), node.key]);
+    for (const b of new Set(node.blockedBy)) {
+      const list = out.get(b);
+      if (list) list.push(node.key);
+      else out.set(b, [node.key]);
+    }
   }
   return out;
 }
