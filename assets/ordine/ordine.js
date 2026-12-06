@@ -447,7 +447,15 @@ var ordine = (function () {
       tools.hidden = view !== 'map';
       hint.hidden = !!expanded;
     }
+    function boundPan() {
+      if (!graph || !viewport.clientWidth) return;
+      const w = graph.width * zoom, h = graph.height * zoom, vw = viewport.clientWidth, vh = viewport.clientHeight || h;
+      const keepX = Math.min(64, w), keepY = Math.min(64, h);
+      pan = { x: Math.min(vw - keepX, Math.max(keepX - w, pan.x)), y: Math.min(vh - keepY, Math.max(keepY - h, pan.y)) };
+    }
     function applyCamera() {
+      boundPan();
+      scene.style.setProperty('--ordine-zoom', String(zoom));
       scene.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
       zoomLabel.textContent = Math.round(zoom * 100) + '%';
     }
