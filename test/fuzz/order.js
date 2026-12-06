@@ -230,12 +230,12 @@ function hostile(g, snap) {
     case 1: { const a = pick(), b = pick(); a.parent = b.id; b.parent = a.id; break; }
     case 2: { const f = pick(); f.parent = '@missing'; break; }
     case 3: { const f = pick(); f.target_aria = 'a-root'; break; }
-    case 4: s.forms.push({ id: '@orphan1', parent: '@orphan2', target_aria: 'x', state: {} }, { id: '@orphan2', parent: '@orphan1', target_aria: 'y', state: {} }); break;
+    case 4: { const k = s.forms.length; s.forms.push({ id: '@orphan1-' + k, parent: '@orphan2-' + k, target_aria: 'x', state: {} }, { id: '@orphan2-' + k, parent: '@orphan1-' + k, target_aria: 'y', state: {} }); break; }
     case 5: { const f = pick(); f.state.lanes = { '': 'x', a: 3, b: null, c: 'ok' }; break; }
     case 6: { const f = pick(); f.state.charter = '**Owns:**\n' + '- item;\n'.repeat(500); break; }
     case 7: { const f = pick(); f.state['role-name'] = '<img src=x onerror=alert(1)>' + 'x'.repeat(400); break; }
     case 8: s.arias.forEach(a => { if (a.id.startsWith('a-w')) a.parent = g.pick(s.arias).id; }); break;
-    case 9: { const f = pick(); if (f.id !== s.root) f.id = '__proto__'; break; }
+    case 9: { const f = pick(); if (f.id !== s.root && !s.forms.some(o => o.id === '__proto__')) f.id = '__proto__'; break; }
     case 10: s.forms.forEach(f => { f.handle = '@same'; }); break;
     case 11: { const f = g.pick(s.forms); f.state = null; break; }
   }
@@ -261,6 +261,22 @@ function checkOrder(snap, options) {
     try { graphs.push(ordine.layout(model, { expanded: id })); } catch (e) { return { throws: 'layout-open:' + e.message, out, model }; }
   }
   if (JSON.stringify(model) !== frozen) out.push('layout-mutates-model');
+  for (const gr of graphs.slice(0, 4)) {
+    const ids = gr.nodes.map(n => n.id);
+    for (let k = 0; k < 6; k++) {
+      const from = ids[(k * 7) % ids.length], to = ids[(k * 3 + 1) % ids.length];
+      const t0 = process.hrtime.bigint();
+      let route;
+      try { route = ordine.handoffRoute(gr, { from, to, kind: 'ui' }); } catch (e) { out.push('handoffRoute-throws'); continue; }
+      if (Number(process.hrtime.bigint() - t0) / 1e6 > 100) out.push('handoffRoute-slow');
+      if (!route) continue;
+      for (let i = 1; i < route.points.length; i++) {
+        const a = route.points[i - 1], b = route.points[i];
+        if (a.x !== b.x && a.y !== b.y) out.push('handoff-nonorthogonal');
+        for (const n of gr.nodes) if (hits(a, b, n)) out.push('handoff-through-node');
+      }
+    }
+  }
   for (const gr of graphs) {
     const bad = [];
     walkNumbers(gr.nodes, 'nodes', bad); walkNumbers(gr.edges, 'edges', bad);
@@ -373,7 +389,20 @@ function bench() {
   return table;
 }
 
-if (opt('dump', false)) {
+if (opt('canary', false)) {
+  const g = rng(1), graph = randomGraph(g, { nodes: 12, density: 1.2 });
+  const good = strati.layout(graph, { width: 900 });
+  const clean = checkOrthogonal(graph, good, { columns: 4 });
+  const broken = JSON.parse(JSON.stringify(good));
+  broken.nodes[1].x = broken.nodes[0].x; broken.nodes[1].y = broken.nodes[0].y;
+  broken.edges[0].points[1].x += 1;
+  broken.nodes[2].width = NaN;
+  const caught = new Set(checkOrthogonal(graph, broken, { columns: 4 }));
+  const need = ['node-overlap', 'nonorthogonal-segment', 'non-finite-coordinate'];
+  const missed = need.filter(k => !caught.has(k));
+  console.log(JSON.stringify({ clean, caught: [...caught], missed }));
+  process.exitCode = clean.length || missed.length ? 1 : 0;
+} else if (opt('dump', false)) {
   const g = rng(SEED + 11), list = [];
   for (let i = 0; i < Number(opt('dump', 12)); i++) {
     const shape = g.pick([{}, { leads: 3, lanes: 30, workers: 40 }, { leads: 14, staff: 8, workers: 60 }, { leads: 1, staff: 12, workers: 60 }, { leads: 0 }]);

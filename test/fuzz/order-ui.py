@@ -180,6 +180,7 @@ def run():
                 page.locator('.ordine-find input').focus()
                 for _ in range(60):
                     page.keyboard.press('Tab')
+                    page.wait_for_timeout(50)
                     f = page.evaluate(FOCUS_PROBE)
                     if not f:
                         continue
