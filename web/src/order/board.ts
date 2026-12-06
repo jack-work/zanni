@@ -1,6 +1,6 @@
 import { isObject, type JsonObject } from "figaro-forms";
 import { bare } from "./charter";
-import type { Read } from "./derive";
+import type { FormRead, Read } from "./derive";
 import { instant, text } from "zanni-react/jotai/lib/json";
 import { entriesOf, safeHref, type Entry } from "./queue";
 
@@ -40,8 +40,23 @@ export interface BoardAsk {
 
 export interface Board {
   readonly asks: readonly BoardAsk[];
-  readonly unread: readonly string[];
+  readonly unread: readonly Unread[];
   readonly settled: boolean;
+}
+
+export interface Unread {
+  readonly id: string;
+  readonly why: string;
+}
+
+const UNREAD: Partial<Record<FormRead["phase"], string>> = { gone: "gone", failed: "could not be read", incompatible: "cannot be read by this page" };
+
+export function unreadWhy(form: FormRead): string | undefined {
+  if (form.refusal !== undefined) {
+    const { kind, reason } = form.refusal;
+    return "closed to you" + (reason || kind ? ": " + (reason || kind) : "");
+  }
+  return UNREAD[form.phase];
 }
 
 export const KEEL = "https://keel.kelliher.info/_keel/";
@@ -329,11 +344,12 @@ export function boardOf(reads: readonly Read[], now: number, known: Iterable<str
   memo.begin(ids.join(","));
   const scan: Scan = { now, isId: isIdIn(ids), memo };
   const asks: BoardAsk[] = [];
-  const unread: string[] = [];
+  const unread: Unread[] = [];
   let settled = true;
   for (const r of reads) {
-    if (r.form.refusal !== undefined || r.form.phase === "gone") {
-      unread.push(r.id);
+    const why = unreadWhy(r.form);
+    if (why !== undefined) {
+      unread.push({ id: r.id, why });
       continue;
     }
     if (r.form.phase === "loading") {

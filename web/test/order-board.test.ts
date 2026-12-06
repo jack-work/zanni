@@ -198,12 +198,24 @@ describe("the board", () => {
     expect(b).toMatchObject({ asker: { name: "", form: "@c0de0202", listed: true }, claim: "Crown" });
   });
 
+  it("says why each unread form could not be read", () => {
+    const at = (id: string, form: Partial<FormRead>): Read => ({ id, form: { root: {}, ready: false, refusal: undefined, phase: "loading", freshness: "current", ...form }, role: undefined, queue: undefined, listed: true });
+    const board = boardOf([at("@c0de0104", { phase: "gone" }), at("@c0de0105", { phase: "failed" }), at("@c0de0106", { phase: "incompatible" }), at("@c0de0107", { refusal: { key: "", kind: "denied", reason: "" } })], NOW);
+    expect(board.unread).toEqual([
+      { id: "@c0de0104", why: "gone" },
+      { id: "@c0de0105", why: "could not be read" },
+      { id: "@c0de0106", why: "cannot be read by this page" },
+      { id: "@c0de0107", why: "closed to you: denied" },
+    ]);
+    expect(board.asks).toEqual([]);
+  });
+
   it("puts an ask of unknown age last and names forms it could not read", () => {
     const refused: Read = { id: "@c0de0102", form: { root: {}, ready: false, refusal: { reason: "denied" } as unknown as FormRead["refusal"], phase: "loading", freshness: "current" }, role: undefined, queue: undefined, listed: true };
     const loading: Read = { id: "@c0de0103", form: { root: {}, ready: false, refusal: undefined, phase: "loading", freshness: "current" }, role: undefined, queue: undefined, listed: true };
     const board = boardOf([crown({ undated: "No date here.", dated: "Since 11-20." }), refused, loading], NOW);
     expect(board.asks.map((a) => a.key)).toEqual(["dated", "undated"]);
-    expect(board.unread).toEqual(["@c0de0102"]);
+    expect(board.unread).toEqual([{ id: "@c0de0102", why: "closed to you: denied" }]);
     expect(board.settled).toBe(false);
   });
 });

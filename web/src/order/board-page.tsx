@@ -3,7 +3,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { answerStateOf, answerValue, checkAnswer, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local, UNKNOWN } from "./answers";
 import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
-import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk } from "./board";
+import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk, type Unread } from "./board";
 import { orderHash } from "./queue";
 import { Status, StandingNote } from "./standing";
 import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, treeStateAtom, viewAtom } from "./state";
@@ -227,7 +227,7 @@ function List({ board, open, now }: { board: Board; open: string | undefined; no
   const toggle = useSetAtom(openAskAtom);
   const central = useAtomValue(viewAtom).central;
   if (board.asks.length === 0)
-    return (
+    return board.unread.length > 0 && board.settled ? null : (
       <p className="ord-note" data-field="empty">
         {board.settled ? "Nothing waits on you." : "Reading the forms…"}
       </p>
@@ -239,6 +239,10 @@ function List({ board, open, now }: { board: Board; open: string | undefined; no
       ))}
     </ol>
   );
+}
+
+function unreadLine(unread: readonly Unread[]): string {
+  return "Could not read " + unread.map((u) => shortId(u.id) + " (" + u.why + ")").join(", ") + ", so any asks there are missing from this list.";
 }
 
 export function BoardPage({ open }: { open: string | undefined }) {
@@ -268,6 +272,10 @@ export function BoardPage({ open }: { open: string | undefined }) {
           <p className="ord-note">No door to figaro.</p>
         ) : link === "signedout" ? (
           <SignedOut client={client} />
+        ) : tree?.error && tree.nodes.size === 0 ? (
+          <p className="ord-note" role="alert" data-field="roster-unread">
+            {"Could not read the roster of forms (" + tree.error + "), so this page cannot list any asks."}
+          </p>
         ) : (
           <>
             <StandingNote standing={standing} link={link} />
@@ -278,7 +286,7 @@ export function BoardPage({ open }: { open: string | undefined }) {
             )}
             {board.unread.length > 0 && (
               <p className="ord-standing" role="status" data-field="unread">
-                {"Could not read " + board.unread.map(shortId).join(", ") + "; asks there are missing."}
+                {unreadLine(board.unread)}
               </p>
             )}
             <List board={board} open={open} now={now} />
