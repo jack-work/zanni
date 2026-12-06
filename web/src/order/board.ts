@@ -15,6 +15,12 @@ export interface KeelLink {
   readonly href: string | undefined;
 }
 
+export interface Asker {
+  readonly name: string;
+  readonly form: string;
+  readonly listed: boolean;
+}
+
 export interface BoardAsk {
   readonly id: string;
   readonly kind: AskKind;
@@ -23,7 +29,9 @@ export interface BoardAsk {
   readonly title: string;
   readonly ask: string;
   readonly context: string;
-  readonly seat: string;
+  readonly asker: Asker;
+  readonly claim: string;
+  readonly pin: string;
   readonly state: string;
   readonly since: number | undefined;
   readonly approx: boolean;
@@ -50,6 +58,8 @@ export const logHref = (path: string): string => keelRepo(LOG_REPO) + "/blob/mas
 
 export const askId = (kind: AskKind, form: string, key: string): string => kind + ":" + bare(form) + ":" + key;
 
+export const pinOf = (form: string, kind: AskKind, key: string, stored: string | readonly [string, string]): string => JSON.stringify(["@" + bare(form), kind, key, stored]);
+
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/g;
 const LOG_RE = /(?:~\/\.captains-log\/|(?<![\w/]))(20\d\d\/[01]\d\/[0-3]\d\/[\w.-]+\.md)\b/g;
 const BRANCH_RE = new RegExp("(?<![\\w/.-])((?:" + BRANCH_PREFIXES.join("|") + ")\\/[\\w./-]*[\\w-])", "g");
@@ -60,11 +70,32 @@ function trimUrl(url: string): string {
   return url.replace(/[.,;:!?]+$/, "");
 }
 
-function repoBefore(text: string, at: number, hint: string): string {
-  const start = Math.max(text.lastIndexOf(". ", at), text.lastIndexOf("; ", at), text.lastIndexOf("\n", at), 0);
-  let found = "";
-  for (const m of text.slice(start, at).matchAll(WORD_RE)) if (KEEL_REPOS.has(m[0])) found = m[0];
-  return found || hint;
+export const SCAN_CHARS = 8192;
+export const LINKS_PER_ASK = 12;
+
+const BREAK_RE = /\. |; |\n/g;
+
+function lastAtOrBefore(sorted: readonly number[], at: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid]! <= at) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+function repoFinder(text: string, hint: string): (at: number) => string {
+  const breaks = [...text.matchAll(BREAK_RE)].map((m) => m.index!);
+  const repos = [...text.matchAll(WORD_RE)].filter((m) => KEEL_REPOS.has(m[0]));
+  const ends = repos.map((m) => m.index! + m[0].length);
+  return (at) => {
+    const b = lastAtOrBefore(breaks, at);
+    const start = b < 0 ? 0 : breaks[b]!;
+    const w = lastAtOrBefore(ends, at);
+    return w >= 0 && repos[w]!.index! >= start ? repos[w]![0] : hint;
+  };
 }
 
 export const repoIn = (key: string): string => key.split(/[-_.]/).find((w) => KEEL_REPOS.has(w)) ?? "";
@@ -75,38 +106,67 @@ export type IsId = (hex: string) => boolean;
 
 const noIds: IsId = () => false;
 
-export function idsOf(known: Iterable<string>): IsId {
-  const ids = [...new Set([...known].map(bare).filter((id) => id.length >= 7))];
-  return (hex) => ids.some((id) => id.startsWith(hex));
-}
+const idList = (known: Iterable<string>): string[] => [...new Set([...known].map(bare).filter((id) => id.length >= 7))].sort();
 
-export function linksIn(text: string, repoHint = "", isId: IsId = noIds): KeelLink[] {
+const isIdIn =
+  (ids: readonly string[]): IsId =>
+  (hex) =>
+    ids.some((id) => id.startsWith(hex));
+
+export const idsOf = (known: Iterable<string>): IsId => isIdIn(idList(known));
+
+export function linksIn(full: string, repoHint = "", isId: IsId = noIds, cap = LINKS_PER_ASK): KeelLink[] {
+  const text = full.slice(0, SCAN_CHARS);
   const out: KeelLink[] = [];
   const seen = new Set<string>();
   const push = (label: string, href: string | undefined) => {
     const key = href ?? "text:" + label;
-    if (seen.has(key)) return;
+    if (out.length >= cap || seen.has(key)) return;
     seen.add(key);
     out.push({ label, href });
   };
-  let rest = text;
-  for (const m of text.matchAll(URL_RE)) {
-    const url = trimUrl(m[0]);
-    const safe = safeHref(url);
-    if (safe) push(url, safe);
-    rest = rest.replace(m[0], " ".repeat(m[0].length));
+  const rest = text.replace(URL_RE, (url) => {
+    const safe = safeHref(trimUrl(url));
+    if (safe) push(trimUrl(url), safe);
+    return " ".repeat(url.length);
+  });
+  for (const m of rest.matchAll(LOG_RE)) {
+    if (out.length >= cap) return out;
+    push(m[1]!, logHref(m[1]!));
   }
-  for (const m of rest.matchAll(LOG_RE)) push(m[1]!, logHref(m[1]!));
+  const repoBefore = repoFinder(rest, repoHint);
   for (const m of rest.matchAll(BRANCH_RE)) {
-    const repo = repoBefore(rest, m.index!, repoHint);
+    if (out.length >= cap) return out;
+    const repo = repoBefore(m.index!);
     push(m[1]!, repo ? branchHref(repo, m[1]!) : undefined);
   }
   for (const m of rest.matchAll(SHA_RE)) {
+    if (out.length >= cap) return out;
     if (!looksLikeSha(m[1]!) || isId(m[1]!)) continue;
-    const repo = repoBefore(rest, m.index!, repoHint);
+    const repo = repoBefore(m.index!);
     push(m[1]!, repo ? commitHref(repo, m[1]!) : undefined);
   }
   return out;
+}
+
+export class LinkMemo {
+  private ids = "";
+  private last = new Map<string, KeelLink[]>();
+  private next = new Map<string, KeelLink[]>();
+
+  begin(ids: string): void {
+    if (ids !== this.ids) this.last.clear();
+    else this.last = this.next;
+    this.ids = ids;
+    this.next = new Map();
+  }
+
+  links(text: string, hint: string, isId: IsId): KeelLink[] {
+    const key = hint + "\0" + text;
+    const links = this.last.get(key) ?? this.next.get(key) ?? linksIn(text, hint, isId);
+    this.next.set(key, links);
+    return links;
+  }
 }
 
 const ISO_RE = /\b(20\d\d)-([01]\d)-([0-3]\d)(?:T(\d\d):(\d\d)(?::(\d\d))?(Z|[+-]\d\d:?\d\d)?)?/g;
@@ -159,17 +219,32 @@ export function firstSentence(text: string): string {
 
 const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
 
-function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
+export function askerOf(read: Read): Asker {
+  const root = read.form.root;
+  const name = read.role?.name || read.queue?.name || text(root["role-name"]) || text(root.title) || text(root.name);
+  return { name, form: read.id, listed: read.listed };
+}
+
+const claimOf = (claim: string, asker: Asker): string => (claim && claim !== asker.name ? claim : "");
+
+interface Scan {
+  readonly now: number;
+  readonly isId: IsId;
+  readonly memo: LinkMemo;
+}
+
+function pendingOf(read: Read, { now, isId, memo }: Scan): BoardAsk[] {
   const comms = read.form.root.comms;
   const pending = isObject(comms) ? comms.pending : undefined;
   if (!isObject(pending)) return [];
-  const seat = read.role?.name ?? read.queue?.name ?? read.id;
+  const asker = askerOf(read);
   return Object.keys(pending).flatMap((key) => {
     const raw = pending[key];
     const body = typeof raw === "string" ? raw : isObject(raw) ? text(raw.text) : "";
     if (!body) return [];
+    const scan = body.slice(0, SCAN_CHARS);
     const at = isObject(raw) ? instant(text(raw.at)) : undefined;
-    const dates = at === undefined ? datesIn(body, now) : [];
+    const dates = at === undefined ? datesIn(scan, now) : [];
     const since = at ?? (dates.length ? Math.min(...dates) : undefined);
     return [
       {
@@ -178,24 +253,26 @@ function pendingOf(read: Read, now: number, isId: IsId): BoardAsk[] {
         form: read.id,
         key,
         title: humanKey(key),
-        ask: firstSentence(body),
+        ask: firstSentence(scan),
         context: body,
-        seat: (isObject(raw) && text(raw.seat)) || seat,
+        asker,
+        claim: claimOf(isObject(raw) ? text(raw.seat) : "", asker),
+        pin: pinOf(read.id, "pending", key, body),
         state: "pending",
         since,
         approx: at === undefined && since !== undefined,
-        links: linksIn(body, repoIn(key), isId),
+        links: memo.links(scan, repoIn(key), isId),
       },
     ];
   });
 }
 
-function entryLinks(e: Entry, words: string, isId: IsId): KeelLink[] {
+function entryLinks(e: Entry, words: string, { isId, memo }: Scan): KeelLink[] {
   const out: KeelLink[] = [];
   const seen = new Set<string>();
   const push = (l: KeelLink) => {
     const key = l.href ?? "text:" + l.label;
-    if (seen.has(key)) return;
+    if (out.length >= LINKS_PER_ASK || seen.has(key)) return;
     seen.add(key);
     out.push(l);
   };
@@ -203,7 +280,7 @@ function entryLinks(e: Entry, words: string, isId: IsId): KeelLink[] {
   for (const c of e.commits) push({ label: c, href: e.repo ? commitHref(e.repo, c) : undefined });
   for (const l of e.links) push({ label: l, href: safeHref(l) });
   if (e.body) push({ label: e.body.uri, href: safeHref(e.body.uri) });
-  for (const l of linksIn(words, e.repo, isId)) push(l);
+  for (const l of memo.links(words.slice(0, SCAN_CHARS), e.repo, isId)) push(l);
   return out;
 }
 
@@ -211,27 +288,31 @@ export const askGone = (board: Board, open: string | undefined): boolean => open
 
 const extraText = (e: Entry, key: string): string => text(e.extra.find(([k]) => k === key)?.[1]);
 
-function queueAsksOf(read: Read, isId: IsId): BoardAsk[] {
+function queueAsksOf(read: Read, scan: Scan): BoardAsk[] {
   if (!read.queue) return [];
   const queue = read.queue;
+  const asker = askerOf(read);
   return entriesOf(read.form.root as JsonObject)
     .filter((e) => e.attention === BOSS && !FINISHED.has(e.state))
     .map((e) => {
       const blocked = extraText(e, "blocked_on");
-      const detail = extraText(e, "detail") || e.amendments.at(-1)?.note || "";
+      const stored = extraText(e, "detail");
+      const detail = stored || e.amendments.at(-1)?.note || "";
       return {
         id: askId("queue", queue.id, e.id),
         kind: "queue" as const,
         form: queue.id,
         key: e.id,
         title: e.title || e.id,
-        ask: blocked || firstSentence(detail),
+        ask: (blocked || firstSentence(detail.slice(0, SCAN_CHARS))).slice(0, SCAN_CHARS),
         context: detail,
-        seat: e.claimedBy?.role || e.owner || e.requestedBy?.role || queue.name,
+        asker,
+        claim: claimOf(e.claimedBy?.role || e.owner || e.requestedBy?.role || "", asker),
+        pin: pinOf(queue.id, "queue", e.id, [blocked, stored]),
         state: e.state,
         since: instant(e.stateAt),
         approx: false,
-        links: entryLinks(e, blocked + "\n" + detail, isId),
+        links: entryLinks(e, blocked + "\n" + detail, scan),
       };
     });
 }
@@ -243,8 +324,10 @@ export function byAge(a: BoardAsk, b: BoardAsk): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-export function boardOf(reads: readonly Read[], now: number, known: Iterable<string> = []): Board {
-  const isId = idsOf([...known, ...reads.flatMap((r) => [r.id, r.role?.target ?? ""])]);
+export function boardOf(reads: readonly Read[], now: number, known: Iterable<string> = [], memo = new LinkMemo()): Board {
+  const ids = idList([...known, ...reads.flatMap((r) => [r.id, r.role?.target ?? ""])]);
+  memo.begin(ids.join(","));
+  const scan: Scan = { now, isId: isIdIn(ids), memo };
   const asks: BoardAsk[] = [];
   const unread: string[] = [];
   let settled = true;
@@ -258,7 +341,7 @@ export function boardOf(reads: readonly Read[], now: number, known: Iterable<str
       continue;
     }
     if (r.form.phase !== "ready") continue;
-    asks.push(...pendingOf(r, now, isId), ...queueAsksOf(r, isId));
+    asks.push(...pendingOf(r, scan), ...queueAsksOf(r, scan));
   }
   return { asks: asks.sort(byAge), unread, settled };
 }

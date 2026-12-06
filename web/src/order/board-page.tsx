@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { answerStateOf, answerValue, pathOfAsk, refusalText, sha256Hex, shownText, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local } from "./answers";
+import { answerStateOf, answerValue, checkAnswer, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local, UNKNOWN } from "./answers";
 import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
-import { ageLabel, ageTone, askGone, boardOf, type Board, type BoardAsk } from "./board";
+import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk } from "./board";
 import { orderHash } from "./queue";
 import { Status, StandingNote } from "./standing";
 import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, readsAtom, treeStateAtom, viewAtom } from "./state";
@@ -16,8 +16,8 @@ const TICK_MS = 60_000;
 
 const WORDS: Record<Choice, string> = { yes: "Yes", no: "No", later: "Later", other: "Other" };
 
-function useShownSha(ask: BoardAsk): string | undefined {
-  const text = shownText(ask);
+function usePinSha(ask: BoardAsk): string | undefined {
+  const text = ask.pin;
   const [sha, setSha] = useState<{ text: string; sha: string }>();
   useEffect(() => {
     let live = true;
@@ -32,7 +32,7 @@ function useShownSha(ask: BoardAsk): string | undefined {
 function useAnswer(ask: BoardAsk): { state: AnswerState; sha: string | undefined; unread: string | undefined } {
   const form = useAtomValue(answersFormAtom);
   const local = useAtomValue(localAnswersAtom).get(ask.id);
-  const sha = useShownSha(ask);
+  const sha = usePinSha(ask);
   const stored = form?.phase === "ready" ? storedAnswer(form.root, pathOfAsk(ask)) : undefined;
   const unread = form?.refusal ? form.refusal.reason || form.refusal.kind : form?.phase === "gone" ? "the answers form is gone" : undefined;
   return { state: answerStateOf(stored, local, sha), sha, unread };
@@ -47,6 +47,10 @@ function stateLine(s: AnswerState): string {
       return "Writing…";
     case "refused":
       return "Refused: " + s.reason + ". Nothing was written; tap again to retry.";
+    case "unknown":
+      return s.unsent
+        ? "Unknown: the form still does not hold it, and this page has it unsent; it may land later. Check again before tapping."
+        : "Unknown: no reply in time, so the answer may or may not land. Check before tapping again.";
     case "written":
       return "Written: " + WORDS[s.answer.choice] + ". Waiting for the King to fold it.";
     case "waiting":
@@ -60,15 +64,35 @@ function AnswerBox({ ask, answer }: { ask: BoardAsk; answer: ReturnType<typeof u
   const client = useAtomValue(orderClientAtom);
   const [local, setLocal] = useAtom(localAnswersAtom);
   const [note, setNote] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState("");
   const { state, sha, unread } = answer;
-  const busy = state.kind === "pending" || sha === undefined || !client;
-  const put = (next: Local) => setLocal((m) => new Map(m).set(ask.id, next));
+  const mine = local.get(ask.id);
+  const busy = state.kind === "pending" || state.kind === "unknown" || sha === undefined || !client;
+  const put = (next: Local | undefined) =>
+    setLocal((m) => {
+      const out = new Map(m);
+      if (next) out.set(ask.id, next);
+      else out.delete(ask.id);
+      return out;
+    });
   const tap = async (choice: Choice) => {
-    if (!client || sha === undefined || local.get(ask.id)?.phase === "pending") return;
+    if (!client || sha === undefined || mine?.phase === "pending" || mine?.phase === "unknown") return;
     const value = answerValue(choice, note, sha, new Date());
+    setChecked("");
     put({ phase: "pending", at: value.at });
     const r = await writeAnswer(client.forms, pathOfAsk(ask), value);
-    put(r.ok ? { phase: "written", at: value.at } : { phase: "refused", reason: refusalText(r) });
+    put(r.ok ? { phase: "written", at: value.at } : r.refusal.kind === UNKNOWN ? { phase: "unknown", at: value.at, unsent: false } : { phase: "refused", reason: refusalText(r) });
+  };
+  const check = async () => {
+    if (!client || mine?.phase !== "unknown" || checking) return;
+    setChecking(true);
+    const r = await checkAnswer(client.forms, pathOfAsk(ask), mine.at);
+    setChecking(false);
+    setChecked(r === "absent" ? "Not on the form: nothing was written. Tap to answer." : typeof r === "object" ? "Could not check: " + refusalText(r) + "." : "");
+    if (r === "written") put({ phase: "written", at: mine.at });
+    else if (r === "absent") put(undefined);
+    else if (r === "unsent") put({ ...mine, unsent: true });
   };
   const chosen = "answer" in state && state.kind !== "stale" ? state.answer.choice : undefined;
   return (
@@ -81,6 +105,11 @@ function AnswerBox({ ask, answer }: { ask: BoardAsk; answer: ReturnType<typeof u
           </Button>
         ))}
       </div>
+      {state.kind === "unknown" && (
+        <Button size="compact" variant="outline" data-action="check" disabled={checking} onClick={() => void check()}>
+          {checking ? "Checking…" : "Check the form"}
+        </Button>
+      )}
       {unread && (
         <span className="ord-ask-note" data-field="answers-unread">
           {"Could not read the answers: " + unread}
@@ -89,6 +118,11 @@ function AnswerBox({ ask, answer }: { ask: BoardAsk; answer: ReturnType<typeof u
       <span className="ord-ask-note" role="status" data-field="answer-state">
         {stateLine(state)}
       </span>
+      {checked && (
+        <span className="ord-ask-note" data-field="checked">
+          {checked}
+        </span>
+      )}
     </div>
   );
 }
@@ -143,7 +177,29 @@ function Body({ ask, central, answer }: { ask: BoardAsk; central: string | undef
   );
 }
 
-const MARK: Partial<Record<AnswerState["kind"], string>> = { pending: "writing", refused: "refused", written: "answered", waiting: "answered", stale: "stale answer" };
+function Who({ ask, mark }: { ask: BoardAsk; mark: string | undefined }) {
+  const { name, form, listed } = ask.asker;
+  return (
+    <span className="ord-ask-meta" data-field="who">
+      <span data-field="asker" data-listed={listed ? "" : undefined} title={form}>
+        {name ? name + " " + shortId(form) : shortId(form)}
+      </span>
+      {!listed && (
+        <span className="ord-ask-unverified" data-field="unverified" title="This form is not in the roster">
+          {" · unverified"}
+        </span>
+      )}
+      {ask.claim && (
+        <span data-field="claim" title="Written in the ask itself, not checked">
+          {" · says “" + ask.claim + "”"}
+        </span>
+      )}
+      {(ask.kind === "queue" ? " · " + ask.state : "") + (mark ? " · " + mark : "")}
+    </span>
+  );
+}
+
+const MARK: Partial<Record<AnswerState["kind"], string>> = { pending: "writing", refused: "refused", unknown: "unknown", written: "answered", waiting: "answered", stale: "stale answer" };
 
 function Row({ ask, open, now, central, toggle }: { ask: BoardAsk; open: boolean; now: number; central: string | undefined; toggle: (id: string) => void }) {
   const answer = useAnswer(ask);
@@ -159,9 +215,7 @@ function Row({ ask, open, now, central, toggle }: { ask: BoardAsk; open: boolean
           <span className="ord-ask-line" data-field="ask">
             {ask.ask}
           </span>
-          <span className="ord-ask-meta" data-field="seat">
-            {ask.seat + (ask.kind === "queue" ? " · " + ask.state : "") + (mark ? " · " + mark : "")}
-          </span>
+          <Who ask={ask} mark={mark} />
         </span>
       </button>
       {open && <Body ask={ask} central={central} answer={answer} />}
@@ -194,7 +248,8 @@ export function BoardPage({ open }: { open: string | undefined }) {
   const known = useAtomValue(knownIdsAtom);
   const tree = useAtomValue(treeStateAtom);
   const now = useTick(TICK_MS);
-  const board = useMemo(() => boardOf(reads, now, known), [reads, now, known]);
+  const memo = useMemo(() => new LinkMemo(), []);
+  const board = useMemo(() => boardOf(reads, now, known, memo), [reads, now, known, memo]);
   const standing = board.settled && tree ? standingOf({ live: link === "live", complete: true, tree: tree.freshness, forms: reads.map((r) => r.form) }) : "current";
   return (
     <div className="ord" data-link={link}>

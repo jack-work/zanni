@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Button, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
-import { boardHash, boardOf } from "./board";
+import { boardHash, boardOf, LinkMemo } from "./board";
 import { BoardPage } from "./board-page";
 import { EntrySheet } from "./entry-sheet";
 import { GraphPage } from "./graph-page";
@@ -130,7 +130,8 @@ function OrderApp() {
 
 function AsksLink() {
   const reads = useAtomValue(readsAtom);
-  const count = useMemo(() => boardOf(reads, 0).asks.length, [reads]);
+  const memo = useMemo(() => new LinkMemo(), []);
+  const count = useMemo(() => boardOf(reads, 0, [], memo).asks.length, [reads, memo]);
   return (
     <a className="ord-link ord-nav" href={boardHash()} data-field="asks-link" data-count={count}>
       {"Asks" + (count > 0 ? " " + count : "")}

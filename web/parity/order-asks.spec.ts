@@ -129,7 +129,7 @@ test.describe("the asks board against the fake door", () => {
   });
 });
 
-const SEAM_TEXT = "Go on lanes L1-L3.\n\nDesign closed. Build on zanni lane/c0de-seam deadbeef7.";
+const SEAM_TEXT = JSON.stringify([WIDGET, "queue", "c0de-seam", ["Go on lanes L1-L3.", "Design closed. Build on zanni lane/c0de-seam deadbeef7."]]);
 const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
 const SEAM_PATH = ["answers", WIDGET.slice(1), "queue", "c0de-seam"];
 const seamAnswer = (core: AnswersCore) => SEAM_PATH.reduce((v: any, k) => v?.[k], core.forms[ANSWERS_FORM]);
@@ -144,7 +144,7 @@ test.describe("answering an ask against the fake door", () => {
     await box.locator("[data-choice=other]").click();
     await expect(box).toHaveAttribute("data-state", "written");
     await expect(box.locator("[data-field=answer-state]")).toContainText("Written: Other");
-    await expect(row.locator("[data-field=seat]")).toContainText("answered");
+    await expect(row.locator("[data-field=who]")).toContainText("answered");
     await expect(box.locator("[data-choice=other]")).toHaveAttribute("aria-pressed", "true");
     const stored = seamAnswer(core);
     expect(stored).toMatchObject({ choice: "other", note: "Start with L1.", ask_sha256: sha(SEAM_TEXT), by: "boss" });

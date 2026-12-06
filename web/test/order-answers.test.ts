@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { EditResult, FormsClient, Json } from "figaro-forms";
-import { ANSWERS_FORM, answerOf, answerPath, answerStateOf, answerValue, decodeSegment, encodeSegment, pathOfAsk, refusalText, sha256Hex, shownText, storedAnswer, writeAnswer, type Answer } from "../src/order/answers";
+import type { EditResult, FormsClient, Json, JsonObject } from "figaro-forms";
+import { ANSWERS_FORM, answerOf, answerPath, answerStateOf, answerValue, checkAnswer, decodeSegment, encodeSegment, pathOfAsk, refusalText, sha256Hex, storedAnswer, UNKNOWN, writeAnswer, type Answer } from "../src/order/answers";
+import { pinOf } from "../src/order/board";
 
 const FORM = "@c0de0001c0de0001c0de0001c0de0001";
 const SHA = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -27,15 +28,20 @@ describe("answer paths", () => {
   });
 });
 
-describe("the hash over the shown text", () => {
+describe("the pin anyone can recompute from the asking form", () => {
   it("is sha256 hex", async () => {
     expect(await sha256Hex("abc")).toBe(SHA);
   });
 
-  it("covers the ask line and the context when they differ", () => {
-    expect(shownText({ ask: "Go?", context: "Go?" })).toBe("Go?");
-    expect(shownText({ ask: "Go?", context: "" })).toBe("Go?");
-    expect(shownText({ ask: "Go on L1.", context: "Design closed." })).toBe("Go on L1.\n\nDesign closed.");
+  it("is compact JSON of form id, kind, key and the stored text, nothing derived", () => {
+    expect(pinOf("c0de0001", "pending", "widget-keys", "Go? Yes.")).toBe('["@c0de0001","pending","widget-keys","Go? Yes."]');
+    expect(pinOf("@c0de0101", "queue", "c0de-seam", ["Go on L1.", ""])).toBe('["@c0de0101","queue","c0de-seam",["Go on L1.",""]]');
+  });
+
+  it("matches the docs' vectors, which python json.dumps(v, ensure_ascii=False, separators=(',', ':')) and jq -cj give too", async () => {
+    const odd = "Rotate the \u201cwidget\u201d keys.\nAsked 11-18 \u2028 na\u00efve \"q\" \\ \t";
+    expect(await sha256Hex(pinOf("@c0de0001", "pending", "widget-keys", odd))).toBe("8bc654c5daeb5db5bae42c775d74b2a73c638cc58dfe800a01ec4844d7c87cdd");
+    expect(await sha256Hex(pinOf("@c0de0101", "queue", "c0de-seam", ["Go on lanes L1-L3.", "Design closed. Build on zanni lane/c0de-seam deadbeef7."]))).toBe("73a9a4a717257b302aaafef6c7ab42842d0f85b5003745eddc24a0102e9ca76b");
   });
 });
 
@@ -72,12 +78,17 @@ describe("answer states", () => {
     expect(answerStateOf(stored, undefined, undefined)).toEqual({ kind: "checking", answer: stored });
   });
 
+  it("an unknown write stays unknown even while the page's own copy of the form shows it", () => {
+    expect(answerStateOf(stored, { phase: "unknown", at: stored.at, unsent: false }, SHA)).toEqual({ kind: "unknown", unsent: false });
+    expect(answerStateOf(undefined, { phase: "unknown", at: stored.at, unsent: true }, SHA)).toEqual({ kind: "unknown", unsent: true });
+  });
+
   it("a written answer the form does not echo is not written", () => {
     expect(answerStateOf(undefined, { phase: "written", at: stored.at }, SHA)).toEqual({ kind: "none" });
   });
 });
 
-function fakeForms(o: { ready?: Promise<void>; result?: EditResult }) {
+function fakeForms(o: { ready?: Promise<void>; result?: EditResult | Promise<EditResult>; confirmed?: JsonObject; unsent?: number }) {
   const log: { op: string; form: string; path?: readonly string[]; value?: Json }[] = [];
   const replica = {
     ready: () => o.ready ?? Promise.resolve(),
@@ -85,6 +96,8 @@ function fakeForms(o: { ready?: Promise<void>; result?: EditResult }) {
       log.push({ op: "set", form: ANSWERS_FORM, path, value });
       return Promise.resolve(o.result ?? { ok: true, version: 2 });
     },
+    confirmed: o.confirmed ?? {},
+    status: { pending: o.unsent ?? 0 },
   };
   const forms = {
     retain: (id: string) => (log.push({ op: "retain", form: id }), replica),
@@ -123,10 +136,42 @@ describe("writing an answer", () => {
     expect(slow.log.at(-1)).toEqual({ op: "release", form: ANSWERS_FORM });
   });
 
+  it("gives up waiting on a set that never settles: unknown, one set, released, no retry", async () => {
+    const { forms, log } = fakeForms({ result: new Promise(() => {}) });
+    const r = await writeAnswer(forms, path, value, 5, 5);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.refusal.kind).toBe(UNKNOWN);
+    expect(refusalText(r)).toContain("no reply");
+    await new Promise((done) => setTimeout(done, 20));
+    expect(log.filter((l) => l.op === "set")).toHaveLength(1);
+    expect(log.at(-1)).toEqual({ op: "release", form: ANSWERS_FORM });
+  });
+
   it("never writes outside answers", async () => {
     const { forms, log } = fakeForms({});
     const r = await writeAnswer(forms, ["comms", "pending", "x", "y"], value);
     expect(r.ok).toBe(false);
     expect(log).toEqual([]);
+  });
+});
+
+describe("checking an unknown write", () => {
+  const path = answerPath(FORM, "pending", "widget-keys");
+  const held = (a: Answer): JsonObject => ({ answers: { [path[1]!]: { pending: { [path[3]!]: a as unknown as Json } } } });
+
+  it("trusts only what the daemon confirmed, never the page's unsent copy", async () => {
+    expect(await checkAnswer(fakeForms({ confirmed: held(stored) }).forms, path, stored.at)).toBe("written");
+    expect(await checkAnswer(fakeForms({ confirmed: {}, unsent: 1 }).forms, path, stored.at)).toBe("unsent");
+    expect(await checkAnswer(fakeForms({ confirmed: held({ ...stored, at: "2026-11-25T19:00:00.000Z" }) }).forms, path, stored.at)).toBe("absent");
+  });
+
+  it("reads and sets nothing else, and says when the form cannot be read", async () => {
+    const { forms, log } = fakeForms({ ready: new Promise(() => {}) });
+    const r = await checkAnswer(forms, path, stored.at, 5);
+    expect(typeof r === "object" && refusalText(r)).toContain("did not load");
+    expect(log).toEqual([
+      { op: "retain", form: ANSWERS_FORM },
+      { op: "release", form: ANSWERS_FORM },
+    ]);
   });
 });
