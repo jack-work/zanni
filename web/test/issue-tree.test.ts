@@ -175,7 +175,7 @@ describe("the issue forest", () => {
     const forest = forestOf({ rows: [row(id("n0"))], extra: [], look: lookIn(forms) });
     expect(forest.byKey.get(id("n" + (N - 1)))).toMatchObject({ depth: N - 1, problem: undefined });
     expect(forest.problems).toEqual([]);
-    expect(rowsOf(forest, new Map())).toHaveLength(N);
+    expect(rowsOf(forest, new Map(Array.from({ length: N }, (_, i) => [id("n" + i), true] as const)))).toHaveLength(N);
   });
 
   it("hangs an issue 0 under the piece its parent_form names, though no children[] lists it", () => {
@@ -307,14 +307,21 @@ describe("what is shown", () => {
   };
   const forest = forestOf({ rows: [row(id("a"))], extra: [], look: lookIn(forms) });
 
-  it("opens what is under way and folds what is settled", () => {
-    expect(rowsOf(forest, new Map()).map((n) => n.key)).toEqual([id("a"), id("b"), id("d"), id("c")]);
+  it("opens a root under way and folds everything below the first level", () => {
+    expect(rowsOf(forest, new Map()).map((n) => n.key)).toEqual([id("a"), id("b"), id("c")]);
+    expect(openByDefault(forest.byKey.get(id("b"))!)).toBe(false);
     expect(openByDefault(forest.byKey.get(id("c"))!)).toBe(false);
   });
 
+  it("folds a settled root", () => {
+    const done = forestOf({ rows: [row(id("e"))], extra: [], look: lookIn({ [id("e")]: issue({ status: "done", children: [{ number: 1, form: id("d") }] }), [id("d")]: issue({ k: 1 }) }) });
+    expect(rowsOf(done, new Map()).map((n) => n.key)).toEqual([id("e")]);
+  });
+
   it("lets a choice override the default", () => {
-    expect(rowsOf(forest, new Map([[id("b"), false]])).map((n) => n.key)).toEqual([id("a"), id("b"), id("c")]);
-    expect(rowsOf(forest, new Map([[id("c"), true]])).map((n) => n.key)).toEqual([id("a"), id("b"), id("d"), id("c"), id("e")]);
+    expect(rowsOf(forest, new Map([[id("a"), false]])).map((n) => n.key)).toEqual([id("a")]);
+    expect(rowsOf(forest, new Map([[id("b"), true]])).map((n) => n.key)).toEqual([id("a"), id("b"), id("d"), id("c")]);
+    expect(rowsOf(forest, new Map([[id("c"), true]])).map((n) => n.key)).toEqual([id("a"), id("b"), id("c"), id("e")]);
   });
 
   it("names the trail from a node up to its root, nearest first", () => {

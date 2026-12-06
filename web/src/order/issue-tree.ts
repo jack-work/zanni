@@ -363,7 +363,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
 
 const SETTLED = new Set(["done", "resolved", "cancelled"]);
 
-export const openByDefault = (node: IssueNode): boolean => node.children.length > 0 && !SETTLED.has(node.status);
+export const openByDefault = (node: IssueNode): boolean => node.depth === 0 && node.children.length > 0 && !SETTLED.has(node.status);
 
 export function trailOf(forest: Forest, key: string): string[] {
   const out: string[] = [];
