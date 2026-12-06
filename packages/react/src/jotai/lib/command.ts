@@ -186,8 +186,6 @@ export interface Sources {
   readonly outfits: readonly string[];
 }
 
-export const NO_SUGGESTIONS: Suggestions = { items: [], hint: null };
-
 const MAX_ITEMS = 12;
 
 function matching(items: readonly Candidate[], typed: string): Candidate[] {

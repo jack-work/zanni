@@ -20,8 +20,6 @@ export function namerOf(tree: TreeState | null): (id: string) => string {
   return (id) => tree?.nodes.get(id)?.handle ?? seat.get(id) ?? shortId(id);
 }
 
-export const ariaName = (tree: TreeState | null, id: string): string => namerOf(tree)(id);
-
 function holderOf(tree: TreeState, target: string | undefined): Holder | undefined {
   if (!target) return undefined;
   const node = tree.nodes.get(target);

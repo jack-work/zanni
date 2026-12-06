@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { FigaroSays, figaroHead, notHereLines } from "zanni-react";
+import { FigaroSays, figaroHead } from "zanni-react";
 
+const notHereLines: string[] = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../assets/parla/not-here.json"), "utf8"));
 const art = readFileSync(resolve(import.meta.dirname, "../../../assets/parla/figaro-head.png"));
 
 describe("FigaroSays", () => {

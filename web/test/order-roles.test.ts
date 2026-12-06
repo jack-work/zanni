@@ -1,6 +1,6 @@
 import type { TreeNode, TreeState } from "figaro-forms/aria";
 import { describe, expect, it } from "vitest";
-import { ariaName, rolesOf, shortId } from "../src/order/roles";
+import { namerOf, rolesOf, shortId } from "../src/order/roles";
 
 const node = (o: Partial<TreeNode> & { id: string }): TreeNode => ({ kind: "aria", label: o.id, roleName: undefined, target: undefined, handle: undefined, mantra: undefined, parent: undefined, children: [], daemon: "d", state: "idle", status: "live", roles: [], cwd: undefined, activeAt: undefined, ctx: undefined, ctxLimit: undefined, reapsAt: undefined, bound: false, ...o });
 
@@ -33,7 +33,7 @@ describe("roles from the tree", () => {
       node({ id: "@r1", kind: "role", roleName: "Zebra Lead", target: "a2" }),
       node({ id: "@r2", kind: "role", roleName: "Alpha Lead", target: "a2" }),
     );
-    expect([ariaName(t, "a1"), ariaName(t, "a2"), ariaName(t, "a3"), ariaName(t, "ffffffffffff"), ariaName(null, "@role123456")]).toEqual(["h", "Alpha Lead", "a3", "ffffffff", "role1234"]);
+    expect([namerOf(t)("a1"), namerOf(t)("a2"), namerOf(t)("a3"), namerOf(t)("ffffffffffff"), namerOf(null)("@role123456")]).toEqual(["h", "Alpha Lead", "a3", "ffffffff", "role1234"]);
     expect(shortId("@abcdef012345")).toBe("abcdef01");
   });
 });

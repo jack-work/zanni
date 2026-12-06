@@ -7,7 +7,7 @@ import { canonFor, readsOf, viewOf, type FormRead, type ReadyView } from "../src
 import { collapse, graphOf } from "../src/order/graph";
 import { layoutOf } from "../src/order/graph-layout";
 import { entriesOf } from "../src/order/queue";
-import { ariaName } from "../src/order/roles";
+import { namerOf } from "../src/order/roles";
 import { nodeCrossings, overlaps, strayEnds } from "./support/layout-check";
 
 const path = process.env.ORDER_LIVE_SNAPSHOT ?? "";
@@ -56,7 +56,7 @@ describe.skipIf(!path || !existsSync(path))("the live forms through the page's d
     if (view.kind !== "ready") throw new Error("no central command");
     const central = (view as ReadyView).central;
     const entries = new Map(reads.flatMap((r) => (r.queue ? [[bare(r.id), entriesOf(r.form.root)] as const] : [])));
-    const graph = graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: (aria) => ariaName(tree, aria), now: Date.now() });
+    const graph = graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: (aria) => namerOf(tree)(aria), now: Date.now() });
     const ids = new Set(graph.nodes.map((n) => bare(n.id)));
     const mine = chartered.filter(([, f]) => rootOf(f, canon) === central);
     const roles = mine.filter(([, f]) => (f.chartered as JsonObject).kind !== "queue-form");
