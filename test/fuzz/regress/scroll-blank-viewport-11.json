@@ -1,0 +1,37 @@
+{
+ "campaign": "scroll",
+ "seed": 11,
+ "profile": "desktop",
+ "invariant": "blank-viewport",
+ "message": "1 frame(s) with no turn in view during key",
+ "owner": "frontend (scroll)",
+ "status": "xfail",
+ "strict": [],
+ "actions": [
+  {
+   "k": "send",
+   "text": "a second prompt"
+  },
+  {
+   "k": "key",
+   "key": "End",
+   "n": 1
+  },
+  {
+   "k": "send",
+   "text": "a second prompt"
+  },
+  {
+   "k": "latest"
+  },
+  {
+   "k": "near-bottom",
+   "px": 0
+  },
+  {
+   "k": "key",
+   "key": "Home",
+   "n": 1
+  }
+ ]
+}
