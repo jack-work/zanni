@@ -32,6 +32,28 @@ describe("the dates an ask's text names", () => {
     expect(datesIn("at 2026-11-20T10:00:00Z", NOW)).toEqual([Date.parse("2026-11-20T10:00:00Z")]);
     expect(datesIn("lanes L1-L7, 1-3 days, v0.102.1, ports 9114/9124", NOW)).toEqual([]);
   });
+
+  it("does not read a deadline or a range as the day an ask was made", () => {
+    const now = new Date(2026, 11, 6, 12).getTime();
+    expect(datesIn("decide by 12-20", now)).toEqual([]);
+    expect(datesIn("asked 12-05, decide by 12-20", now)).toEqual([new Date(2026, 11, 5).getTime()]);
+    expect(datesIn("takes 10-15 minutes", now)).toEqual([]);
+    expect(datesIn("needs 10-12 GB", now)).toEqual([]);
+    expect(datesIn("due 2026-12-20, opened 2026-12-01", now)).toEqual([new Date(2026, 11, 1).getTime()]);
+    expect(datesIn("ship 12-20", now)).toEqual([]);
+  });
+
+  it("reads a date far ahead as last year's", () => {
+    const now = new Date(2027, 0, 2, 12).getTime();
+    expect(datesIn("left open 12-30", now)).toEqual([new Date(2026, 11, 30).getTime()]);
+    expect(datesIn("since 12-31 23:xx", now)).toEqual([new Date(2026, 11, 31, 23, 0).getTime()]);
+  });
+
+  it("gives a deadline-only ask no age", () => {
+    const now = new Date(2026, 11, 6, 12).getTime();
+    const [ask] = boardOf([crown({ pick: "Pick the widget, decide by 12-20." })], now).asks;
+    expect(ask!.since).toBeUndefined();
+  });
 });
 
 describe("links an ask's text points at", () => {

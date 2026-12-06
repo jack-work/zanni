@@ -106,23 +106,38 @@ function digit(c: string | undefined): number {
   return c === undefined || c === "x" ? 0 : Number(c);
 }
 
+const DAY = 86_400_000;
+const FOLD_AFTER = 300 * DAY;
+const UNIT_AFTER = /^\s*(?:min(?:ute)?s?|h|hrs?|hours?|days?|d|weeks?|wks?|months?|ms|s|secs?|seconds?|[kmgt]i?b|px|%|items?|lanes?|forms?|arias?)\b/i;
+const AHEAD_BEFORE = /\b(?:by|before|until|till|due|deadline|after|ends?|expires?|ttl|on or before|no later than)[\s:]*$/i;
+const PAST_BEFORE = /\b(?:asked|since|from|raised|opened|filed|posted|sent|started)[\s:]*$/i;
+
+function shortDate(t: number, past: boolean, now: number, month: number, day: number, hour: number, minute: number): number | undefined {
+  if (t <= now + DAY) return t;
+  if (past || t - now > FOLD_AFTER) return new Date(new Date(now).getFullYear() - 1, month, day, hour, minute).getTime();
+  return undefined;
+}
+
 export function datesIn(text: string, now: number): number[] {
   const out: number[] = [];
   let rest = text;
+  const before = (at: number): string => text.slice(Math.max(0, at - 24), at);
   for (const m of text.matchAll(ISO_RE)) {
-    const t = m[4] ? Date.parse(m[0]) : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-    if (!Number.isNaN(t)) out.push(t);
     rest = rest.replace(m[0], " ".repeat(m[0].length));
+    if (AHEAD_BEFORE.test(before(m.index!))) continue;
+    const t = m[4] ? Date.parse(m[0]) : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+    if (!Number.isNaN(t) && t <= now + DAY) out.push(t);
   }
   const year = new Date(now).getFullYear();
   for (const m of rest.matchAll(SHORT_RE)) {
+    const at = m.index!;
+    if (UNIT_AFTER.test(rest.slice(at + m[0].length)) || AHEAD_BEFORE.test(before(at))) continue;
     const month = Number(m[1]) - 1;
     const day = Number(m[2]);
     const hour = m[3] ? Number(m[3]) : 0;
     const minute = m[3] ? digit(m[4]) * 10 + digit(m[5]) : 0;
-    let t = new Date(year, month, day, hour, minute).getTime();
-    if (t > now + 86_400_000) t = new Date(year - 1, month, day, hour, minute).getTime();
-    out.push(t);
+    const t = shortDate(new Date(year, month, day, hour, minute).getTime(), PAST_BEFORE.test(before(at)), now, month, day, hour, minute);
+    if (t !== undefined) out.push(t);
   }
   return out;
 }
