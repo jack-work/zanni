@@ -1,0 +1,10 @@
+import { AriaClient } from "figaro-forms/aria";
+import { webSocketDial } from "figaro-forms";
+import { endpointUrl, edgeSession } from "figaro-forms/auth";
+
+export function liveDoor(host: HTMLElement): AriaClient {
+  return new AriaClient({
+    dial: webSocketDial({ url: () => endpointUrl(host.getAttribute("data-endpoint") || "rpc"), credential: edgeSession() }),
+    pageBytes: 24000,
+  });
+}

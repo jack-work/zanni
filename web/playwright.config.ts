@@ -4,6 +4,7 @@ const { defineConfig, devices } = pw;
 const port = Number(process.env.PARITY_PORT ?? 4173);
 const galleryPort = Number(process.env.GALLERY_PORT ?? 4174);
 const orderPort = Number(process.env.ORDER_PORT ?? 4175);
+const asksPort = Number(process.env.ASKS_PORT ?? 4176);
 
 export default defineConfig({
   testDir: "parity",
@@ -22,6 +23,11 @@ export default defineConfig({
     {
       command: `npx vite preview -c vite.order.config.ts --host 127.0.0.1 --port ${orderPort} --strictPort`,
       url: `http://127.0.0.1:${orderPort}/`,
+      reuseExistingServer: true,
+    },
+    {
+      command: `node parity/asks-static.mjs ${asksPort}`,
+      url: `http://127.0.0.1:${asksPort}/asks/`,
       reuseExistingServer: true,
     },
     {

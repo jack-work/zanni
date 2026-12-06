@@ -1,10 +1,9 @@
 import { createStore, Provider } from "jotai";
 import { createRoot } from "react-dom/client";
-import { AriaClient } from "figaro-forms/aria";
-import { webSocketDial } from "figaro-forms";
-import { endpointUrl, edgeSession } from "figaro-forms/auth";
+import type { AriaClient } from "figaro-forms/aria";
 import "./order.css";
 import { App } from "./app";
+import { liveDoor } from "./door";
 import { demoOn, demoPaused, issuesHash } from "./issues-route";
 import { demoRootsAtom, demoRunnerAtom } from "./issues-state";
 import { orderClientAtom } from "./state";
@@ -14,12 +13,7 @@ if (!host) throw new Error("the order page needs #app");
 const jotai = createStore();
 
 async function door(): Promise<AriaClient> {
-  if (!demoOn(window.location.search)) {
-    return new AriaClient({
-      dial: webSocketDial({ url: () => endpointUrl(host!.getAttribute("data-endpoint") || "rpc"), credential: edgeSession() }),
-      pageBytes: 24000,
-    });
-  }
+  if (!demoOn(window.location.search)) return liveDoor(host!);
   const { openDemoDoor } = await import("./issues-demo-door");
   const kit = await openDemoDoor({ paused: demoPaused(window.location.search) });
   jotai.set(demoRootsAtom, kit.roots);
