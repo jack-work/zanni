@@ -475,7 +475,7 @@
 
     var methods = {
       'angelus.hello': function (c, id) {
-        reply(c, id, { version: 1, capabilities: ['qua.images', 'unfollow', 'follow.channels'], node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'gluck@edge.test' } });
+        reply(c, id, { version: 1, capabilities: ['qua.images', 'unfollow', 'follow.channels'], node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'boss@edge.test' } });
       },
       'figaro.form': function (c, id, p) {
         if (p.intrinsic === 'queue' && core.arias[p.figaro_id]) {
@@ -584,7 +584,7 @@
       },
       'angelus.outfits': function (c, id) {
         var names = ['opus5-ant', 'sonn5-kic', 'default'];
-        reply(c, id, { default: 'sonn5-kic', names: names, outfits: names.map(function (n) { return { name: n, path: '/home/gluck/.config/figaro/outfits/' + n + '.toml', origin: 'user' }; }) });
+        reply(c, id, { default: 'sonn5-kic', names: names, outfits: names.map(function (n) { return { name: n, path: '/srv/demo/.config/figaro/outfits/' + n + '.toml', origin: 'user' }; }) });
       },
       'figaro.list': function (c, id, p) { reply(c, id, listRows(p || {})); }
     };
@@ -664,7 +664,7 @@
       var a = core.arias[id];
       if (!a) return null;
       if (a.edited) return clone(a.edited);
-      var sys = Object.assign({ model: 'claude-sonnet-5', provider: 'anthropic', thinking_effort: id === core.ids.main ? 'high' : 'medium', cwd: '/home/gluck/dev/zanni' }, o.system || {});
+      var sys = Object.assign({ model: 'claude-sonnet-5', provider: 'anthropic', thinking_effort: id === core.ids.main ? 'high' : 'medium', cwd: '/srv/demo/dev/zanni' }, o.system || {});
       if (a.forkedFrom) sys.forked_from = a.forkedFrom;
       return { mantra: a.row.mantra, system: sys };
     }

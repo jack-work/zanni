@@ -10,7 +10,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST = os.path.dirname(HERE)
 MAIN = "c0ffee01" * 4
-ADMIN = "gluck"
+ADMIN = "boss"
 
 
 class Stack:

@@ -7,7 +7,7 @@
   });
   var screens = [
     { id: 'tv', name: 'Living room TV', kind: 'tv', online: true },
-    { id: 'desk', name: 'gluck \u00B7 desktop', kind: 'browser', online: true },
+    { id: 'desk', name: 'boss \u00B7 desktop', kind: 'browser', online: true },
     { id: 'cheroot', name: 'cheroot', kind: 'browser', online: false }
   ];
   window.caster = zanni.bacchetta.caster(document.getElementById('cast'), { screens: screens });

@@ -68,3 +68,19 @@ describe("ids in fixtures and tests are invented ones", () => {
     });
   }
 });
+
+describe("examples name no real home or address", () => {
+  const all = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      if (path.endsWith("/node_modules")) return [];
+      return statSync(path).isDirectory() ? all(path) : [path];
+    });
+  for (const path of all("../examples")) {
+    if (!/\.(json|js|py|ts|html)$/.test(path)) continue;
+    it(path, () => {
+      const text = readFileSync(path, "utf8");
+      for (const [what, re] of banned.slice(0, 2)) expect(re.test(text), path + " carries " + what).toBe(false);
+    });
+  }
+});
