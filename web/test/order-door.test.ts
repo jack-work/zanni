@@ -60,7 +60,7 @@ describe("the fake door's role forms", () => {
     client.close();
   });
 
-  it("serves a plain form by id, pushes a change, and fails to read it once it is dropped", async () => {
+  it("serves a plain form by id, pushes a change, and closes it once it is dropped", async () => {
     const { core, client, store } = door();
     const id = "@plain-form-1";
     core.setForm(id, { praxis: { topic: "t", status: "claimed" } });
@@ -70,7 +70,7 @@ describe("the fake door's role forms", () => {
     core.setForm(id, { praxis: { topic: "t", status: "done" } });
     await until(() => ((store.get(boundFormAtom(client, id)).root.praxis as { status: string } | undefined)?.status === "done" ? true : undefined));
     core.dropForm(id);
-    await until(() => (store.get(boundFormAtom(client, id)).phase === "failed" ? true : undefined));
+    await until(() => (store.get(boundFormAtom(client, id)).phase === "gone" ? true : undefined));
     stop();
     client.close();
   });

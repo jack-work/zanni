@@ -19,7 +19,7 @@ describe("the issue forest", () => {
   it("builds nodes from nested and flat praxis keys and numbers written as text", () => {
     const forms: Forms = {
       "@a": { "praxis.topic": "tessera", "praxis.k": "0", "praxis.n": 1, "praxis.status": "split", "praxis.summary": "root", "praxis.children": [{ number: "#7", k: 1, summary: "first", status: "claimed", form: "@b" }] },
-      "@b": issue({ k: 1, n: 1, parent: 4, parent_form: "@a", summary: "first piece", delivers: "a thing", status: "in-progress", assignee: "ant", prs: [12, "#13"], path: [{ k: 2, n: 5 }], size: "S", files: ["x.go"] }),
+      "@b": issue({ k: 1, n: 1, parent: 4, parent_form: "@a", summary: "first piece", delivers: "a thing", status: "in-progress", assignee: "ant", prs: [12, "#13"], path: [{ k: 2, n: 5 }], size: "S", files: ["x.go"], contract: "", risks: [] }),
     };
     const forest = forestOf({ rows: [row("@a")], extra: [], look: lookIn(forms) });
     const [root] = forest.roots;
@@ -119,6 +119,43 @@ describe("the issue forest", () => {
     expect(lone.roots.map((r) => r.key)).toEqual(["@b"]);
   });
 
+  it("hangs an issue 0 under the piece its parent_form names, though no children[] lists it", () => {
+    const forms: Forms = {
+      "@top": issue({ status: "split", children: [{ number: 2, k: 1, form: "@piece" }] }),
+      "@piece": issue({ k: 1, parent_form: "@top" }),
+      "@nested": issue({ k: 0, parent_form: "@piece", topic: "nested" }),
+    };
+    const forest = forestOf({ rows: [row("@nested", "nested"), row("@top")], extra: [], look: lookIn(forms) });
+    expect(forest.roots.map((r) => r.key)).toEqual(["@top"]);
+    expect(forest.byKey.get("@nested")).toMatchObject({ parent: "@piece", depth: 2, problem: undefined });
+    expect(forest.problems).toEqual([]);
+  });
+
+  it("keeps an issue 0 whose parent is not in the forest as a root", () => {
+    const forms: Forms = { "@nested": issue({ k: 0, parent_form: "@elsewhere" }) };
+    const forest = forestOf({ rows: [row("@nested")], extra: [], look: lookIn(forms) });
+    expect(forest.roots.map((r) => r.key)).toEqual(["@nested"]);
+    expect(forest.problems).toEqual([]);
+  });
+
+  it("draws a child listed in another repo's roots once, under its parent, whichever roots form came first", () => {
+    const forms: Forms = {
+      "@a": issue({ status: "split", children: [{ number: 5, k: 1, form: "@other" }] }),
+      "@other": issue({ k: 0, topic: "other repo" }),
+    };
+    const forest = forestOf({ rows: [row("@other", "other repo"), row("@a")], extra: [], look: lookIn(forms) });
+    expect(forest.roots.map((r) => r.key)).toEqual(["@a"]);
+    expect(forest.byKey.get("@other")).toMatchObject({ parent: "@a", problem: undefined });
+    expect(forest.problems).toEqual([]);
+  });
+
+  it("does not hang a node twice when its parent lists it and its parent_form names the parent", () => {
+    const forms: Forms = { "@a": issue({ status: "split", children: [{ number: 1, form: "@b" }] }), "@b": issue({ k: 0, parent_form: "@a" }) };
+    const forest = forestOf({ rows: [row("@b"), row("@a")], extra: [], look: lookIn(forms) });
+    expect(forest.roots[0]!.children.map((c) => c.key)).toEqual(["@b"]);
+    expect(forest.problems).toEqual([]);
+  });
+
   it("counts issues by status in order of a normal run and counts pending ones", () => {
     const forms: Forms = {
       "@a": issue({ status: "split", children: [{ id: "aa", state: "pending", summary: "p", status: "claimed" }, { number: 2, form: "@b" }] }),
@@ -184,12 +221,14 @@ describe("what is shown", () => {
 });
 
 describe("how a bound form reads", () => {
-  const base: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root"> = { ready: false, phase: "loading", refusal: undefined, root: {} };
+  const base: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root" | "error"> = { ready: false, phase: "loading", refusal: undefined, root: {}, error: undefined };
   it("maps phases to what the page can say", () => {
     expect(lookOf({ ...base, phase: "loading" }).look).toBe("loading");
     expect(lookOf({ ...base, ready: true, root: { a: 1 } }).look).toBe("ready");
     expect(lookOf({ ...base, phase: "gone" }).look).toBe("gone");
-    expect(lookOf({ ...base, phase: "failed" }).look).toBe("unreadable");
+    expect(lookOf({ ...base, phase: "failed", error: "no grant names this form" }).look).toBe("refused");
+    expect(lookOf({ ...base, phase: "failed", error: "figaro: form @c0ffee01 not found" }).look).toBe("gone");
+    expect(lookOf({ ...base, phase: "failed", error: "figaro.form: aria @c0ffee01 not found" }).look).toBe("gone");
     expect(lookOf({ ...base, phase: "incompatible" }).look).toBe("unreadable");
     expect(lookOf({ ...base, refusal: { key: "", kind: "denied", reason: "" } as never }).look).toBe("refused");
   });

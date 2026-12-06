@@ -12,7 +12,7 @@ function fakeDoor() {
   };
   const look = (form: string): FormLook => {
     const root = forms.get(form);
-    return root ? lookOf({ ready: true, phase: "loading", refusal: undefined, root }) : { look: "gone", root: {} };
+    return root ? lookOf({ ready: true, phase: "loading", refusal: undefined, error: undefined, root }) : { look: "gone", root: {} };
   };
   const forest = () => forestOf({ rows: rootRowsOf(forms.get(DEMO_ROOTS)!), extra: [], look });
   return { door, forms, writes, look, forest };

@@ -64,7 +64,7 @@ describe("the issues read", () => {
       const r = store.get(issuesAtom).roots[0];
       return r && r.look !== "loading" ? r : undefined;
     });
-    expect(read).toEqual({ form: ROOTS, look: "unreadable" });
+    expect(read).toEqual({ form: ROOTS, look: "gone" });
     expect(store.get(issuesAtom).forest.roots).toEqual([]);
     close();
   });

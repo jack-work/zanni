@@ -24,9 +24,9 @@ function tree() {
   };
 }
 
-function mount(search = "?roots=" + ROOTS, hash = "#/issues", forms: Record<string, unknown> = tree()) {
+function mount(search = "?roots=" + ROOTS, hash = "#/issues", forms: Record<string, unknown> = tree(), denied: Record<string, string> = {}) {
   window.history.replaceState(null, "", "/" + search + hash);
-  const core = (mock as unknown as { create(o: object): any }).create({ step: 1, forms });
+  const core = (mock as unknown as { create(o: object): any }).create({ step: 1, forms, denied });
   const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   const store = createStore();
   store.set(orderClientAtom, client);
@@ -155,14 +155,35 @@ describe("the issues page: the tree", () => {
     await waitFor(() => expect(row(B).getAttribute("data-status")).toBe("done"));
   });
 
-  it("names a form it cannot read and a roots form it cannot read", async () => {
+  it("names a form that is not there and a roots form that is not there", async () => {
     const forms = tree();
     delete (forms as Record<string, unknown>)[B];
     mount("?roots=" + ROOTS + ",@praxis-test-nowhere", "#/issues", forms);
-    await waitFor(() => expect(document.querySelector('[data-field="problems"]')?.textContent).toContain("(unreadable)"), { timeout: 3000 });
-    expect(row(B).getAttribute("data-problem")).toBe("unreadable");
+    await waitFor(() => expect(document.querySelector('[data-field="problems"]')?.textContent).toContain("(gone)"), { timeout: 3000 });
+    expect(row(B).getAttribute("data-problem")).toBe("gone");
     expect(row(B).textContent).toContain("Survey");
-    await waitFor(() => expect(document.querySelector('[data-field="roots-note"]')?.textContent).toContain("@praxis-test-nowhere"));
+    await waitFor(() => expect(document.querySelector('[data-field="roots-note"]')?.textContent).toContain("@praxis-test-nowhere is not found"));
+  });
+
+  it("names a roots row whose form the door refuses, and keeps the row's topic and status", async () => {
+    const forms = tree();
+    (forms[ROOTS].rows as unknown[]).push({ form: D, topic: "locked", status: "split", updated_at: "2025-01-01T00:00:00Z" });
+    delete (forms as Record<string, unknown>)[D];
+    (forms[C].praxis as Record<string, unknown>).children = [];
+    mount("?roots=" + ROOTS, "#/issues", forms, { [D]: "no grant names this form" });
+    await waitFor(() => expect(row(D)?.getAttribute("data-problem")).toBe("refused"), { timeout: 3000 });
+    expect(row(D).getAttribute("data-status")).toBe("split");
+    expect(row(D).textContent).toContain("locked");
+    expect(document.querySelector('[data-field="problems"]')?.textContent).toContain(D + " (refused)");
+  });
+
+  it("names a form deleted while it is followed and keeps its place from the parent's entry", async () => {
+    const core = mount();
+    await shown([A, B, C]);
+    core.dropForm(B);
+    await waitFor(() => expect(row(B).getAttribute("data-problem")).toBe("gone"), { timeout: 3000 });
+    expect(row(B).textContent).toContain("Survey");
+    expect(rows()).toEqual([A, B, C]);
   });
 
   it("says no roots form is named when there is none and no deep link", async () => {

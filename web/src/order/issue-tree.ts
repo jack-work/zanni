@@ -10,10 +10,13 @@ export interface FormLook {
   readonly root: JsonObject;
 }
 
-export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root">): FormLook => {
+const NOT_FOUND = /\b(form|aria) \S+ not found/;
+
+export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root" | "error">): FormLook => {
   if (form.refusal !== undefined) return { look: "refused", root: {} };
   if (form.phase === "gone") return { look: "gone", root: {} };
-  if (form.phase === "failed" || form.phase === "incompatible") return { look: "unreadable", root: {} };
+  if (form.phase === "failed") return { look: NOT_FOUND.test(form.error ?? "") ? "gone" : "refused", root: {} };
+  if (form.phase === "incompatible") return { look: "unreadable", root: {} };
   return form.ready ? { look: "ready", root: form.root } : { look: "loading", root: {} };
 };
 
@@ -74,6 +77,8 @@ interface Entry {
 const LEAF_KEYS = ["contract", "live_change", "repro", "evidence", "files", "verify", "must_not_break", "size", "risks", "assumptions", "critical_paths", "needs", "mutation", "why", "approach"] as const;
 
 const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
+
+const blank = (v: Json | undefined): boolean => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 
 function whole(v: Json | undefined): number | undefined {
   if (typeof v === "number" && Number.isInteger(v)) return v;
@@ -141,10 +146,41 @@ interface Seed {
   readonly entryIndex: number;
 }
 
+const parentFormIn = (read: FormLook): string => (read.look === "ready" ? parentFormOf(read.root) : "");
+
+function underSomeone(starts: readonly string[], look: (form: string) => FormLook, graftsOf: (form: string) => readonly string[]): Set<string> {
+  const under = new Set<string>();
+  const seen = new Set<string>();
+  const stack = [...starts];
+  while (stack.length > 0) {
+    const form = stack.pop()!;
+    if (seen.has(form)) continue;
+    seen.add(form);
+    const read = look(form);
+    const p = read.look === "ready" ? praxisOf(read.root) : undefined;
+    if (!p) continue;
+    for (const next of [...entriesOf(p.children).map((e) => e.form), ...graftsOf(form)]) {
+      if (!next) continue;
+      under.add(next);
+      stack.push(next);
+    }
+  }
+  return under;
+}
+
 export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]; look: (form: string) => FormLook }): Forest {
   const byKey = new Map<string, IssueNode>();
   const problems: IssueNode[] = [];
   const claimed = new Set<string>();
+  const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, row: undefined, entry: undefined, entryIndex: 0 }))];
+  const rowOf = new Map(o.rows.map((r) => [r.form, r] as const));
+  const grafts = new Map<string, string[]>();
+  for (const seed of new Set(seeds.map((s) => s.form))) {
+    const up = parentFormIn(o.look(seed));
+    if (up && up !== seed) grafts.set(up, [...(grafts.get(up) ?? []), seed]);
+  }
+  const graftsOf = (form: string): readonly string[] => grafts.get(form) ?? [];
+  const under = underSomeone(seeds.map((s) => s.form), o.look, graftsOf);
 
   const build = (seed: Seed, parent: string | undefined, depth: number, ancestors: ReadonlySet<string>): IssueNode => {
     const { form, row, entry } = seed;
@@ -168,9 +204,13 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
       const entries = entriesOf(p.children);
       const next = new Set(ancestors).add(form);
       entries.forEach((e, i) => children.push(build({ form: e.form, row: undefined, entry: e, entryIndex: i }, key, depth + 1, next)));
+      const listed = new Set(entries.map((e) => e.form));
+      graftsOf(form)
+        .filter((g) => !listed.has(g))
+        .forEach((g, i) => children.push(build({ form: g, row: rowOf.get(g), entry: undefined, entryIndex: entries.length + i }, key, depth + 1, next)));
     }
 
-    const leaf = p ? LEAF_KEYS.flatMap((name): (readonly [string, Json])[] => (p[name] === undefined ? [] : [[name, p[name]!] as const])) : [];
+    const leaf = p ? LEAF_KEYS.flatMap((name): (readonly [string, Json])[] => (blank(p[name]) ? [] : [[name, p[name]!] as const])) : [];
     const node: IssueNode = {
       key,
       aliases,
@@ -199,13 +239,15 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     return node;
   };
 
-  const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, row: undefined, entry: undefined, entryIndex: 0 }))];
-  const roots: IssueNode[] = [];
-  for (const seed of seeds) {
-    if (claimed.has(seed.form)) continue;
-    roots.push(build(seed, undefined, 0, new Set()));
-  }
-  return { roots, byKey, problems };
+  const placed: [number, IssueNode][] = [];
+  const plant = (underOk: boolean): void =>
+    seeds.forEach((seed, i) => {
+      if (claimed.has(seed.form) || (!underOk && under.has(seed.form))) return;
+      placed.push([i, build(seed, undefined, 0, new Set())]);
+    });
+  plant(false);
+  plant(true);
+  return { roots: placed.sort((a, b) => a[0] - b[0]).map(([, node]) => node), byKey, problems };
 }
 
 const SETTLED = new Set(["done", "resolved"]);
