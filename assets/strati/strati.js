@@ -161,6 +161,30 @@ var strati = (function () {
     return { ...edge, points: simplify(path) };
   }
 
+  function countCrossings(order, segmentsByRank) {
+    const pos = new Map();
+    order.forEach(layer => layer.forEach((id, idx) => pos.set(id, idx)));
+    let count = 0;
+    for (let r = 0; r + 1 < order.length; r++) {
+      const segs = segmentsByRank[r].map(seg => [pos.get(seg.from), pos.get(seg.to)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const tree = new Array(order[r + 1].length + 2).fill(0);
+      let inserted = 0;
+      for (let i = 0; i < segs.length;) {
+        let end = i;
+        while (end < segs.length && segs[end][0] === segs[i][0]) end++;
+        for (let k = i; k < end; k++) {
+          let upto = 0;
+          for (let at = segs[k][1] + 1; at > 0; at -= at & -at) upto += tree[at];
+          count += inserted - upto;
+        }
+        for (let k = i; k < end; k++) for (let at = segs[k][1] + 1; at < tree.length; at += at & -at) tree[at]++;
+        inserted += end - i;
+        i = end;
+      }
+    }
+    return count;
+  }
+
   function assignBandRanks(ids, links, compare, allowCycles) {
     const adj = new Map(ids.map(id => [id, []]));
     for (const [i, e] of links.entries()) adj.get(e.from).push({ to: e.to, idx: i });
@@ -379,28 +403,7 @@ var strati = (function () {
     const segmentsByRank = Array.from({ length: expanded.length }, () => []);
     for (const s of linkSegments) segmentsByRank[rankOf.get(s.from)].push(s);
 
-    function crossingCount(order) {
-      const pos = positions(order);
-      let count = 0;
-      for (let r = 0; r + 1 < order.length; r++) {
-        const segs = segmentsByRank[r].map(seg => [pos.get(seg.from), pos.get(seg.to)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-        const tree = new Array(order[r + 1].length + 2).fill(0);
-        let inserted = 0;
-        for (let i = 0; i < segs.length;) {
-          let end = i;
-          while (end < segs.length && segs[end][0] === segs[i][0]) end++;
-          for (let k = i; k < end; k++) {
-            let upto = 0;
-            for (let at = segs[k][1] + 1; at > 0; at -= at & -at) upto += tree[at];
-            count += inserted - upto;
-          }
-          for (let k = i; k < end; k++) for (let at = segs[k][1] + 1; at < tree.length; at += at & -at) tree[at]++;
-          inserted += end - i;
-          i = end;
-        }
-      }
-      return count;
-    }
+    const crossingCount = order => countCrossings(order, segmentsByRank);
 
     const crossingsBefore = crossingCount(expanded);
     let best = expanded.map(l => l.slice()), bestScore = crossingsBefore;
@@ -1105,6 +1108,7 @@ var strati = (function () {
   }
 
   return {
+    crossings: countCrossings,
     layout: layoutLayered,
     layoutLayered,
     mergeSegments,
