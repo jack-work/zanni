@@ -119,6 +119,27 @@ describe("the issue forest", () => {
     expect(lone.roots.map((r) => r.key)).toEqual(["@b"]);
   });
 
+  it("flags a pending id under a second parent as twice, so no two nodes share a key", () => {
+    const pending = { id: "c0ffee990001", state: "pending", k: 1, summary: "same id", status: "claimed" };
+    const forms: Forms = { "@a": issue({ status: "split", children: [pending] }), "@b": issue({ status: "split", children: [pending] }) };
+    const forest = forestOf({ rows: [row("@a"), row("@b")], extra: [], look: lookIn(forms) });
+    const [first, second] = forest.roots.map((r) => r.children[0]!);
+    expect(first).toMatchObject({ key: "pending:c0ffee990001", kind: "pending", problem: undefined });
+    expect(second).toMatchObject({ kind: "pending", problem: "twice" });
+    expect(second!.key).not.toBe(first!.key);
+    expect(forest.byKey.get("pending:c0ffee990001")).toBe(first);
+  });
+
+  it("folds a chain 20000 deep without running out of stack", () => {
+    const forms: Forms = {};
+    const N = 20000;
+    for (let i = 0; i < N; i++) forms["@n" + i] = issue({ status: "split", children: i + 1 < N ? [{ number: i + 1, form: "@n" + (i + 1) }] : [] });
+    const forest = forestOf({ rows: [row("@n0")], extra: [], look: lookIn(forms) });
+    expect(forest.byKey.get("@n" + (N - 1))).toMatchObject({ depth: N - 1, problem: undefined });
+    expect(forest.problems).toEqual([]);
+    expect(rowsOf(forest, new Map())).toHaveLength(N);
+  });
+
   it("hangs an issue 0 under the piece its parent_form names, though no children[] lists it", () => {
     const forms: Forms = {
       "@top": issue({ status: "split", children: [{ number: 2, k: 1, form: "@piece" }] }),
