@@ -1142,8 +1142,8 @@ try:
                 pg.evaluate("document.querySelector('[data-zr-scroll]').scrollTop = 400")
                 pg.wait_for_timeout(100)
                 assert abs(bar.bounding_box()["y"]) <= 1, "the status bar stays while the transcript scrolls"
-                top = pg.locator(".fw-status").evaluate("n => getComputedStyle(n).position")
-                assert top == "relative", "the bar is outside the scroller, not stuck to the page"
+                inside = pg.locator(".fw-status").evaluate("n => !!n.closest('[data-zr-scroll]')")
+                assert not inside, "the bar is outside the scroller, not stuck to the page"
             open_pit(pg)
             assert pg.locator("[data-action='new']").is_visible() and pg.locator(".fw-voice").is_visible(), "every removed control is one tap from the pit"
             pg.locator("[data-action='state']").click()
