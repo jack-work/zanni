@@ -167,14 +167,13 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
       focusTick={focusTick}
       inputRef={input}
       field={
-        cmd.on || !voiceOn ? undefined : (
+        cmd.on || !voiceOn || mic.state === "unsupported" ? undefined : (
           <Button
             variant="outline"
             className="fw-mic"
             aria-pressed={mic.state === "recording"}
             aria-label={micLabel}
-            disabled={mic.state === "unsupported" || mic.state === "asking" || mic.state === "transcribing"}
-            title={mic.state === "unsupported" ? "This browser cannot record audio." : undefined}
+            disabled={mic.state === "asking" || mic.state === "transcribing"}
             onClick={() => toggleMic()}
           >
             {voiceGlyph && <Glyph glyph={voiceGlyph} className="fw-mic-glyph" />}

@@ -9,6 +9,7 @@ SELECTORS = {
     "turn-head": ".nodi-turn-head",
     "fold": ".zr-fold > summary, .nodi-sum",
     "pit-body": ".zr-pit-body",
+    "pit-close": ".zr-pit-close",
     "scrim": ".zr-pit-scrim",
     "older": ".fw-older",
     "status": ".fw-status",
@@ -62,7 +63,7 @@ class Gestures(Campaign):
     def apply(self, run, a):
         k = a["k"]
         page = run.page
-        phone = run.profile == "phone"
+        phone = run.touch
         if k in ("tap", "dbltap"):
             x, y = self.box(run, a)
             for _ in range(2 if k == "dbltap" else 1):
@@ -92,12 +93,12 @@ class Gestures(Campaign):
         elif k == "send":
             if page.locator(".zr-command[aria-pressed='true']").count():
                 page.locator(".zr-command").click(force=True)
-            page.locator(".zr-input").fill(a["text"])
+            run.draft(a["text"])
             run.typed = ""
             try:
                 page.locator(".zr-send").click(timeout=1500)
             except Exception:
-                page.locator(".zr-input").fill("")
+                run.draft("")
             page.wait_for_timeout(100)
         elif k == "key":
             page.keyboard.press(a["key"])
@@ -115,7 +116,7 @@ class Gestures(Campaign):
         y2 = min(max(y + a["dy"], 1), vp["height"] - 1)
         n = a["steps"]
         gap = max(a["ms"] // n, 1)
-        if run.profile == "phone":
+        if run.touch:
             self.touch(run, "touchStart", [(x, y)])
             for i in range(1, n + 1):
                 self.touch(run, "touchMove", [(x + (x2 - x) * i / n, y + (y2 - y) * i / n)])
@@ -137,7 +138,7 @@ class Gestures(Campaign):
                 b = loc.first.bounding_box()
                 if b:
                     x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-                    if run.profile == "phone":
+                    if run.touch:
                         page.touchscreen.tap(x, y)
                     else:
                         page.mouse.click(x, y)
@@ -185,7 +186,7 @@ class Gestures(Campaign):
     def extra_quiescent(self, run):
         run.page.keyboard.press("Escape")
         run.page.wait_for_timeout(700)
-        if run.pit_facts()["open"] and run.profile == "phone":
+        if run.pit_facts()["open"] and run.touch:
             for sel in (".zr-pit-scrim",):
                 if run.page.locator(sel).count():
                     if sel.endswith("button"):

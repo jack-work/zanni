@@ -1,0 +1,23 @@
+{
+ "campaign": "keyboard",
+ "seed": 2612063,
+ "profile": "phone",
+ "invariant": "modal-stack",
+ "message": "2 modal dialogs open at once",
+ "owner": "zanni (composer run: help opens a sheet over the open pit)",
+ "status": "xfail",
+ "strict": [],
+ "actions": [
+  {
+   "k": "command",
+   "line": "ls",
+   "run": true
+  },
+  {
+   "k": "command",
+   "line": "help",
+   "run": true
+  }
+ ],
+ "cause": ":ls opens the pit at half; :help from the same composer opens the Commands sheet on top, two aria-modal dialogs at once on a phone"
+}

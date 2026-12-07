@@ -1,0 +1,28 @@
+{
+ "campaign": "network",
+ "seed": 726535210,
+ "profile": "desktop",
+ "invariant": "turn-nodes",
+ "message": "turn 31 draws 1 prose and 2 thinking, the door has 1 and 1",
+ "owner": "figaro-forms (Transcript.claimsOpen: a late live push reopens a sealed turn)",
+ "status": "xfail",
+ "strict": [],
+ "actions": [
+  {
+   "k": "fault",
+   "op": {
+    "op": "page.delay",
+    "method": "figaro.aria",
+    "ms": 1500,
+    "count": 4
+   }
+  },
+  {
+   "k": "send",
+   "n": 47,
+   "kind": "[md]"
+  }
+ ],
+ "flaky": true,
+ "cause": "figaro-forms Stream.repeated() lets a live frame with v 0 through, so a delayed push of the first thinking chunk reopens a turn the read already sealed"
+}

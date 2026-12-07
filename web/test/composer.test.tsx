@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { bootAtom } from "zanni-react/jotai";
+import { bootAtom, micAtom } from "zanni-react/jotai";
 import { dictatedAtom, draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
@@ -388,6 +388,7 @@ describe("the composer's pills", () => {
 
   it("puts one wide record button in the input's place in voice mode, and keeps the draft", async () => {
     attend(1);
+    held.set(micAtom, { state: "idle", began: 0, note: "" });
     await live();
     fireEvent.change(input(), { target: { value: "half a thought" } });
     act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
@@ -398,6 +399,20 @@ describe("the composer's pills", () => {
     expect(record.querySelector(".fw-mic-label")!.textContent).toBe("half a thought");
     expect(input().hidden).toBe(true);
     expect(input().value).toBe("half a thought");
+  });
+
+  it("keeps the input in voice mode when the browser cannot record, so the reader can still type", async () => {
+    attend(1);
+    held.set(micAtom, { state: "unsupported", began: 0, note: "" });
+    await live();
+    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
+    act(() => (document.querySelector(".fw-voice") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
+    expect(document.querySelector(".fw-mic")).toBeNull();
+    expect(input().hidden).toBe(false);
+    fireEvent.change(input(), { target: { value: "typed anyway" } });
+    expect(input().value).toBe("typed anyway");
   });
 });
 

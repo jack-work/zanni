@@ -58,22 +58,16 @@ class Network(Campaign):
             if have:
                 run.state["retained"].append(have)
             if page.locator(".zr-input").count():
-                page.locator(".zr-input").fill(text)
+                run.draft(text)
                 try:
-                    if run.profile == "desktop":
-                        page.keyboard.press("Enter")
-                    else:
-                        page.locator(".zr-send").click(timeout=1500)
+                    run.submit()
                     run.state["sends"].append(text)
                 except Exception:
-                    page.locator(".zr-input").fill("")
+                    run.draft("")
             page.wait_for_timeout(120)
         elif k == "bigsend":
-            page.locator(".zr-input").fill("a" * a["chars"])
-            if run.profile == "desktop":
-                page.keyboard.press("Enter")
-            else:
-                page.locator(".zr-send").click(timeout=1500)
+            run.draft("a" * a["chars"])
+            run.submit()
             run.state["big"] = a["chars"]
             page.wait_for_timeout(1500)
         elif k == "wait":

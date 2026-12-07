@@ -16,7 +16,40 @@ REGRESS = os.path.join(HERE, "regress")
 PROFILES = {
     "phone": dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True),
     "desktop": dict(viewport={"width": 1280, "height": 800}),
+    "standalone": dict(viewport={"width": 393, "height": 852}, screen={"width": 393, "height": 852}, device_scale_factor=3, is_mobile=True, has_touch=True),
+    "iphone15": dict(device="iPhone 15", engine="webkit", viewport={"width": 393, "height": 852}, screen={"width": 393, "height": 852}),
 }
+
+
+class Browsers:
+    """One browser per engine, launched when a profile first asks for it."""
+
+    def __init__(self, playwright, args=()):
+        self.playwright = playwright
+        self.args = list(args)
+        self.open = {}
+
+    def __call__(self, engine="chromium"):
+        if engine not in self.open:
+            kind = getattr(self.playwright, engine)
+            self.open[engine] = kind.launch(args=self.args) if engine == "chromium" else kind.launch()
+        return self.open[engine]
+
+    def context_options(self, profile):
+        opts = dict(PROFILES[profile])
+        engine = opts.pop("engine", "chromium")
+        device = opts.pop("device", None)
+        if device:
+            base = dict(self.playwright.devices[device])
+            base.pop("default_browser_type", None)
+            base.update(opts)
+            opts = base
+        return engine, opts
+
+    def close(self):
+        for b in self.open.values():
+            b.close()
+        self.open.clear()
 
 INIT = """
 (() => {
@@ -42,14 +75,13 @@ class Run:
         self.campaign = campaign
         self.profile = profile
         self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, speech=campaign.needs_speech, door_flags=campaign.door_flags)
-        opts = dict(PROFILES[profile])
-        if profile == "phone":
+        self.engine, opts = browser.context_options(profile)
+        if opts.get("is_mobile"):
             opts["reduced_motion"] = "no-preference"
-        self.ctx = browser.new_context(**opts)
-        try:
+        self.touch = bool(opts.get("has_touch"))
+        self.ctx = browser(self.engine).new_context(**opts)
+        if self.engine == "chromium":
             self.ctx.grant_permissions(["clipboard-read", "clipboard-write"])
-        except Exception:
-            pass
         self.ctx.add_init_script(INIT)
         if campaign.init_script:
             self.ctx.add_init_script(campaign.init_script)
@@ -80,6 +112,23 @@ class Run:
         found = list(self.console)
         found += self.page.evaluate("window.__fz.errors.concat(window.__fz.rejections)")
         return [e for e in found if not self.campaign.expected_error(e)]
+
+    def draft(self, text):
+        box = self.page.locator(".zr-input")
+        if box.is_visible():
+            box.fill(text)
+        else:
+            self.page.evaluate("""(t) => {
+              const el = document.querySelector('.zr-input');
+              Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, t);
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }""", text)
+
+    def submit(self):
+        if self.profile == "desktop" and self.page.locator(".zr-input").is_visible():
+            self.page.keyboard.press("Enter")
+        else:
+            self.page.locator(".zr-send").click(timeout=1500)
 
     def composer_text(self):
         return self.page.evaluate("document.querySelector('.zr-input') ? document.querySelector('.zr-input').value : null")
@@ -161,6 +210,9 @@ def shown(text):
     return "".join(out)
 
 
+PDF_BLOCK = re.compile(r"\n\n```pdf [^\n]*\n.*?\n```", re.S)
+
+
 def norm(s):
     return re.sub(r"\s+", " ", s or "").strip()
 
@@ -217,7 +269,7 @@ def check_quiescent(run):
     drawn = {t["no"]: t for t in run.dom_turns() if t["no"] is not None}
     sent = run.stack.state()["sent"]
     mine = [t for t in truth if t["id"] > run.base]
-    have = sorted([norm(t["inquiry"]) for t in mine] + [norm(n["markdown"]) for t in mine for n in t["nodes"] if n["type"] == "steering"])
+    have = sorted([norm(PDF_BLOCK.sub("", t["inquiry"] or "")) for t in mine] + [norm(n["markdown"]) for t in mine for n in t["nodes"] if n["type"] == "steering"])
     want = sorted(norm(x["text"]) for x in sent)
     if not run.navigated() and have != want:
         raise Failure("door-order", "the door holds %d prompts as turns or steering, the page sent %d" % (len(have), len(want)))

@@ -516,6 +516,8 @@
         apps.parity = {
           type = "app";
           program = toString (pkgs.writeShellScript "pager-parity" ''
+            export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
+            for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
@@ -537,6 +539,8 @@
         apps.figchat-fuzz = {
           type = "app";
           program = toString (pkgs.writeShellScript "figchat-fuzz" ''
+            export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
+            for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
@@ -552,6 +556,8 @@
         apps.perf = {
           type = "app";
           program = toString (pkgs.writeShellScript "zanni-perf" ''
+            export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
+            for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
@@ -576,8 +582,8 @@
               python3 bench/figchat_bench.py "$BUNDLE" --sha ${self.shortRev or self.dirtyShortRev or "dirty"} --out "$work/result.json" || rc=$?
               python3 bench/check.py "$work/result.json" bench/budgets.json || rc=$?
               python3 test/fuzz/regress/run.py "$BUNDLE" || rc=$?
-              for c in composer gestures network audio paced scale; do
-                python3 test/fuzz/fuzz.py "$BUNDLE" --campaign $c --seed 1 --runs 2 --steps 25 --no-shrink --regress-dir "$work/found" || rc=$?
+              for c in composer gestures network audio paced scale scroll drawer keyboard standalone; do
+                python3 test/fuzz/fuzz.py "$BUNDLE" --campaign $c --seed 1 --runs 2 --steps 25 --no-shrink --allow blank-viewport --regress-dir "$work/found" || rc=$?
               done
               python3 test/timing.py "$work/timings.jsonl" "''${ZANNI_PERF_OUT:-$OLDPWD}/zanni-timings.json"
               cp "$work/result.json" "''${ZANNI_PERF_OUT:-$OLDPWD}/zanni-bench.json" 2>/dev/null || true

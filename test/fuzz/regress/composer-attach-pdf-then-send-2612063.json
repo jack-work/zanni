@@ -1,0 +1,28 @@
+{
+ "campaign": "composer",
+ "seed": 2612063,
+ "profile": "desktop",
+ "invariant": "door-order",
+ "message": "the door holds 4 prompts as turns or steering, the page sent 4",
+ "owner": "zanni",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "attach",
+   "files": [
+    "pdf",
+    "empty",
+    "pdf"
+   ]
+  },
+  {
+   "k": "type",
+   "text": "tab\tbed"
+  },
+  {
+   "k": "send"
+  }
+ ],
+ "cause": "the door appends an attached pdf's text to the inquiry; the order check compared that with the bare sent text"
+}

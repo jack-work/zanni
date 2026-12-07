@@ -1,0 +1,30 @@
+{
+ "campaign": "render",
+ "seed": 2612061,
+ "profile": "desktop",
+ "invariant": "content-escapes-viewport",
+ "message": "CODE.nodi-code 16..2126 for \"```                                                                                                                     ...(390 chars)\"",
+ "owner": "zanni",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "fence-spaces",
+     "n": 300
+    },
+    {
+     "s": 21
+    },
+    {
+     "s": 4
+    }
+   ],
+   "sep": " ",
+   "chunks": 0
+  }
+ ],
+ "cause": "a code span of 300 spaces inside a pre-wrap paragraph hangs its spaces, so its background runs 2000 px past the viewport"
+}

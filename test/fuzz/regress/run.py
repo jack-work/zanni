@@ -5,6 +5,7 @@
 status "pass" must pass. status "xfail" records a real bug whose fix belongs to
 `owner`: it must still fail with the same invariant (three tries, timing
 varies), and when it starts passing the run fails so the marker gets removed.
+"flaky" true allows six tries and a pass is not an error.
 """
 import argparse
 import glob
@@ -18,7 +19,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from playwright.sync_api import sync_playwright
 
 from campaigns import ALL
-from engine import execute
+from engine import Browsers, execute
 
 ARGS = ["--no-sandbox", "--disable-audio-output"]
 
@@ -32,7 +33,7 @@ def main():
     files = o.files or sorted(glob.glob(os.path.join(HERE, "*.json")))
     bad = 0
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=ARGS)
+        browser = Browsers(p, ARGS)
         for path in files:
             doc = json.load(open(path))
             c = ALL[doc["campaign"]]
@@ -40,7 +41,7 @@ def main():
             if c.needs_gateway and not o.gateway:
                 print("SKIP %s (no gateway)" % name)
                 continue
-            tries = 3 if doc["status"] == "xfail" else 1
+            tries = 6 if doc.get("flaky") else 3 if doc["status"] == "xfail" else 1
             hit = None
             for _ in range(tries):
                 f = execute(browser, os.path.abspath(o.bundle), c, doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()))
@@ -53,6 +54,8 @@ def main():
             if doc["status"] == "xfail":
                 if hit:
                     print("xfail %s (%s): %s" % (name, doc.get("owner"), hit.invariant))
+                elif doc.get("flaky"):
+                    print("flaky %s: passed %d tries, it fails on some runs" % (name, tries))
                 else:
                     print("FIXED %s: it passes now, remove status xfail" % name)
                     bad += 1

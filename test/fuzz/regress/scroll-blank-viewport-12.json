@@ -1,0 +1,47 @@
+{
+ "campaign": "scroll",
+ "seed": 12,
+ "profile": "desktop",
+ "invariant": "blank-viewport",
+ "message": "1 frame(s) with no turn in view during top",
+ "owner": "frontend (scroll)",
+ "status": "xfail",
+ "strict": [],
+ "actions": [
+  {
+   "k": "step",
+   "dy": 60,
+   "n": 1,
+   "smooth": true
+  },
+  {
+   "k": "wait",
+   "ms": 600
+  },
+  {
+   "k": "step",
+   "dy": 60,
+   "n": 12,
+   "smooth": false
+  },
+  {
+   "k": "wheel",
+   "dy": -1400,
+   "n": 3,
+   "gap": 25
+  },
+  {
+   "k": "step",
+   "dy": 60,
+   "n": 1,
+   "smooth": true
+  },
+  {
+   "k": "send",
+   "text": "scroll check one"
+  },
+  {
+   "k": "top"
+  }
+ ]
+}
