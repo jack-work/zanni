@@ -336,7 +336,14 @@ const TurnHeading = memo(function TurnHeading({ turn, forkedFrom }: { turn: numb
   return (
     <>
       <h2 className="nodi-turn-no">Turn {turn}</h2>
-      {forkedFrom && <span className="nodi-turn-fork">{glyphs.fork + " " + (hooks.nameOf?.(forkedFrom) ?? shortId(forkedFrom))}</span>}
+      {forkedFrom && (
+        <span className="nodi-turn-fork">
+          <span role="img" aria-label="Forked from">
+            {glyphs.fork}
+          </span>
+          {" " + (hooks.nameOf?.(forkedFrom) ?? shortId(forkedFrom))}
+        </span>
+      )}
     </>
   );
 });
