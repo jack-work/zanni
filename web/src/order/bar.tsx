@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { boardHash } from "./board";
 import { issuesHash } from "./issues-route";
@@ -8,6 +8,8 @@ import { orderHomeAtom } from "./state";
 import type { Link } from "zanni-react/jotai/state/link";
 
 export type Here = "orders" | "asks" | "issues";
+
+const TITLE: Record<Here, string> = { orders: "Work orders", asks: "Asks", issues: "Issues" };
 
 function Nav({ here, to, page, children, field, count }: { here: Here; to: string; page: Here; children: ReactNode; field?: string; count?: number }) {
   return (
@@ -19,6 +21,9 @@ function Nav({ here, to, page, children, field, count }: { here: Here; to: strin
 
 export function OrderBar({ here, title, link, asks }: { here: Here; title: ReactNode; link: Link; asks?: number }) {
   const home = useAtomValue(orderHomeAtom);
+  useEffect(() => {
+    document.title = TITLE[here];
+  }, [here]);
   return (
     <header className="ord-bar">
       <span className="ord-mark">order</span>

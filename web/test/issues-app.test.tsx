@@ -289,5 +289,6 @@ describe("the issues page: the tree", () => {
       ["Asks", "#/asks", null],
       ["Issues", "#/issues", "page"],
     ]);
+    expect(document.title).toBe("Issues");
   });
 });
