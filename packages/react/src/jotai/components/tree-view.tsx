@@ -65,6 +65,11 @@ export function TopologyTree({ onVisit, autoFocus, className }: { onVisit?: () =
   const status = tree.error && roots.length === 0 ? "No arias to show here." : !tree.ready && roots.length === 0 ? "Loading the topology." : roots.length === 0 ? "No arias." : "";
   return (
     <>
+      {(note || status) && (
+        <p className="fw-note fw-topology-note" role="status">
+          {note || status}
+        </p>
+      )}
       <Tree
         className={["fw-topology", className].filter(Boolean).join(" ")}
         label="Topology"
@@ -78,11 +83,6 @@ export function TopologyTree({ onVisit, autoFocus, className }: { onVisit?: () =
         onActivate={attend}
       />
       <OlderArias shown={new Set(tree.nodes.keys())} more={tree.more} onVisit={onVisit} />
-      {(note || status) && (
-        <p className="fw-note" role="status">
-          {note || status}
-        </p>
-      )}
     </>
   );
 }
