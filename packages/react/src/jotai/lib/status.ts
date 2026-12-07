@@ -3,6 +3,8 @@ import { glyphs } from "../../index";
 export const PAUSE_GLYPH = "\u25ae\u25ae";
 export const QUEUE_GLYPH = "\u2630";
 
+export const ARM_MS = 5000;
+
 export const STATUS_SPINNER = [...glyphs["tool.running"]];
 
 export function fmtTokens(n: number): string {

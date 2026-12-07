@@ -75,6 +75,20 @@ describe("the composer", () => {
     await waitFor(() => expect(core.sent?.[0]?.text).toBe("one"));
   });
 
+  it("keeps Send live while the link is down, so a tap says why and keeps the draft", async () => {
+    attend(1);
+    await live();
+    client.close();
+    await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).not.toBe("live"));
+    fireEvent.change(input(), { target: { value: "typed while offline" } });
+    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(false);
+    await act(async () => void send.click());
+    expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not connected. Reconnecting.");
+    expect(input().value).toBe("typed while offline");
+    expect((screen.getByRole("button", { name: "Attach" }) as HTMLButtonElement).title).toBe("Not connected.");
+  });
+
   it("does not send an empty draft", async () => {
     attend(1);
     await live();
@@ -99,6 +113,8 @@ describe("the composer", () => {
     expect(screen.getByRole("button", { name: "Steer" })).toBeTruthy();
     expect(input().placeholder).toBe("Steer figaro");
     expect(document.querySelector(".fw-status-line")!.textContent).not.toBe("");
+    expect(document.querySelector(".fw-status-glyph")!.closest("[role=status], [aria-live]")).toBeNull();
+    expect(screen.getByRole("img", { name: "running" })).toBe(document.querySelector(".fw-status-glyph"));
     act(() => (document.querySelector(".fw-status-stop") as HTMLElement).click());
     await waitFor(() => expect(core.interrupts).toEqual(["keep"]));
     await waitFor(() => expect(document.querySelector(".fw-status-stop")).toBeNull(), { timeout: 5000 });
@@ -164,6 +180,10 @@ describe("the composer", () => {
     });
     await waitFor(() => expect(document.querySelector(".fw-pile")).toBeTruthy());
     act(() => (document.querySelector(".fw-pile-head") as HTMLElement).click());
+    act(() => (document.querySelector(".fw-stop-all") as HTMLElement).click());
+    expect(document.querySelector(".fw-stop-all")!.textContent).toBe("Tap again to stop and drop 2 queued");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(core.interrupts ?? []).toEqual([]);
     act(() => (document.querySelector(".fw-stop-all") as HTMLElement).click());
     await waitFor(() => expect(core.interrupts).toEqual(["clear"]));
   });
@@ -241,6 +261,20 @@ describe("drafts", () => {
     expect(window.localStorage.getItem("fw.draft." + key)).toBeNull();
     window.dispatchEvent(new Event("pagehide"));
     expect(window.localStorage.getItem("fw.draft." + key)).toBe("typed a moment ago");
+  });
+
+  it("bring back a failed send beside what was typed while it was in flight", async () => {
+    attend(1);
+    await live();
+    let refuse: (err: Error) => void = () => {};
+    vi.spyOn(client.peek(MAIN), "qua").mockImplementationOnce(() => new Promise((_, no) => (refuse = no)));
+    fireEvent.change(input(), { target: { value: "the first thought" } });
+    act(() => screen.getByRole("button", { name: "Send" }).click());
+    await waitFor(() => expect(input().value).toBe(""));
+    fireEvent.change(input(), { target: { value: "a second one" } });
+    await act(async () => refuse(new Error("network")));
+    expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not sent: network");
+    expect(input().value).toBe("the first thought\n\na second one");
   });
 
   it("hold the sent text until the door has taken it", async () => {
@@ -397,6 +431,7 @@ describe("the composer's pills", () => {
     const record = await waitFor(() => document.querySelector<HTMLElement>(".zr-compose-row > .fw-mic")!);
     expect(record.querySelector(".zr-ink")!.textContent).toBe(glyphs.voice);
     expect(record.querySelector(".fw-mic-label")!.textContent).toBe("half a thought");
+    expect(record.getAttribute("aria-label")).toBe("Record: half a thought");
     expect(input().hidden).toBe(true);
     expect(input().value).toBe("half a thought");
   });

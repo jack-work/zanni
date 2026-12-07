@@ -331,6 +331,12 @@
 .zr-tray-x { position: relative; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--z-muted); font: inherit; cursor: pointer; touch-action: manipulation; }
 .zr-tray-x::before { content: ""; position: absolute; inset: -6px 0; }
 .zr-tray-x:hover, .zr-tray-x:focus-visible { color: var(--z-ink); }
+@media (pointer: coarse) {
+  .zr-chips { padding-block: 5px; }
+  .zr-chip { position: relative; min-height: 36px; align-items: center; }
+  .zr-chip::after { content: ""; position: absolute; inset: -5px 0; }
+  .zr-tray-x { width: 44px; }
+}
 
 .zr-qb { display: flex; flex-direction: column; gap: var(--z-space-3, 8px); min-width: 0; color: var(--z-ink); font: 400 1.0625rem / 1.15 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, "SF Mono", Menlo, Consolas, monospace); letter-spacing: 0.04em; }
 .zr-qb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--z-space-3, 8px) var(--z-space-5, 16px); }

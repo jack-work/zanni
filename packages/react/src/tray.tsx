@@ -17,6 +17,7 @@ export interface TrayProps {
 }
 
 const MARK = { uploading: glyphs.busy, ready: glyphs["tool.ok"], failed: glyphs["tool.error"] } as const;
+const WORD = { uploading: "Uploading", ready: "Ready", failed: "Failed" } as const;
 
 export function Tray({ items, onRemove, label = "Attachments" }: TrayProps) {
   if (!items.length) return null;
@@ -24,7 +25,7 @@ export function Tray({ items, onRemove, label = "Attachments" }: TrayProps) {
     <ul className="zr-tray" aria-label={label}>
       {items.map((it) => (
         <li key={it.key} className="zr-tray-item" data-status={it.status} title={it.error || it.name}>
-          <span className="zr-tray-mark" aria-hidden="true">
+          <span className="zr-tray-mark" role="img" aria-label={WORD[it.status]}>
             {MARK[it.status]}
           </span>
           <span className="zr-tray-name">

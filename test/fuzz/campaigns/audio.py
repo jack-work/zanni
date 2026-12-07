@@ -181,7 +181,7 @@ def facts(page):
       const mic = document.querySelector('.fw-mic');
       const live = [...document.querySelectorAll('[data-state]')].filter((e) => /^(live|draining)$/.test(e.dataset.state)).length;
       return { now: A.wall(), ctx: (A.played.length && A.played[A.played.length - 1].ctxNow) || 0, chunks: A.chunks, played: A.played.map((p) => ({ id: p.id, t: p.t, e: p.e, at: p.at, dur: p.dur, stopAt: p.stopAt, ended: !!p.ended, ctxNow: p.ctxNow })), frames: A.frames, sockets: A.sockets, starts: A.starts, overlaps: A.overlaps, tracks: A.liveTracks(),
-               mic: mic ? { label: mic.getAttribute('aria-label'), disabled: mic.disabled, pressed: mic.getAttribute('aria-pressed') } : null,
+               mic: mic ? { label: mic.getAttribute('aria-label').split(': ')[0], disabled: mic.disabled, pressed: mic.getAttribute('aria-pressed') } : null,
                level: document.documentElement.style.getPropertyValue('--fw-mic-level'), live };
     }""")
 
@@ -440,7 +440,7 @@ class Audio(Network):
                 continue
             end = time.time() + 14
             while time.time() < end:
-                label = st.page.evaluate("document.querySelector('.fw-mic') ? document.querySelector('.fw-mic').getAttribute('aria-label') : null")
+                label = st.page.evaluate("document.querySelector('.fw-mic') ? document.querySelector('.fw-mic').getAttribute('aria-label').split(': ')[0] : null")
                 if label is None or label == "Record":
                     break
                 if label.startswith("Stop"):

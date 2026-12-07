@@ -1,8 +1,8 @@
 import { Button, Glyph, QueueList, clip, useSizeVar, type QueueListRow } from "../../index";
-import { QUEUE_GLYPH } from "../lib/status";
+import { ARM_MS, QUEUE_GLYPH } from "../lib/status";
 import { queueActionsOf, queueMark } from "figaro-forms/aria";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { refusal } from "./queue-view";
 import { attendedRunningAtom } from "../state/aria";
 import { interruptAtom } from "../state/composer";
@@ -34,6 +34,17 @@ interface PileProps {
 function Pile({ rows, first, open, toggle, actions, stopAll }: PileProps) {
   const box = useRef<HTMLDivElement | null>(null);
   useSizeVar(box, "--fw-pile-h");
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const id = setTimeout(() => setArmed(false), ARM_MS);
+    return () => clearTimeout(id);
+  }, [armed]);
+  const stop = () => {
+    if (!armed) return setArmed(true);
+    setArmed(false);
+    stopAll();
+  };
   return (
     <div ref={box} className="fw-pile" data-open={open ? "" : undefined}>
       <button type="button" className="fw-pile-head" aria-expanded={open} onClick={toggle}>
@@ -49,8 +60,8 @@ function Pile({ rows, first, open, toggle, actions, stopAll }: PileProps) {
             onDrop={async (id) => refusal("rm", id, (await actions.drop(id)).results.find((r) => r.id === id))}
             onEdit={async (id, text) => refusal("edit", id, (await actions.edit(id, text)).result)}
           />
-          <Button variant="quiet" size="compact" className="fw-stop-all" onClick={stopAll}>
-            Stop all · clear queue
+          <Button variant="quiet" size="compact" className="fw-stop-all" data-armed={armed ? "" : undefined} onClick={stop}>
+            {armed ? "Tap again to stop and drop " + rows.length + " queued" : "Stop all · clear queue"}
           </Button>
         </div>
       )}

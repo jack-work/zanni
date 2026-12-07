@@ -163,7 +163,7 @@ export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
   }
   unlockAudio(get(audioSessionAtom));
   set(comp, (s) => ({ ...s, sending: true, note: "" }));
-  const give = () => get(draft) === "" && set(draft, text);
+  const give = () => set(draft, (now) => (now === "" ? text : text + "\n\n" + now));
   set(draft, "");
   holdUnsent(key, text);
   try {

@@ -92,7 +92,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
 
   const leave = () => setCmd(COMMAND_OFF);
   const typeDraft = (next: string) => {
-    if (draft === "" && next.startsWith(":")) setCmd({ on: true, line: next.slice(1), why: "", shut: false });
+    if (draft === "" && next === ":") setCmd({ on: true, line: "", why: "", shut: false });
     else setDraft(next);
   };
   const pick = (item: Candidate) => {
@@ -126,6 +126,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
 
   const micNow = useNow(mic.state === "recording" ? 250 : null);
   const micLabel = mic.state === "recording" ? "Stop " + clock(micNow - mic.began) : mic.state === "transcribing" ? "Wait" : "Record";
+  const micShown = mic.state !== "recording" && mic.state !== "transcribing" && draft ? draft : micLabel;
 
   if (link === "signedout") return <SignedOut />;
 
@@ -134,6 +135,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     {snap === "closed" && <QueuePile />}
     <ZComposer
       className="fw-composer"
+      label={cmd.on ? "Command" : "Message"}
       value={cmd.on ? cmd.line : draft}
       onChange={cmd.on ? (line) => setCmd((c) => ({ ...c, line, why: "", shut: false })) : typeDraft}
       onSubmit={async () => {
@@ -148,7 +150,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
             if (!esc.current?.()) leave();
           }, onTab: () => tab.current?.() } : {})}
       hints={cmd.on ? <CommandHints line={cmd.line} why={cmd.why} shut={cmd.shut} onPick={pick} onShut={shutChips} onOpen={openChips} tab={tab} esc={esc} /> : undefined}
-      attach={cmd.on ? undefined : { glyph: attachGlyph, label: "Attach", title: attached.items.length >= MAX_FILES ? "At most " + MAX_FILES + " attachments." : "Attach photos or a PDF", disabled: !live || attached.items.length >= MAX_FILES, onClick: () => picker.current?.click() }}
+      attach={cmd.on ? undefined : { glyph: attachGlyph, label: "Attach", title: !live ? "Not connected." : attached.items.length >= MAX_FILES ? "At most " + MAX_FILES + " attachments." : "Attach photos or a PDF", disabled: !live || attached.items.length >= MAX_FILES, onClick: () => picker.current?.click() }}
       tray={
         cmd.on ? undefined : (
           <Tray
@@ -162,7 +164,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
           else setCmd({ on: true, line: "", why: "", shut: false });
           input.current?.focus({ preventScroll: true });
         } }}
-      sendDisabled={cmd.on ? !cmd.line.trim() : comp.sending || !live || attached.uploading}
+      sendDisabled={cmd.on ? !cmd.line.trim() : comp.sending || attached.uploading}
       running={running}
       focusTick={focusTick}
       inputRef={input}
@@ -172,12 +174,12 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
             variant="outline"
             className="fw-mic"
             aria-pressed={mic.state === "recording"}
-            aria-label={micLabel}
+            aria-label={micShown === micLabel ? micLabel : micLabel + ": " + micShown}
             disabled={mic.state === "asking" || mic.state === "transcribing"}
             onClick={() => toggleMic()}
           >
             {voiceGlyph && <Glyph glyph={voiceGlyph} className="fw-mic-glyph" />}
-            <span className="fw-mic-label">{mic.state !== "recording" && mic.state !== "transcribing" && draft ? draft : micLabel}</span>
+            <span className="fw-mic-label">{micShown}</span>
             {mic.state === "recording" && <span className="fw-mic-meter" aria-hidden="true" />}
           </Button>
         )
