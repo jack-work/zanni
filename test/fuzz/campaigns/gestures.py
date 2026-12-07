@@ -93,12 +93,12 @@ class Gestures(Campaign):
         elif k == "send":
             if page.locator(".zr-command[aria-pressed='true']").count():
                 page.locator(".zr-command").click(force=True)
-            page.locator(".zr-input").fill(a["text"])
+            run.draft(a["text"])
             run.typed = ""
             try:
                 page.locator(".zr-send").click(timeout=1500)
             except Exception:
-                page.locator(".zr-input").fill("")
+                run.draft("")
             page.wait_for_timeout(100)
         elif k == "key":
             page.keyboard.press(a["key"])
