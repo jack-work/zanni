@@ -1068,6 +1068,8 @@ try:
             f.up()
             pit_at(pg, "full", 0, "a slow release near the top goes full")
             snap(pg, "pit-full-%d" % width)
+            close_bg = pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-close')).backgroundColor")
+            assert close_bg not in ("transparent", "rgba(0, 0, 0, 0)"), "the sticky Close is opaque, so rows do not scroll visibly under it: %s" % close_bg
 
             y = grab()
             f.move(y + height * 0.55)
