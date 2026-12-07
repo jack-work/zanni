@@ -15,7 +15,7 @@ import { handsFreeAtom, toggleHandsFreeAtom, toggleVoiceAtom, voiceAtom } from "
 import { bootAtom } from "../state/boot";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
-import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom, treeTakesFocusAtom } from "../state/pit";
+import { attendedFactsAtom, boundStateAtom, forkAtDraftAtom, markPitUsedAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom, treeTakesFocusAtom } from "../state/pit";
 import { attendedRowAtom, rosterAtom } from "../state/roster";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
 
@@ -215,7 +215,7 @@ function ForkAtView() {
   const fork = useSetAtom(forkAtom);
   const last = Math.max(1, ...turns.map((t) => t.turn));
   const [turn, setTurn] = useState(String(last));
-  const [text, setText] = useState("");
+  const [text, setText] = useAtom(forkAtDraftAtom);
   const n = Number.parseInt(turn, 10);
   const ok = Number.isInteger(n) && n >= 1 && n <= last;
   return (
@@ -225,6 +225,7 @@ function ForkAtView() {
         ev.preventDefault();
         if (!ok) return;
         setSnap("closed");
+        setText("");
         void fork({ turn: n, ...(text.trim() ? { text: text.trim() } : {}) });
       }}
     >

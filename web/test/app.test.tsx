@@ -68,6 +68,49 @@ describe("the pit's names", () => {
   });
 });
 
+describe("drafts in the pit's forms", () => {
+  const knob = () => screen.getByRole("button", { name: /controls$/ });
+  const view = (action: string) =>
+    act(() => {
+      fireEvent.click(document.querySelector(".zr-pit-row[data-action='" + action + "']")!);
+    });
+
+  it("outlive an Escape in Fork at and in New figaro", async () => {
+    open("#/home/" + "c0ffee01".repeat(4));
+    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    act(() => {
+      fireEvent.click(knob());
+    });
+    await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
+    view("fork-at");
+    const first = () => screen.getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement;
+    fireEvent.change(first(), { target: { value: "a fork draft" } });
+    fireEvent.keyDown(first(), { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    act(() => {
+      fireEvent.click(knob());
+    });
+    view("fork-at");
+    expect(first().value).toBe("a fork draft");
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /^Back to / }));
+    });
+
+    view("new");
+    const sheet = await screen.findByRole("dialog", { name: "New figaro" });
+    const text = within(sheet).getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement;
+    fireEvent.change(text, { target: { value: "a new draft" } });
+    fireEvent.keyDown(text, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New figaro" })).toBeNull());
+    act(() => {
+      fireEvent.click(knob());
+    });
+    view("new");
+    const again = await screen.findByRole("dialog", { name: "New figaro" });
+    expect((within(again).getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement).value).toBe("a new draft");
+  });
+});
+
 describe("the list", () => {
   it("draws the topology as one tree, children under their parent, and a tap attends", async () => {
     open("#/");

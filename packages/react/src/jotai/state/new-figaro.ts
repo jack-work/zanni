@@ -17,6 +17,7 @@ export interface NewFigaroState {
 }
 
 export const newFigaroAtom = atom<NewFigaroState>({ open: false, creating: false, note: "" });
+export const newFigaroDraftAtom = atom("");
 
 export const openNewFigaroAtom = atom(null, (_get, set, outfits?: string) => set(newFigaroAtom, { open: true, creating: false, note: "", ...(outfits ? { outfits } : {}) }));
 export const closeNewFigaroAtom = atom(null, (get, set) => {
@@ -72,6 +73,7 @@ export const createFigaroAtom = atom(null, async (get, set, req: { outfits: stri
   set(newFigaroAtom, { open: true, creating: true, note: "" });
   const made = await set(mintFigaroAtom, req);
   set(newFigaroAtom, made.ok ? { open: false, creating: false, note: "" } : { open: true, creating: false, note: made.why });
+  if (made.ok) set(newFigaroDraftAtom, "");
 });
 
 export const LANDING_OUTFIT = "landing";
