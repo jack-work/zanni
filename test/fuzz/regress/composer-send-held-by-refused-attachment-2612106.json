@@ -1,0 +1,27 @@
+{
+ "campaign": "composer",
+ "seed": 2612106,
+ "profile": "phone",
+ "invariant": "send-lost",
+ "message": "sent \"👨‍👩‍👧‍👦👍🏽🏳️‍🌈tab\\tbedpasted line one\\npasted line twoxthe crossing counttabs\\tand\\nw...(131 chars)\" and the door never saw it",
+ "owner": "zanni",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "attach",
+   "files": [
+    "text",
+    "pdf"
+   ]
+  },
+  {
+   "k": "type",
+   "text": "[tool]"
+  },
+  {
+   "k": "send"
+  }
+ ],
+ "cause": "a refused attachment holds the send back on purpose and says so in the status bar; the campaign read the held send as lost"
+}

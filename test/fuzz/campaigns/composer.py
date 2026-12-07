@@ -171,6 +171,7 @@ class Composer(Campaign):
     def send(self, run):
         before = len(run.stack.state()["sent"])
         want = run.typed.strip()
+        blocked = run.page.locator(".zr-tray-item[data-status='failed']").count() > 0
         if run.profile == "desktop":
             self.focus(run)
             run.page.keyboard.press("Enter")
@@ -178,6 +179,13 @@ class Composer(Campaign):
             run.page.locator(".zr-send").click(timeout=3000)
         if not want:
             run.page.wait_for_timeout(100)
+            return
+        if blocked:
+            run.page.wait_for_timeout(400)
+            if len(run.stack.state()["sent"]) > before:
+                raise Failure("sent-past-refusal", "a send went out with a refused attachment in the tray")
+            if "Remove it to send the rest" not in (run.page.locator(".fw-status").first.text_content() or ""):
+                raise Failure("attach-silent", "a send held back by a refused attachment says nothing")
             return
         end = 40
         while end:
