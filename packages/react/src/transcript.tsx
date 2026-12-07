@@ -377,7 +377,7 @@ function TurnBody({ turn: m, speaking, fresh }: TurnViewProps) {
         {!m.open && m.items.some((i) => i.kind === "prose") && hooks.below?.("prose", m.turn)}
         {m.end &&
           (m.end.kind === "error" ? (
-            <p className="nodi-error" role="alert">
+            <p className="nodi-error" {...(fresh ? { role: "alert" } : {})}>
               <Plain text={"Turn failed: " + m.end.text} />
             </p>
           ) : (

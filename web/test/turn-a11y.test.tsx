@@ -5,10 +5,10 @@ import type { TurnModel } from "zanni-react";
 
 const turn = (over: Partial<TurnModel> = {}): TurnModel => ({ key: "t7", turn: 7, input: null, items: [], end: null, open: false, sealed: true, ...over });
 
-const one = (m: TurnModel) =>
+const one = (m: TurnModel, fresh = false) =>
   render(
     <ol>
-      <TurnView turn={m} speaking={null} fresh={false} />
+      <TurnView turn={m} speaking={null} fresh={fresh} />
     </ol>,
   ).container;
 
@@ -16,5 +16,13 @@ describe("a turn read by a screen reader", () => {
   it("is reached by heading navigation: its number is a level 2 heading under the aria's h1", () => {
     const h = one(turn()).querySelector(".nodi-turn-head h2");
     expect(h?.textContent).toBe("Turn 7");
+  });
+
+  it("announces a failure as an alert only on a turn that failed while attended, not each time an old one scrolls into the window", () => {
+    const failed = turn({ end: { kind: "error", text: "the model refused" } });
+    const old = one(failed).querySelector(".nodi-error")!;
+    expect(old.textContent).toBe("Turn failed: the model refused");
+    expect(old.getAttribute("role")).toBeNull();
+    expect(one(failed, true).querySelector(".nodi-error")!.getAttribute("role")).toBe("alert");
   });
 });
