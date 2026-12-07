@@ -22,12 +22,13 @@ function when(at: number): string {
 }
 
 function Spans({ ask }: { ask: Ask }) {
+  const said = ask.spans.map((s, i) => ({ s, label: dwellLabel(s, ask.spans[i + 1]) })).filter((x) => x.label !== "");
   return (
     <>
-      {ask.spans.map((s, i) => (
+      {said.map(({ s, label }, i) => (
         <span key={s.stage} className="fw-ask-span" data-stage={s.stage} data-current={s.current ? "" : undefined}>
           {i > 0 && " · "}
-          {dwellLabel(s, ask.spans[i + 1])}
+          {label}
         </span>
       ))}
     </>

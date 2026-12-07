@@ -160,6 +160,14 @@ describe("labels", () => {
     expect(dwellLabel(f.spans[0]!, undefined)).toBe("waiting 11h 30m for a lane");
   });
 
+  it("says nothing of the last stage, which is where an ask ends, not a dwell", () => {
+    const v = foldAsk("v", { stages: { filed: "2026-11-23T10:00:00-05:00", validated: "2026-11-23T12:00:00-05:00" } }, NOW);
+    const last = v.spans[v.spans.length - 1]!;
+    expect(last.stage).toBe("validated");
+    expect(dwellLabel(last, undefined)).toBe("");
+    expect(dwellLabel(v.spans[0]!, last)).toBe("waited 2h for validated");
+  });
+
   it("gives the age its own sentence", () => {
     expect(askedLabel(ageOf(f, NOW))).toBe("asked 11h 30m ago");
     expect(askedLabel(undefined)).toBe("");
