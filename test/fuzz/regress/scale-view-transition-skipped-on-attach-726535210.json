@@ -4,8 +4,8 @@
  "profile": "phone",
  "invariant": "console-error",
  "message": "pageerror: Transition was skipped; AbortError: Transition was skipped",
- "owner": "fig-fixes lane (motion.ts transition catches the skipped promises)",
- "status": "xfail",
+ "owner": "zanni",
+ "status": "pass",
  "strict": [],
  "actions": [
   {
