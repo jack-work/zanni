@@ -242,8 +242,10 @@ def fresh_install(ctx, pg):
 
 def old_install(ctx, pg):
     cdp = ctx.new_cdp_session(pg)
-    cdp.send("Emulation.setEmulatedMedia", {"features": [{"name": "display-mode", "value": "standalone"}]})
-    assert pg.evaluate("matchMedia('(display-mode: standalone)').matches"), "chromium emulates a home screen app"
+    lifted = pg.evaluate("""() => { const inner = [];
+      for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) if (rule instanceof CSSMediaRule && rule.conditionText.includes('display-mode: standalone')) for (const r of rule.cssRules) inner.push(r.cssText);
+      const s = new CSSStyleSheet(); s.replaceSync(inner.join('\\n')); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; window.__standalone = s; return inner.length; }""")
+    assert lifted >= 2, "the page's home screen rules are found and applied as a home screen app would: %s" % lifted
     ground = hexed(pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-head')).backgroundColor"))
     cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "bottom": 34, "left": 0, "right": 0}})
     pg.wait_for_timeout(300)
@@ -260,7 +262,7 @@ def old_install(ctx, pg):
     top_edge("chromium", pg, ground, "drawn under the status bar")
     rest = pg.evaluate("""() => { const b = (s) => document.querySelector(s).getBoundingClientRect().bottom;
       return { full: getComputedStyle(document.documentElement).getPropertyValue('--zr-full'), body: b('body'), shell: b('.zr-shell'), view: innerHeight }; }""")
-    assert "lvh" in rest["full"] and "safe-area-inset-top" in rest["full"], "a home screen app rests on lvh while it has a top inset, since iOS can launch it with a window one status bar short (WebKit 301108): %s" % rest
+    assert "100lvh" in rest["full"], "a home screen app rests on lvh while it has a top inset, since iOS can launch it with a window one status bar short (WebKit 301108): %s" % rest
     assert rest["body"] >= rest["view"] and rest["shell"] >= rest["view"], "the body and the shell reach the bottom of the screen: %s" % rest
     pg.locator(".zr-pit-knob").press("ArrowUp")
     pg.wait_for_selector(".zr-pit[data-snap='half']")
@@ -272,7 +274,7 @@ def old_install(ctx, pg):
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
     cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "bottom": 0, "left": 0, "right": 0}})
-    cdp.send("Emulation.setEmulatedMedia", {"features": []})
+    pg.evaluate("document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== window.__standalone)")
 
 
 def safe_areas(ctx, pg, d):

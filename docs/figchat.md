@@ -161,7 +161,7 @@ Nothing drags the window against the browser chrome: the document never scrolls
 transcript's scroller scrolls by itself and keeps its pulls (`contain`).
 
 `test/standalone.test.py` checks the insets with Chromium's safe area override,
-and an app drawn under the status bar with Chromium's display-mode emulation;
+and an app drawn under the status bar by applying the page's home screen rules;
 in both engines it runs the vendored top edge check and wants `.fw-status` in
 the composer's colour, reads the overscroll values, and checks the scroller
 still moves. `test/ios-composer.test.py` covers the keyboard, including a window
