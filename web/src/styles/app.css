@@ -58,10 +58,8 @@ body.fw-page {
 .fw h1:focus { outline: none; }
 
 .fw-status {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  flex: none;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -113,7 +111,6 @@ body.fw-page {
 }
 .fw-ask-detail .fw-pit-fact dt { width: 4.5rem; }
 
-.fw-status + .fw-body { margin-top: calc(var(--fw-bar) + var(--fw-top)); }
 .fw-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .fw-note { color: var(--z-muted); font-size: 1rem; font-style: italic; overflow-wrap: anywhere; }
 .fw-topology-note { position: sticky; top: 0; z-index: 1; margin: 0; padding: 4px 2ch; background: var(--z-ground); }

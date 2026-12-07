@@ -50,93 +50,34 @@ CSP would block it. `THIRD-PARTY.txt` carries the notices and the upstream map.
 
 ## Home screen
 
-The page installs to an iPhone home screen and opens standalone.
-
-### Page head
-
-`index.html` carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`,
-the home screen title (`figaro`) and a 180 px opaque `apple-touch-icon`.
-`web/vite.manifest.ts` emits the manifest, its three icons (192, 512 and a 512
-maskable) and the launch images as hashed assets, and writes the manifest link,
-`theme-color` and the launch image links into the built page. The manifest's two
-colours and `theme-color` are `--stage` from `gesso.css`, the composer's colour.
-
-### Status bar
-
-The page sets no `apple-mobile-web-app-status-bar-style`. On iOS 26 a
-`black-translucent` app is frosted under the status bar whatever the page
-paints, and launched upright it starts a status bar short, leaving an empty band
-at the bottom (WebKit bugs 301108 and 317153). Without the style the page starts
-below the status bar, and iOS fills the bar with the colour of the fixed or
-sticky box under its top centre, 4 px down, with pointer-events ignored. That
-box is `.fw-status`: `position: fixed` at the top, full width, opaque, in the
-composer's colour, no backdrop filter (rexdotsh/ios-pwa-top-blur rules 3 to 8,
-device-checked on iOS 27). Nothing else fixed may sit over that point: the
-drawer's veil leaves the page while the drawer is shut.
-
-iOS reads the style when the app is added. An app added while the page still set
-`black-translucent`, and some iOS 27 installs without it, run under the status
-bar: `env(safe-area-inset-top)` is the bar's height and the frost reaches about
-105 px down whatever the page paints. In a home screen app with a top inset the
-bar's padding adds `--fw-band` (44 px) to the inset, so its row sits below the
-frost on the bar's own colour, and the full drawer stops at the same line
-(`--zr-top`). Without an inset, and in a browser tab, there is no band.
-
-### Icon
-
-iOS masks the icon to its own rounded square and a page cannot change the mask,
-so the icon is the head's silhouette: the 26 px head from `assets/parla` with its
-paper backdrop cut away and a two-tone gold edge, drawn whole inside the mask's
-safe area on the page's two-colour dither, one head pixel to a cell and every
-head pixel a whole number of icon pixels. Colours are the tokens in `gesso.css`.
-The 180, 192 and 512 px icons are opaque (iOS paints a transparent icon black);
-the maskable one keeps everything but its ground inside the middle 80% circle.
-
-`bin/figchat-icons` draws them into `web/icons/*.png`:
-
-- `--out web/icons [--option N]` redraws the shipped set (icons and launch
-  images) for an option; the default is 4, `silhouette`.
-- `--preview DIR` draws every option's icons and one launch image to look at.
-- `--mock web/icons/mock` draws every option under an iOS-like mask (a
-  superellipse, n=5) and writes their names to `options.json`; the build emits
-  `web/icons/mock` as
-  `assets/icon-shape-<hash>.html`, each option at home screen, small and full
-  size on a dark and a light wallpaper.
-
-### Launch images
-
-Safari builds no launch screen from the manifest's `background_color` and icon
-(MDN lists no support, and iOS 26 notes say the same; not yet seen on a phone).
-It takes a `<link rel="apple-touch-startup-image">` whose media query names the
-screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists
-the portrait screens of the iPhones iOS 26 runs on; `bin/figchat-icons` draws
-one image for each, the page's ground in its dither with the icon's silhouette
-at the centre, so opening the app does not flash another ground. Landscape
-launches and iPads get iOS's own screen.
-
-### What needs a reinstall
-
-iOS reads the status bar style, the icon and the launch images when the app is
-added to the home screen. A change to any of them shows only after the app is
-removed and added again.
-
-### Manifest and the edge
+The page installs to an iPhone home screen and opens standalone. `index.html`
+carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`, the
+`black-translucent` status bar style, the home screen title and a 180 px opaque
+`apple-touch-icon`. `web/vite.manifest.ts` emits the manifest and its three
+icons (192, 512 and a 512 maskable) as hashed assets and puts the manifest link
+and `theme-color` into the built page. The manifest's two colours and
+`theme-color` are `--stage` from `gesso.css`, which is the composer's colour.
+The icons are `web/icons/*.png`: the 26 px head from `assets/parla` on that
+colour, scaled by whole steps.
 
 The manifest's `start_url` and `scope` are the absolute path the shell is served
-at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev
-both serve `/chat/`). The link says `crossorigin="use-credentials"`: a manifest
-is fetched without cookies unless it does, and the edge signs people in before
-it serves anything under `/chat/`. The edge needs `manifest-src 'self'` in the
-page policy (`lib/figchat-routes.nix` has it) and should answer a `.webmanifest`
-under `/chat/assets/` as `application/manifest+json`; Caddy's mime table has no
-entry for the extension.
+at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev both
+serve `/chat/`). The link says `crossorigin="use-credentials"`:
+a manifest is fetched without cookies unless it does, and the edge signs people
+in before it serves anything under `/chat/`. The edge needs `manifest-src 'self'`
+in the page policy (`lib/figchat-routes.nix` has it) and should answer a
+`.webmanifest` under `/chat/assets/` as `application/manifest+json`; Caddy's
+mime table has no entry for the extension.
 
 ### Safe areas and the window
 
-`.fw-status` keeps clear of the top inset (above), the composer and the
-drawer's last row keep clear of the bottom inset, the drawer's full stop sits
-under the top inset and the band, and in landscape the edges keep clear of the
-notch.
+In standalone the status bar floats over the page. `.fw-status` pads its top by
+`env(safe-area-inset-top)`, and in a home screen app with a top inset by
+`--fw-band` (44 px) more, so its row sits below the frost, which reaches about
+105 px down; the full drawer stops at the same line (`--zr-top`). Without an
+inset, and in a browser tab, there is no band. The composer and the drawer's
+last row keep clear of the bottom inset, and in landscape the edges keep clear
+of the notch.
 
 A home screen app drawn under the status bar can launch with a window one
 status bar short: `innerHeight`, `dvh` and the visual viewport read the screen
@@ -162,10 +103,9 @@ transcript's scroller scrolls by itself and keeps its pulls (`contain`).
 
 `test/standalone.test.py` checks the insets with Chromium's safe area override,
 and an app drawn under the status bar by applying the page's home screen rules;
-in both engines it runs the vendored top edge check and wants `.fw-status` in
-the composer's colour, reads the overscroll values, and checks the scroller
-still moves. `test/ios-composer.test.py` covers the keyboard, including a window
-that shrinks with it.
+in both engines it reads the overscroll values and checks the scroller still
+moves. `test/ios-composer.test.py` covers the keyboard, including a window that
+shrinks with it.
 
 ### Diagnostics
 

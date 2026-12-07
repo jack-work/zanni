@@ -148,7 +148,7 @@
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-8rS7bXr43UsMlD2Ql/S0OSiqatPxaal5myqI5KdWlZI=";
+          npmDepsHash = "sha256-/0GrCGBQ4OjEwG0t1csQ0qonfHWIeXfqHL9moP2kJng=";
           makeCacheWritable = true;
           doCheck = false;
           installPhase = ''
@@ -201,7 +201,7 @@
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-8rS7bXr43UsMlD2Ql/S0OSiqatPxaal5myqI5KdWlZI=";
+          npmDepsHash = "sha256-/0GrCGBQ4OjEwG0t1csQ0qonfHWIeXfqHL9moP2kJng=";
           makeCacheWritable = true;
           dontNpmBuild = true;
           dontBuild = true;
@@ -232,6 +232,7 @@
           cp -r ${./packages} packages
           mkdir web
           cp -r ${./web/vendor} web/vendor
+          cp ${./web/package.json} web/package.json
           cp ${./web/package-lock.json} web/package-lock.json
           chmod -R u+w assets examples test bin web
           patchShebangs bin
@@ -483,6 +484,7 @@
           cp -r ${./packages} packages
           mkdir web
           cp -r ${./web/vendor} web/vendor
+          cp ${./web/package.json} web/package.json
           cp ${./web/package-lock.json} web/package-lock.json
           chmod -R u+w assets examples test bin web
           mkdir -p $out
