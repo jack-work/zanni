@@ -24,7 +24,7 @@ async function attend() {
   await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
 }
 
-const box = () => screen.getByLabelText("Message", { selector: "textarea" }) as HTMLTextAreaElement;
+const box = () => document.querySelector<HTMLTextAreaElement>("textarea.zr-input")!;
 const pill = () => screen.getByRole("button", { name: "Command" });
 const typed = (text: string) => fireEvent.change(box(), { target: { value: text } });
 const run = async (line: string) => {
@@ -51,12 +51,14 @@ describe("command mode in the composer", () => {
     expect(pill().getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector("form.fw-composer")!.getAttribute("data-mode")).toBe("command");
     expect(document.querySelector(".zr-prompt")!.textContent).toBe(":");
+    expect(screen.getByRole("textbox", { name: "Command" })).toBe(box());
     expect(box().value).toBe("");
     expect(screen.getByRole("button", { name: "Run" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("group", { name: "Completions" }).querySelector(".zr-chip")!.textContent).toBeTruthy();
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(pill().getAttribute("aria-pressed")).toBe("false");
     expect(document.querySelector(".zr-prompt")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Message" })).toBe(box());
   });
 
   it("is entered by a lone colon only: a paste that starts with one stays a message", async () => {

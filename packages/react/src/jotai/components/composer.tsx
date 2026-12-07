@@ -134,6 +134,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     {snap === "closed" && <QueuePile />}
     <ZComposer
       className="fw-composer"
+      label={cmd.on ? "Command" : "Message"}
       value={cmd.on ? cmd.line : draft}
       onChange={cmd.on ? (line) => setCmd((c) => ({ ...c, line, why: "", shut: false })) : typeDraft}
       onSubmit={async () => {
