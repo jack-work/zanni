@@ -113,6 +113,8 @@ describe("the composer", () => {
     expect(screen.getByRole("button", { name: "Steer" })).toBeTruthy();
     expect(input().placeholder).toBe("Steer figaro");
     expect(document.querySelector(".fw-status-line")!.textContent).not.toBe("");
+    expect(document.querySelector(".fw-status-glyph")!.closest("[role=status], [aria-live]")).toBeNull();
+    expect(screen.getByRole("img", { name: "running" })).toBe(document.querySelector(".fw-status-glyph"));
     act(() => (document.querySelector(".fw-status-stop") as HTMLElement).click());
     await waitFor(() => expect(core.interrupts).toEqual(["keep"]));
     await waitFor(() => expect(document.querySelector(".fw-status-stop")).toBeNull(), { timeout: 5000 });

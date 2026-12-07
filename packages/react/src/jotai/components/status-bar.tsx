@@ -49,7 +49,7 @@ function Bar({ attended }: { attended: Attended }) {
           {glyphs["pit.form"]}
         </span>
       )}
-      <span className="fw-status-glyph" role="status" aria-label={link === "live" ? (running ? "running" : "idle") : link}>
+      <span className="fw-status-glyph" role="img" aria-label={link === "live" ? (running ? "running" : "idle") : link}>
         {glyph}
       </span>
       {forkOf && (
@@ -82,7 +82,7 @@ export function StatusBar() {
   if (!attended)
     return (
       <header className="fw-status" data-link={link}>
-        <span className="fw-status-glyph" role="status" aria-label={link}>
+        <span className="fw-status-glyph" role="img" aria-label={link}>
           {stateGlyph({ link, running: false, failed: false, frame: 0 })}
         </span>
         {link === "signedout" && <span className="fw-status-word">Signed out</span>}
