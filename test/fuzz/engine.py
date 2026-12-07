@@ -35,9 +35,10 @@ class Browsers:
             self.open[engine] = kind.launch(args=self.args) if engine == "chromium" else kind.launch()
         return self.open[engine]
 
-    def context_options(self, profile):
+    def context_options(self, profile, engine=None):
         opts = dict(PROFILES[profile])
-        engine = opts.pop("engine", "chromium")
+        own = opts.pop("engine", "chromium")
+        engine = engine or own
         device = opts.pop("device", None)
         if device:
             base = dict(self.playwright.devices[device])
@@ -71,11 +72,11 @@ class Failure(Exception):
 class Run:
     """One page against one stack. Campaigns drive it; the engine checks it after every step."""
 
-    def __init__(self, browser, bundle, campaign, profile, gateway=None):
+    def __init__(self, browser, bundle, campaign, profile, gateway=None, engine=None):
         self.campaign = campaign
         self.profile = profile
         self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, speech=campaign.needs_speech, door_flags=campaign.door_flags)
-        self.engine, opts = browser.context_options(profile)
+        self.engine, opts = browser.context_options(profile, engine)
         if opts.get("is_mobile"):
             opts["reduced_motion"] = "no-preference"
         self.touch = bool(opts.get("has_touch"))
@@ -296,6 +297,7 @@ class Campaign:
     name = ""
     step = 15
     profiles = ("phone", "desktop")
+    engines = ("chromium", "webkit")
     needs_gateway = False
     needs_speech = False
     door_flags = ()
@@ -324,10 +326,10 @@ def plan(campaign, seed, steps):
     return {"campaign": campaign.name, "seed": seed, "profile": profile, "actions": [campaign.gen(rng, i) for i in range(steps)]}
 
 
-def execute(browser, bundle, campaign, profile, actions, gateway=None, check_every=1, strict=()):
+def execute(browser, bundle, campaign, profile, actions, gateway=None, check_every=1, strict=(), engine=None):
     STRICT.clear()
     STRICT.update(strict)
-    run = Run(browser, bundle, campaign, profile, gateway)
+    run = Run(browser, bundle, campaign, profile, gateway, engine)
     step = -1
     try:
         for step, a in enumerate(actions):
@@ -349,7 +351,7 @@ def execute(browser, bundle, campaign, profile, actions, gateway=None, check_eve
         run.stop()
 
 
-def shrink(browser, bundle, campaign, profile, actions, invariant, gateway, budget_s=240, log=print, strict=()):
+def shrink(browser, bundle, campaign, profile, actions, invariant, gateway, budget_s=240, log=print, strict=(), engine=None):
     end = time.time() + budget_s
     runs = [0]
 
@@ -357,7 +359,7 @@ def shrink(browser, bundle, campaign, profile, actions, invariant, gateway, budg
         if time.time() > end or not candidate:
             return False
         runs[0] += 1
-        f = execute(browser, bundle, campaign, profile, candidate, gateway, strict=strict)
+        f = execute(browser, bundle, campaign, profile, candidate, gateway, strict=strict, engine=engine)
         return f is not None and f.invariant == invariant
 
     cur = list(actions)
@@ -381,10 +383,13 @@ def shrink(browser, bundle, campaign, profile, actions, invariant, gateway, budg
     return cur
 
 
-def save_regression(directory, campaign, seed, profile, invariant, message, actions, owner="unassigned", status="open", strict=()):
+def save_regression(directory, campaign, seed, profile, invariant, message, actions, owner="unassigned", status="open", strict=(), engine=None):
     os.makedirs(directory, exist_ok=True)
     path = os.path.join(directory, "%s-%s-%s.json" % (campaign.name, invariant, seed))
     with open(path, "w") as fh:
-        json.dump({"campaign": campaign.name, "seed": seed, "profile": profile, "invariant": invariant, "message": message, "owner": owner, "status": status, "strict": sorted(strict), "actions": actions}, fh, indent=1, ensure_ascii=False)
+        doc = {"campaign": campaign.name, "seed": seed, "profile": profile}
+        if engine:
+            doc["engine"] = engine
+        json.dump({**doc, "invariant": invariant, "message": message, "owner": owner, "status": status, "strict": sorted(strict), "actions": actions}, fh, indent=1, ensure_ascii=False)
         fh.write("\n")
     return path

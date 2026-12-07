@@ -36,6 +36,7 @@ def expand(spec):
 class Composer(Campaign):
     name = "composer"
     profiles = ("phone", "desktop")
+    engines = ("chromium",)
 
     def expected_error(self, text):
         return "Failed to load resource" in text and any("status of %d" % c in text for c in (400, 413, 415, 429))

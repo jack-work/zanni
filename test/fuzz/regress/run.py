@@ -44,7 +44,7 @@ def main():
             tries = 6 if doc.get("flaky") else 3 if doc["status"] == "xfail" else 1
             hit = None
             for _ in range(tries):
-                f = execute(browser, os.path.abspath(o.bundle), c, doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()))
+                f = execute(browser, os.path.abspath(o.bundle), c, doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()), engine=doc.get("engine"))
                 if f is not None and f.invariant == doc["invariant"]:
                     hit = f
                     break

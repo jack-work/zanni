@@ -2,7 +2,7 @@
 
   fuzz.py BUNDLE [--campaign composer|gestures|network|all] [--seed N|random]
           [--runs K | --minutes M] [--steps N] [--gateway PATH] [--regress-dir D]
-          [--replay FILE] [--no-shrink] [--allow INVARIANT,...]
+          [--replay FILE] [--no-shrink] [--allow INVARIANT,...] [--engine chromium|webkit]
 
 A run's actions come from random.Random(seed) alone, so a seed replays the
 same list. A failing run is shrunk to a minimal action list and written to
@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--shrink-seconds", type=int, default=240)
     ap.add_argument("--strict", default="")
     ap.add_argument("--keep-going", action="store_true")
+    ap.add_argument("--engine", choices=("chromium", "webkit"), help="run every profile in this engine instead of its own")
     ap.add_argument("--allow", default="", help="invariants already filed under regress as xfail: reported, not counted")
     o = ap.parse_args()
     bundle = os.path.abspath(o.bundle)
@@ -52,7 +53,7 @@ def main():
         browser = Browsers(p, ARGS)
         if o.replay:
             doc = json.load(open(o.replay))
-            f = execute(browser, bundle, ALL[doc["campaign"]], doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()))
+            f = execute(browser, bundle, ALL[doc["campaign"]], doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()), engine=o.engine or doc.get("engine"))
             print("replay %s: %s" % (o.replay, "passes" if f is None else "FAILS " + str(f)))
             browser.close()
             return 1 if f else 0
@@ -63,6 +64,9 @@ def main():
             c = ALL[name]
             if c.needs_gateway and not o.gateway:
                 print("%s: skipped, no --gateway or FIGFUZZ_GATEWAY" % name)
+                continue
+            if o.engine and o.engine not in c.engines:
+                print("%s: skipped, it drives %s only" % (name, ", ".join(c.engines)))
                 continue
             start = time.time()
             n = 0
@@ -75,7 +79,7 @@ def main():
                 n += 1
                 doc = plan(c, s, o.steps)
                 t0 = time.time()
-                f = execute(browser, bundle, c, doc["profile"], doc["actions"], o.gateway, strict=strict)
+                f = execute(browser, bundle, c, doc["profile"], doc["actions"], o.gateway, strict=strict, engine=o.engine)
                 print("%s seed %d (%s, %d steps): %s %.1fs" % (name, s, doc["profile"], len(doc["actions"]), "ok" if f is None else "FAIL " + str(f), time.time() - t0), flush=True)
                 if f is None:
                     continue
@@ -84,8 +88,8 @@ def main():
                     continue
                 actions = doc["actions"][:f.step + 1] if f.step is not None and f.step < len(doc["actions"]) else doc["actions"]
                 if not o.no_shrink:
-                    actions = shrink(browser, bundle, c, doc["profile"], actions, f.invariant, o.gateway, o.shrink_seconds, strict=strict)
-                path = save_regression(o.regress_dir, c, s, doc["profile"], f.invariant, f.message, actions, strict=strict)
+                    actions = shrink(browser, bundle, c, doc["profile"], actions, f.invariant, o.gateway, o.shrink_seconds, strict=strict, engine=o.engine)
+                path = save_regression(o.regress_dir, c, s, doc["profile"], f.invariant, f.message, actions, strict=strict, engine=o.engine)
                 print("  wrote %s" % path, flush=True)
                 found.append(path)
                 if not o.keep_going and not o.minutes:
