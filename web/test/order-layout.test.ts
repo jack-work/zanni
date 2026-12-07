@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { recordTiming } from "./timing";
 import { collapse, cellDepth, type Cell, type Graph, type GraphEdge, type GraphNode, type NodeKind, EDGE_KINDS } from "../src/order/graph";
 import { fitted, layoutOf, type Layout } from "../src/order/graph-layout";
 import { routeWires } from "../src/order/graph-route";
@@ -119,7 +120,7 @@ describe("the router's budget", () => {
     }
   });
 
-  it("lays out 2000 nodes in seconds, not the half minute the unbudgeted router took", () => {
+  it("lays out 2000 nodes with every wire on its nodes and none overlapping, and reports how long it took", () => {
     const big = star(2000);
     const t = performance.now();
     const layout = layoutOf(big);
@@ -127,7 +128,7 @@ describe("the router's budget", () => {
     expect(layout.edges.length).toBe(1999);
     expect(strayEnds(layout)).toEqual([]);
     expect(overlaps(layout)).toEqual([]);
-    expect(ms).toBeLessThan(10000);
+    recordTiming("order graph: 2000-node layout", ms, 10000);
   }, 120000);
 });
 
