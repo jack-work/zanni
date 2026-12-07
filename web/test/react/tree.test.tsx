@@ -133,6 +133,17 @@ describe("Tree", () => {
     expect(lines()).toHaveLength(7);
   });
 
+  it("a tap on the caret opens and closes the branch, and never activates, so a phone reaches forks", () => {
+    const go = vi.fn();
+    render(<Tree roots={form} mark="▸" onActivate={go} />);
+    const caret = () => document.querySelector("[data-id='system'] .zr-tree-disclosure")!;
+    fireEvent.click(caret());
+    expect(document.querySelector("[data-id='system.cwd']")).toBeTruthy();
+    fireEvent.click(caret());
+    expect(document.querySelector("[data-id='system.cwd']")).toBeNull();
+    expect(go).not.toHaveBeenCalled();
+  });
+
   it("a tap toggles in a tree without onActivate", () => {
     render(<Tree roots={form} mark="⌖" />);
     fireEvent.click(document.querySelector("[data-id='system']")!);

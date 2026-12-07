@@ -299,7 +299,19 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
               {Array.from({ length: r.depth }, (_, i) => (
                 <span key={i} className="zr-tree-indent" aria-hidden="true" />
               ))}
-              <span className={r.expandable ? "zr-tree-disclosure" : "zr-tree-pad"} aria-hidden="true" />
+              <span
+                className={r.expandable ? "zr-tree-disclosure" : "zr-tree-pad"}
+                aria-hidden="true"
+                onClick={
+                  r.expandable && !find
+                    ? (e) => {
+                        e.stopPropagation();
+                        setCursorId(r.id);
+                        toggle(r);
+                      }
+                    : undefined
+                }
+              />
               <span className="zr-tree-label" data-tone="body">
                 {m?.label ?? r.label}
               </span>
