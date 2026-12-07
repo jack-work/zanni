@@ -107,6 +107,28 @@ export function topologyNodes(tree: TreeState, here: string | undefined, forms: 
   return out;
 }
 
+export function forksUnder(tree: TreeState, id: string): number {
+  let n = 0;
+  const seen = new Set<string>([id]);
+  const walk = (at: string) => {
+    for (const c of tree.nodes.get(at)?.children ?? []) {
+      if (seen.has(c)) continue;
+      seen.add(c);
+      if (tree.nodes.get(c)?.kind !== "role") n++;
+      walk(c);
+    }
+  };
+  walk(id);
+  return n;
+}
+
+export function killLine(tree: TreeState, id: string): string {
+  const node = tree.nodes.get(id);
+  const name = node?.handle ?? node?.label ?? shortId(id);
+  const forks = forksUnder(tree, id);
+  return forks === 0 ? name : name + " and its " + (forks === 1 ? "fork" : forks + " forks");
+}
+
 export function ancestorsOf(tree: TreeState, id: string | undefined): Set<string> {
   const out = new Set<string>();
   let cur = id ? tree.nodes.get(id) : undefined;
