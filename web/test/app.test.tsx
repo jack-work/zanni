@@ -327,6 +327,15 @@ describe("the state pit writes", () => {
     expect((core as MockCore & { sets?: { keys: string[] }[] }).sets?.[0]?.keys).toEqual(["mantra"]);
   });
 
+  it("Unset asks once more, naming the key, before it drops the value", async () => {
+    await openState();
+    fireEvent.click(document.querySelector(".zr-tree-row[data-id='mantra']")!);
+    fireEvent.click(screen.getByRole("button", { name: "Unset" }));
+    expect((core as MockCore & { sets?: unknown[] }).sets ?? []).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Unset mantra?" }));
+    await waitFor(() => expect((core as MockCore & { sets?: { keys: string[] }[] }).sets?.[0]?.keys).toEqual(["mantra"]));
+  });
+
   it("shows the refusal when a reserved key is tried, and keeps the editor open", async () => {
     await openState();
     fireEvent.click(screen.getByRole("button", { name: "Set a key" }));
