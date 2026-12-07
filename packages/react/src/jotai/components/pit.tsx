@@ -232,8 +232,7 @@ function ForkAtView() {
         ev.preventDefault();
         if (!ok) return;
         setSnap("closed");
-        setText("");
-        void fork({ turn: n, ...(text.trim() ? { text: text.trim() } : {}) });
+        void fork({ turn: n, ...(text.trim() ? { text: text.trim() } : {}) }).then((done) => done.ok && setText(""));
       }}
     >
       <label className="fw-field">

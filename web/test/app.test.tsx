@@ -142,6 +142,34 @@ describe("drafts in the pit's forms", () => {
     await openForkAt();
     expect(first().value).toBe("meant for the first");
   });
+
+  it("keep Fork at's draft when the fork fails, and drop it once a fork lands", async () => {
+    open("#/home/" + "c0ffee01".repeat(4));
+    const forkAt = vi.spyOn(client, "forkAt").mockRejectedValueOnce(new Error("no route to the daemon"));
+    await openForkAt();
+    fireEvent.change(first(), { target: { value: "say this first" } });
+    const go = () => screen.getByRole("button", { name: /^Fork at / }) as HTMLButtonElement;
+    await waitFor(() => expect(go().disabled).toBe(false));
+    act(() => {
+      fireEvent.click(go());
+    });
+    await waitFor(() => expect(forkAt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    await openForkAt();
+    await waitFor(() => expect(first().value).toBe("say this first"));
+    await waitFor(() => expect(go().disabled).toBe(false));
+    act(() => {
+      fireEvent.click(go());
+    });
+    await waitFor(() => expect(forkAt).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(window.location.hash).not.toContain("c0ffee01".repeat(4)));
+    act(() => {
+      window.location.hash = "#/home/" + "c0ffee01".repeat(4);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await openForkAt();
+    expect(first().value).toBe("");
+  });
 });
 
 describe("the list", () => {
