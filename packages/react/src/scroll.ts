@@ -99,6 +99,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const aim = useRef<Aim | null>(null);
   const last = useRef(0);
   const turned = useRef(-Infinity);
+  const wide = useRef<number | null>(null);
   const jumped = useRef(-Infinity);
   const shifted = useRef<number | null>(null);
   const shed = useRef<{ px: number; at: number } | null>(null);
@@ -137,6 +138,10 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const notice = (root: HTMLElement, y: number = root.scrollTop) => {
     const end = endOf(root);
     const now = performance.now();
+    if (wide.current !== root.clientWidth) {
+      if (wide.current !== null) turned.current = now;
+      wide.current = root.clientWidth;
+    }
     if (y < last.current - 1) {
       const gone = end - y;
       const lost = shed.current;
@@ -151,7 +156,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
         put(root, end);
         return end;
       }
-      if (gone > AT_END && (now - turned.current > ROTATION_MS || gone > root.clientHeight)) release();
+      if (gone > AT_END && now - turned.current > ROTATION_MS) release();
     } else if (y > last.current + 1 && end - y <= NEAR_BOTTOM) pinned.current = true;
     last.current = y;
     return end;
@@ -241,7 +246,6 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     const intents = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown"];
     for (const t of intents) window.addEventListener(t, intent, { passive: true, capture: true });
 
-    let width = root.clientWidth;
     const onScroll = () => {
       const end = notice(root);
       setAnchor(pinned.current ? -1 : mark(root));
@@ -253,10 +257,6 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     const el = pane.current;
     if (el && typeof ResizeObserver !== "undefined") {
       watch = new ResizeObserver(() => {
-        if (root.clientWidth !== width) {
-          width = root.clientWidth;
-          turned.current = performance.now();
-        }
         notice(root);
         if (pinned.current) put(root, endOf(root));
         else keep(root);
