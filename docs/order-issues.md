@@ -38,10 +38,16 @@ top-level `parent_form`, which names its critic's register, not an issue.
   node is in the tree, and stays a root otherwise.
 - A form listed as somebody's child is drawn under that parent, never also
   as a root, whichever roots form lists it first, unless the child disagrees.
-  Its own `praxis.parent_form` decides; a child without one that a roots row
-  lists stays a root. A claim the child disagrees with is drawn under the
-  claimer as a leaf, "placed under its own parent", and listed under the
+  Its own `praxis.parent_form` decides when it names a form in the tree that
+  lists it (or, for a roots row, any form in the tree); a child without one
+  that a roots row lists stays a root, and so does one that two or more forms
+  list, so the order of the roots rows never picks its parent. A claim the child disagrees with is
+  drawn under the claimer as a leaf, "shown elsewhere", and listed under the
   toolbar; it does not move the child.
+- A child whose `parent_form` names a form outside the tree, or one that does
+  not list it, is drawn under its lister with its pieces, flagged
+  "parent_form names another form". Every form the page reaches is drawn in
+  full once.
 - Work-order keys: `praxis.owner` (seat title), `praxis.lane` (aria id),
   `praxis.queue {form, entry, state, priority, attention, state_at}` and
   `praxis.blocked_by [@form, ...]`. A form without `praxis.status` is drawn
@@ -55,6 +61,13 @@ top-level `parent_form`, which names its critic's register, not an issue.
   lower-case hex; any other value is drawn from the entry as "not a form id".
   An issue shows and follows at most its first 500 entries (`CHILDREN_CAP`);
   its row, its detail and a note under the toolbar say how many more it lists.
+  A roots row's form and a `parent_form` climbed from an address are checked
+  the same way: a row with a bad id is drawn as a root that says so and is not
+  read, and the climb stops below a bad id.
+  The page as a whole follows at most 5000 roots rows and entries
+  (`FOREST_CAP`), nearest the roots first; past that an issue's row and detail say how many of its entries
+  were left, and a note under the toolbar gives the total. The problems note
+  names the first 20 forms and counts the rest.
 - A form that is closed to the reader, not found, unreadable, failing to read, without praxis
   keys, already shown elsewhere in the tree, or already above itself (a cycle)
   is drawn as a leaf with the reason on its row and listed under the toolbar.

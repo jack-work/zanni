@@ -38,7 +38,7 @@ export interface IssuesRead {
   readonly roots: readonly RootsRead[];
 }
 
-const NONE: IssuesRead = { forest: { roots: [], byKey: new Map(), problems: [] }, roots: [] };
+const NONE: IssuesRead = { forest: { roots: [], byKey: new Map(), problems: [], unfunded: 0 }, roots: [] };
 
 export function queueRootsOf(reads: readonly Read[]): string[] {
   return reads.flatMap((r) => {

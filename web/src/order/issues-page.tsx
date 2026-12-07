@@ -3,12 +3,14 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { Sheet, useMedia } from "zanni-react";
 import { IssueDetail } from "./issue-detail";
 import { IssueTree, Swatch } from "./issue-tree-view";
-import { CHILDREN_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
+import { CHILDREN_CAP, FOREST_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
 import type { DemoRunner } from "./issues-demo";
 import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
 
 const NARROW = "(max-width: 900px)";
+
+const NAMED = 20;
 
 const ROOTS_WHY: Record<RootsRead["look"], string> = { ready: "", loading: "", refused: "closed to you", gone: "not found", unreadable: "cannot be read", failed: "failing to read" };
 
@@ -74,10 +76,18 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
           {(n.form ?? labelOf(n)) + " lists " + n.dropped + " pieces past the first " + CHILDREN_CAP + "; they are not shown or followed."}
         </p>
       ))}
+      {forest.unfunded > 0 && (
+        <p className="og-note" data-field="unfunded-note">
+          {"The page follows at most " + FOREST_CAP + " pieces; " + forest.unfunded + " more " + (forest.unfunded === 1 ? "is" : "are") + " listed and not shown or followed."}
+        </p>
+      )}
       {forest.problems.length > 0 && (
         <p className="og-note" data-field="problems">
           {forest.problems.length === 1 ? "1 form is" : forest.problems.length + " forms are"} not shown in full:{" "}
-          {forest.problems.map((p) => (p.form ?? labelOf(p)) + " (" + p.problem + ")").join(", ")}
+          {forest.problems
+            .slice(0, NAMED)
+            .map((p) => (p.form ?? labelOf(p)) + " (" + p.problem + ")")
+            .join(", ") + (forest.problems.length > NAMED ? ", and " + (forest.problems.length - NAMED) + " more" : "")}
         </p>
       )}
     </>

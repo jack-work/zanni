@@ -88,9 +88,9 @@ function Row({ node, open, selected, current, link, onSelect, onToggle, grab }: 
         <span className="oi-tag" data-field="status">
           {statusOf(node)}
         </span>
-        {node.dropped > 0 && (
-          <span className="oi-tag" data-field="dropped" data-tone="problem" title={node.dropped + " more pieces not shown"}>
-            +{node.dropped} not shown
+        {node.dropped + node.unfunded > 0 && (
+          <span className="oi-tag" data-field="dropped" data-tone="problem" title={node.dropped + node.unfunded + " more pieces not shown"}>
+            +{node.dropped + node.unfunded} not shown
           </span>
         )}
         {expandable && !open && <span className="oi-tag" data-field="folded" title={node.children.length + " folded"}>+{node.children.length}</span>}

@@ -10,7 +10,8 @@ export const PROBLEM_WORD: Record<Problem, string> = {
   twice: "already shown",
   malformed: "no praxis keys",
   badform: "not a form id",
-  elsewhere: "placed under its own parent",
+  elsewhere: "shown elsewhere",
+  drifted: "parent_form names another form",
 };
 
 export function stackOf(node: IssueNode): string {
