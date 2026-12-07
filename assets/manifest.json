@@ -679,6 +679,8 @@
             "MAX_FILES",
             "MAX_IMAGES",
             "MIC_LEVEL_VAR",
+            "MODELS_FORM",
+            "MODEL_KEY",
             "NewFigaro",
             "PHASE_WORDS",
             "PING_RATE",
@@ -705,6 +707,7 @@
             "bootAtom",
             "canRecord",
             "cancelSpeechAtom",
+            "catalogOf",
             "clearAttachmentsAtom",
             "clientAtom",
             "clipKey",
@@ -725,6 +728,7 @@
             "ctxLine",
             "cutOf",
             "dictatedAtom",
+            "displayName",
             "draftAtom",
             "dwellLabel",
             "endStateAtom",
@@ -739,6 +743,7 @@
             "imagesIn",
             "inquiryPlayAtom",
             "interruptAtom",
+            "isWorn",
             "joinDictation",
             "keyOf",
             "keysOf",
@@ -756,6 +761,7 @@
             "micFault",
             "micToggleAtom",
             "mintFigaroAtom",
+            "modelFacts",
             "newFigaroAtom",
             "newTurnCache",
             "noteAtom",
@@ -767,6 +773,7 @@
             "planOf",
             "playInquiryAtom",
             "problemWith",
+            "providerStatus",
             "quaDictated",
             "quaWithAttachments",
             "readyIdsAtom",
@@ -812,7 +819,8 @@
             "useVoice",
             "voiceAtom",
             "voiceControlAtom",
-            "workAtom"
+            "workAtom",
+            "wornOf"
           ]
         }
       },

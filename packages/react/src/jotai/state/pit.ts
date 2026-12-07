@@ -4,6 +4,7 @@ import { ariaFactsAtom, boundFormAtom, queueAtom, recentAtom, treeAtom } from "f
 import { troupeFormID, type AriaFacts } from "figaro-forms/aria";
 import type { TopologyForms } from "../lib/topology";
 import { FORKED_FROM_KEY, valueAt, type PitView } from "../lib/pit-rows";
+import { MODELS_FORM } from "../lib/models";
 import { attendedAtom, clientAtom } from "./route";
 import type { PitSnap } from "../../pit";
 
@@ -52,6 +53,11 @@ export const queueStateAtom = atom((get) => {
 export const treeStateAtom = atom((get) => {
   const client = get(clientAtom);
   return client ? get(treeAtom(client)) : undefined;
+});
+
+export const modelsStateAtom = atom((get) => {
+  const client = get(clientAtom);
+  return client ? get(boundFormAtom(client, MODELS_FORM)) : undefined;
 });
 
 export const recentStateAtom = atom((get) => {

@@ -138,6 +138,8 @@ export const runCommandAtom = atom(null, async (get, set, line: string): Promise
       const why = refusalOf(word);
       return ok((word.usage ?? word.name) + "  " + word.help + (why ? "  Not here: " + why : ""));
     }
+    case "models":
+      return ok("", "models");
     case "outfits":
       return ok("", "outfits");
     case "list":

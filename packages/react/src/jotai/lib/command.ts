@@ -51,7 +51,6 @@ export type Plan =
 
 const UNBUILT: Partial<Record<WebCommandDoc["name"], string>> = {
   reaped: "figaro web has no view of reaped arias yet",
-  models: "figaro web has no models view yet",
   comment: "figaro web does not write comments yet",
   notifications: "figaro web keeps no notification log yet",
 };
