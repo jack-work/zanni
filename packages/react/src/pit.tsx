@@ -363,6 +363,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
           aria-label={snap === "closed" ? knobLabel : snaps.indexOf(snap) < snaps.length - 1 ? expandLabel : closeLabel}
           aria-haspopup="dialog"
           aria-expanded={snap !== "closed"}
+          aria-keyshortcuts="ArrowUp ArrowDown"
           onKeyDown={onKnobKey}
           onPointerDown={(ev) => {
             keepTyping(ev);

@@ -270,6 +270,7 @@ describe("Pit", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
     render(<Harness />);
     const knob = screen.getByRole("button", { name: "Open controls" });
+    expect(knob.getAttribute("aria-keyshortcuts")).toBe("ArrowUp ArrowDown");
     knob.focus();
     fireEvent.click(knob);
     const dialog = screen.getByRole("dialog", { name: "Controls" });
