@@ -172,7 +172,7 @@ export function Overview({ graph, view, on }: { graph: Graph; view: GraphView; o
           </li>
         ))}
       </ul>
-      <p className="og-hint">Click a node to see who it talks to and which way. Switch the view or the relationships in the bar above.</p>
+      <p className="og-hint">Select a node to see who it talks to and which way. Switch the view or the relationships in the bar above.</p>
     </div>
   );
 }
@@ -187,7 +187,7 @@ export function Detail({ node, graph, on, client, page, central }: { node: Graph
       {node.kind === "aria" && <AriaFacts node={node} />}
       {node.kind === "queue" && <QueueFacts node={node} client={client} page={page} />}
       <Relations node={node} graph={graph} on={on} central={central} />
-      <p className="og-hint">Click it again or the background to clear. "direction" narrows the arrows to outgoing or incoming.</p>
+      <p className="og-hint">Select it again or the background to clear. "direction" narrows the arrows to outgoing or incoming.</p>
     </div>
   );
 }
