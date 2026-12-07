@@ -162,6 +162,33 @@ describe("useTranscriptScroll", () => {
     expect(out.current!.readerAt()).toBeDefined();
   });
 
+  it("forgets shifting after one turn change, so a later drop from paging or a refold is not read as a shed", () => {
+    const { root, sizes, out, again } = evicted();
+    act(() => out.current!.shifting());
+    again(14);
+    expect(root.scrollTop).toBe(4200);
+    sizes.height = 3000;
+    again.from(6, 8);
+    expect(root.scrollTop).toBe(2200);
+    jump(root, 200);
+    expect(root.scrollTop, "the drop was not the eviction's, so the jump is the reader's").toBe(200);
+    expect(out.current!.readerAt()).toBeDefined();
+  });
+
+  it("forgets shifting after a short timeout, so a late drop is not read as a shed", () => {
+    const { root, sizes, out, again } = evicted();
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    act(() => out.current!.shifting());
+    now += 600;
+    sizes.height = 3000;
+    again.from(6, 8);
+    expect(root.scrollTop).toBe(2200);
+    jump(root, 200);
+    expect(root.scrollTop, "a drop long after shifting is not the eviction's").toBe(200);
+    expect(out.current!.readerAt()).toBeDefined();
+  });
+
   it("lets go on a wheel up inside the eviction's window", () => {
     const { root, out, shed } = evicted();
     shed(6, 8);

@@ -33,6 +33,25 @@ const html = readFileSync(join(root, "index.html"), "utf8");
 if (!/data-endpoint="rpc"/.test(html)) bad.push("index.html: the endpoint is not rpc, so it does not dial /asks/rpc behind the edge");
 if (!files.some((f) => f.endsWith(".js"))) bad.push("no script was built");
 
+const POLICY = {
+  "default-src": "'none'",
+  "script-src": "'self'",
+  "style-src": "'self'",
+  "img-src": "'self' data:",
+  "font-src": "'self'",
+  "connect-src": "'self'",
+  "base-uri": "'none'",
+  "form-action": "'none'",
+};
+const meta = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"\s*\/?>/i.exec(html);
+if (!meta) bad.push("index.html: no Content-Security-Policy meta, so the page is unguarded wherever the edge forgets the header");
+else {
+  const got = Object.fromEntries(meta[1].split(";").map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).map(([k, ...v]) => [k, v.join(" ")]));
+  if (JSON.stringify(got) !== JSON.stringify(POLICY)) bad.push(`index.html: the policy is ${meta[1]}, not the strict one`);
+  const first = html.search(/<script|<link|<style/i);
+  if (first >= 0 && first < meta.index) bad.push("index.html: the policy comes after a script or stylesheet, which it then does not govern");
+}
+
 if (bad.length) {
   console.error(bad.join("\n"));
   process.exit(1);
