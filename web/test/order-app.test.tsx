@@ -293,6 +293,27 @@ describe("the order page: relations and queue forms", () => {
     }
   });
 
+  it("opens a phone at half scale on the central command when fitting would shrink the nodes below a finger", async () => {
+    const width = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth")!;
+    Object.defineProperty(Element.prototype, "clientWidth", { configurable: true, get: () => 358 });
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width: 900px"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+    try {
+      mount();
+      await shown();
+      const svg = document.querySelector<SVGSVGElement>(".og-svg")!;
+      const canvas = Number(svg.getAttribute("viewBox")!.split(" ")[2]);
+      expect(358 / canvas).toBeLessThan(0.5);
+      await waitFor(() => expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas * 0.5)));
+      expect(document.querySelector('[data-field="zoom"]')!.textContent).toBe("50%");
+      fireEvent.click(screen.getByRole("button", { name: "fit" }));
+      expect(Number(svg.getAttribute("width"))).toBe(358);
+    } finally {
+      window.matchMedia = media;
+      Object.defineProperty(Element.prototype, "clientWidth", width);
+    }
+  });
+
   it("names each node by the words drawn in it", async () => {
     mount();
     await shown();

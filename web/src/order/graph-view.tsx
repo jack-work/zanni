@@ -51,6 +51,7 @@ export const ZOOM_MIN = 0.05;
 export const ZOOM_MAX = 2;
 const ZOOM_STEP = 1.5;
 const NARROW = "(max-width: 900px)";
+export const PHONE_FLOOR = 0.5;
 
 export function fitScale(canvas: number, room: number): number {
   if (canvas <= 0 || room <= 0) return 1;
@@ -97,7 +98,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
   const width = b.w + MARGIN * 2;
   const height = b.h + MARGIN * 2;
   const fit = fitScale(width, room);
-  const mode = zoom ?? (narrow ? "fit" : 1);
+  const mode = zoom ?? (narrow ? (fit >= PHONE_FLOOR ? "fit" : PHONE_FLOOR) : 1);
   const scale = mode === "fit" ? fit : mode;
   const kept = useRef<{ x: number; y: number } | undefined>(undefined);
   const rescale = (next: number | "fit"): void => {
@@ -113,6 +114,17 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
     box.scrollLeft = c.x * scale - box.clientWidth / 2;
     box.scrollTop = c.y * scale - box.clientHeight / 2;
   }, [scale]);
+  const centred = useRef(false);
+  useEffect(() => {
+    const box = stage.current;
+    if (centred.current || !box || zoom !== undefined || room === 0) return;
+    centred.current = true;
+    const central = graph.nodes.find((n) => n.tone === "central");
+    const at = central ? layout.boxes.get(central.id) : undefined;
+    if (!at) return;
+    box.scrollLeft = (at.x + at.w / 2 - (b.x - MARGIN)) * scale - box.clientWidth / 2;
+    box.scrollTop = (at.y + at.h / 2 - (b.y - MARGIN)) * scale - box.clientHeight / 2;
+  }, [room, scale]);
   const pct = Math.round(scale * 100);
   return (
     <div className="og-stage-wrap">
