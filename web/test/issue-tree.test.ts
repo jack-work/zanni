@@ -241,6 +241,41 @@ describe("the issue forest", () => {
     expect(forest.problems.map((p) => [p.form, p.problem])).toEqual([[id("b"), "elsewhere"]]);
   });
 
+  it("draws a child whose parent_form names a form outside the tree under its lister, flagged, with its pieces", () => {
+    const forms: Forms = {
+      [id("a")]: issue({ status: "split", children: [{ number: 1, k: 1, form: id("b") }] }),
+      [id("b")]: issue({ k: 1, status: "split", parent_form: id("stale"), children: [{ number: 2, k: 1, form: id("c") }] }),
+      [id("c")]: issue({ k: 1, parent_form: id("b") }),
+    };
+    const forest = forestOf({ rows: [row(id("a"))], extra: [], look: lookIn(forms) });
+    expect(forest.byKey.get(id("b"))).toMatchObject({ parent: id("a"), problem: "drifted" });
+    expect(forest.byKey.get(id("c"))).toMatchObject({ parent: id("b"), problem: undefined, depth: 2 });
+    expect(forest.problems.map((p) => [p.form, p.problem])).toEqual([[id("b"), "drifted"]]);
+    expect(countsOf(forest).total).toBe(3);
+  });
+
+  it("draws a child whose parent_form names a form in the tree that does not list it under its lister, flagged", () => {
+    const forms: Forms = {
+      [id("a")]: issue({ status: "split", children: [{ number: 1, k: 1, form: id("b") }, { number: 2, k: 2, form: id("other") }] }),
+      [id("other")]: issue({ k: 2, parent_form: id("a") }),
+      [id("b")]: issue({ k: 1, parent_form: id("other") }),
+    };
+    const forest = forestOf({ rows: [row(id("a"))], extra: [], look: lookIn(forms) });
+    expect(forest.byKey.get(id("b"))).toMatchObject({ parent: id("a"), problem: "drifted" });
+    expect(forest.byKey.get(id("other"))!.children).toEqual([]);
+  });
+
+  it("draws every form it reached at least once, even when two forms each name the other as parent", () => {
+    const forms: Forms = {
+      [id("s")]: issue({ status: "split", children: [{ number: 1, k: 1, form: id("x") }] }),
+      [id("x")]: issue({ k: 1, parent_form: id("y"), status: "split", children: [{ number: 2, k: 1, form: id("y") }] }),
+      [id("y")]: issue({ k: 1, parent_form: id("x"), status: "split", children: [{ number: 3, k: 1, form: id("x") }] }),
+    };
+    const forest = forestOf({ rows: [row(id("s"))], extra: [], look: lookIn(forms) });
+    for (const f of ["s", "x", "y"]) expect(forest.byKey.get(id(f))?.problem).toBeUndefined();
+    expect(countsOf(forest).total).toBe(3);
+  });
+
   it("keeps a claim on a form with no parent_form that no roots row lists", () => {
     const forms: Forms = { [id("a")]: issue({ status: "split", children: [{ number: 5, k: 1, form: id("b") }] }), [id("b")]: issue({ k: 1 }) };
     const forest = forestOf({ rows: [row(id("a"))], extra: [], look: lookIn(forms) });

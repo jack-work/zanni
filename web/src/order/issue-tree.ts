@@ -23,7 +23,7 @@ export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" 
   return form.ready ? { look: "ready", root: form.root } : { look: "loading", root: {} };
 };
 
-export type Problem = "refused" | "gone" | "unreadable" | "failed" | "loading" | "cycle" | "twice" | "malformed" | "badform" | "elsewhere";
+export type Problem = "refused" | "gone" | "unreadable" | "failed" | "loading" | "cycle" | "twice" | "malformed" | "badform" | "elsewhere" | "drifted";
 
 export interface Step {
   readonly k: number;
@@ -190,6 +190,7 @@ interface Frame {
   readonly kind: IssueNode["kind"];
   readonly problem: Problem | undefined;
   readonly p: JsonObject | undefined;
+  readonly grows: boolean;
   readonly kids: readonly Seed[];
   next: number;
   readonly children: IssueNode[];
@@ -231,8 +232,8 @@ function parser(look: (form: string) => FormLook, cap: number): { parsed: (form:
   return { parsed, unfunded: () => unfunded };
 }
 
-function underSomeone(starts: readonly string[], parsed: (form: string) => Parsed, graftsOf: (form: string) => readonly string[], claimOk: (parent: string, child: string) => boolean): Set<string> {
-  const under = new Set<string>();
+function reachOf(starts: readonly string[], parsed: (form: string) => Parsed, graftsOf: (form: string) => readonly string[]): { reached: string[]; listers: Map<string, Set<string>> } {
+  const listers = new Map<string, Set<string>>();
   const seen = new Set<string>();
   const queue = [...starts];
   for (let i = 0; i < queue.length; i++) {
@@ -241,14 +242,19 @@ function underSomeone(starts: readonly string[], parsed: (form: string) => Parse
     seen.add(form);
     const { p, entries } = parsed(form);
     if (!p) continue;
-    for (const next of [...entries.flatMap((e) => (e.form && claimOk(form, e.form) ? [e.form] : [])), ...graftsOf(form)]) {
-      if (!next) continue;
-      under.add(next);
-      queue.push(next);
+    for (const e of entries) {
+      if (!e.form) continue;
+      const by = listers.get(e.form);
+      if (by) by.add(form);
+      else listers.set(e.form, new Set([form]));
+      queue.push(e.form);
     }
+    queue.push(...graftsOf(form));
   }
-  return under;
+  return { reached: [...seen], listers };
 }
+
+const opens = (problem: Problem | undefined): boolean => problem === undefined || problem === "drifted";
 
 export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]; look: (form: string) => FormLook; cap?: number }): Forest {
   const byKey = new Map<string, IssueNode>();
@@ -266,12 +272,22 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     else grafts.set(up, [seed]);
   }
   const graftsOf = (form: string): readonly string[] => grafts.get(form) ?? [];
-  const claimOk = (parent: string, child: string): boolean => {
-    const { read, p } = parsed(child);
-    const own = read.look === "ready" ? text(p?.parent_form) : "";
-    return own ? own === parent : !rowOf.has(child);
+  const { reached, listers } = reachOf(seeds.map((s) => s.form), parsed, graftsOf);
+  const inForest = new Set(reached);
+  const seedForms = new Set(seeds.map((s) => s.form));
+  const ownOf = (form: string): string => {
+    const { read, p } = parsed(form);
+    return read.look === "ready" ? text(p?.parent_form) : "";
   };
-  const under = underSomeone(seeds.map((s) => s.form), parsed, graftsOf, claimOk);
+  const ownHome = (child: string): string => {
+    const own = ownOf(child);
+    return own && inForest.has(own) && (listers.get(child)?.has(own) || graftsOf(own).includes(child)) ? own : "";
+  };
+  const claimOk = (parent: string, child: string): boolean => {
+    const home = ownHome(child);
+    return home ? home === parent : !rowOf.has(child);
+  };
+  const under = new Set(reached.filter((f) => ownHome(f) !== "" || (listers.has(f) && !rowOf.has(f))));
 
   const pendingKeys = new Set<string>();
   const onPath = new Set<string>();
@@ -290,14 +306,16 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     else if (form && read.look !== "ready") problem = read.look === "loading" ? "loading" : PROBLEM_OF[read.look];
     else if (form && !p) problem = "malformed";
     else if (badForm) problem = "badform";
+    else if (form && ownOf(form) && !ownHome(form) && !seedForms.has(form)) problem = "drifted";
     const again = problem === "cycle" || problem === "twice" || problem === "elsewhere";
+    const grows = p !== undefined && opens(problem);
     if (form && !again) claimed.add(form);
     if (pendingId && !again) pendingKeys.add(pendingId);
     const own = form || (pendingId ? "pending:" + pendingId : "entry:" + (parent ?? "") + ":" + seed.entryIndex);
     const key = again ? own + "~" + (parent ?? "") + ":" + seed.entryIndex : own;
     const aliases = !again && pendingId && key !== "pending:" + pendingId ? ["pending:" + pendingId] : [];
     const kids: Seed[] = [];
-    if (p && problem === undefined) {
+    if (grows) {
       onPath.add(form);
       entries.forEach((e, i) => kids.push({ form: e.form, claimer: form, row: undefined, entry: e, entryIndex: i }));
       const listed = new Set(entries.map((e) => e.form));
@@ -305,14 +323,14 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
         .filter((g) => !listed.has(g))
         .forEach((g, i) => kids.push({ form: g, claimer: "", row: rowOf.get(g), entry: undefined, entryIndex: entries.length + i }));
     }
-    return { seed, parent, depth, key, aliases, kind, problem, p, kids, next: 0, children: [] };
+    return { seed, parent, depth, key, aliases, kind, problem, p, grows, kids, next: 0, children: [] };
   };
 
   const close = (f: Frame): IssueNode => {
-    const { seed, parent, depth, key, aliases, kind, problem, p, children } = f;
+    const { seed, parent, depth, key, aliases, kind, problem, p, grows, children } = f;
     const { form, row, entry } = seed;
-    if (p && problem === undefined) onPath.delete(form);
-    const held = p && problem === undefined ? parsed(form) : undefined;
+    if (grows) onPath.delete(form);
+    const held = grows ? parsed(form) : undefined;
     const queue = queueOf(p?.queue);
     const leaf = p ? LEAF_KEYS.flatMap((name): (readonly [string, Json])[] => (blank(p[name]) ? [] : [[name, p[name]!] as const])) : [];
     const node: IssueNode = {
@@ -375,6 +393,9 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     });
   plant(false);
   plant(true);
+  reached.forEach((form, i) => {
+    if (!claimed.has(form)) placed.push([seeds.length + i, build({ form, claimer: "", row: rowOf.get(form), entry: undefined, entryIndex: 0 })]);
+  });
   return { roots: placed.sort((a, b) => a[0] - b[0]).map(([, node]) => node), byKey, problems, unfunded: unfunded() };
 }
 
