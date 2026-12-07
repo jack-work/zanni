@@ -66,6 +66,19 @@ describe("the layout of the fixture graph", () => {
   });
 });
 
+describe("the layout of a big command", () => {
+  it("routes 260 nodes and 370 edges with no edge through a node, in a few seconds at most", async () => {
+    const big = await fixtureGraph(120);
+    expect(big.nodes.length).toBe(260);
+    const t = performance.now();
+    const layout = layoutOf(big);
+    const ms = performance.now() - t;
+    expect(layout.edges.length).toBe(big.edges.length);
+    rules(layout);
+    expect(ms).toBeLessThan(5000);
+  }, 60000);
+});
+
 describe("the checks themselves", () => {
   it("see an edge drawn through a node, a node drawn over a node, and an edge that leaves its nodes", () => {
     const layout = layoutOf(full);
