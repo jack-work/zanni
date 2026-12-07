@@ -167,7 +167,6 @@ export function AriaView({ attended }: { attended: Attended }) {
   const gone = link === "gone" || link === "refused";
   const pitClosed = useAtomValue(pitSnapAtom) === "closed";
   const fork_of = useAtomValue(forkOfAtom);
-  const status = note || pageError;
   const metrics = useAtomValue(metricsLineAtom(client, aria));
 
   return (
@@ -200,6 +199,11 @@ export function AriaView({ attended }: { attended: Attended }) {
               Earlier turns
             </Button>
           )}
+          {pageError && (
+            <p className="fw-note" role="status">
+              {pageError}
+            </p>
+          )}
           <TranscriptContext value={transcript}>
             <ol ref={turnsRef} className="nodi-turns" aria-label="Transcript" data-held={turns.length}>
               {spans.flatMap(([from, to, gap], k) => [
@@ -208,7 +212,7 @@ export function AriaView({ attended }: { attended: Attended }) {
               ])}
             </ol>
           </TranscriptContext>
-          {status && <p className="fw-note">{status}</p>}
+          {note && <p className="fw-note">{note}</p>}
         </main>
         {away && pitClosed && (
           <div className="zr-latest-dock">

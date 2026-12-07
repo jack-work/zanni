@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
@@ -189,6 +189,20 @@ describe("attending an aria", () => {
     expect(document.querySelectorAll("img:not(.fw-head), script, iframe, svg, style").length).toBe(0);
     expect(turn.querySelector('a[href^="javascript"]')).toBeNull();
     for (const n of document.querySelectorAll("*")) for (const a of n.attributes) expect(/^on/i.test(a.name)).toBe(false);
+  });
+
+  it("says a failed page of earlier turns at the top, where the reader asked for it, as a status", async () => {
+    const main = "c0ffee01".repeat(4);
+    open("#/home/" + main);
+    await waitFor(() => expect(document.querySelector(".fw-older")).toBeTruthy());
+    vi.spyOn(client.peek(main), "loadOlder").mockRejectedValue(new Error("door closed"));
+    act(() => document.querySelector<HTMLElement>(".fw-older")!.click());
+    const note = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(".fw-note[role=status]");
+      expect(el?.textContent).toBe("Could not load earlier turns: door closed");
+      return el!;
+    });
+    expect(note.compareDocumentPosition(document.querySelector(".nodi-turns")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("says so when the aria is not there", async () => {
