@@ -90,6 +90,8 @@ body.fw-page {
 .fw-pit-status { padding-bottom: var(--z-space-4, 12px); outline: none; }
 .fw-pit-status .fw-pit-fact dt { width: 6rem; }
 .fw-pit-dim { color: var(--z-muted); }
+.fw-model-facts { padding: var(--z-space-2, 4px) 0 var(--z-space-4, 12px) 2rem; font-size: 1rem; }
+.fw-pit-fact[data-key="system.model"] dd { color: var(--z-accent); }
 .fw-ask-spans { display: block; }
 .fw-ask-stage, .fw-ask-span[data-current] { color: var(--z-accent); }
 .fw-ask-age { display: none; }

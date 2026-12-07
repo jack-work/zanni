@@ -4,9 +4,11 @@ import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
 import { PIT_ROWS, EFFORT_KEY, FORKED_FROM_KEY, byLastUsed, valueAt, type PitRowId, type PitView } from "../lib/pit-rows";
 import { PHASE_WORDS, labelOf } from "../lib/roster";
+import { MODEL_KEY } from "../lib/models";
 import { AsksView, useAsks } from "./asks";
 import { ControlStatus } from "./control-status";
 import { OlderArias } from "./older";
+import { ModelsView } from "./models";
 import { QueueView } from "./queue-view";
 import { TopologyTree, FormTree } from "./tree-view";
 import { FormEdit, type FormEditTarget } from "./form-edit";
@@ -27,6 +29,7 @@ const TITLES: Record<PitView, string> = {
   recent: "Recent",
   asks: "Asks",
   queue: "Queue",
+  models: "Models",
   outfits: "Outfits",
 };
 
@@ -38,6 +41,7 @@ const FACE: Record<PitView, string> = {
   recent: glyphs["pit.form"],
   asks: glyphs["pit.form"],
   queue: glyphs["pit.queue"],
+  models: glyphs["pit.models"],
   outfits: glyphs["pit.models"],
 };
 
@@ -71,6 +75,7 @@ export function Pit({ head }: { head?: ReactNode }) {
       {view === "recent" && <RecentView />}
       {view === "asks" && <AsksView />}
       {view === "queue" && <QueueView />}
+      {view === "models" && <ModelsView />}
       {view === "outfits" && <OutfitsView />}
     </ZPit>
   );
@@ -104,6 +109,7 @@ function ControlList() {
     recent: recent?.rows.length ? String(recent.rows.length) : "",
     asks: asks.asks.length ? String(asks.asks.length) : "",
     queue: queue?.rows.length ? String(queue.rows.length) : "",
+    models: valueAt(bound?.root, MODEL_KEY) ?? "",
     outfits: row?.outfit_name ?? "",
     voice: voice ? "on" : "off",
     "hands-free": handsFree ? "on" : "off",
@@ -123,6 +129,7 @@ function ControlList() {
     recent: () => setView("recent"),
     asks: () => setView("asks"),
     queue: () => setView("queue"),
+    models: () => setView("models"),
     outfits: () => setView("outfits"),
     voice: () => toggleVoice(),
     "hands-free": () => toggleHandsFree(),

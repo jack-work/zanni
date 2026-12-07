@@ -1,7 +1,7 @@
 import { glyphs, voiceGlyph } from "../../index";
 
-export type PitRowId = "new" | "outfits" | "state" | "tail-fork" | "fork-at" | "tree" | "recent" | "asks" | "queue" | "voice" | "hands-free";
-export type PitView = "list" | "outfits" | "state" | "fork-at" | "tree" | "recent" | "asks" | "queue";
+export type PitRowId = "new" | "models" | "outfits" | "state" | "tail-fork" | "fork-at" | "tree" | "recent" | "asks" | "queue" | "voice" | "hands-free";
+export type PitView = "list" | "models" | "outfits" | "state" | "fork-at" | "tree" | "recent" | "asks" | "queue";
 
 export interface PitRowSpec {
   readonly id: PitRowId;
@@ -19,6 +19,7 @@ export const PIT_ROWS: readonly PitRowSpec[] = [
   { id: "recent", label: "Recent", glyph: glyphs["pit.form"], tile: "Recent" },
   { id: "asks", label: "Asks", glyph: glyphs["pit.form"], tile: "Asks" },
   { id: "queue", label: "Queue", glyph: glyphs["pit.queue"], tile: "Queue" },
+  { id: "models", label: "Models", glyph: glyphs["pit.models"] },
   { id: "outfits", label: "Outfits", glyph: glyphs["pit.models"] },
   { id: "voice", label: "Voice", glyph: voiceGlyph, tile: "Voice" },
   { id: "hands-free", label: "Hands-free", glyph: glyphs["audio.play"], tile: "Hands-free" },
