@@ -15,6 +15,7 @@ export function FormEdit({ attended, root, target, onDone }: { attended: Attende
   const [draft, setDraft] = useState(draftOf(was));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState(false);
   const field = useRef<HTMLTextAreaElement | HTMLInputElement>(null);
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
   const writer = () => boundFormWriterOf(attended.client, attended.aria);
@@ -74,8 +75,8 @@ export function FormEdit({ attended, root, target, onDone }: { attended: Attende
           Set
         </Button>
         {!target.fresh && (
-          <Button variant="quiet" disabled={busy} onClick={() => void finish(() => writer().unset(path), path)}>
-            Unset
+          <Button variant="quiet" disabled={busy} onClick={() => (sure ? void finish(() => writer().unset(path), path) : setSure(true))}>
+            {sure ? "Unset " + path + "?" : "Unset"}
           </Button>
         )}
         <Button variant="ghost" disabled={busy} onClick={onDone}>

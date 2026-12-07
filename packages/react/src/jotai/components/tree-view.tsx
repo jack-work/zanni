@@ -2,7 +2,7 @@ import { Tree, glyphs, type TreeNodeData } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OlderArias } from "./older";
-import { ancestorsOf, formNodes, topologyNodes } from "../lib/topology";
+import { ancestorsOf, formNodes, killLine, topologyNodes } from "../lib/topology";
 import { pitSnapAtom, topologyFormsAtom, treeStateAtom } from "../state/pit";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
 
@@ -42,9 +42,9 @@ export function TopologyTree({ onVisit, autoFocus, className }: { onVisit?: () =
   const kill = (id: string, now: boolean) => {
     const node = tree.nodes.get(id);
     if (!node || !client) return;
-    const name = node.handle ?? node.label;
+    const name = killLine(tree, id);
     if (node.kind === "role") {
-      setNote(name + " is a role; kill the aria it points at.");
+      setNote((node.handle ?? node.label) + " is a role; kill the aria it points at.");
       return;
     }
     if (now || armed.current?.id === id) {
@@ -65,6 +65,11 @@ export function TopologyTree({ onVisit, autoFocus, className }: { onVisit?: () =
   const status = tree.error && roots.length === 0 ? "No arias to show here." : !tree.ready && roots.length === 0 ? "Loading the topology." : roots.length === 0 ? "No arias." : "";
   return (
     <>
+      {(note || status) && (
+        <p className="fw-note fw-topology-note" role="status">
+          {note || status}
+        </p>
+      )}
       <Tree
         className={["fw-topology", className].filter(Boolean).join(" ")}
         label="Topology"
@@ -78,11 +83,6 @@ export function TopologyTree({ onVisit, autoFocus, className }: { onVisit?: () =
         onActivate={attend}
       />
       <OlderArias shown={new Set(tree.nodes.keys())} more={tree.more} onVisit={onVisit} />
-      {(note || status) && (
-        <p className="fw-note" role="status">
-          {note || status}
-        </p>
-      )}
     </>
   );
 }
