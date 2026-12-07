@@ -11,7 +11,7 @@
   --zr-pit-reach: 24px;
 }
 @media (pointer: coarse) {
-  :root { --zr-pit-reach: 40px; }
+  :root { --zr-pit-reach: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --zr-d-press: 1ms; --zr-d-pop: 1ms; --zr-d-slide: 1ms; --zr-d-exit: 1ms; --zr-d-sheet: 1ms; }

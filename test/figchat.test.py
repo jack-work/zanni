@@ -1149,6 +1149,9 @@ try:
                 assert abs(bar.bounding_box()["y"]) <= 1, "the status bar stays while the transcript scrolls"
                 inside = pg.locator(".fw-status").evaluate("n => !!n.closest('[data-zr-scroll]')")
                 assert not inside, "the bar is outside the scroller, not stuck to the page"
+            if phone:
+                knob = pg.locator(".zr-pit-knob").bounding_box()
+                assert knob["height"] >= 44 and knob["width"] >= 44, "the knob is a 44 pt target on a phone: %s" % knob
             open_pit(pg)
             assert pg.locator("[data-action='new']").is_visible() and pg.locator(".fw-voice").is_visible(), "every removed control is one tap from the pit"
             pg.locator("[data-action='state']").click()
