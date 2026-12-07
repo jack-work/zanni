@@ -426,6 +426,8 @@ describe("the order page: relations and queue forms", () => {
     expect(within(sheet).getByText("Amendments (1)")).toBeTruthy();
     expect(within(sheet).getByText("Blocked on the schema review.")).toBeTruthy();
     expect(window.location.hash.startsWith(hash(CROWN, widgetWork.id) + "/")).toBe(true);
+    const id = decodeURIComponent(window.location.hash.split("/").pop()!);
+    expect(sheet.querySelector(".zr-sheet-title")!.textContent).toBe(id);
   });
 });
 

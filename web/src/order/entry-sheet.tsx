@@ -237,7 +237,7 @@ export interface EntrySheetProps {
 
 export function EntrySheet({ open, entry, byId, note, ctx, standing, link, onClose }: EntrySheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} className="ord-sheet" title={entry ? entry.kind || "entry" : "entry"} label="Work order">
+    <Sheet open={open} onClose={onClose} className="ord-sheet" title={entry ? entry.id : ""} label="Work order">
       <div className="ord-sheet-body" data-standing={standing}>
         <StandingNote standing={standing} link={link} />
         {entry ? <EntryDetail entry={entry} byId={byId} ctx={ctx} /> : <p className="ord-note">{note}</p>}
