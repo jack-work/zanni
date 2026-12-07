@@ -39,6 +39,78 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+describe("the pit's names", () => {
+  it("names the dialog and heads it for the view it shows, and names the way back", async () => {
+    open("#/");
+    await openTree();
+    const dialog = await screen.findByRole("dialog", { name: "Tree" });
+    expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toContain("Tree");
+    const back = within(dialog).getByRole("button", { name: /^Back to / });
+    act(() => {
+      fireEvent.click(back);
+    });
+    await screen.findByRole("dialog", { name: "Controls" });
+  });
+
+  it("keeps focus inside the pit when a view replaces the control that had it", async () => {
+    open("#/");
+    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+    });
+    const recent = document.querySelector<HTMLElement>(".zr-pit-row[data-action='recent']")!;
+    recent.focus();
+    act(() => {
+      fireEvent.click(recent);
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Recent" });
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: /^Back to / }));
+  });
+});
+
+describe("drafts in the pit's forms", () => {
+  const knob = () => screen.getByRole("button", { name: /controls$/ });
+  const view = (action: string) =>
+    act(() => {
+      fireEvent.click(document.querySelector(".zr-pit-row[data-action='" + action + "']")!);
+    });
+
+  it("outlive an Escape in Fork at and in New figaro", async () => {
+    open("#/home/" + "c0ffee01".repeat(4));
+    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    act(() => {
+      fireEvent.click(knob());
+    });
+    await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
+    view("fork-at");
+    const first = () => screen.getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement;
+    fireEvent.change(first(), { target: { value: "a fork draft" } });
+    fireEvent.keyDown(first(), { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    act(() => {
+      fireEvent.click(knob());
+    });
+    view("fork-at");
+    expect(first().value).toBe("a fork draft");
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /^Back to / }));
+    });
+
+    view("new");
+    const sheet = await screen.findByRole("dialog", { name: "New figaro" });
+    const text = within(sheet).getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement;
+    fireEvent.change(text, { target: { value: "a new draft" } });
+    fireEvent.keyDown(text, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New figaro" })).toBeNull());
+    act(() => {
+      fireEvent.click(knob());
+    });
+    view("new");
+    const again = await screen.findByRole("dialog", { name: "New figaro" });
+    expect((within(again).getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement).value).toBe("a new draft");
+  });
+});
+
 describe("the list", () => {
   it("draws the topology as one tree, children under their parent, and a tap attends", async () => {
     open("#/");

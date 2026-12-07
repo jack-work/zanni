@@ -113,8 +113,10 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     }
     leave();
     if (outcome.done) clearNote({ key, note: outcome.done });
-    if (outcome.open === "help") setHelp(true);
-    else if (outcome.open) {
+    if (outcome.open === "help") {
+      setSnap("closed");
+      setHelp(true);
+    } else if (outcome.open) {
       setView(outcome.open);
       setSnap("half");
     }

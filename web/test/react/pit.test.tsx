@@ -248,6 +248,8 @@ describe("Pit", () => {
     const knob = drawer().querySelector<HTMLElement>(".zr-pit-knob")!;
     expect(knob.getAttribute("aria-label")).toBe("Open controls");
     fireEvent.click(knob);
+    expect(knob.getAttribute("aria-label")).toBe("Expand controls");
+    fireEvent.click(knob);
     expect(knob.getAttribute("aria-label")).toBe("Close controls");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(drawer().getAttribute("data-snap")).toBe("closed");
@@ -284,14 +286,16 @@ describe("Pit", () => {
     expect(knob.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("toggles closed from the knob", () => {
+  it("cycles closed, half, full and closed again from taps on the knob, so full needs no drag", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
     render(<Harness />);
     const knob = screen.getByRole("button", { name: "Open controls" });
-    fireEvent.click(knob);
-    expect(drawer().getAttribute("data-snap")).toBe("half");
-    fireEvent.click(knob);
-    expect(drawer().getAttribute("data-snap")).toBe("closed");
+    const seen: (string | null)[] = [];
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(knob);
+      seen.push(drawer().getAttribute("data-snap"));
+    }
+    expect(seen).toEqual(["half", "full", "closed", "half"]);
   });
 
   it("opens straight to full on a short screen", () => {

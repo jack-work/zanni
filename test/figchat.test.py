@@ -1117,7 +1117,9 @@ try:
                 pg.locator(".zr-pit-scrim").click(position={"x": 10, "y": 10})
             else:
                 knob.click()
-            pit_gone(pg, "the scrim or the tab closes")
+                pit_at(pg, "full", 0, "a second tap on the tab goes full")
+                knob.click()
+            pit_gone(pg, "the scrim, or a tap on the tab at full, closes")
             assert not pg.errors, pg.errors
             ctx.close()
 
@@ -1148,6 +1150,9 @@ try:
                 assert abs(bar.bounding_box()["y"]) <= 1, "the status bar stays while the transcript scrolls"
                 inside = pg.locator(".fw-status").evaluate("n => !!n.closest('[data-zr-scroll]')")
                 assert not inside, "the bar is outside the scroller, not stuck to the page"
+            if phone:
+                knob = pg.locator(".zr-pit-knob").bounding_box()
+                assert knob["height"] >= 44 and knob["width"] >= 44, "the knob is a 44 pt target on a phone: %s" % knob
             open_pit(pg)
             assert pg.locator("[data-action='new']").is_visible() and pg.locator(".fw-voice").is_visible(), "every removed control is one tap from the pit"
             pg.locator("[data-action='state']").click()
@@ -1171,6 +1176,22 @@ try:
             pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
             pg.wait_for_selector(".fw-new-form")
             snap(pg, "header-drop-new-%d" % width)
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector(".fw-new-form", state="detached")
+            pg.locator(".zr-pit-head .zr-input").fill(":")
+            pg.keyboard.type("help")
+            pg.keyboard.press("Enter")
+            pg.wait_for_selector(".fw-help-sheet")
+            settle_motion(pg)
+            close = pg.locator(".fw-help-sheet .zr-sheet-head button")
+            box = close.bounding_box()
+            assert box["y"] >= 0 and box["y"] + box["height"] <= height, "the Commands sheet's Close is on screen: %s" % box
+            assert pg.evaluate("document.elementFromPoint(innerWidth / 2, 8).closest('.zr-scrim') !== null"), "the scrim shows above the Commands sheet"
+            if phone:
+                close.tap()
+            else:
+                close.click()
+            pg.wait_for_selector(".fw-help-sheet", state="detached")
             assert not pg.errors, pg.errors
             ctx.close()
 

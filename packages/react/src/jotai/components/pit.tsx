@@ -17,7 +17,7 @@ import { handsFreeAtom, toggleHandsFreeAtom, toggleVoiceAtom, voiceAtom } from "
 import { bootAtom } from "../state/boot";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
-import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom, treeTakesFocusAtom } from "../state/pit";
+import { attendedFactsAtom, boundStateAtom, forkAtDraftAtom, markPitUsedAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom, treeTakesFocusAtom } from "../state/pit";
 import { attendedRowAtom, rosterAtom } from "../state/roster";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
 
@@ -55,16 +55,21 @@ export function Pit({ head }: { head?: ReactNode }) {
   useEffect(() => {
     if (closed) setView("list");
   }, [closed, setView]);
+  useEffect(() => {
+    if (closed || (document.activeElement && document.activeElement !== document.body)) return;
+    const body = document.querySelector<HTMLElement>(".fw-pit .zr-pit-body");
+    (body?.querySelector<HTMLElement>("[data-autofocus]") ?? body?.querySelector<HTMLElement>("button:not(:disabled), input, textarea"))?.focus({ preventScroll: true });
+  }, [view, closed]);
   const name = attended ? own?.mantra || shortId(attended.aria) : "figaro web";
   return (
-    <ZPit className="fw-pit" label="Controls" snap={snap} onSnapChange={setSnap} head={head}>
-      <p className="fw-pit-title">
+    <ZPit className="fw-pit" label={view === "list" ? "Controls" : TITLES[view]} snap={snap} onSnapChange={setSnap} head={head}>
+      <h2 className="fw-pit-title">
         {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}
         {view === "list" ? name : TITLES[view]}
-      </p>
+      </h2>
       {view !== "list" && (
         <PitList>
-          <PitRow glyph="‹" label={name} className="fw-pit-back" onClick={() => setView("list")} />
+          <PitRow glyph="‹" label={name} name={"Back to " + name} className="fw-pit-back" onClick={() => setView("list")} />
         </PitList>
       )}
       {view === "list" && attended && <ControlStatus attended={attended} />}
@@ -217,7 +222,7 @@ function ForkAtView() {
   const fork = useSetAtom(forkAtom);
   const last = Math.max(1, ...turns.map((t) => t.turn));
   const [turn, setTurn] = useState(String(last));
-  const [text, setText] = useState("");
+  const [text, setText] = useAtom(forkAtDraftAtom);
   const n = Number.parseInt(turn, 10);
   const ok = Number.isInteger(n) && n >= 1 && n <= last;
   return (
@@ -227,6 +232,7 @@ function ForkAtView() {
         ev.preventDefault();
         if (!ok) return;
         setSnap("closed");
+        setText("");
         void fork({ turn: n, ...(text.trim() ? { text: text.trim() } : {}) });
       }}
     >

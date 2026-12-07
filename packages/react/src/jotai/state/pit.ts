@@ -21,6 +21,7 @@ function readUsed(): Record<string, number> {
 }
 
 export const pitViewAtom = atom<PitView>("list");
+export const forkAtDraftAtom = atom("");
 
 export const pitSnapAtom = atom<PitSnap>("closed");
 

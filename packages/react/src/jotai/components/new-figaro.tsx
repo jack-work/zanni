@@ -1,7 +1,7 @@
 import { Button, Sheet as ZSheet } from "../../index";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useState } from "react";
-import { closeNewFigaroAtom, createFigaroAtom, newFigaroAtom } from "../state/new-figaro";
+import { closeNewFigaroAtom, createFigaroAtom, newFigaroAtom, newFigaroDraftAtom } from "../state/new-figaro";
 
 export function NewFigaro() {
   const state = useAtomValue(newFigaroAtom);
@@ -17,7 +17,7 @@ function NewFigaroBody() {
   const state = useAtomValue(newFigaroAtom);
   const create = useSetAtom(createFigaroAtom);
   const [outfits, setOutfits] = useState(state.outfits ?? "");
-  const [text, setText] = useState("");
+  const [text, setText] = useAtom(newFigaroDraftAtom);
   const submit = (ev: { preventDefault: () => void }) => {
     ev.preventDefault();
     void create({ outfits, text });

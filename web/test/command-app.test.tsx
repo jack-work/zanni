@@ -192,7 +192,7 @@ describe("command mode in the composer", () => {
     expect(pill().getAttribute("aria-pressed")).toBe("false");
   });
 
-  it(":state opens the state view, :help lists every command", async () => {
+  it(":state opens the state view, :help lists every command in the only modal open", async () => {
     await attend();
     await run("state");
     await waitFor(() => expect(document.querySelector(".zr-pit")!.textContent).toContain("State"));
@@ -200,6 +200,8 @@ describe("command mode in the composer", () => {
     const sheet = await screen.findByRole("dialog", { name: "Commands" });
     expect(sheet.textContent).toContain("fork");
     expect(sheet.querySelector(".fw-help-row[data-off]")!.textContent).toMatch(/kill|replay|queue/);
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    expect([...document.querySelectorAll("[aria-modal='true']")]).toEqual([sheet]);
   });
 
   it("shows why a refused verb cannot run, while typing it and when it is run, and stays put", async () => {

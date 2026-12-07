@@ -142,7 +142,7 @@ test.describe("the pit drawer", () => {
     const line = await box.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
     expect(flat, `the composer flattens from ${tall} px`).toBeLessThan(tall);
     expect(flat, "the composer shows one line").toBeLessThanOrEqual(line + 14);
-    await page.locator(".zr-pit-knob").tap();
+    await page.keyboard.press("Escape");
     await rest(page);
     expect((await box.boundingBox())!.height, "closing gives the composer back its height").toBeGreaterThan(flat);
   });

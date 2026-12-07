@@ -121,13 +121,14 @@ export interface PitProps {
   head?: ReactNode;
   knobLabel?: string;
   closeLabel?: string;
+  expandLabel?: string;
   docked?: boolean;
   className?: string;
   data?: Record<`data-${string}`, string | undefined>;
   children: ReactNode;
 }
 
-export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, knobLabel = "Open controls", closeLabel = "Close controls", docked, className, data, children }: PitProps) {
+export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, knobLabel = "Open controls", closeLabel = "Close controls", expandLabel = "Expand controls", docked, className, data, children }: PitProps) {
   const wide = useWide();
   const side = docked ?? wide;
   const drawer = useRef<HTMLDivElement | null>(null);
@@ -313,11 +314,14 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     if (next !== snap) onSnapChange(next);
   };
   const close = () => set("closed");
-  const toggle = () => {
-    if (snap !== "closed") return close();
-    const options = pitDetents(detents, viewportHeight());
-    decided.current = options;
-    set(options[1] ?? "closed");
+  const cycle = () => {
+    if (snap === "closed") {
+      const options = pitDetents(detents, viewportHeight());
+      decided.current = options;
+      return set(options[1] ?? "closed");
+    }
+    const at = snaps.indexOf(snap);
+    set(at >= 0 && at < snaps.length - 1 ? snaps[at + 1]! : "closed");
   };
   const onKnobKey = (ev: KeyboardEvent<HTMLButtonElement>) => {
     if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
@@ -355,7 +359,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
           type="button"
           className="zr-pit-knob"
           data-testid="pit-grip"
-          aria-label={snap === "closed" ? knobLabel : closeLabel}
+          aria-label={snap === "closed" ? knobLabel : snaps.indexOf(snap) < snaps.length - 1 ? expandLabel : closeLabel}
           aria-haspopup="dialog"
           aria-expanded={snap !== "closed"}
           onKeyDown={onKnobKey}
@@ -369,14 +373,14 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
             touch.current = null;
             if (!t || t.id !== ev.pointerId || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) >= PIT_SLOP) return;
             tapped.current = true;
-            toggle();
+            cycle();
           }}
           onTouchEnd={(ev) => {
             if (tapped.current && ev.cancelable) ev.preventDefault();
             tapped.current = false;
           }}
           onMouseDown={keepTyping}
-          onClick={toggle}
+          onClick={cycle}
         >
           <span className="zr-pit-knob-bar" aria-hidden="true" />
         </button>
