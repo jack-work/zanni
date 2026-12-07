@@ -16,6 +16,8 @@ function editable(t: EventTarget | null): boolean {
   return !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName));
 }
 
+const open: object[] = [];
+
 export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => void, options: DialogOptions = {}): void {
   const { active = true, trap = true, bodySelector = ".zr-sheet-body", typing = true, root: focusRoot = false } = options;
   const close = useRef(onClose);
@@ -29,9 +31,12 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
     const el = root.current;
     const target = focusRoot ? el : el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>(FOCUSABLE.split(", ").map((f) => bodySelector + " " + f).join(", ")) ?? el?.querySelector<HTMLElement>(FOCUSABLE);
     if (autofocus.current?.() ?? true) target?.focus({ preventScroll: true });
+    const self = {};
+    open.push(self);
     const onKey = (ev: KeyboardEvent) => {
+      if (open[open.length - 1] !== self) return;
       if (ev.key === "Escape") {
-        if (!typing && editable(ev.target)) return;
+        if (ev.defaultPrevented || (!typing && editable(ev.target))) return;
         close.current();
         return;
       }
@@ -54,6 +59,7 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      open.splice(open.indexOf(self), 1);
       before?.focus?.({ preventScroll: true });
     };
   }, [active, trap, bodySelector, typing, focusRoot, root]);
