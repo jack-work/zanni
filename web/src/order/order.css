@@ -408,3 +408,8 @@ body.ord-page {
 .oi-sw[data-status="review"] { --c: var(--og-flow); background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
 .oi-sw[data-status="blocked"] { --c: var(--og-target); border-radius: 2px; }
 .oi-sw[data-status="cancelled"] { --c: var(--og-dim); background: linear-gradient(45deg, transparent 45%, var(--c) 45% 55%, transparent 55%); }
+
+.ord-nav, .ord-pointer, .ord-ask-links a, .og-list a { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) {
+  .ord-nav, .ord-pointer, .ord-ask-links a, .og-list a { min-height: 44px; }
+}
