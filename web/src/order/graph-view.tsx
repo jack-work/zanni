@@ -1,4 +1,5 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMedia } from "zanni-react";
 import { EDGE_KINDS, type EdgeKind, type Graph } from "./graph";
 import { KINDS, type Dir } from "./graph-kinds";
 import type { Layout } from "./graph-layout";
@@ -45,7 +46,35 @@ const STEP: Record<string, (at: number, n: number) => number> = {
   End: (_, n) => n - 1,
 };
 
+export const ZOOM_MIN = 0.05;
+export const ZOOM_MAX = 2;
+const ZOOM_STEP = 1.5;
+const NARROW = "(max-width: 900px)";
+
+export function fitScale(canvas: number, room: number): number {
+  if (canvas <= 0 || room <= 0) return 1;
+  return Math.max(ZOOM_MIN, Math.min(1, room / canvas));
+}
+
+function useRoom(el: React.RefObject<HTMLDivElement | null>): number {
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const box = el.current;
+    if (!box) return;
+    setRoom(box.clientWidth);
+    if (typeof ResizeObserver !== "function") return;
+    const watch = new ResizeObserver(() => setRoom(box.clientWidth));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [el]);
+  return room;
+}
+
 export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: StageProps) {
+  const stage = useRef<HTMLDivElement>(null);
+  const room = useRoom(stage);
+  const narrow = useMedia(NARROW);
+  const [zoom, setZoom] = useState<number | "fit" | undefined>(undefined);
   const uid = useId();
   const [focus, setFocus] = useState<string>();
   const order = useMemo(() => readingOrder(graph, layout), [graph, layout]);
@@ -65,9 +94,42 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
   const lit = litNodes(graph, on, selected, dir);
   const width = b.w + MARGIN * 2;
   const height = b.h + MARGIN * 2;
+  const fit = fitScale(width, room);
+  const mode = zoom ?? (narrow ? "fit" : 1);
+  const scale = mode === "fit" ? fit : mode;
+  const kept = useRef<{ x: number; y: number } | undefined>(undefined);
+  const rescale = (next: number | "fit"): void => {
+    const box = stage.current;
+    if (box) kept.current = { x: (box.scrollLeft + box.clientWidth / 2) / scale, y: (box.scrollTop + box.clientHeight / 2) / scale };
+    setZoom(next === "fit" ? "fit" : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next)));
+  };
+  useEffect(() => {
+    const box = stage.current;
+    const c = kept.current;
+    kept.current = undefined;
+    if (!box || !c) return;
+    box.scrollLeft = c.x * scale - box.clientWidth / 2;
+    box.scrollTop = c.y * scale - box.clientHeight / 2;
+  }, [scale]);
+  const pct = Math.round(scale * 100);
   return (
-    <div className="og-stage" data-field="stage" tabIndex={-1}>
-      <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={width} height={height} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
+    <div className="og-stage-wrap">
+    <div className="og-zoom" role="group" aria-label="Zoom">
+      <button type="button" className="og-chip og-plain" aria-label="Zoom out" disabled={scale <= ZOOM_MIN} onClick={() => rescale(scale / ZOOM_STEP)}>
+        −
+      </button>
+      <button type="button" className="og-chip og-plain" aria-pressed={mode === "fit"} onClick={() => rescale("fit")}>
+        fit
+      </button>
+      <button type="button" className="og-chip og-plain" aria-label="Zoom in" disabled={scale >= ZOOM_MAX} onClick={() => rescale(scale * ZOOM_STEP)}>
+        +
+      </button>
+      <span className="og-zoom-pct" data-field="zoom" aria-live="polite">
+        {pct + "%"}
+      </span>
+    </div>
+    <div ref={stage} className="og-stage" data-field="stage" data-scale={scale} tabIndex={-1}>
+      <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={Math.round(width * scale)} height={Math.round(height * scale)} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
         <defs>
           {EDGE_KINDS.map((k) => (
             <marker key={k} id={"og-m-" + k} className={"og-mk og-mk-" + k} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -138,6 +200,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
           })}
         </g>
       </svg>
+    </div>
     </div>
   );
 }

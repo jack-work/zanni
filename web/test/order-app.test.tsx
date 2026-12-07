@@ -252,6 +252,28 @@ describe("the order page: relations and queue forms", () => {
     expect(side.getAttribute("aria-label")).toBe("Details");
   });
 
+  it("zooms the graph in and out from its own controls, and fits it to the stage's width", async () => {
+    const width = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth")!;
+    Object.defineProperty(Element.prototype, "clientWidth", { configurable: true, get: () => 358 });
+    try {
+      mount();
+      await shown();
+      const svg = document.querySelector<SVGSVGElement>(".og-svg")!;
+      const canvas = Number(svg.getAttribute("viewBox")!.split(" ")[2]);
+      expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas));
+      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas * 1.5));
+      expect(document.querySelector('[data-field="zoom"]')!.textContent).toBe("150%");
+      fireEvent.click(screen.getByRole("button", { name: "fit" }));
+      expect(Number(svg.getAttribute("width"))).toBe(358);
+      expect(screen.getByRole("button", { name: "fit" }).getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+      expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas * (358 / canvas / 1.5)));
+    } finally {
+      Object.defineProperty(Element.prototype, "clientWidth", width);
+    }
+  });
+
   it("names each node by the words drawn in it", async () => {
     mount();
     await shown();

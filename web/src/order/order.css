@@ -197,7 +197,12 @@ body.ord-page {
 
 .og-wrap { display: flex; min-height: 0; }
 .og-side:focus-visible { outline: 2px solid var(--og-gold); outline-offset: -2px; }
-.og-stage { flex: 1 1 auto; min-width: 0; max-height: 78dvh; overflow: auto; outline: none; overscroll-behavior: contain; }
+.og-stage-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.og-zoom { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--og-line); }
+.og-zoom .og-chip { min-width: 44px; justify-content: center; }
+.og-zoom .og-chip:disabled { opacity: 0.5; cursor: default; }
+.og-zoom-pct { min-width: 4ch; font: 400 1.0625rem / 1 var(--ord-mono); letter-spacing: 0.04em; color: var(--og-dim); text-align: right; }
+.og-stage { flex: 1 1 auto; min-width: 0; max-height: 78dvh; overflow: auto; outline: none; overscroll-behavior: contain auto; }
 .og-svg { display: block; max-width: none; height: auto; }
 .og-side { flex: none; width: 340px; max-height: 78dvh; padding: 14px; overflow: auto; border-left: 1px solid var(--og-line); background: var(--og-ground-2); overflow-wrap: anywhere; overscroll-behavior: contain; }
 @media (max-width: 900px) {
