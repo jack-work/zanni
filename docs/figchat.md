@@ -228,7 +228,8 @@ not in atoms.
   what is on screen. A reconnect that missed more than four pages reads the
   tail instead of the pages between (`TailClient`), and the view releases the
   turns more than 24 above the mounted window, 24 at a time; what was released
-  comes back through Earlier turns. Nothing below the reader is released. When a
+  comes back through Earlier turns. Nothing below the reader is released, and a
+  release above a reader following the end does not stop the following. When a
   reconnect jumped, a reader inside the newest turns stays where they are and a
   reader whose place lay above them is taken to the end, since that place is gone.
 - Composer: Enter sends, Shift+Enter breaks the line, never during IME

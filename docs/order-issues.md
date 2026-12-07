@@ -14,12 +14,12 @@ The tree grows and nodes change status while it is open; nothing polls.
   one issue can be opened before any roots form exists.
 - `#/issues/pending:<id>`: a split child that has no form yet. When its form
   appears the node is the real one and the address is rewritten to its form.
-- `?roots=@a,@b` names the roots forms. The default list is `ROOTS_FORMS` in
-  `issues-route.ts`. ebac names a repo's roots form
+- `?roots=@a,@b` names the roots forms and replaces the default list,
+  `ROOTS_FORMS` in `issues-route.ts` (empty today). ebac names a repo's roots form
   `@ebac-gh-cache-<repo>-roots`, the repo name lower-cased with anything
   outside `a-z0-9-` turned to `-`.
 - Every queue form the graph enumerates may name a roots form in its
-  `issue_roots` key (`@<form>`); those are read too, besides `?roots=` and
+  `issue_roots` key (`@<form>`); those are read too, besides `?roots=` or
   `ROOTS_FORMS`.
 - `?demo` and `?demo=paused`: see Demo.
 
@@ -80,8 +80,8 @@ needs, mutation, why, approach, and the rest of the quality keys) when the
 form carries them. Owner, lane, queue state, priority, attention and a link
 to the queue entry in the graph show when the form carries them, with
 blocked by and blocks as links. A blocked row carries a dashed `⟵ n` tag; with
-a node selected, its blockers and the nodes it blocks are outlined. It sits beside the tree at 900px and wider and in a sheet
-below that.
+a node selected, its blockers and the nodes it blocks are outlined. It sits beside the tree wider than 900px and in a sheet
+at 900px and below.
 
 ## Demo
 

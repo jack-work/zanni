@@ -142,7 +142,8 @@ Rows carry values, tips carry sentences: the reset's wall time, why a plan
 leads, what a path last saw, windows that have a status and no percent. Every
 figure in the band is percent left, and meters drain. Tone is the provider's
 status (`allowed`, `allowed_warning`, `rejected`), never a threshold of ours,
-plus hot at 10% left. A stale reading is a muted value and a dotted ring; the
+plus hot at 10% left. Copilot's monthly quota (window `month`) says `ok`,
+`low` or `exhausted`; those take the allowed, warning and rejected tones. A stale reading is a muted value and a dotted ring; the
 age and the last status are in the ring's tip. Plan rows share one set of
 columns, access lines another, and `update` reuses rows by key, so a refresh
 moves nothing. The headline, provider headers and rows are focusable; Enter or
@@ -161,7 +162,8 @@ most requests gets the one filled `primary` chip. No requests in the hour, or
 `timeZone`, `emptyText`, `lead`, `open`.
 
 Example: examples/usage.html (the 11-19 spain answer plus a second KIC seat,
-a last-hour answer, and synthetic stale, unidentified and quiet rows). Browser
+a last-hour answer, and synthetic stale, unidentified and quiet rows;
+`?copilot` shows instead one Copilot seat in each status). Browser
 test: test/usage.test.py, with negative controls for tone, staleness, seats,
 the primary marker, alignment, in-place refresh and the keyboard; checks.usage
 runs it in Chromium. test/v2-usage.test.js covers the two rules in node.

@@ -11,11 +11,13 @@ Read live through the page's door, from the forms the page already reads (every 
 
 ## What a row shows
 
-- Age, large, coloured by how long it has waited: under 12 hours, under 2 days, under a week, older. A `~` means the age was read from a date in the text (`11-24 22:xx`, an ISO stamp; the earliest one counts); `?` means the text names no date. Queue entries age from `state_at`.
+- Age, large, coloured by how long it has waited: under 12 hours, under 2 days, under a week, older. A `~` means the age was read from a date in the text (`11-24 22:xx`, an ISO stamp; the earliest one counts); `?` means the text names no date. A date after `by`, `before`, `until`, `due`, `ends` and the like is a deadline and is skipped, as is a short date followed by a unit (`10-12 days`) or more than a day ahead. A short date more than 300 days ahead, or after `asked`, `since`, `filed` and the like, is read as last year. Queue entries age from `state_at`.
 - Title: the entry's title, or the pending key in words.
 - The ask: `blocked_on`, else the first sentence of the text.
 - Who asks: the role the asking form holds (its `role-name`, `name` or `title`) and its short form id, read from the form itself; the form id alone when it names no role. A form not in the roster is marked unverified. A pending item's `seat`, or a queue entry's claimant, owner or requester, is free text anyone with the form can write: it shows only as a quoted claim (`says "…"`) beside the form, never in its place.
 - Opened (tap, or `#/asks/<id>`): the full context (`detail`, else the latest amendment, else the pending text), keel links, where it lives, and the answer buttons.
+
+The board names any form it cannot read (refused or gone): its asks are missing, not answered. An address naming an ask that is no longer open says so once every form has loaded. With every form read and no ask, the board says nothing waits. The derivation is tested in `web/test/order-board.test.ts`, the answers in `web/test/order-answers.test.ts`.
 
 ## Keel links
 
@@ -38,6 +40,8 @@ What the opened ask says:
 - Unknown: the set had no reply in 15 seconds. The answer may or may not land (the forms replica still holds the edit and sends it when the connection comes back; the page itself does not retry). The buttons wait; "Check the form" re-reads what the daemon has confirmed on `@asks-answers`: if it holds this answer, it is written; if not and nothing is left unsent, the ask is open to answer again; if the page still holds it unsent, it stays unknown.
 - Answered, waiting for the King to fold: the answer key is on the form and its hash matches the ask.
 - Stale: the answer's hash no longer matches the ask's text; answer again.
+
+If `@asks-answers` itself cannot be read, the opened ask says so with the reason.
 
 The row's meta line carries the same mark (answered, stale answer, refused, unknown). A tap on an answered ask overwrites the answer.
 
