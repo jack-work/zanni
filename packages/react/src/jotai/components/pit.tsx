@@ -222,7 +222,7 @@ function ForkAtView() {
   const fork = useSetAtom(forkAtom);
   const last = Math.max(1, ...turns.map((t) => t.turn));
   const [turn, setTurn] = useState(String(last));
-  const [text, setText] = useAtom(forkAtDraftAtom);
+  const [text, setText] = useAtom(forkAtDraftAtom(keyOf(attended.store, attended.aria)));
   const n = Number.parseInt(turn, 10);
   const ok = Number.isInteger(n) && n >= 1 && n <= last;
   return (
