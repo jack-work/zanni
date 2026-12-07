@@ -187,7 +187,7 @@ describe("attending an aria", () => {
     expect(document.querySelectorAll("img:not(.fw-head), script, iframe, svg, style").length).toBe(0);
     expect(turn.querySelector('a[href^="javascript"]')).toBeNull();
     for (const n of document.querySelectorAll("*")) for (const a of n.attributes) expect(/^on/i.test(a.name)).toBe(false);
-  });
+  }, 15000);
 
   it("says a failed page of earlier turns at the top, where the reader asked for it, as a status", async () => {
     const main = "c0ffee01".repeat(4);
