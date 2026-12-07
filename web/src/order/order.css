@@ -196,6 +196,7 @@ body.ord-page {
 .og-note { padding: 6px 14px; border-bottom: 1px solid var(--og-line); font: 400 1.0625rem / 1.3 var(--ord-mono); letter-spacing: 0.04em; color: var(--og-lease); overflow-wrap: anywhere; }
 
 .og-wrap { display: flex; min-height: 0; }
+.og-side:focus-visible { outline: 2px solid var(--og-gold); outline-offset: -2px; }
 .og-stage { flex: 1 1 auto; min-width: 0; max-height: 78dvh; overflow: auto; outline: none; overscroll-behavior: contain; }
 .og-svg { display: block; max-width: none; height: auto; }
 .og-side { flex: none; width: 340px; max-height: 78dvh; padding: 14px; overflow: auto; border-left: 1px solid var(--og-line); background: var(--og-ground-2); overflow-wrap: anywhere; overscroll-behavior: contain; }

@@ -165,7 +165,7 @@ export function IssuesPage() {
           {rows.length > 0 ? <IssueTree rows={rows} openness={openness} selected={selected?.key} linked={linked} onSelect={open} onToggle={toggle} /> : <p className="og-hint oi-none" data-field="empty">No issues to show.</p>}
         </div>
         {!narrow && (
-          <aside className="og-side" aria-live="polite">
+          <aside className="og-side" aria-live="polite" tabIndex={0} aria-label="Details">
             {detail}
           </aside>
         )}

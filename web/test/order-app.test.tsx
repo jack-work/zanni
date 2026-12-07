@@ -243,6 +243,15 @@ describe("the order page: relations and queue forms", () => {
     expect(link.getAttribute("href")).toMatch(/^#\/%40c0de0001/);
   });
 
+  it("lets the keyboard reach and scroll the side panel even when it holds no link", async () => {
+    mount();
+    await shown();
+    const side = document.querySelector<HTMLElement>("aside.og-side")!;
+    expect(side.querySelector('[data-field="overview"]')).not.toBeNull();
+    expect(side.tabIndex).toBe(0);
+    expect(side.getAttribute("aria-label")).toBe("Details");
+  });
+
   it("names each node by the words drawn in it", async () => {
     mount();
     await shown();
