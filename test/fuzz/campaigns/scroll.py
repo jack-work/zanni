@@ -2,7 +2,10 @@ from engine import Campaign, Failure
 
 SAMPLER = """
 (() => {
-  window.__sm = { on: false, rows: [] };
+  window.__sm = { on: false, rows: [], input: null };
+  for (const t of ['wheel', 'keydown', 'touchstart', 'pointerdown']) {
+    addEventListener(t, () => { if (window.__sm.on && window.__sm.input === null) window.__sm.input = performance.now(); }, { capture: true, passive: true });
+  }
   const loop = () => {
     if (window.__sm.on) {
       const sc = document.querySelector('[data-zr-scroll]');
@@ -37,9 +40,11 @@ FACTS = """() => {
 KEYS = ["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", "Space", "Shift+Space"]
 
 
-def reversals(rows, direction, tol=3):
+def reversals(rows, direction, since=None, tol=3):
     found = []
     for a, b in zip(rows, rows[1:]):
+        if since is not None and a[0] < since:
+            continue
         if a[3] is not None and a[3] == b[3]:
             d = b[4] - a[4]
             if (d < -tol) if direction == "up" else (d > tol):
@@ -92,7 +97,7 @@ class Scroll(Campaign):
 
     def sample(self, run, on):
         if on:
-            run.page.evaluate("window.__sm.rows.length = 0; window.__sm.on = true")
+            run.page.evaluate("window.__sm.rows.length = 0; window.__sm.input = null; window.__sm.on = true")
             return None
         run.page.evaluate("window.__sm.on = false")
         return run.page.evaluate("window.__sm.rows")
@@ -176,7 +181,7 @@ class Scroll(Campaign):
         page.wait_for_timeout(250)
         rows = self.sample(run, False)
         if direction:
-            j = reversals(rows, direction)
+            j = reversals(rows, direction, page.evaluate("window.__sm.input"))
             if j:
                 raise Failure("scroll-reversal", "%d frame(s) moved a turn against a %s %s: %s" % (len(j), direction, k, j[:2]))
         blank = [r for r in rows if r[5] == 0 and r[2] > 0]
