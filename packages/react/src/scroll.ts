@@ -246,7 +246,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
         else if (y > touchY + 2 && root.contains(t)) release();
         return;
       }
-      const up = e instanceof WheelEvent ? e.deltaY < 0 : e instanceof KeyboardEvent ? UP_KEYS.includes(e.key) && !editable(t) : t === root;
+      const up = e instanceof WheelEvent ? e.deltaY < 0 : e instanceof KeyboardEvent ? (UP_KEYS.includes(e.key) || (e.key === " " && e.shiftKey)) && !editable(t) : t === root;
       if (up) release();
     };
     const intents = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown"];

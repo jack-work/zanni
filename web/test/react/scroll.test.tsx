@@ -97,6 +97,17 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop, "after a wheel up the view stays where the reader left it").toBe(5200);
   });
 
+  it("lets go on Shift+Space, the page-up key, before its scroll lands", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new KeyboardEvent("keydown", { key: " ", shiftKey: true, bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop, "a streaming reply does not pull a reader who paged up back to the end").toBe(4200);
+  });
+
   it("lets go when the view moves far from the end without a gesture, and shows the pill", () => {
     const { root, out, again } = scene(12);
     again(13);
