@@ -1,7 +1,7 @@
 import type { Json } from "figaro-forms";
 
 export const DEMO_ROOTS = "@praxis-demo-roots";
-export const DEMO_EVERY_MS = 2800;
+const DEMO_EVERY_MS = 2800;
 
 export interface DemoDoor {
   setForm(id: string, root: Record<string, Json>): void;

@@ -13,7 +13,7 @@ export const PROBLEM_WORD: Record<Problem, string> = {
   elsewhere: "placed under its own parent",
 };
 
-export function stackOf(node: IssueNode): string {
+function stackOf(node: IssueNode): string {
   if (node.k === undefined) return "";
   return node.n === undefined ? "[" + node.k + "]" : "[" + node.k + "-" + node.n + "]";
 }

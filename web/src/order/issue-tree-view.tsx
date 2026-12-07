@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { isOpen, type IssueNode } from "./issue-tree";
 import { PROBLEM_WORD, labelOf, statusOf } from "./issue-words";
 
-export const DEPTH_CAP = 10;
+const DEPTH_CAP = 10;
 
-export const WINDOW_FROM = 400;
+const WINDOW_FROM = 400;
 
 const OVERSCAN = 40;
 

@@ -40,7 +40,7 @@ export interface IssuesRead {
 
 const NONE: IssuesRead = { forest: { roots: [], byKey: new Map(), problems: [] }, roots: [] };
 
-export function queueRootsOf(reads: readonly Read[]): string[] {
+function queueRootsOf(reads: readonly Read[]): string[] {
   return reads.flatMap((r) => {
     const named = r.queue ? r.form.root.issue_roots : undefined;
     return typeof named === "string" && named.startsWith("@") ? [named] : [];

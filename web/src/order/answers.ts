@@ -3,13 +3,13 @@ import { bare } from "./charter";
 import type { AskKind, BoardAsk } from "./board";
 
 export const ANSWERS_FORM = "@b8a995b44477924b5486e2ccc53ae286";
-export const ANSWERS_KEY = "answers";
-export const BY = "boss";
-export const READY_MS = 15_000;
-export const SET_MS = 15_000;
+const ANSWERS_KEY = "answers";
+const BY = "boss";
+const READY_MS = 15_000;
+const SET_MS = 15_000;
 export const UNKNOWN = "unknown";
 
-export const CHOICES = ["yes", "no", "later", "other"] as const;
+const CHOICES = ["yes", "no", "later", "other"] as const;
 export type Choice = (typeof CHOICES)[number];
 
 export interface Answer {

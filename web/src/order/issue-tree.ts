@@ -2,7 +2,7 @@ import { isObject, type Json, type JsonObject } from "figaro-forms";
 import type { BoundFormState } from "figaro-forms/aria";
 import { text } from "zanni-react/jotai/lib/json";
 
-export const STATUSES = ["posted", "claimed", "split", "in-progress", "review", "blocked", "handoff", "pr-open", "done", "resolved", "cancelled"] as const;
+const STATUSES = ["posted", "claimed", "split", "in-progress", "review", "blocked", "handoff", "pr-open", "done", "resolved", "cancelled"] as const;
 
 export type Look = "ready" | "loading" | "refused" | "gone" | "unreadable" | "failed";
 
@@ -103,7 +103,7 @@ function whole(v: Json | undefined): number | undefined {
   return undefined;
 }
 
-export function praxisOf(root: JsonObject): JsonObject | undefined {
+function praxisOf(root: JsonObject): JsonObject | undefined {
   const nested = isObject(root.praxis) ? root.praxis : undefined;
   const flat: Record<string, Json> = {};
   for (const [key, value] of Object.entries(root)) if (key.startsWith("praxis.")) flat[key.slice("praxis.".length)] = value;
@@ -125,7 +125,7 @@ export const CHILDREN_CAP = 500;
 
 const FORM_ID = /^@[0-9a-f]{32}$/;
 
-export const isFormId = (v: string): boolean => FORM_ID.test(v);
+const isFormId = (v: string): boolean => FORM_ID.test(v);
 
 function entriesOf(v: Json | undefined): { entries: Entry[]; dropped: number } {
   if (!Array.isArray(v)) return { entries: [], dropped: 0 };
@@ -157,7 +157,7 @@ export function rootRowsOf(root: JsonObject): RootRow[] {
 
 const PROBLEM_OF: Record<Exclude<Look, "ready" | "loading">, Problem> = { refused: "refused", gone: "gone", unreadable: "unreadable", failed: "failed" };
 
-export function parentFormOf(root: JsonObject): string {
+function parentFormOf(root: JsonObject): string {
   const p = praxisOf(root);
   return text(p?.parent_form);
 }

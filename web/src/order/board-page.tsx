@@ -10,7 +10,7 @@ import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom,
 
 import { standingOf } from "./derive";
 
-export const ASK_GONE = "That ask is no longer open.";
+const ASK_GONE = "That ask is no longer open.";
 
 const TICK_MS = 60_000;
 
