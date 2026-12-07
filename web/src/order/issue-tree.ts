@@ -283,11 +283,12 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     const own = ownOf(child);
     return own && inForest.has(own) && (listers.get(child)?.has(own) || graftsOf(own).includes(child)) ? own : "";
   };
+  const soleClaim = (child: string): boolean => !rowOf.has(child) && listers.get(child)?.size === 1;
   const claimOk = (parent: string, child: string): boolean => {
     const home = ownHome(child);
-    return home ? home === parent : !rowOf.has(child);
+    return home ? home === parent : soleClaim(child);
   };
-  const under = new Set(reached.filter((f) => ownHome(f) !== "" || (listers.has(f) && !rowOf.has(f))));
+  const under = new Set(reached.filter((f) => ownHome(f) !== "" || soleClaim(f)));
 
   const pendingKeys = new Set<string>();
   const onPath = new Set<string>();

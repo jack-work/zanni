@@ -40,7 +40,8 @@ top-level `parent_form`, which names its critic's register, not an issue.
   as a root, whichever roots form lists it first, unless the child disagrees.
   Its own `praxis.parent_form` decides when it names a form in the tree that
   lists it (or, for a roots row, any form in the tree); a child without one
-  that a roots row lists stays a root. A claim the child disagrees with is
+  that a roots row lists stays a root, and so does one that two or more forms
+  list, so the order of the roots rows never picks its parent. A claim the child disagrees with is
   drawn under the claimer as a leaf, "shown elsewhere", and listed under the
   toolbar; it does not move the child.
 - A child whose `parent_form` names a form outside the tree, or one that does

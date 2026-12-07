@@ -276,6 +276,21 @@ describe("the issue forest", () => {
     expect(countsOf(forest).total).toBe(3);
   });
 
+  it("draws a form with no parent_form that two forms list as a root of its own, whatever order the roots rows come in", () => {
+    const forms: Forms = {
+      [id("a")]: issue({ status: "split", children: [{ number: 1, k: 1, form: id("b") }] }),
+      [id("hostile")]: issue({ status: "split", children: [{ number: 9, k: 1, form: id("b") }] }),
+      [id("b")]: issue({ k: 1, summary: "contested" }),
+    };
+    for (const rows of [[row(id("hostile")), row(id("a"))], [row(id("a")), row(id("hostile"))]]) {
+      const forest = forestOf({ rows, extra: [], look: lookIn(forms) });
+      expect(forest.byKey.get(id("b"))).toMatchObject({ parent: undefined, depth: 0, problem: undefined });
+      expect(forest.roots.map((r) => r.key)).toEqual([...rows.map((r) => r.form), id("b")]);
+      for (const claimer of [id("a"), id("hostile")]) expect(forest.byKey.get(claimer)!.children.map((c) => c.problem)).toEqual(["elsewhere"]);
+      expect(countsOf(forest).total).toBe(3);
+    }
+  });
+
   it("keeps a claim on a form with no parent_form that no roots row lists", () => {
     const forms: Forms = { [id("a")]: issue({ status: "split", children: [{ number: 5, k: 1, form: id("b") }] }), [id("b")]: issue({ k: 1 }) };
     const forest = forestOf({ rows: [row(id("a"))], extra: [], look: lookIn(forms) });
