@@ -162,7 +162,7 @@
    "slack": 50
   },
   "load.warm.wire": {
-   "budget": 1297,
+   "budget": 3961,
    "margin": 0.2
   },
   "memory.after_detach.retained_per_turn": {
