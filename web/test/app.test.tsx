@@ -99,6 +99,7 @@ describe("drafts in the pit's forms", () => {
     });
     await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
     view("fork-at");
+    await screen.findByRole("textbox", { name: "First message" });
     const first = () => screen.getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement;
     fireEvent.change(first(), { target: { value: "a fork draft" } });
     fireEvent.keyDown(first(), { key: "Escape" });
@@ -107,6 +108,7 @@ describe("drafts in the pit's forms", () => {
       fireEvent.click(knob());
     });
     view("fork-at");
+    await screen.findByRole("textbox", { name: "First message" });
     expect(first().value).toBe("a fork draft");
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /^Back to / }));
@@ -134,6 +136,7 @@ describe("drafts in the pit's forms", () => {
     });
     await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
     view("fork-at");
+    await screen.findByRole("textbox", { name: "First message" });
   };
 
   it("keep Fork at's draft with the figaro it was typed for, never another's", async () => {
