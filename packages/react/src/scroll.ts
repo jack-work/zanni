@@ -100,6 +100,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const last = useRef(0);
   const turned = useRef(-Infinity);
   const wide = useRef<number | null>(null);
+  const lastEnd = useRef<number | null>(null);
   const jumped = useRef(-Infinity);
   const shifted = useRef<number | null>(null);
   const shed = useRef<{ px: number; at: number } | null>(null);
@@ -138,8 +139,13 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const notice = (root: HTMLElement, y: number = root.scrollTop) => {
     const end = endOf(root);
     const now = performance.now();
+    let relaid = lastEnd.current !== null && Math.abs(end - lastEnd.current) > AT_END;
+    lastEnd.current = end;
     if (wide.current !== root.clientWidth) {
-      if (wide.current !== null) turned.current = now;
+      if (wide.current !== null) {
+        turned.current = now;
+        relaid = true;
+      }
       wide.current = root.clientWidth;
     }
     if (y < last.current - 1) {
@@ -156,7 +162,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
         put(root, end);
         return end;
       }
-      if (gone > AT_END && now - turned.current > ROTATION_MS) release();
+      if (gone > AT_END && (now - turned.current > ROTATION_MS || !relaid)) release();
     } else if (y > last.current + 1 && end - y <= NEAR_BOTTOM) pinned.current = true;
     last.current = y;
     return end;

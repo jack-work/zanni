@@ -240,6 +240,21 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop).toBe(5200);
   });
 
+  it("lets go on a gestureless jump inside the rotation window when the layout did not move under it", () => {
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    rotate(root, sizes, { width: 844, height: 3000, client: 390, top: 1500 });
+    again(14);
+    expect(root.scrollTop).toBe(2610);
+    now += 50;
+    jump(root, 300);
+    expect(out.current!.readerAt(), "a find hit or a focus scroll right after a resize is the reader's").toBeDefined();
+    again(15);
+    expect(root.scrollTop).toBe(300);
+  });
+
   it("toEnd pins again and scrolls to the end once the commit has measured", () => {
     const { root, out, again } = scene(12);
     again(13);
