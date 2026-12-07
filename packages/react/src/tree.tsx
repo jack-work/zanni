@@ -6,8 +6,9 @@ export interface TreeNodeData {
   id: string;
   label: string;
   value?: string;
-  count?: number;
+  count?: number | null;
   peek?: string;
+  inline?: string;
   role?: string;
   mantra?: string;
   here?: boolean;
@@ -33,7 +34,7 @@ export interface TreeRowData {
   gap: string;
   value: string;
   inline: string;
-  count: number;
+  count: number | null;
   peek: string;
   role: string;
   mantra: string;
@@ -84,8 +85,8 @@ export function treeRows(roots: readonly TreeNodeData[], isOpen: (id: string, de
         leaf,
         gap: leaf ? " ".repeat(Math.max(own - width(n.label), 0)) : "",
         value: n.value ?? "",
-        inline: !leaf && !open && n.peek === undefined ? inlineBranch(sub) : "",
-        count: n.count ?? sub.length,
+        inline: leaf || open ? "" : (n.inline ?? (n.peek === undefined ? inlineBranch(sub) : "")),
+        count: n.count === undefined ? sub.length : n.count,
         peek: n.peek ?? (open ? "" : branchPeek(sub)),
         role: n.role ?? "",
         mantra: n.mantra ?? "",
@@ -174,6 +175,18 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
   if (plain.length === 0) return <>{empty ?? null}</>;
 
   const set = (id: string, open: boolean) => setChosen((prev) => new Map(prev).set(id, open));
+  const setAll = (open: boolean) => {
+    const all = new Map<string, boolean>();
+    const walk = (kids: readonly TreeNodeData[]) => {
+      for (const k of kids) {
+        if (!k.children?.length) continue;
+        all.set(k.id, open);
+        walk(k.children);
+      }
+    };
+    walk(roots);
+    setChosen(all);
+  };
   const toggle = (r: TreeRowData) => r.expandable && set(r.id, !r.open);
   const owner = (id: string) => id.split(SNIPPET_SEP)[0] as string;
   const activate = (r: TreeRowData) => (onActivate ? onActivate(owner(r.id)) : toggle(r));
@@ -240,6 +253,12 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
           moveTo(0);
           lastKey.current = "";
         }
+        break;
+      case "R":
+      case "M":
+        if (prev !== "z") return;
+        setAll(key === "R");
+        lastKey.current = "";
         break;
       case "l":
       case "ArrowRight":
@@ -326,7 +345,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
                 <span className="zr-tree-peek">{": " + r.inline}</span>
               ) : (
                 <>
-                  <span className="zr-tree-count">{" (" + r.count + ")"}</span>
+                  {r.count !== null && <span className="zr-tree-count">{" (" + r.count + ")"}</span>}
                   {r.peek && <span className="zr-tree-peek">{"  " + r.peek}</span>}
                 </>
               )}

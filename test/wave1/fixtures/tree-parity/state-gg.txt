@@ -1,0 +1,12 @@
+⌖ a_label_that_runs_well_past_the_pad_cap: "long"
+  aria_id:                  "c0de12140fe659f656c54254d6ce9b93"
+  datetime:                 "Sunday, December 6, 2026, 11PM EST"
+  deep (2)
+  ├─ inner: {leaf: "one", other: "two"}
+  └─ side: "three"
+  mantra:                   "conduct the overture"
+  many (5)  alpha · beta · delta · epsilon …
+  mood:                     "calm"
+  pair: {x: 1, y: 2}
+  runtime (2)  context · route
+  … 2 more

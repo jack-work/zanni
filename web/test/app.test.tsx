@@ -50,7 +50,7 @@ describe("the list", () => {
     expect(depths).toContain("1");
     const rows = [...document.querySelectorAll(".zr-tree-row")].map((r) => r.textContent ?? "");
     expect(rows[1]).toMatch(/^arias \(\d+\)/);
-    expect(rows.some((r) => /\(\d+\)  ".+"/.test(r))).toBe(true);
+    expect(rows.some((r) => /\(\d+\)  (@\S+  )*".+"/.test(r))).toBe(true);
     expect(rows.join("")).not.toMatch(/[│├└─]/);
     expect(document.querySelectorAll(".zr-tree th, .zr-tree button").length).toBe(0);
     const main = document.querySelector<HTMLElement>(".zr-tree-row[data-id='" + "c0ffee01".repeat(4) + "']")!;
@@ -81,16 +81,13 @@ describe("the list", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/home/" + main));
   });
 
-  it("refuses to kill a role row and says so, and sends no kill", async () => {
+  it("draws figaros only, as the pager's l: a role is no row, only the badge on its holder", async () => {
     open("#/");
     await openTree();
-    await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='@frontend']")).toBeTruthy());
-    const role = "@frontend";
-    const tree = document.querySelector<HTMLElement>("[role='tree']")!;
-    for (let i = 0; i < 60 && document.querySelector("[data-cursor]")?.getAttribute("data-id") !== role; i++) act(() => void fireEvent.keyDown(tree, { key: "j" }));
-    act(() => void fireEvent.keyDown(tree, { key: "X" }));
-    await waitFor(() => expect(document.querySelector(".fw-note[role=status]")?.textContent).toMatch(/is a role; kill the aria it points at/));
-    expect(core.calls.filter((c) => c.method === "figaro.kill")).toEqual([]);
+    await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='" + "c0ffee01".repeat(4) + "']")).toBeTruthy());
+    const ids = [...document.querySelectorAll<HTMLElement>(".zr-tree-row")].map((r) => r.dataset.id!);
+    expect(ids.filter((id) => id.startsWith("@") && !id.startsWith("@node:") && !id.startsWith("@arias:"))).toEqual([]);
+    expect(document.querySelector(".zr-tree-row[data-id='" + "c0ffee01".repeat(4) + "'] .zr-tree-role")!.textContent).toContain("@zanni");
   });
 
   it("opens only the chain to the attended aria and the attended row itself, as the pager's revealOpen does", async () => {
@@ -120,13 +117,13 @@ describe("the list", () => {
     await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='" + forked.alternative + "']")).toBeTruthy());
   });
 
-  it("counts each row's keys as the pager's :ls does, and takes the bar's mantra from the aria's own facts", async () => {
+  it("counts a row's forks as the pager's l does and shows no count without any, and takes the bar's mantra from the aria's own facts", async () => {
     open("#/");
     await openTree();
     await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='" + "c0ffee08".repeat(4) + "']")).toBeTruthy());
-    await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='" + "c0ffee08".repeat(4) + "']")!.textContent).toMatch(/Scratch 2.*\(6\)/));
-    const mains = document.querySelector(".zr-tree-row[data-id='" + "c0ffee01".repeat(4) + "']")!.textContent ?? "";
-    expect(mains).toMatch(/\(8\)/);
+    expect(document.querySelector(".zr-tree-row[data-id='" + "c0ffee08".repeat(4) + "']")!.textContent).toBe('Scratch 2  "Scratch 2"');
+    expect(document.querySelector(".zr-tree-row[data-id='" + "c0ffee01".repeat(4) + "'] .zr-tree-count")!.textContent).toBe(" (2)");
+    expect(document.querySelector(".zr-tree-row[data-id='" + "c0ffee04".repeat(4) + "'] .zr-tree-count")!.textContent).toBe(" (5)");
     act(() => {
       window.location.hash = "#/home/" + "c0ffee08".repeat(4);
     });

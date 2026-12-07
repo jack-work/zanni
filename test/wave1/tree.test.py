@@ -1,17 +1,25 @@
-"""Bug 4, the tree: figaro web's topology mirrors the pager's :ls view.
+"""Bug 4, the tree: figaro web's topology mirrors the pager's l pit.
 
-Fixtures come from tmux captures of figaro 0.80.0 on an isolated daemon
-(fixtures/pager-tree/*.ansi): topology.json is that daemon's @troupe and
-@arias forms, ls-open.json and ls-tailA-open.json are the :ls rows parsed from
-the captures (depth, label, count, role, mantra, the here mark, tones, the
-cursor). The test serves the same forms from the fake door, attends the same
-aria, and compares the web tree's rows with the pager's.
+Fixtures come from tmux captures of figaro 0.102.6 on an isolated daemon
+(fixtures/tree-parity/tree-*.txt, the pit after each key) and
+tree-parity/forms.json, that daemon's @troupe and @arias forms: roles held by
+figaros, a role under a role, forks two deep. The test serves the same forms
+from the fake door, attends the same aria, presses the same keys and compares
+every row with the pager's: depth, text, the here mark and the cursor. The
+pager draws guides as characters; the web draws them as DOM, and its row text
+carries none.
 """
 import os
+import re
 
 from kit import BOX_DRAWING, Door, Report, bundle_arg, fixture, until
 
 from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURE = os.path.join(HERE, "fixtures", "tree-parity", "forms.json")
+STEPS = [("open", []), ("j", ["j"]), ("jj", ["j", "j"]), ("h", ["h"]), ("h-close", ["h"]), ("l", ["l"]), ("k", ["k"]), ("G", ["G"]), ("gg", ["g", "g"])]
+
 
 def open_tree(pg):
     if not pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count():
@@ -23,124 +31,98 @@ def open_tree(pg):
 
 
 ROWS_JS = """() => [...document.querySelectorAll('.fw-topology [role=treeitem]')].map((r) => {
-  const q = (s) => r.querySelector(s);
-  const text = (s) => (q(s) ? q(s).textContent.trim() : null);
-  const tone = (s) => (q(s) ? q(s).dataset.tone || null : null);
-  const label = q('.zr-tree-label');
+  const label = r.querySelector('.zr-tree-label');
   const box = label ? label.getBoundingClientRect() : null;
   return {
     depth: Number(r.getAttribute('aria-level')) - 1,
-    label: text('.zr-tree-label'),
-    count: text('.zr-tree-count'),
-    role: text('.zr-tree-role'),
-    mantra: text('.zr-tree-mantra'),
+    text: [...r.childNodes].filter((n) => !(n.classList && n.classList.contains('zr-tree-mark'))).map((n) => (n.classList && n.classList.contains('zr-tree-here') ? '  ' : '') + n.textContent).join(''),
     here: r.hasAttribute('data-here'),
-    hereGlyph: text('.zr-tree-here'),
     cursor: r.hasAttribute('data-cursor'),
     expanded: r.getAttribute('aria-expanded'),
-    disclosure: !!q('.zr-tree-disclosure'),
-    tones: { label: tone('.zr-tree-label'), role: tone('.zr-tree-role'), mantra: tone('.zr-tree-mantra'), here: tone('.zr-tree-here') },
-    text: r.textContent,
     left: box ? box.left : null,
-    id: r.dataset.id || null,
   };
 })"""
 
 
+def handles(topo):
+    out = {}
+
+    def walk(level):
+        for label, row in level.items():
+            out[row.get("id")] = label
+            walk(row.get("forks", {}))
+
+    walk(topo["arias"]["arias"])
+    return {name: out[i] for name, i in topo["ids"].items()}
+
+
+def pager(name):
+    rows = []
+    with open(os.path.join(HERE, "fixtures", "tree-parity", "tree-" + name + ".txt")) as fh:
+        for ln in fh:
+            ln = ln.rstrip("\n")
+            if not ln.strip():
+                continue
+            m = re.match(r"^((?:[│ ]  |   )*(?:├─ |└─ ))?(.*)$", ln[2:])
+            rows.append({"depth": len(m.group(1) or "") // 3, "text": m.group(2), "here": "●" in m.group(2), "cursor": ln.startswith("▸")})
+    return rows
+
+
 def compare(rep, want_rows, got_rows, where):
-    rep.check(len(got_rows) == len(want_rows), "%s: %d rows, the pager draws %d: %s" % (where, len(got_rows), len(want_rows), [g["label"] for g in got_rows]))
+    rep.check(len(got_rows) == len(want_rows), "%s: %d rows, the pager draws %d: %s" % (where, len(got_rows), len(want_rows), [g["text"] for g in got_rows]))
     for i, (w, g) in enumerate(zip(want_rows, got_rows)):
-        at = "%s row %d (%s)" % (where, i, w["label"])
-        rep.check(g["label"] == w["label"], "%s: label %r, want %r" % (at, g["label"], w["label"]))
-        rep.check(g["depth"] == w["depth"], "%s: depth %r, want %r" % (at, g["depth"], w["depth"]))
-        rep.check((g["count"] or "").strip("() ") == str(w["count"]), "%s: count %r, want (%d)" % (at, g["count"], w["count"]))
-        rep.check(g["role"] == w.get("role"), "%s: role %r, want %r" % (at, g["role"], w.get("role")))
-        got_mantra = g["mantra"].strip('"') if g["mantra"] else None
-        rep.check(got_mantra == w.get("mantra"), "%s: mantra %r, want %r" % (at, g["mantra"], w.get("mantra")))
-        rep.check(g["here"] == w["here"], "%s: here mark %r, want %r" % (at, g["here"], w["here"]))
-        if w["here"]:
-            rep.check(g["hereGlyph"] == "●", "%s: here glyph %r, want ●" % (at, g["hereGlyph"]))
-        rep.check(g["cursor"] == w["cursor"], "%s: cursor %r, want %r" % (at, g["cursor"], w["cursor"]))
-        if not w["cursor"]:
-            for part, tone in w["tones"].items():
-                rep.check(g["tones"].get(part) == tone, "%s: %s tone %r, want %r" % (at, part, g["tones"].get(part), tone))
+        at = "%s row %d" % (where, i)
+        for k in ("depth", "text", "here", "cursor"):
+            rep.check(g[k] == w[k], "%s: %s %r, the pager has %r" % (at, k, g[k], w[k]))
         bad = [c for c in g["text"] if c in BOX_DRAWING]
         rep.check(not bad, "%s: guide characters in the row text %r" % (at, g["text"]))
-        if w.get("id"):
-            rep.check(g["id"] == w["id"], "%s: data-id %r, want %r" % (at, g["id"], w["id"]))
-    for i in range(1, min(len(want_rows), len(got_rows))):
+    for i in range(1, len(got_rows)):
         a, b = got_rows[i - 1], got_rows[i]
         if b["depth"] > a["depth"] and a["left"] is not None and b["left"] is not None:
-            rep.check(b["left"] > a["left"], "%s: row %d (%s) is not indented past its parent (%s vs %s)" % (where, i, b["label"], b["left"], a["left"]))
-    for i, w in enumerate(want_rows):
-        nxt = want_rows[i + 1] if i + 1 < len(want_rows) else None
-        if nxt and nxt["depth"] > w["depth"] and i < len(got_rows):
-            rep.check(got_rows[i]["expanded"] == "true", "%s: %s is open in the pager, aria-expanded=%r" % (where, w["label"], got_rows[i]["expanded"]))
-            rep.check(got_rows[i]["disclosure"], "%s: %s has children and no disclosure element" % (where, w["label"]))
+            rep.check(b["left"] > a["left"], "%s: row %d is not indented past its parent (%s vs %s)" % (where, i, b["left"], a["left"]))
+            rep.check(a["expanded"] == "true", "%s: row %d has children on screen and aria-expanded=%r" % (where, i - 1, a["expanded"]))
 
 
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 tree")
-    topo = fixture("topology.json")
-    want_open = fixture("ls-open.json")["rows"]
-    want_tail = fixture("ls-tailA-open.json")["rows"]
-    door = Door(bundle, 15, os.path.join(os.path.dirname(__file__), "fixtures", "topology.json"))
+    topo = fixture("tree-parity/forms.json")
+    handle = handles(topo)
+    door = Door(bundle, 15, FIXTURE)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
             for width, height in ((1280, 800), (390, 844)):
                 pg = browser.new_page(viewport={"width": width, "height": height})
-                def rows_on_open():
+
+                def keys():
                     pg.goto(door.url + "#/gluck/" + topo["attend"])
                     pg.wait_for_selector(".nodi-turn", timeout=10000)
                     open_tree(pg)
                     pg.wait_for_timeout(800)
-                    compare(rep, want_open, pg.evaluate(ROWS_JS), "%d open" % width)
-
-                rep.run("%dpx: rows on open match the pager's :ls" % width, rows_on_open)
-
-                def keys():
                     pg.locator(".fw-topology").focus()
-                    for k in ("j", "j", "j", "j"):
-                        pg.keyboard.press(k)
-                    pg.keyboard.press("l")
-                    pg.wait_for_timeout(300)
-                    compare(rep, want_tail, pg.evaluate(ROWS_JS), "%d after jjjj l" % width)
-                    pg.keyboard.press("j")
-                    pg.keyboard.press("h")
-                    got = pg.evaluate(ROWS_JS)
-                    cur = [r["label"] for r in got if r["cursor"]]
-                    rep.check(cur == ["computer-windmill"], "%d: h from a leaf moves to its parent: cursor on %s" % (width, cur))
-                    pg.keyboard.press("h")
-                    got = pg.evaluate(ROWS_JS)
-                    rep.check("deranged-cinnamon" not in [r["label"] for r in got], "%d: h on an open row closes it" % width)
-                    pg.keyboard.press("g")
-                    pg.keyboard.press("g")
-                    got = pg.evaluate(ROWS_JS)
-                    rep.check(got and got[0]["cursor"], "%d: gg puts the cursor on the first row" % width)
+                    for name, ks in STEPS:
+                        for k in ks:
+                            pg.keyboard.press(k)
+                        pg.wait_for_timeout(150)
+                        compare(rep, pager(name), pg.evaluate(ROWS_JS), "%d %s" % (width, name))
+
+                rep.run("%dpx: rows on open and after j k h l G gg match the pager's l" % width, keys)
+
+                def kill_and_attend():
+                    pg.locator(".fw-topology").focus()
                     pg.keyboard.press("G")
-                    got = pg.evaluate(ROWS_JS)
-                    rep.check(got and got[-1]["cursor"], "%d: G puts the cursor on the last row" % width)
                     pg.keyboard.press("x")
-                    until(pg, "document.body.innerText.includes('press x again to kill computer-windmill')", 3000)
-
-                rep.run("%dpx: j k l h gg G x as the pager" % width, keys)
-
-                def enter():
-                    pg.locator(".fw-topology").focus()
-                    pg.keyboard.press("g")
-                    pg.keyboard.press("g")
-                    for _ in range(4):
-                        pg.keyboard.press("j")
+                    until(pg, "document.body.innerText.includes('press x again to kill %s')" % handle["fork1"], 3000)
+                    pg.keyboard.press("k")
                     pg.keyboard.press("Enter")
-                    until(pg, "location.hash.endsWith('%s')" % topo["ids"]["tailB"], 5000)
+                    until(pg, "location.hash.endsWith('%s')" % topo["ids"]["fork0"], 5000)
                     open_tree(pg)
                     got = pg.evaluate(ROWS_JS)
-                    here = [r["label"] for r in got if r["here"] and r["depth"] > 1]
-                    rep.check(here == ["settler-siamese"], "%d: after Enter the here mark sits on the attended aria only: %s" % (width, here))
+                    here = [r["text"].split(" ")[0] for r in got if r["here"] and r["depth"] > 1]
+                    rep.check(here == [handle["fork0"]], "%d: after Enter the here mark sits on the attended aria only: %s" % (width, here))
 
-                rep.run("%dpx: Enter attends the cursor row" % width, enter)
+                rep.run("%dpx: x arms a kill and Enter attends the cursor row" % width, kill_and_attend)
                 pg.close()
             browser.close()
     finally:

@@ -1,0 +1,9 @@
+/branch  2/3
+  c0de8079-1a8e-420d-8b6f-c0dee4423cd6: {form: "@arias", self: true}
+  └─ arias (5)
+     └─ emperor-lasagna (2)  "conduct the overture"
+        └─ forks (2)
+           ├─ ascend-sassy (1)  "branch number 0"
+           │  └─ forks (1)
+▸          │     └─ taco-skeleton (9)  "branch number 0"
+           └─ jaguar-wagon  "branch number 1"

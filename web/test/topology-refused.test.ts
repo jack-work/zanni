@@ -32,13 +32,22 @@ describe("a troupe node that refuses the caller", () => {
   });
 });
 
-describe("a role row in the tree feed", () => {
-  it("reads @name with its holder, and is vacant without one", () => {
-    const holder = node("aria-a", "alpha");
-    const role = { ...node("@frontend", "alpha"), kind: "role", roleName: "frontend", target: "aria-a", handle: "@frontend" } as unknown as TreeNode;
+describe("a role in the tree feed", () => {
+  it("is no row, as in the pager's l: its figaros rise to the nearest figaro above, by recency, and a vacant role vanishes", () => {
+    const top = { ...node("aria-top", "alpha"), children: ["@frontend"], activeAt: 1 } as unknown as TreeNode;
+    const role = { ...node("@frontend", "alpha"), kind: "role", roleName: "frontend", target: "aria-held", children: ["aria-held", "@nested"], parent: "aria-top" } as unknown as TreeNode;
+    const nested = { ...node("@nested", "alpha"), kind: "role", roleName: "nested", children: ["aria-deep"], parent: "@frontend" } as unknown as TreeNode;
+    const held = { ...node("aria-held", "alpha"), roles: ["@frontend"], parent: "@frontend", activeAt: 5 } as unknown as TreeNode;
+    const deep = { ...node("aria-deep", "alpha"), parent: "@nested", activeAt: 9 } as unknown as TreeNode;
     const vacant = { ...node("@qa", "alpha"), kind: "role", roleName: "qa", target: undefined } as unknown as TreeNode;
-    const state = { ...twoNodes(), roots: ["@frontend", "@qa", "aria-a"], nodes: new Map([["aria-a", holder], ["@frontend", role], ["@qa", vacant]]) } as unknown as TreeState;
-    const rows = topologyNodes(state, undefined, { troupe: {}, arias: {} })[0]!.children![0]!.children!;
-    expect(rows.map((r) => [r.label, r.role])).toEqual([["@frontend", "\u2192 aria-a"], ["@qa", "vacant"], ["aria-a", ""]]);
+    const state = { ...twoNodes(), roots: ["@qa", "aria-top"], nodes: new Map([["aria-top", top], ["@frontend", role], ["@nested", nested], ["aria-held", held], ["aria-deep", deep], ["@qa", vacant]]) } as unknown as TreeState;
+    const arias = topologyNodes(state, undefined, { troupe: {}, arias: {} })[0]!.children![0]!;
+    expect(arias.count).toBe(1);
+    const rows = arias.children!;
+    expect(rows.map((r) => [r.label, r.count])).toEqual([["aria-top", 2]]);
+    expect(rows[0]!.children!.map((r) => [r.label, r.role, r.count])).toEqual([
+      ["aria-deep", "", null],
+      ["aria-held", "@frontend", null],
+    ]);
   });
 });

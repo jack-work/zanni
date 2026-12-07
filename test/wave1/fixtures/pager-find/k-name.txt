@@ -1,6 +1,0 @@
-/k:name  1/1
-  c0deaac8-c267-9297-a286-c0def6354c56: {form: "@arias", self: true}
-  └─ arias (5)
-     └─ @c0de9d27d89c2ff1ad8c98ce2445fee0 (6)
-▸       └─ name: "King of Malta"
-⌕ · wrangle-buffalo · fig batch B: tree like pager                                                         0/200.0k 0.0%

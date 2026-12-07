@@ -1,0 +1,213 @@
+{
+ "arias": {
+  "arias": {
+   "@c0de72569ce58f8e41c991970a6faa69": {
+    "active_at": 1796616674524,
+    "forks": {
+     "@c0de23fa0594d30f2084e7a4b06ef747": {
+      "active_at": 1796616674769,
+      "id": "@c0de23fa0594d30f2084e7a4b06ef747",
+      "kind": "form",
+      "name": "lieutenant",
+      "parent": "@c0de72569ce58f8e41c991970a6faa69",
+      "recency": 1796616674769,
+      "state": "form",
+      "target": "c0de3857aa090c3550a23c8e23786eaf"
+     }
+    },
+    "id": "@c0de72569ce58f8e41c991970a6faa69",
+    "kind": "form",
+    "name": "king",
+    "recency": 1796616674769,
+    "state": "form",
+    "target": "c0de3857aa090c3550a23c8e23786eaf"
+   },
+   "@c0ded048dd2c95ca47add31b1a1f4a79": {
+    "active_at": 1796616674569,
+    "id": "@c0ded048dd2c95ca47add31b1a1f4a79",
+    "kind": "form",
+    "name": "empty",
+    "recency": 1796616674569,
+    "state": "form",
+    "target": "c0de0a8574ad8781a8ee46fd31361fc2"
+   },
+   "@c0dedee6cffa2c4e777711de87b832b6": {
+    "active_at": 1796616674206,
+    "id": "@c0dedee6cffa2c4e777711de87b832b6",
+    "kind": "form",
+    "name": "tenor",
+    "recency": 1796616674206,
+    "state": "form",
+    "target": "c0dec031ec6a91d0438e94524d967995"
+   },
+   "camera-sabotage": {
+    "active_at": 1796616674524,
+    "ctx": 32,
+    "ctx_limit": 1000000,
+    "cwd": "/work/stage",
+    "forks": {
+     "coziness-dentist": {
+      "active_at": 1796616674677,
+      "ctx": 32,
+      "ctx_limit": 1000000,
+      "cwd": "/work/stage",
+      "id": "c0de6a17ca41d860e78ce4b3f7790288",
+      "mantra": "rule the stage",
+      "parent": "c0de3857aa090c3550a23c8e23786eaf",
+      "recency": 1796616674677,
+      "state": "idle"
+     }
+    },
+    "id": "c0de3857aa090c3550a23c8e23786eaf",
+    "mantra": "rule the stage",
+    "recency": 1796616674677,
+    "role": "@king @lieutenant",
+    "state": "idle"
+   },
+   "emperor-lasagna": {
+    "active_at": 1796616672871,
+    "bound": true,
+    "ctx": 32,
+    "ctx_limit": 1000000,
+    "cwd": "/work/stage",
+    "forks": {
+     "ascend-sassy": {
+      "active_at": 1796616673688,
+      "ctx": 32,
+      "ctx_limit": 1000000,
+      "cwd": "/work/stage",
+      "forks": {
+       "taco-skeleton": {
+        "active_at": 1796616673833,
+        "ctx": 32,
+        "ctx_limit": 1000000,
+        "cwd": "/work/stage",
+        "id": "c0de98a132aaf0667397a48bffb5340a",
+        "mantra": "branch number 0",
+        "parent": "c0de998e84f8cc1a71d5e4f4c74872fb",
+        "recency": 1796616673833,
+        "state": "idle"
+       }
+      },
+      "id": "c0de998e84f8cc1a71d5e4f4c74872fb",
+      "mantra": "branch number 0",
+      "parent": "c0de12140fe659f656c54254d6ce9b93",
+      "recency": 1796616673833,
+      "state": "idle"
+     },
+     "jaguar-wagon": {
+      "active_at": 1796616673569,
+      "ctx": 32,
+      "ctx_limit": 1000000,
+      "cwd": "/work/stage",
+      "id": "c0de78da970b666bb03e0e4df79efd58",
+      "mantra": "branch number 1",
+      "parent": "c0de12140fe659f656c54254d6ce9b93",
+      "recency": 1796616673569,
+      "state": "idle"
+     }
+    },
+    "id": "c0de12140fe659f656c54254d6ce9b93",
+    "mantra": "conduct the overture",
+    "recency": 1796616673833,
+    "state": "idle"
+   },
+   "florist-breath": {
+    "active_at": 1796616673945,
+    "ctx": 32,
+    "ctx_limit": 1000000,
+    "cwd": "/work/stage",
+    "id": "c0dec031ec6a91d0438e94524d967995",
+    "mantra": "sing alone",
+    "recency": 1796616673945,
+    "role": "@tenor",
+    "state": "idle"
+   },
+   "oven-puzzle": {
+    "active_at": 1796616674180,
+    "ctx": 32,
+    "ctx_limit": 1000000,
+    "cwd": "/work/stage",
+    "id": "c0de0481367676701ace25cc5dbdd432",
+    "mantra": "quiet question",
+    "recency": 1796616674180,
+    "state": "idle"
+   },
+   "tanned-answer": {
+    "active_at": 1796616674554,
+    "ctx_limit": 1000000,
+    "cwd": "/work/stage",
+    "id": "c0de0a8574ad8781a8ee46fd31361fc2",
+    "recency": 1796616674554,
+    "role": "@empty",
+    "state": "idle"
+   }
+  }
+ },
+ "attend": "c0de12140fe659f656c54254d6ce9b93",
+ "captured": {
+  "figaro": "0.102.6",
+  "pane": "110x40",
+  "tz": "America/New_York"
+ },
+ "ids": {
+  "empty": "c0de0a8574ad8781a8ee46fd31361fc2",
+  "fork0": "c0de998e84f8cc1a71d5e4f4c74872fb",
+  "fork1": "c0de78da970b666bb03e0e4df79efd58",
+  "grandchild": "c0de98a132aaf0667397a48bffb5340a",
+  "king": "c0de3857aa090c3550a23c8e23786eaf",
+  "kingfork": "c0de6a17ca41d860e78ce4b3f7790288",
+  "main": "c0de12140fe659f656c54254d6ce9b93",
+  "quiet": "c0de0481367676701ace25cc5dbdd432",
+  "solo": "c0dec031ec6a91d0438e94524d967995"
+ },
+ "state": {
+  "a_label_that_runs_well_past_the_pad_cap": "long",
+  "aria_id": "c0de12140fe659f656c54254d6ce9b93",
+  "datetime": "Sunday, December 6, 2026, 11PM EST",
+  "deep": {
+   "inner": {
+    "leaf": "one",
+    "other": "two"
+   },
+   "side": "three"
+  },
+  "mantra": "conduct the overture",
+  "many": {
+   "alpha": "a",
+   "beta": "b",
+   "delta": "d",
+   "epsilon": "e",
+   "gamma": "g"
+  },
+  "mood": "calm",
+  "pair": {
+   "x": 1,
+   "y": 2
+  },
+  "runtime": {
+   "context": {
+    "limit": 1000000
+   },
+   "route": [
+    "anthropic",
+    "claude-sonnet-4-5"
+   ]
+  },
+  "seen_at": 1764979200000,
+  "system": {
+   "credo": "You are a test agent.",
+   "cwd": "/work/stage",
+   "model": "claude-sonnet-4-5",
+   "outfit_name": "default",
+   "outfit_version": "c0de206eef359f4d",
+   "provider": "anthropic"
+  }
+ },
+ "troupe": {
+  "c0de8079-1a8e-420d-8b6f-c0dee4423cd6": {
+   "form": "@arias",
+   "self": true
+  }
+ }
+}

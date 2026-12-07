@@ -30,25 +30,8 @@ const shape = (found: ReturnType<typeof search>) => found.rows.map((r) => [r.dep
 const rowsOf = (): string[] => [...document.querySelectorAll(".zr-tree-row")].map((r) => (r.textContent ?? "").replace(/^[⌖▸]/, ""));
 const hits = (): string[] => [...document.querySelectorAll(".zr-tree-hit")].map((m) => m.textContent ?? "");
 
-describe("the tree's find against the pager's /king on the same forms (pager-find/king.txt)", () => {
+describe("the tree's find on a store with roles and forks (find/roles.json)", () => {
   const nodes = roots();
-
-  it("shows the chain to every hit with the pager's leaf rows, forks level aside, and lands on the best hit as the pager does: 2/5", () => {
-    const found = search(nodes, "king", false);
-    expect(shape(found)).toEqual([
-      [0, daemon],
-      [1, "arias"],
-      [2, "@King of Malta"],
-      [3, "utopia-magazine"],
-      [4, "amplifier-rocket"],
-      [4, "giftshop-handgun"],
-      [4, "role"],
-      [3, "name"],
-    ]);
-    expect(found.steps.length).toBe(5);
-    expect(found.best + 1).toBe(2);
-    expect(found.steps[found.best]).toBe(capture.arias.arias["@c0de9d27d89c2ff1ad8c98ce2445fee0" as never] && found.rows[4]!.id);
-  });
 
   it("marks the matched letters in the mantra and in the leaf rows' values", () => {
     const found = search(nodes, "king", false);
@@ -58,19 +41,6 @@ describe("the tree's find against the pager's /king on the same forms (pager-fin
     expect(role.leaf).toBe(true);
     expect(role.value).toBe('"@King of Malta"');
     expect(lit(role.shown?.value)).toEqual(["King"]);
-  });
-
-  it("/engineer is the pager's 1/2: the holder's mantra, then its role leaf", () => {
-    const found = search(nodes, "engineer", false);
-    expect(shape(found).slice(-2)).toEqual([[4, "cymbal-pry"], [5, "role"]]);
-    expect(found.steps.length).toBe(2);
-    expect(found.best).toBe(0);
-  });
-
-  it("k:name keeps to keys, as the pager's 1/1 on the role row", () => {
-    const found = search(nodes, "k:name", false);
-    expect(found.steps.length).toBe(1);
-    expect(lit(found.rows.find((r) => r.label === "name")!.shown?.label)).toEqual(["name"]);
   });
 
   it("finds 'fork' in the two mantras where the pager finds nothing, its 'forks' key matching first", () => {

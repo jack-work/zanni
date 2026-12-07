@@ -1,14 +1,13 @@
 """Bug 4 again, the tree's find: figaro web's `/` finds as the pager's `/`.
 
-Fixtures come from tmux captures of figaro 0.86.5's :ls on an isolated daemon
-(fixtures/pager-find/*.txt: the screen after typing the query, first line
-`/query  k/n`) and roles.json, that daemon's @troupe and @arias forms with a
-role row, its holder and the holder's forks. The test serves the same forms
-from the fake door, attends the same aria, types the same query and compares
-the hit count, the landing row and the rows around the hits with the pager's.
-Known differences are named in DIFFERENT: the pager draws a `forks` row between
-a row and its children, labels a role row with its form id, and finds nothing
-for `fork` because its `forks` key matches first.
+Fixtures come from tmux captures of figaro 0.102.6's l pit on an isolated
+daemon (fixtures/tree-parity/find-*.txt: the pit after typing the query, first
+line `/query  k/n`) and tree-parity/forms.json, that daemon's @troupe and
+@arias forms: roles, their holders, and forks two deep. The test serves the
+same forms from the fake door, attends the same aria, types the same query and
+compares the hit count, the landing row and the rows around the hits with the
+pager's. The pager draws a `forks` row between a row and its children; the web
+does not, and the comparison leaves those rows aside.
 """
 import os
 import re
@@ -18,8 +17,7 @@ from kit import Door, Report, bundle_arg, fixture, until
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROLE_FORM = "@c0de9d27d89c2ff1ad8c98ce2445fee0"
-ROLE_LABEL = "@King of Malta"
+FIXTURE = os.path.join(HERE, "fixtures", "tree-parity", "forms.json")
 
 def open_tree(pg):
     if pg.locator(".zr-pit .fw-topology [role=treeitem]").count():
@@ -57,8 +55,20 @@ def open_tree(pg):
     pg.wait_for_selector(".fw-topology [role=treeitem]", timeout=10000)
 
 
+def handles(topo):
+    out = {}
+
+    def walk(level):
+        for label, row in level.items():
+            out[row.get("id")] = label
+            walk(row.get("forks", {}))
+
+    walk(topo["arias"]["arias"])
+    return {name: out[i] for name, i in topo["ids"].items()}
+
+
 def pager(name):
-    with open(os.path.join(HERE, "fixtures", "pager-find", name + ".txt")) as fh:
+    with open(os.path.join(HERE, "fixtures", "tree-parity", "find-" + name + ".txt")) as fh:
         lines = [ln.rstrip("\n") for ln in fh]
     head = re.match(r"^/(.*?)\s+(\d+)/(\d+)$", lines[0])
     rows = []
@@ -76,15 +86,16 @@ def pager(name):
             continue
         leaf = re.match(r"^([a-z_]+): (.*)$", text)
         label = leaf.group(1) if leaf else re.match(r"^(\S+)", text).group(1)
-        rows.append({"depth": level - len(forks), "label": ROLE_LABEL if label == ROLE_FORM else label, "leaf": bool(leaf), "cursor": ln.startswith("▸")})
+        rows.append({"depth": level - len(forks), "label": label, "leaf": bool(leaf), "cursor": ln.startswith("▸")})
     return {"query": head.group(1), "at": int(head.group(2)), "of": int(head.group(3)), "rows": rows[2:]}
 
 
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 find")
-    topo = fixture("roles.json")
-    door = Door(bundle, 15, os.path.join(HERE, "fixtures", "roles.json"))
+    topo = fixture("tree-parity/forms.json")
+    handle = handles(topo)
+    door = Door(bundle, 15, FIXTURE)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -104,27 +115,27 @@ def main():
                     pg.keyboard.type(query)
                     until(pg, "!!document.querySelector('.zr-tree-tally') && document.querySelector('.zr-tree-tally').textContent !== ''", 5000)
 
-                for name in ("king", "engineer", "k-name"):
+                for name in ("king", "rule", "branch", "lieutenant", "k-name"):
                     want = pager(name)
 
                     def same():
                         to_tree()
                         find(want["query"])
                         tally = pg.locator(".zr-tree-tally").text_content()
-                        rep.check(tally == "%d/%d" % (want["at"], want["of"]), "%dpx /%s: tally %r, the pager says %d/%d" % (width, want["query"], tally, want["at"], want["of"]))
+                        rep.check(tally == ("%d/%d" % (want["at"], want["of"]) if want["of"] else "none"), "%dpx /%s: tally %r, the pager says %d/%d" % (width, want["query"], tally, want["at"], want["of"]))
                         got = pg.evaluate(ROWS_JS)[2:]
                         rep.check([(r["depth"] - 2, r["label"], r["leaf"]) for r in got] == [(r["depth"] - 2, r["label"], r["leaf"]) for r in want["rows"]],
                                   "%dpx /%s: rows %s, the pager draws %s" % (width, want["query"], [(r["depth"], r["label"]) for r in got], [(r["depth"], r["label"]) for r in want["rows"]]))
                         rep.check([r["label"] for r in got if r["cursor"]] == [r["label"] for r in want["rows"] if r["cursor"]],
                                   "%dpx /%s: the cursor is on %s, the pager's is on %s" % (width, want["query"], [r["label"] for r in got if r["cursor"]], [r["label"] for r in want["rows"] if r["cursor"]]))
-                        rep.check(any(r["hits"] for r in got), "%dpx /%s: no letters marked" % (width, want["query"]))
+                        rep.check(any(r["hits"] for r in got) or not want["of"], "%dpx /%s: no letters marked" % (width, want["query"]))
                         pg.keyboard.press("Escape")
 
                     rep.run("%dpx: /%s finds as the pager does" % (width, name), same)
 
                 def none():
                     to_tree()
-                    find("'idle !tmp")
+                    find("'nowhere")
                     rep.check(pg.locator(".zr-tree-tally").text_content() == "none", "%dpx: a query matching nothing says none, as the pager's 0/0" % width)
                     rep.check(pg.locator(".fw-topology [role=treeitem]").count() == 0, "%dpx: no rows for it" % width)
                     pg.keyboard.press("Escape")
@@ -134,23 +145,21 @@ def main():
 
                 def steps():
                     to_tree()
-                    find("king")
+                    find("branch")
                     tally = lambda: pg.locator(".zr-tree-tally").text_content()
                     cursor = lambda: [r["label"] for r in pg.evaluate(ROWS_JS) if r["cursor"]]
-                    rep.check(tally() == "2/5" and cursor() == ["amplifier-rocket"], "%dpx: lands on the best hit, %s %s" % (width, tally(), cursor()))
+                    rep.check(tally() == "2/3" and cursor() == [handle["grandchild"]], "%dpx: lands on the best hit, as the pager's 2/3, %s %s" % (width, tally(), cursor()))
                     pg.keyboard.press("ArrowDown")
-                    rep.check(tally() == "3/5" and cursor() == ["giftshop-handgun"], "%dpx: down steps to the next hit, %s %s" % (width, tally(), cursor()))
+                    rep.check(tally() == "3/3" and cursor() == [handle["fork1"]], "%dpx: down steps to the next hit, %s %s" % (width, tally(), cursor()))
                     pg.keyboard.press("Control+n")
-                    pg.keyboard.press("Control+n")
-                    pg.keyboard.press("Control+n")
-                    rep.check(tally() == "1/5" and cursor() == ["utopia-magazine"], "%dpx: ^N wraps after the last, %s %s" % (width, tally(), cursor()))
+                    rep.check(tally() == "1/3" and cursor() == [handle["fork0"]], "%dpx: ^N wraps after the last, %s %s" % (width, tally(), cursor()))
                     pg.keyboard.press("Control+p")
-                    rep.check(tally() == "5/5", "%dpx: ^P wraps back, %s" % (width, tally()))
+                    rep.check(tally() == "3/3", "%dpx: ^P wraps back, %s" % (width, tally()))
                     pg.keyboard.press("Enter")
                     rep.check(pg.locator(".zr-tree-find").count() == 0, "%dpx: Enter ends the find" % width)
                     rep.check(pg.evaluate("document.activeElement.getAttribute('role')") == "tree", "%dpx: the tree has the focus again" % width)
                     got = pg.evaluate(ROWS_JS)
-                    rep.check([r["label"] for r in got if r["cursor"]] == [ROLE_LABEL], "%dpx: the cursor lands on the row that owns the kept hit, as the pager's, %s" % (width, [r["label"] for r in got if r["cursor"]]))
+                    rep.check([r["label"] for r in got if r["cursor"]] == [handle["fork1"]], "%dpx: the cursor lands on the row that owns the kept hit, %s" % (width, [r["label"] for r in got if r["cursor"]]))
                     rep.check(not any(r["hits"] for r in got), "%dpx: the marks are gone" % width)
 
                 rep.run("%dpx: ^N ^P step, Enter keeps the hit" % width, steps)

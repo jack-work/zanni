@@ -215,10 +215,11 @@ not in atoms.
   Unset, and Set a key adds one, all through figaro-forms' `boundFormWriterOf`.
   The daemon refuses `system.*`, `runtime.*`, `name` and `role-name`, and the
   pit shows its reason.
-- List: the topology Tree, the pager's `:ls` and not `figaro ls`: the node's
-  row (its id, the keys of its @troupe entry, ● when it is this node), `arias`,
-  then one row per aria by `active_at` descending, forks nested under their
-  parent. A row reads handle, `(N)` the number of keys in that aria's form node,
+- List: the topology Tree, the pager's `l` (`:ls`) and not `figaro ls`: the
+  node's row (its id, the keys of its @troupe entry, ● when it is this node),
+  `arias (N)`, then one row per figaro by `recency` descending, forks nested
+  under their parent. Figaros only: a role is no row, its figaros rise to the
+  nearest figaro above it. A row reads handle, `(N)` its forks (none at zero),
   the `role` key, the mantra in quotes, and ● on the attended aria; the cursor
   row adds `Enter attend · x kill`. Indentation and the disclosure caret are DOM
   and CSS, no guide characters. Open on arrival: the node, `arias`, the attended
@@ -227,8 +228,7 @@ not in atoms.
   the arrows step the hits; `a` attends the cursor row; `q` closes the pit and
   `F` toggles half and full; `x` says "press x again to kill <handle>" and a
   second `x` asks the door, which the delegated gateway refuses, and the
-  refusal is shown; `X` kills at once, as the pager's does; both refuse a role
-  row. A bare root creates an aria and attends it with the pit on the Tree.
+  refusal is shown; `X` kills at once, as the pager's does. A bare root creates an aria and attends it with the pit on the Tree.
 - Asks: the pit's Asks view lists the boss's orders, read from the orders form
   (`ASKS_FORM` in `packages/react/src/jotai/state/asks.ts`) through
   `boundFormAtom`. Each `orders.<id>` is an object with `text`, `owner`,
