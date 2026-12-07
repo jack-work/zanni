@@ -1,0 +1,22 @@
+{
+ "campaign": "audio",
+ "seed": 3000,
+ "profile": "desktop",
+ "invariant": "action-threw",
+ "message": "TimeoutError at step 15 ({\"k\": \"send\", \"n\": 15, \"kind\": \"[plain]\"}): Locator.fill: Timeout 30000ms exceeded.",
+ "owner": "zanni",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "voice",
+   "to": "toggle"
+  },
+  {
+   "k": "send",
+   "n": 15,
+   "kind": "[plain]"
+  }
+ ],
+ "cause": "voice mode hides the input for the Record button; a send must still reach the door"
+}
