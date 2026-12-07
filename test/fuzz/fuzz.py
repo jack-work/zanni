@@ -41,7 +41,7 @@ def main():
     ap.add_argument("--strict", default="")
     ap.add_argument("--keep-going", action="store_true")
     ap.add_argument("--engine", choices=("chromium", "webkit"), help="run every profile in this engine instead of its own")
-    ap.add_argument("--allow", default="", help="invariants already filed under regress as xfail: reported, not counted")
+    ap.add_argument("--allow", default="", help="invariants already filed under regress as xfail: reported, not counted, and a run steps past one raised during an action")
     o = ap.parse_args()
     bundle = os.path.abspath(o.bundle)
     seed = random.SystemRandom().randrange(1, 2 ** 31) if o.seed == "random" else int(o.seed)
@@ -79,8 +79,11 @@ def main():
                 n += 1
                 doc = plan(c, s, o.steps)
                 t0 = time.time()
-                f = execute(browser, bundle, c, doc["profile"], doc["actions"], o.gateway, strict=strict, engine=o.engine)
+                passed = []
+                f = execute(browser, bundle, c, doc["profile"], doc["actions"], o.gateway, strict=strict, engine=o.engine, tolerate=allowed, tolerated=passed)
                 print("%s seed %d (%s, %d steps): %s %.1fs" % (name, s, doc["profile"], len(doc["actions"]), "ok" if f is None else "FAIL " + str(f), time.time() - t0), flush=True)
+                for at, inv in passed:
+                    print("  known, filed under regress: %s at step %d, run went on" % (inv, at), flush=True)
                 if f is None:
                     continue
                 if f.invariant in allowed:

@@ -326,7 +326,7 @@ def plan(campaign, seed, steps):
     return {"campaign": campaign.name, "seed": seed, "profile": profile, "actions": [campaign.gen(rng, i) for i in range(steps)]}
 
 
-def execute(browser, bundle, campaign, profile, actions, gateway=None, check_every=1, strict=(), engine=None):
+def execute(browser, bundle, campaign, profile, actions, gateway=None, check_every=1, strict=(), engine=None, tolerate=(), tolerated=None):
     STRICT.clear()
     STRICT.update(strict)
     run = Run(browser, bundle, campaign, profile, gateway, engine)
@@ -334,9 +334,15 @@ def execute(browser, bundle, campaign, profile, actions, gateway=None, check_eve
     try:
         for step, a in enumerate(actions):
             run.apply_count = step
-            campaign.apply(run, a)
-            if check_every and (step % check_every == 0):
-                check_always(run)
+            try:
+                campaign.apply(run, a)
+                if check_every and (step % check_every == 0):
+                    check_always(run)
+            except Failure as f:
+                if f.invariant not in tolerate:
+                    raise
+                if tolerated is not None:
+                    tolerated.append((step, f.invariant))
         step = len(actions)
         check_quiescent(run)
         return None
