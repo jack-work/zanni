@@ -25,7 +25,10 @@ export function pathProblem(path: string): string {
   return "";
 }
 
+const UNSETTLED = new Set(["invalid", "unavailable", "closed", "refused"]);
+
 export function refusalLine(path: string, r: { kind: string; reason: string } | undefined): string {
   if (!r) return "";
-  return path + " is read-only here: " + (r.reason || r.kind);
+  const why = r.reason || r.kind;
+  return UNSETTLED.has(r.kind) ? path + " was not set: " + why : path + " is read-only here: " + why;
 }
