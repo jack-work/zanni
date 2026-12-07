@@ -147,6 +147,10 @@ body.ord-page {
   --z-line: var(--og-line);
   --z-rule: var(--og-line);
   --z-accent: var(--og-gold);
+  --z-ok: var(--og-formunder);
+  --z-warn: var(--og-lease);
+  --z-fail: var(--og-target);
+  --z-hot: var(--og-target);
   --z-focus: var(--og-gold);
   color-scheme: dark;
   display: flex;
