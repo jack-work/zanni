@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { collapse, cellDepth, type Cell, type Graph, type GraphEdge, type GraphNode, type NodeKind, EDGE_KINDS } from "../src/order/graph";
 import { fitted, layoutOf, type Layout } from "../src/order/graph-layout";
+import { routeWires } from "../src/order/graph-route";
 import { fixtureGraph } from "./support/order-door";
 import { nodeCrossings, overlaps, strayEnds } from "./support/layout-check";
 
@@ -77,6 +78,46 @@ describe("the layout of a big command", () => {
     rules(layout);
     expect(ms).toBeLessThan(5000);
   }, 60000);
+});
+
+function star(n: number): Graph {
+  const nodes: GraphNode[] = [];
+  const cells: Cell[] = [];
+  const edges: GraphEdge[] = [];
+  for (let i = 0; i < n; i++) {
+    nodes.push({ id: "a" + i, kind: "aria", label: "node " + i, sub: "sub", about: "", cell: "c" + i, tone: "" });
+    cells.push({ id: "c" + i, parent: i === 0 ? undefined : "c" + (i < 40 ? 0 : i % 40), roles: [], aria: "a" + i, queues: [], group: undefined });
+    if (i > 0) edges.push({ a: "a" + i, b: "a0", kind: "flow", label: i % 7 ? "" : "l" + i, count: 1, lapsed: 0 });
+  }
+  return { central: "c0", nodes, edges, cells };
+}
+
+describe("the router's budget", () => {
+  it("draws exactly what it draws with no budget while a graph stays under it", () => {
+    const layout = layoutOf(full);
+    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, kind: e.kind, label: e.label }));
+    expect(routeWires(layout.boxes, wires).map((r) => r.d)).toEqual(routeWires(layout.boxes, wires, Infinity).map((r) => r.d));
+  });
+
+  it("still joins every wire to its two nodes, the same on every run, once the budget is spent", () => {
+    const layout = layoutOf(full);
+    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, kind: e.kind, label: e.label }));
+    const spent = routeWires(layout.boxes, wires, 0);
+    expect(spent.map((r) => r.d)).toEqual(routeWires(layout.boxes, wires, 0).map((r) => r.d));
+    expect(strayEnds({ ...layout, edges: layout.edges.map((e, i) => ({ ...e, d: spent[i]!.d })) })).toEqual([]);
+    expect(spent.filter((r, i) => Boolean(r.lp) !== Boolean(wires[i]!.label))).toEqual([]);
+  });
+
+  it("lays out 2000 nodes in seconds, not the half minute the unbudgeted router took", () => {
+    const big = star(2000);
+    const t = performance.now();
+    const layout = layoutOf(big);
+    const ms = performance.now() - t;
+    expect(layout.edges.length).toBe(1999);
+    expect(strayEnds(layout)).toEqual([]);
+    expect(overlaps(layout)).toEqual([]);
+    expect(ms).toBeLessThan(10000);
+  }, 120000);
 });
 
 describe("the checks themselves", () => {

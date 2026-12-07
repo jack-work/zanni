@@ -172,15 +172,23 @@ function pathData(path: readonly Cubic[]): string {
   return "M" + round(first.x) + "," + round(first.y) + path.map((c) => " C" + [c[1], c[2], c[3]].map((p) => round(p.x) + "," + round(p.y)).join(" ")).join("");
 }
 
+export const ROUTE_BUDGET = 5_000_000;
 const CELL = 96;
 const REACH = 480;
+
+export interface Meter {
+  spent: number;
+}
 
 class Grid {
   private readonly cells = new Map<number, number[]>();
   private readonly stamp: number[];
   private tick = 0;
 
-  constructor(readonly rects: readonly Rect[]) {
+  constructor(
+    readonly rects: readonly Rect[],
+    private readonly meter: Meter = { spent: 0 },
+  ) {
     this.stamp = new Array<number>(rects.length).fill(0);
     rects.forEach((r, i) => {
       for (let cx = Math.floor(r.x0 / CELL); cx <= Math.floor(r.x1 / CELL); cx++)
@@ -201,8 +209,10 @@ class Grid {
     const t = ++this.tick;
     for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++)
       for (let cy = Math.floor(y0 / CELL); cy <= Math.floor(y1 / CELL); cy++) {
+        this.meter.spent++;
         const list = this.cells.get(this.key(cx, cy));
         if (!list) continue;
+        this.meter.spent += list.length;
         for (const i of list) {
           if (this.stamp[i] === t) continue;
           this.stamp[i] = t;
@@ -271,17 +281,23 @@ class Field {
   private readonly links: ([number, number][] | undefined)[] = [];
   private cornerGrid: Grid;
 
-  constructor(boxes: ReadonlyMap<string, Box>) {
+  constructor(
+    boxes: ReadonlyMap<string, Box>,
+    private readonly meter: Meter,
+  ) {
     this.ids = [...boxes.keys()];
     const padded = [...boxes.values()].map((box) => rectOf(box, PAD));
-    this.padded = new Grid(padded);
-    this.tight = new Grid([...boxes.values()].map((box) => rectOf(box, 6)));
+    this.padded = new Grid(padded, meter);
+    this.tight = new Grid([...boxes.values()].map((box) => rectOf(box, 6)), meter);
     padded.forEach((r, ri) => {
       for (const p of [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 }]) {
         if (!this.padded.near(p.x, p.y, p.x, p.y, (i) => i !== ri && inside(p, padded[i]!))) this.corners.push(p);
       }
     });
-    this.cornerGrid = new Grid(this.corners.map((p) => ({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })));
+    this.cornerGrid = new Grid(
+      this.corners.map((p) => ({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })),
+      meter,
+    );
   }
 
   clear(p: Pt, q: Pt): boolean {
@@ -313,7 +329,7 @@ class Field {
     return out;
   }
 
-  shortest(from: Pt, to: Pt): Pt[] | undefined {
+  shortest(from: Pt, to: Pt, limit: number): Pt[] | undefined {
     if (this.clear(from, to)) return [from, to];
     const n = this.corners.length;
     const S = n;
@@ -327,6 +343,7 @@ class Field {
     const h = (i: number): number => dist(at(i), to);
     heap.push(h(S), S);
     for (let it = heap.pop(); it; it = heap.pop()) {
+      if (this.meter.spent > limit) return undefined;
       const [f, u] = it;
       const cost = best.get(u)!;
       if (f > cost + h(u) + EPS) continue;
@@ -366,15 +383,19 @@ interface Plan {
   readonly cost: number;
 }
 
-function plan(field: Field, boxes: ReadonlyMap<string, Box>, a: string, b: string, ea: End, eb: End): Plan | undefined {
+function bow(ea: End, eb: End): Cubic {
+  const k = Math.max(20, Math.min(140, dist(ea.pt, eb.pt) * 0.45));
+  return [ea.pt, add(ea.pt, ea.n, k), add(eb.pt, eb.n, k), eb.pt];
+}
+
+function plan(field: Field, boxes: ReadonlyMap<string, Box>, a: string, b: string, ea: End, eb: End, limit: number): Plan | undefined {
   const ends = (i: number): boolean => field.ids[i] === a || field.ids[i] === b;
   const clearOf = (path: readonly Cubic[]): boolean => {
     const pts = sample(path);
     for (let i = 1; i < pts.length; i++) if (field.tight.crossed(pts[i - 1]!, pts[i]!, ends)) return false;
     return true;
   };
-  const k = Math.max(20, Math.min(140, dist(ea.pt, eb.pt) * 0.45));
-  const smooth: Cubic = [ea.pt, add(ea.pt, ea.n, k), add(eb.pt, eb.n, k), eb.pt];
+  const smooth = bow(ea, eb);
   const away = (box: Box, e: End): boolean => {
     const c = centre(box);
     return (e.pt.x - c.x) * e.n.x + (e.pt.y - c.y) * e.n.y >= 0;
@@ -385,7 +406,7 @@ function plan(field: Field, boxes: ReadonlyMap<string, Box>, a: string, b: strin
   if (away(boxes.get(a)!, ea) && away(boxes.get(b)!, eb) && tight([smooth]) && clearOf([smooth])) return { path: [smooth], cost: pathLength(sample([smooth])) };
   const stubA = add(ea.pt, ea.n, PAD);
   const stubB = add(eb.pt, eb.n, PAD);
-  const via = field.shortest(stubA, stubB);
+  const via = field.shortest(stubA, stubB, limit);
   if (!via) return undefined;
   const points = [ea.pt, ...via, eb.pt];
   const path = rounded(points);
@@ -437,8 +458,10 @@ function candidates(from: Box, to: Box): Side[] {
   return SIDES.filter((s) => (SIDE_NORMAL[s].x * v.x + SIDE_NORMAL[s].y * v.y) / len > -0.01);
 }
 
-export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire[]): Route[] {
-  const field = new Field(boxes);
+export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire[], budget = ROUTE_BUDGET): Route[] {
+  const meter: Meter = { spent: 0 };
+  const field = new Field(boxes, meter);
+  const routed: boolean[] = [];
   const bare = new Grid([...boxes.values()].map((box) => rectOf(box, 0)));
   const chosen: { sa: Side; sb: Side }[] = [];
   const fallback = (w: Wire): { sa: Side; sb: Side } => {
@@ -453,17 +476,25 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
     const b = boxes.get(w.b);
     if (!a || !b || w.a === w.b) {
       chosen.push({ sa: "bottom", sb: "top" });
+      routed.push(false);
+      return;
+    }
+    if (meter.spent > budget) {
+      const [sides] = natural(a, b);
+      chosen.push(sides ? { sa: sides[0], sb: sides[1] } : fallback(w));
+      routed.push(false);
       return;
     }
     let best: { sa: Side; sb: Side; cost: number } | undefined;
     for (const sa of candidates(a, b)) {
       for (const sb of candidates(b, a)) {
-        const p = plan(field, boxes, w.a, w.b, endOf(a, sa, 0), endOf(b, sb, 0));
+        const p = plan(field, boxes, w.a, w.b, endOf(a, sa, 0), endOf(b, sb, 0), budget);
         const cost = p ? p.cost + (natural(a, b).some(([x, y]) => x === sa && y === sb) ? 0 : UNNATURAL) : Infinity;
         if (p && (!best || cost < best.cost - 1e-6)) best = { sa, sb, cost };
       }
     }
     chosen.push(best ?? fallback(w));
+    routed.push(meter.spent <= budget);
   });
 
   const lanes = new Map<string, { index: number; key: number; rank: number; end: "a" | "b" }[]>();
@@ -501,7 +532,7 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
     const sides = chosen[index]!;
     const ea = endOf(a, sides.sa, offsets.get(index + "|a") ?? 0);
     const eb = endOf(b, sides.sb, offsets.get(index + "|b") ?? 0);
-    const p = plan(field, boxes, w.a, w.b, ea, eb) ?? { path: rounded([ea.pt, eb.pt]), cost: 0 };
+    const p = routed[index] ? (plan(field, boxes, w.a, w.b, ea, eb, Infinity) ?? { path: rounded([ea.pt, eb.pt]), cost: 0 }) : { path: [bow(ea, eb)], cost: 0 };
     return { d: pathData(p.path), lp: labelAt(p.path, w.label, bare), samples: sample(p.path) };
   });
 }
