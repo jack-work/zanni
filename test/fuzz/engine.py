@@ -61,6 +61,9 @@ INIT = """
 """
 
 
+IGNORED_VIEWPORT_KEY = 'Viewport argument key "interactive-widget" not recognized'
+
+
 class Failure(Exception):
     def __init__(self, invariant, message, step=None):
         super().__init__("%s: %s" % (invariant, message))
@@ -80,6 +83,7 @@ class Run:
         if opts.get("is_mobile"):
             opts["reduced_motion"] = "no-preference"
         self.touch = bool(opts.get("has_touch"))
+        self.wheels = not (self.engine == "webkit" and self.touch)
         self.ctx = browser(self.engine).new_context(**opts)
         if self.engine == "chromium":
             self.ctx.grant_permissions(["clipboard-read", "clipboard-write"])
@@ -112,7 +116,7 @@ class Run:
     def new_errors(self):
         found = list(self.console)
         found += self.page.evaluate("window.__fz.errors.concat(window.__fz.rejections)")
-        return [e for e in found if not self.campaign.expected_error(e)]
+        return [e for e in found if not self.campaign.expected_error(e) and not (self.engine == "webkit" and IGNORED_VIEWPORT_KEY in e)]
 
     def draft(self, text):
         box = self.page.locator(".zr-input")

@@ -76,7 +76,7 @@ class Reflow(Campaign):
             page.wait_for_timeout(300)
         elif k == "wheel":
             box = page.locator(SCROLLER)
-            if box.count():
+            if box.count() and run.wheels:
                 b = box.first.bounding_box()
                 if b:
                     page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)

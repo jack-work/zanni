@@ -106,6 +106,8 @@ class Scroll(Campaign):
         direction = None
         self.sample(run, True)
         if k == "wheel":
+            if not run.wheels:
+                return
             x, y = self.centre(run)
             page.mouse.move(x, y)
             for _ in range(a["n"]):
