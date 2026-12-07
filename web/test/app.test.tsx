@@ -143,6 +143,21 @@ describe("drafts in the pit's forms", () => {
     expect(first().value).toBe("meant for the first");
   });
 
+  it("raise no keyboard on a touch screen: a view that opens on a field leaves it untouched until a tap", async () => {
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("pointer: coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+    try {
+      open("#/home/" + "c0ffee01".repeat(4));
+      (document.activeElement as HTMLElement | null)?.blur();
+      await openForkAt();
+      await screen.findByRole("textbox", { name: "First message" });
+      await waitFor(() => expect(document.activeElement?.tagName).toBe("BUTTON"));
+      expect(document.activeElement?.matches("input, textarea")).toBe(false);
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
   it("keep Fork at's draft when the fork fails, and drop it once a fork lands", async () => {
     open("#/home/" + "c0ffee01".repeat(4));
     const forkAt = vi.spyOn(client, "forkAt").mockRejectedValueOnce(new Error("no route to the daemon"));
