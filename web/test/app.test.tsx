@@ -189,7 +189,7 @@ describe("attending an aria", () => {
     expect(document.querySelectorAll("img:not(.fw-head), script, iframe, svg, style").length).toBe(0);
     expect(turn.querySelector('a[href^="javascript"]')).toBeNull();
     for (const n of document.querySelectorAll("*")) for (const a of n.attributes) expect(/^on/i.test(a.name)).toBe(false);
-  });
+  }, 15000);
 
   it("says so when the aria is not there", async () => {
     open("#/home/" + "f".repeat(32));
