@@ -5,7 +5,7 @@ import { bare } from "./charter";
 import type { ReadyView, Read } from "./derive";
 import { EDGE_KINDS, collapse, graphOf, nodeAt, type EdgeKind, type Graph } from "./graph";
 import { KINDS, NEXT_DIR, VIEWS, type Dir } from "./graph-kinds";
-import { layoutOf } from "./graph-layout";
+import { layoutKey, layoutOf } from "./graph-layout";
 import { Detail, Overview } from "./graph-side";
 import { Stage } from "./graph-view";
 import { entriesOf, type GraphView } from "./queue";
@@ -41,7 +41,8 @@ export function GraphPage({ client, view, reads, page, overrides }: { client: Ar
   const entries = useMemo(() => new Map(reads.flatMap((r) => (r.queue ? [[bare(r.id), entriesOf(r.form.root)] as const] : []))), [reads]);
   const full = useMemo<Graph>(() => graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: page.nameOf, now: minute * 60_000 }), [view.topology, view.atlas, entries, page.nameOf, minute]);
   const graph = useMemo(() => (page.route.view === "command" ? collapse(full) : full), [full, page.route.view]);
-  const layout = useMemo(() => layoutOf(graph), [graph]);
+  const shape = useMemo(() => layoutKey(graph), [graph]);
+  const layout = useMemo(() => layoutOf(graph), [shape]);
   const selected = nodeAt(graph, page.route.node);
   const bad = useMemo(() => unreadableOf(reads), [reads]);
 

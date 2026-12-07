@@ -693,6 +693,30 @@ describe("the order page: what a repaint costs", () => {
     expect(vi.mocked(graphModule.graphOf).mock.calls.length).toBe(graphs);
     expect(vi.mocked(layoutModule.layoutOf).mock.calls.length).toBe(layouts);
   });
+
+  it("does not lay the graph out again when only the minute moves", async () => {
+    const ticks: (() => void)[] = [];
+    const real = window.setInterval;
+    const spy = vi.spyOn(window, "setInterval").mockImplementation(((fn: () => void, ms?: number) => {
+      if (ms === 30_000) ticks.push(fn);
+      return real(fn, ms);
+    }) as typeof window.setInterval);
+    try {
+      mount();
+      await shown();
+      await new Promise((r) => setTimeout(r, 100));
+      const graphs = vi.mocked(graphModule.graphOf).mock.calls.length;
+      const layouts = vi.mocked(layoutModule.layoutOf).mock.calls.length;
+      const at = Date.now() + 5 * 60_000;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(at);
+      act(() => ticks.forEach((t) => t()));
+      await waitFor(() => expect(vi.mocked(graphModule.graphOf).mock.calls.length).toBeGreaterThan(graphs));
+      expect(vi.mocked(layoutModule.layoutOf).mock.calls.length).toBe(layouts);
+      clock.mockRestore();
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("the order page: the asks board", () => {

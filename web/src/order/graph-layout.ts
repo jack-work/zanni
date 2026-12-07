@@ -53,6 +53,10 @@ interface Geo {
   readonly rw: number;
 }
 
+export function layoutKey(graph: Graph): string {
+  return JSON.stringify([graph.cells, graph.nodes.map((n) => [n.id, n.kind, n.label, n.sub, n.cell]), graph.edges]);
+}
+
 export function layoutOf(graph: Graph): Layout {
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const text = new Map(graph.nodes.map((n) => [n.id, fitted(n)]));
