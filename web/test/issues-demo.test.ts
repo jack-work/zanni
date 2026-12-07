@@ -107,6 +107,6 @@ describe("the demo story", () => {
     while (run.next());
     const text = JSON.stringify([...forms]);
     expect(text).not.toMatch(/figaro|zanni|ebac|praxis-gh|gluck|jack|keel/i);
-    expect([...forms.keys()].every((id) => id.startsWith("@praxis-demo-"))).toBe(true);
+    expect([...forms.keys()].every((id) => id === DEMO_ROOTS || /^@7e1a\d{28}$/.test(id))).toBe(true);
   });
 });

@@ -67,3 +67,24 @@ export function makeOrchard(o: { issues: number; roots: number; levels: number }
   forms[roots] = { rows };
   return { roots, forms, deepest };
 }
+
+export function makeWideIssue(children: number): Orchard {
+  const forms: Orchard["forms"] = {};
+  const top = orchardForm(1);
+  const kid = (i: number): string => orchardForm(10 + i);
+  forms[top] = {
+    praxis: {
+      number: 1,
+      topic: "Wide",
+      k: 0,
+      n: children,
+      status: "split",
+      summary: "Invented issue with many pieces",
+      children: Array.from({ length: children }, (_, i) => ({ number: 10 + i, k: i + 1, summary: "Invented piece " + i, status: "claimed", form: kid(i) })),
+    },
+  };
+  for (let i = 0; i < children; i++) forms[kid(i)] = { praxis: { number: 10 + i, topic: "Wide", k: i + 1, n: children, parent_form: top, status: "claimed", summary: "Invented piece " + i } };
+  const roots = orchardForm(999_999);
+  forms[roots] = { rows: [{ form: top, topic: "Wide", status: "split", updated_at: "2026-11-01T00:00:00Z" }] };
+  return { roots, forms, deepest: kid(children - 1) };
+}

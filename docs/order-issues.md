@@ -37,7 +37,11 @@ top-level `parent_form`, which names its critic's register, not an issue.
   `children[]`. It is hung under the node its `parent_form` names when that
   node is in the tree, and stays a root otherwise.
 - A form listed as somebody's child is drawn under that parent, never also
-  as a root, whichever roots form lists it first.
+  as a root, whichever roots form lists it first, unless the child disagrees.
+  Its own `praxis.parent_form` decides; a child without one that a roots row
+  lists stays a root. A claim the child disagrees with is drawn under the
+  claimer as a leaf, "placed under its own parent", and listed under the
+  toolbar; it does not move the child.
 - Work-order keys: `praxis.owner` (seat title), `praxis.lane` (aria id),
   `praxis.queue {form, entry, state, priority, attention, state_at}` and
   `praxis.blocked_by [@form, ...]`. A form without `praxis.status` is drawn
@@ -47,19 +51,27 @@ top-level `parent_form`, which names its critic's register, not an issue.
   (italic) and becomes the real node when its form appears.
 - A child entry with a number and no form is drawn from the entry and flagged
   "no form": it cannot be followed.
-- A form that is closed to the reader, not found, unreadable, without praxis
+- `children[].form` is followed only when it is a form id, `@` and 32
+  lower-case hex; any other value is drawn from the entry as "not a form id".
+  An issue shows and follows at most its first 500 entries (`CHILDREN_CAP`);
+  its row, its detail and a note under the toolbar say how many more it lists.
+- A form that is closed to the reader, not found, unreadable, failing to read, without praxis
   keys, already shown elsewhere in the tree, or already above itself (a cycle)
   is drawn as a leaf with the reason on its row and listed under the toolbar.
   The rest of the tree stays. A read the gateway refuses is "closed to you";
   one that answers "not found" (deleted, never minted, or hidden by a grant)
-  is "not found", as is a form deleted while it is followed. Leaf keys that
+  is "not found", as is a form deleted while it is followed. A failed read
+  whose message names neither a refusal nor a missing form is "read failed". Leaf keys that
   are empty (the praxis CLI writes `contract: ""`) are not shown.
 
 ## Reading it
 
 A row has a glyph and a word for the status (claimed, split, in-progress,
-handoff, pr-open, done, resolved, pending), its `[k-n]` and its summary. Done
-and resolved branches are folded until opened. Arrows move, right or enter
+handoff, pr-open, done, resolved, pending), its `[k-n]` and its summary. A root
+under way opens by itself; settled roots and everything below the first level
+stay folded until opened, except the selected node's trail. Past 400
+visible rows the tree draws only the rows near the view, with spacers for
+the rest; arrows and a selected node far down bring their rows in. Arrows move, right or enter
 opens, left closes or climbs to the parent, enter selects. The selected node
 is the address. The detail shows summary, delivers, status and reason,
 assignee, PRs, the path `[k-n]` of its ancestors and itself, form and parent,

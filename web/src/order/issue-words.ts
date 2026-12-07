@@ -4,10 +4,13 @@ export const PROBLEM_WORD: Record<Problem, string> = {
   refused: "closed to you",
   gone: "not found",
   unreadable: "cannot be read",
+  failed: "read failed",
   loading: "loading",
   cycle: "cycle: already above",
   twice: "already shown",
   malformed: "no praxis keys",
+  badform: "not a form id",
+  elsewhere: "placed under its own parent",
 };
 
 export function stackOf(node: IssueNode): string {

@@ -4,7 +4,7 @@ import { test, expect } from "./fixtures";
 const origin = `http://127.0.0.1:${Number(process.env.ORDER_PORT ?? 4175)}`;
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' ws://127.0.0.1:" + new URL(origin).port + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-const form = (n: number): string => "@praxis-demo-issue-" + n;
+const form = (n: number): string => "@7e1a" + String(n).padStart(28, "0");
 const row = (page: Page, key: string) => page.locator(`.oi-row[data-key="${key}"]`);
 const rows = (page: Page) => page.locator(".oi-row");
 const step = (page: Page) => page.locator('[data-field="demo"]');

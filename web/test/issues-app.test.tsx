@@ -1,16 +1,16 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AriaClient } from "figaro-forms/aria";
 import { App } from "../src/order/app";
 import { orderClientAtom } from "../src/order/state";
 import { mock } from "./mock";
 
 const ROOTS = "@praxis-test-roots";
-const A = "@praxis-test-issue-1";
-const B = "@praxis-test-issue-2";
-const C = "@praxis-test-issue-3";
-const D = "@praxis-test-issue-4";
+const A = "@7e1a0000000000000000000000000001";
+const B = "@7e1a0000000000000000000000000002";
+const C = "@7e1a0000000000000000000000000003";
+const D = "@7e1a0000000000000000000000000004";
 
 const issue = (o: Record<string, unknown>) => ({ praxis: { topic: "orchard", k: 0, n: 1, status: "claimed", summary: "invented", ...o } });
 
@@ -105,10 +105,11 @@ describe("the issues page: the tree", () => {
     const forms = tree();
     const core = mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(D), forms);
     await shown([A, B, C, D]);
-    const E = "@praxis-test-issue-5";
+    const E = "@7e1a0000000000000000000000000005";
     core.setForm(E, issue({ k: 3, n: 3, number: 5, parent_form: A, status: "done", summary: "Fence it", children: [{ number: 4, k: 1, summary: "Mark them", status: "done", form: D }] }));
     core.setForm(A, issue({ ...(forms[A].praxis as object), children: [...((forms[A].praxis as unknown as { children: object[] }).children), { number: 5, k: 3, summary: "Fence it", status: "done", form: E }] }));
     await shown([A, B, C, D, E]);
+    core.setForm(D, issue({ ...(forms[D].praxis as object), parent_form: E }));
     core.setForm(C, issue({ k: 2, n: 2, number: 3, parent_form: A, status: "done", summary: "Dig the rows" }));
     await shown([A, B, C, E, D]);
     expect(row(D).getAttribute("aria-selected")).toBe("true");
@@ -184,6 +185,45 @@ describe("the issues page: the tree", () => {
     await waitFor(() => expect(detail()!.getAttribute("data-key")).toBe(C));
     expect(detail()!.querySelector("[data-field=blocks]")?.textContent).toContain("Survey");
     expect(row(B).getAttribute("data-link")).toBe("blocked");
+  });
+
+  it("lists a blocker repeated in blocked_by once, with no clashing React keys", async () => {
+    const forms = tree();
+    Object.assign(forms[B].praxis as Record<string, unknown>, { blocked_by: [C, C, C] });
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(B), forms);
+    await waitFor(() => expect(detail()!.querySelectorAll("[data-field=blocked-by] li")).toHaveLength(1), { timeout: 3000 });
+    expect(row(B).querySelector('[data-field="blocked-by"]')?.textContent).toContain("1");
+    fireEvent.click(detail()!.querySelector<HTMLButtonElement>("[data-field=blocked-by] button")!);
+    await waitFor(() => expect(detail()!.querySelectorAll("[data-field=blocks] li")).toHaveLength(1));
+    expect(said.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
+    said.mockRestore();
+  });
+
+  it("says how many pieces past the cap an issue lists and does not draw them", async () => {
+    const forms = tree();
+    (forms[A].praxis as Record<string, unknown>).children = Array.from({ length: 600 }, (_, i) => ({ id: "c0ffee" + String(i).padStart(6, "0"), state: "pending", k: i + 1, summary: "piece " + i, status: "claimed" }));
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(A), forms);
+    await waitFor(() => expect(row(A)?.querySelector('[data-field="dropped"]')?.textContent).toBe("+100 not shown"), { timeout: 3000 });
+    expect(document.querySelector('[data-field="dropped-note"]')?.textContent).toBe(A + " lists 100 pieces past the first 500; they are not shown or followed.");
+    expect(detail()!.querySelector('[data-field="dropped"]')?.textContent).toContain("100 more pieces");
+  });
+
+  it("draws a window of a long list, not every row, and brings a far row in when it is reached", async () => {
+    const forms = tree();
+    const N = 450;
+    (forms[A].praxis as Record<string, unknown>).children = Array.from({ length: N }, (_, i) => ({ id: "c0ffee" + String(i).padStart(6, "0"), state: "pending", k: i + 1, summary: "piece " + i, status: "claimed" }));
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent("pending:c0ffee000440"), forms);
+    await waitFor(() => expect(document.querySelector('[role="tree"]')?.getAttribute("data-rows")).toBe(String(N + 1)), { timeout: 3000 });
+    await waitFor(() => expect(row("pending:c0ffee000440")?.getAttribute("aria-selected")).toBe("true"));
+    expect(document.querySelectorAll(".oi-row").length).toBeLessThan(200);
+    const list = document.querySelector<HTMLElement>('[role="tree"]')!;
+    key(row("pending:c0ffee000440"), "Home");
+    await waitFor(() => expect(document.activeElement).toBe(row(A)));
+    key(row(A), "End");
+    await waitFor(() => expect(document.activeElement).toBe(row("pending:c0ffee000449")));
+    expect(document.querySelectorAll(".oi-row").length).toBeLessThan(200);
+    expect(list.querySelectorAll(".oi-gap").length).toBeGreaterThan(0);
   });
 
   it("names a form that is not there and a roots form that is not there", async () => {
