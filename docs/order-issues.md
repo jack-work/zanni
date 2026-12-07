@@ -61,8 +61,11 @@ top-level `parent_form`, which names its critic's register, not an issue.
   lower-case hex; any other value is drawn from the entry as "not a form id".
   An issue shows and follows at most its first 500 entries (`CHILDREN_CAP`);
   its row, its detail and a note under the toolbar say how many more it lists.
-  The page as a whole follows at most 5000 entries (`FOREST_CAP`), nearest the
-  roots first; past that an issue's row and detail say how many of its entries
+  A roots row's form and a `parent_form` climbed from an address are checked
+  the same way: a row with a bad id is drawn as a root that says so and is not
+  read, and the climb stops below a bad id.
+  The page as a whole follows at most 5000 roots rows and entries
+  (`FOREST_CAP`), nearest the roots first; past that an issue's row and detail say how many of its entries
   were left, and a note under the toolbar gives the total. The problems note
   names the first 20 forms and counts the rest.
 - A form that is closed to the reader, not found, unreadable, failing to read, without praxis

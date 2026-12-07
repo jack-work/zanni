@@ -176,7 +176,7 @@ export function topOf(form: string, look: (form: string) => FormLook): string {
     seen.add(at);
     const read = look(at);
     const up = read.look === "ready" ? parentFormOf(read.root) : "";
-    if (!up || seen.has(up)) return at;
+    if (!isFormId(up) || seen.has(up)) return at;
     at = up;
   }
 }
@@ -260,11 +260,16 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
   const byKey = new Map<string, IssueNode>();
   const problems: IssueNode[] = [];
   const claimed = new Set<string>();
-  const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, claimer: "", row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, claimer: "", row: undefined, entry: undefined, entryIndex: 0 }))];
-  const rowOf = new Map(o.rows.map((r) => [r.form, r] as const));
-  const { parsed, unfunded } = parser(o.look, o.cap ?? FOREST_CAP);
+  const cap = o.cap ?? FOREST_CAP;
+  const rows = o.rows.slice(0, cap);
+  const rowSeed = (row: RootRow, i: number): Seed =>
+    isFormId(row.form) ? { form: row.form, claimer: "", row, entry: undefined, entryIndex: i } : { form: "", claimer: "", row, entry: { id: "", form: "", badForm: true, state: "", number: undefined, k: undefined, summary: "", status: "" }, entryIndex: i };
+  const extra = o.extra.filter(isFormId);
+  const seeds: Seed[] = [...rows.map(rowSeed), ...extra.map((form) => ({ form, claimer: "", row: undefined, entry: undefined, entryIndex: 0 }))];
+  const rowOf = new Map(rows.filter((r) => isFormId(r.form)).map((r) => [r.form, r] as const));
+  const { parsed, unfunded } = parser(o.look, cap - rows.length);
   const grafts = new Map<string, string[]>();
-  for (const seed of new Set(seeds.map((s) => s.form))) {
+  for (const seed of new Set(seeds.flatMap((s) => (s.form ? [s.form] : [])))) {
     const up = text(parsed(seed).p?.parent_form);
     if (!up || up === seed) continue;
     const list = grafts.get(up);
@@ -272,7 +277,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     else grafts.set(up, [seed]);
   }
   const graftsOf = (form: string): readonly string[] => grafts.get(form) ?? [];
-  const { reached, listers } = reachOf(seeds.map((s) => s.form), parsed, graftsOf);
+  const { reached, listers } = reachOf(seeds.flatMap((s) => (s.form ? [s.form] : [])), parsed, graftsOf);
   const inForest = new Set(reached);
   const seedForms = new Set(seeds.map((s) => s.form));
   const ownOf = (form: string): string => {
@@ -389,7 +394,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
   const placed: [number, IssueNode][] = [];
   const plant = (underOk: boolean): void =>
     seeds.forEach((seed, i) => {
-      if (claimed.has(seed.form) || (!underOk && under.has(seed.form))) return;
+      if ((seed.form && claimed.has(seed.form)) || (!underOk && under.has(seed.form)) || (underOk && !seed.form)) return;
       placed.push([i, build(seed)]);
     });
   plant(false);
@@ -397,7 +402,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
   reached.forEach((form, i) => {
     if (!claimed.has(form)) placed.push([seeds.length + i, build({ form, claimer: "", row: rowOf.get(form), entry: undefined, entryIndex: 0 })]);
   });
-  return { roots: placed.sort((a, b) => a[0] - b[0]).map(([, node]) => node), byKey, problems, unfunded: unfunded() };
+  return { roots: placed.sort((a, b) => a[0] - b[0]).map(([, node]) => node), byKey, problems, unfunded: unfunded() + o.rows.length - rows.length };
 }
 
 const SETTLED = new Set(["done", "resolved", "cancelled"]);

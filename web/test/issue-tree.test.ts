@@ -123,12 +123,36 @@ describe("the issue forest", () => {
     const asked = new Set<string>();
     const look = lookIn(forms);
     const forest = forestOf({ rows: [row(top)], extra: [], look: (f) => (asked.add(f), look(f)) });
-    expect(asked.size).toBe(1 + FOREST_CAP);
+    expect(asked.size).toBe(FOREST_CAP);
     expect(forest.roots[0]!.children).toHaveLength(CHILDREN_CAP);
-    const funded = Math.floor((FOREST_CAP - CHILDREN_CAP) / CHILDREN_CAP);
+    const funded = Math.ceil((FOREST_CAP - 1 - CHILDREN_CAP) / CHILDREN_CAP);
     expect(forest.byKey.get(mid(0))!.children).toHaveLength(CHILDREN_CAP);
     expect(forest.byKey.get(mid(funded))).toMatchObject({ children: [], unfunded: CHILDREN_CAP });
-    expect(forest.unfunded).toBe(CHILDREN_CAP * CHILDREN_CAP + CHILDREN_CAP - FOREST_CAP);
+    expect(forest.unfunded).toBe(CHILDREN_CAP * CHILDREN_CAP + CHILDREN_CAP + 1 - FOREST_CAP);
+  });
+
+  it("follows only roots rows whose form is a form id, and draws the rest as roots that name the problem", () => {
+    const asked: string[] = [];
+    const look = lookIn({ [id("a")]: issue({}) });
+    const rows = [row(id("a")), { ...row("@short", "short"), status: "split" }, row("c0ffee00000000000000000000000061", "bare")];
+    const forest = forestOf({ rows, extra: ["@NOT-AN-ID"], look: (f) => (asked.push(f), look(f)) });
+    expect(new Set(asked)).toEqual(new Set([id("a")]));
+    expect(forest.roots.map((r) => [r.form, r.kind, r.problem, r.topic])).toEqual([
+      [id("a"), "issue", undefined, "tessera"],
+      [undefined, "unlinked", "badform", "short"],
+      [undefined, "unlinked", "badform", "bare"],
+    ]);
+    expect(new Set(forest.roots.map((r) => r.key)).size).toBe(3);
+    expect(forest.byKey.get("entry::1")).toMatchObject({ status: "split" });
+  });
+
+  it("counts roots rows against the forest budget and follows no row past it", () => {
+    const rows = Array.from({ length: 10 }, (_, i) => row("@feedface" + String(i).padStart(24, "0")));
+    const asked = new Set<string>();
+    const forest = forestOf({ rows, extra: [], look: (f) => (asked.add(f), ready(issue({}))), cap: 4 });
+    expect(asked.size).toBe(4);
+    expect(forest.roots).toHaveLength(4);
+    expect(forest.unfunded).toBe(6);
   });
 
   it("names a root row whose form is refused", () => {
@@ -324,14 +348,14 @@ describe("the issue forest", () => {
 
   it("a blocked_by list of 30000 repeats of one form names its blocker once and stays linear", () => {
     const forms: Forms = {
-      "@a": { praxis: { topic: "plain", k: 0, n: 1, summary: "hostile", blocked_by: Array.from({ length: 30000 }, () => "@b") } },
-      "@b": issue({ status: "claimed" }),
+      [id("a")]: { praxis: { topic: "plain", k: 0, n: 1, summary: "hostile", blocked_by: Array.from({ length: 30000 }, () => id("b")) } },
+      [id("b")]: issue({ status: "claimed" }),
     };
-    const forest = forestOf({ rows: [row("@a"), row("@b")], extra: [], look: lookIn(forms) });
+    const forest = forestOf({ rows: [row(id("a")), row(id("b"))], extra: [], look: lookIn(forms) });
     const started = performance.now();
     const blocks = blocksOf(forest);
     expect(performance.now() - started).toBeLessThan(1000);
-    expect(blocks.get("@b")).toEqual(["@a"]);
+    expect(blocks.get(id("b"))).toEqual([id("a")]);
   });
 
   it("keeps praxis.status over the queue state when both are there", () => {
@@ -358,6 +382,13 @@ describe("climbing to the top", () => {
   it("reads the parent from praxis only: an ebac form's own parent_form is its critic's register", () => {
     const forms: Forms = { [id("a")]: { ...issue({}), parent_form: id("register") }, [id("register")]: { rows: [] } };
     expect(topOf(id("a"), lookIn(forms))).toBe(id("a"));
+  });
+
+  it("stops below a parent_form that is not a form id, and does not read it", () => {
+    const asked: string[] = [];
+    const look = lookIn({ [id("c")]: issue({ parent_form: "@../../etc" }) });
+    expect(topOf(id("c"), (f) => (asked.push(f), look(f)))).toBe(id("c"));
+    expect(asked).toEqual([id("c")]);
   });
 
   it("stops at a form it cannot read and at a cycle", () => {
