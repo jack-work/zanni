@@ -20,6 +20,7 @@ describe("Tray", () => {
     expect([...rows].map((r) => r.dataset.status)).toEqual(["ready", "uploading", "failed"]);
     expect(rows[0]!.querySelector(".zr-tray-meta")!.textContent).toBe("Photo 1.2 MB");
     expect(rows[0]!.querySelector(".zr-tray-mark")!.textContent).toBe("✓");
+    expect(screen.getAllByRole("img").map((m) => m.getAttribute("aria-label"))).toEqual(["Ready", "Uploading", "Failed"]);
     expect(rows[1]!.querySelector(".nodi-ctl")).toBeTruthy();
     expect(rows[2]!.querySelector(".zr-tray-meta")!.textContent).toBe("attach a png, jpeg, gif, webp or heic image, or a pdf");
   });
