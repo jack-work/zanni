@@ -109,6 +109,82 @@ describe("drafts in the pit's forms", () => {
     const again = await screen.findByRole("dialog", { name: "New figaro" });
     expect((within(again).getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement).value).toBe("a new draft");
   });
+
+  const first = () => screen.getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement;
+  const openForkAt = async () => {
+    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    act(() => {
+      fireEvent.click(knob());
+    });
+    await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
+    view("fork-at");
+  };
+
+  it("keep Fork at's draft with the figaro it was typed for, never another's", async () => {
+    open("#/home/" + "c0ffee01".repeat(4));
+    await openForkAt();
+    fireEvent.change(first(), { target: { value: "meant for the first" } });
+    fireEvent.keyDown(first(), { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    act(() => {
+      window.location.hash = "#/home/" + core.ids.lane;
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await waitFor(() => expect(app().dataset.aria ?? window.location.hash).toContain(core.ids.lane));
+    await openForkAt();
+    expect(first().value).toBe("");
+    fireEvent.keyDown(first(), { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    act(() => {
+      window.location.hash = "#/home/" + "c0ffee01".repeat(4);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await openForkAt();
+    expect(first().value).toBe("meant for the first");
+  });
+
+  it("raise no keyboard on a touch screen: a view that opens on a field leaves it untouched until a tap", async () => {
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("pointer: coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+    try {
+      open("#/home/" + "c0ffee01".repeat(4));
+      (document.activeElement as HTMLElement | null)?.blur();
+      await openForkAt();
+      await screen.findByRole("textbox", { name: "First message" });
+      await waitFor(() => expect(document.activeElement?.tagName).toBe("BUTTON"));
+      expect(document.activeElement?.matches("input, textarea")).toBe(false);
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
+  it("keep Fork at's draft when the fork fails, and drop it once a fork lands", async () => {
+    open("#/home/" + "c0ffee01".repeat(4));
+    const forkAt = vi.spyOn(client, "forkAt").mockRejectedValueOnce(new Error("no route to the daemon"));
+    await openForkAt();
+    fireEvent.change(first(), { target: { value: "say this first" } });
+    const go = () => screen.getByRole("button", { name: /^Fork at / }) as HTMLButtonElement;
+    await waitFor(() => expect(go().disabled).toBe(false));
+    act(() => {
+      fireEvent.click(go());
+    });
+    await waitFor(() => expect(forkAt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    await openForkAt();
+    await waitFor(() => expect(first().value).toBe("say this first"));
+    await waitFor(() => expect(go().disabled).toBe(false));
+    act(() => {
+      fireEvent.click(go());
+    });
+    await waitFor(() => expect(forkAt).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(window.location.hash).not.toContain("c0ffee01".repeat(4)));
+    act(() => {
+      window.location.hash = "#/home/" + "c0ffee01".repeat(4);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await openForkAt();
+    expect(first().value).toBe("");
+  });
 });
 
 describe("the list", () => {

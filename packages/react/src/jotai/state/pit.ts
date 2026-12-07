@@ -1,5 +1,5 @@
 import { shortId } from "../../index";
-import { atom } from "jotai";
+import { atom, type PrimitiveAtom } from "jotai";
 import { ariaFactsAtom, boundFormAtom, queueAtom, recentAtom, treeAtom } from "figaro-forms/aria/jotai";
 import { troupeFormID, type AriaFacts } from "figaro-forms/aria";
 import type { TopologyForms } from "../lib/topology";
@@ -21,7 +21,16 @@ function readUsed(): Record<string, number> {
 }
 
 export const pitViewAtom = atom<PitView>("list");
-export const forkAtDraftAtom = atom("");
+const forkAtDrafts = new Map<string, PrimitiveAtom<string>>();
+
+export function forkAtDraftAtom(key: string): PrimitiveAtom<string> {
+  let a = forkAtDrafts.get(key);
+  if (!a) {
+    a = atom("");
+    forkAtDrafts.set(key, a);
+  }
+  return a;
+}
 
 export const pitSnapAtom = atom<PitSnap>("closed");
 

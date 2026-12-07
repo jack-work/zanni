@@ -1,4 +1,4 @@
-import { Button, Pit as ZPit, PitList, PitRow, glyphs, shortId } from "../../index";
+import { Button, Pit as ZPit, PitList, PitRow, glyphs, shortId, useCoarsePointer } from "../../index";
 import type { ReactNode } from "react";
 import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
@@ -55,11 +55,14 @@ export function Pit({ head }: { head?: ReactNode }) {
   useEffect(() => {
     if (closed) setView("list");
   }, [closed, setView]);
+  const coarse = useCoarsePointer();
   useEffect(() => {
     if (closed || (document.activeElement && document.activeElement !== document.body)) return;
     const body = document.querySelector<HTMLElement>(".fw-pit .zr-pit-body");
-    (body?.querySelector<HTMLElement>("[data-autofocus]") ?? body?.querySelector<HTMLElement>("button:not(:disabled), input, textarea"))?.focus({ preventScroll: true });
-  }, [view, closed]);
+    const wanted = body?.querySelector<HTMLElement>("[data-autofocus]");
+    const typing = coarse && wanted?.matches("input, textarea");
+    ((typing ? undefined : wanted) ?? body?.querySelector<HTMLElement>(coarse ? "button:not(:disabled)" : "button:not(:disabled), input, textarea"))?.focus({ preventScroll: true });
+  }, [view, closed, coarse]);
   const name = attended ? own?.mantra || shortId(attended.aria) : "figaro web";
   return (
     <ZPit className="fw-pit" label={view === "list" ? "Controls" : TITLES[view]} snap={snap} onSnapChange={setSnap} head={head}>
@@ -222,7 +225,7 @@ function ForkAtView() {
   const fork = useSetAtom(forkAtom);
   const last = Math.max(1, ...turns.map((t) => t.turn));
   const [turn, setTurn] = useState(String(last));
-  const [text, setText] = useAtom(forkAtDraftAtom);
+  const [text, setText] = useAtom(forkAtDraftAtom(keyOf(attended.store, attended.aria)));
   const n = Number.parseInt(turn, 10);
   const ok = Number.isInteger(n) && n >= 1 && n <= last;
   return (
@@ -232,8 +235,7 @@ function ForkAtView() {
         ev.preventDefault();
         if (!ok) return;
         setSnap("closed");
-        setText("");
-        void fork({ turn: n, ...(text.trim() ? { text: text.trim() } : {}) });
+        void fork({ turn: n, ...(text.trim() ? { text: text.trim() } : {}) }).then((done) => done.ok && setText(""));
       }}
     >
       <label className="fw-field">
