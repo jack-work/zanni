@@ -499,6 +499,8 @@
         apps.parity = {
           type = "app";
           program = toString (pkgs.writeShellScript "pager-parity" ''
+            export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
+            for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
@@ -519,6 +521,8 @@
         apps.figchat-fuzz = {
           type = "app";
           program = toString (pkgs.writeShellScript "figchat-fuzz" ''
+            export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
+            for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
@@ -534,6 +538,8 @@
         apps.perf = {
           type = "app";
           program = toString (pkgs.writeShellScript "zanni-perf" ''
+            export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
+            for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
