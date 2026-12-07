@@ -259,6 +259,7 @@ export const forkAtom = atom(null, async (get, set, req: number | ForkRequest): 
   }
   span.end();
   set(comp, (s) => ({ ...s, forking: false }));
+  if (note && text) set(draftAtom(keyOf(at.store, alternative)), text);
   void set(rosterActionAtom, "refresh");
   if (!stay) {
     land(() => set(goAtom, { store: at.store, aria: alternative }));

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
-import type { AriaClient } from "figaro-forms/aria";
+import { ForkedButUnsent, type AriaClient } from "figaro-forms/aria";
 
 let core: MockCore;
 let client: AriaClient;
@@ -184,6 +184,30 @@ describe("drafts in the pit's forms", () => {
     });
     await openForkAt();
     expect(first().value).toBe("");
+  });
+});
+
+describe("a fork whose first message did not go", () => {
+  it("lands on the fork with that message in its composer, ready to send again", async () => {
+    open("#/home/" + "c0ffee01".repeat(4));
+    vi.spyOn(client, "forkAt").mockRejectedValueOnce(new ForkedButUnsent({ alternative: core.ids.lane } as never, new Error("the door closed")));
+    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /controls$/ }));
+    });
+    await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
+    act(() => {
+      fireEvent.click(document.querySelector(".zr-pit-row[data-action='fork-at']")!);
+    });
+    const first = await screen.findByRole("textbox", { name: "First message" });
+    fireEvent.change(first, { target: { value: "say this first" } });
+    const go = screen.getByRole("button", { name: /^Fork at / }) as HTMLButtonElement;
+    await waitFor(() => expect(go.disabled).toBe(false));
+    act(() => {
+      fireEvent.click(go);
+    });
+    await waitFor(() => expect(window.location.hash).toContain(core.ids.lane));
+    await waitFor(() => expect((screen.getByLabelText("Message", { selector: "textarea" }) as HTMLTextAreaElement).value).toBe("say this first"));
   });
 });
 
