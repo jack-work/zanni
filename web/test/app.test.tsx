@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
@@ -171,6 +171,7 @@ describe("attending an aria", () => {
   it("draws unknown nodes by name, who said what, and tool blocks open", async () => {
     open("#/home/" + "c0ffee01".repeat(4) + ":7");
     await waitFor(() => expect(document.querySelector('.nodi-turn[data-turn="7"]')).toBeTruthy(), { timeout: 5000 });
+    await waitFor(() => expect(document.querySelector(".fw-note[role=status]")).toBeNull());
     const turn = document.querySelector<HTMLElement>('.nodi-turn[data-turn="7"]')!;
     const tool = turn.querySelector<HTMLDetailsElement>(".nodi-tool")!;
     expect(tool.open).toBe(true);
@@ -190,6 +191,26 @@ describe("attending an aria", () => {
     expect(turn.querySelector('a[href^="javascript"]')).toBeNull();
     for (const n of document.querySelectorAll("*")) for (const a of n.attributes) expect(/^on/i.test(a.name)).toBe(false);
   });
+
+  it("says a failed page of earlier turns at the top, where the reader asked for it, as a status", async () => {
+    const main = "c0ffee01".repeat(4);
+    open("#/home/" + main);
+    await waitFor(() => expect(document.querySelector(".fw-older")).toBeTruthy());
+    vi.spyOn(client.peek(main), "loadOlder").mockRejectedValue(new Error("door closed"));
+    act(() => document.querySelector<HTMLElement>(".fw-older")!.click());
+    const note = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(".fw-note[role=status]");
+      expect(el?.textContent).toBe("Could not load earlier turns: door closed");
+      return el!;
+    });
+    expect(note.compareDocumentPosition(document.querySelector(".nodi-turns")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says it is finding a linked turn while it pages back, and says so when the turn is not there", async () => {
+    open("#/home/" + "c0ffee01".repeat(4) + ":999");
+    await waitFor(() => expect(document.querySelector(".fw-note[role=status]")?.textContent).toBe("Finding turn 999."));
+    await waitFor(() => expect(document.querySelector(".fw-note[role=status]")?.textContent).toBe("Turn 999 could not be reached; showing the latest."), { timeout: 12000 });
+  }, 15000);
 
   it("says so when the aria is not there", async () => {
     open("#/home/" + "f".repeat(32));

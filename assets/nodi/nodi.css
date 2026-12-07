@@ -11,6 +11,7 @@
   color: var(--z-ink);
 }
 .nodi-turn { min-width: 0; scroll-margin-top: calc(var(--figchat-bar, 56px) + 12px); }
+.nodi-turn-no { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
 .nodi-turn[data-state="open"] .nodi-turn-no::after { content: " \b7 running"; color: var(--z-warn); }
 .nodi-turn[data-state="failed"] .nodi-turn-no::after { content: " \b7 failed"; color: var(--z-fail); }
 .nodi-turn-body { display: flex; flex-direction: column; gap: var(--z-space-3, 8px); padding-top: var(--z-space-3, 8px); min-width: 0; }

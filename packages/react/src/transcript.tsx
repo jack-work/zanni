@@ -335,7 +335,7 @@ const TurnHeading = memo(function TurnHeading({ turn, forkedFrom }: { turn: numb
   const hooks = useContext(TranscriptContext);
   return (
     <>
-      <span className="nodi-turn-no">Turn {turn}</span>
+      <h2 className="nodi-turn-no">Turn {turn}</h2>
       {forkedFrom && <span className="nodi-turn-fork">{glyphs.fork + " " + (hooks.nameOf?.(forkedFrom) ?? shortId(forkedFrom))}</span>}
     </>
   );
@@ -377,7 +377,7 @@ function TurnBody({ turn: m, speaking, fresh }: TurnViewProps) {
         {!m.open && m.items.some((i) => i.kind === "prose") && hooks.below?.("prose", m.turn)}
         {m.end &&
           (m.end.kind === "error" ? (
-            <p className="nodi-error" role="alert">
+            <p className="nodi-error" {...(fresh ? { role: "alert" } : {})}>
               <Plain text={"Turn failed: " + m.end.text} />
             </p>
           ) : (
