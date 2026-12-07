@@ -263,6 +263,20 @@ describe("drafts", () => {
     expect(window.localStorage.getItem("fw.draft." + key)).toBe("typed a moment ago");
   });
 
+  it("bring back a failed send beside what was typed while it was in flight", async () => {
+    attend(1);
+    await live();
+    let refuse: (err: Error) => void = () => {};
+    vi.spyOn(client.peek(MAIN), "qua").mockImplementationOnce(() => new Promise((_, no) => (refuse = no)));
+    fireEvent.change(input(), { target: { value: "the first thought" } });
+    act(() => screen.getByRole("button", { name: "Send" }).click());
+    await waitFor(() => expect(input().value).toBe(""));
+    fireEvent.change(input(), { target: { value: "a second one" } });
+    await act(async () => refuse(new Error("network")));
+    expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not sent: network");
+    expect(input().value).toBe("the first thought\n\na second one");
+  });
+
   it("hold the sent text until the door has taken it", async () => {
     attend(1);
     await live();
