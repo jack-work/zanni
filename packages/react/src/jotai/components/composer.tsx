@@ -126,6 +126,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
 
   const micNow = useNow(mic.state === "recording" ? 250 : null);
   const micLabel = mic.state === "recording" ? "Stop " + clock(micNow - mic.began) : mic.state === "transcribing" ? "Wait" : "Record";
+  const micShown = mic.state !== "recording" && mic.state !== "transcribing" && draft ? draft : micLabel;
 
   if (link === "signedout") return <SignedOut />;
 
@@ -173,13 +174,13 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
             variant="outline"
             className="fw-mic"
             aria-pressed={mic.state === "recording"}
-            aria-label={micLabel}
+            aria-label={micShown === micLabel ? micLabel : micLabel + ": " + micShown}
             disabled={mic.state === "unsupported" || mic.state === "asking" || mic.state === "transcribing"}
             title={mic.state === "unsupported" ? "This browser cannot record audio." : undefined}
             onClick={() => toggleMic()}
           >
             {voiceGlyph && <Glyph glyph={voiceGlyph} className="fw-mic-glyph" />}
-            <span className="fw-mic-label">{mic.state !== "recording" && mic.state !== "transcribing" && draft ? draft : micLabel}</span>
+            <span className="fw-mic-label">{micShown}</span>
             {mic.state === "recording" && <span className="fw-mic-meter" aria-hidden="true" />}
           </Button>
         )

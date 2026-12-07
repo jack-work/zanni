@@ -410,6 +410,7 @@ describe("the composer's pills", () => {
     const record = await waitFor(() => document.querySelector<HTMLElement>(".zr-compose-row > .fw-mic")!);
     expect(record.querySelector(".zr-ink")!.textContent).toBe(glyphs.voice);
     expect(record.querySelector(".fw-mic-label")!.textContent).toBe("half a thought");
+    expect(record.getAttribute("aria-label")).toBe("Record: half a thought");
     expect(input().hidden).toBe(true);
     expect(input().value).toBe("half a thought");
   });
