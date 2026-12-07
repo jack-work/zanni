@@ -114,10 +114,10 @@ function dress(row: TreeRowData, m: Marks): TreeRowData {
   return shown.label || shown.value || shown.mantra ? { ...row, shown } : row;
 }
 
-function marksOf(n: TreeNodeData, resolved: readonly Resolved[], terms: readonly Term[], labels: ReadonlyMap<string, number[]>): Marks {
+function marksOf(n: TreeNodeData, resolved: readonly Resolved[] = [], terms: readonly Term[], labels: ReadonlyMap<string, number[]>): Marks {
   const out: { label: number[]; mantra: number[]; value: number[] } = { label: n.key === undefined ? labels.get(n.id) ?? [] : [], mantra: [], value: [] };
   for (const r of resolved) {
-    if (r.row !== n.id || r.hit.valueAt < 0) continue;
+    if (r.hit.valueAt < 0) continue;
     const { field } = r.hit.entry;
     if (field === undefined) out.value = valueMarks(r.hit, terms, n.value ?? "");
     else if (field === INLINE_FIELD && n.mantra) out.mantra = valueMarks(r.hit, terms, JSON.stringify(n.mantra));
@@ -130,12 +130,16 @@ export function search(roots: readonly TreeNodeData[], text: string, flat: boole
   const terms = parse(text);
   const labels = new Map<string, number[]>();
   const resolved: Resolved[] = [];
+  const byRow = new Map<string, Resolved[]>();
   const ranked: string[] = [];
   const best = new Map<string, Resolved>();
   for (const h of query(index.entries, terms)) {
     const r = resolve(h, terms, labels);
     if (!r) continue;
     resolved.push(r);
+    const mine = byRow.get(r.row);
+    if (mine) mine.push(r);
+    else byRow.set(r.row, [r]);
     if (!best.has(r.row)) {
       best.set(r.row, r);
       ranked.push(r.row);
@@ -197,7 +201,7 @@ export function search(roots: readonly TreeNodeData[], text: string, flat: boole
       if (!row) continue;
       if (r.hit.entry.field === undefined || r.depth < r.hit.entry.keys.length) {
         const path = r.hit.entry.keys.slice(0, r.depth).join(".");
-        rows.push(dress({ ...row, depth: 0, parent: undefined, label: path, expandable: false, open: false }, { ...marksOf(index.node.get(id) as TreeNodeData, resolved, terms, labels), label: [] }));
+        rows.push(dress({ ...row, depth: 0, parent: undefined, label: path, expandable: false, open: false }, { ...marksOf(index.node.get(id) as TreeNodeData, byRow.get(id), terms, labels), label: [] }));
         continue;
       }
       const leaf = snippetRow({ ...row, depth: -1 }, r);
@@ -207,7 +211,7 @@ export function search(roots: readonly TreeNodeData[], text: string, flat: boole
   }
 
   const lit = new Set(ranked);
-  const rows: TreeRowData[] = treeRows(prune(roots, shown), (id) => open.has(id)).map((row) => (lit.has(row.id) ? dress(row, marksOf(index.node.get(row.id) as TreeNodeData, resolved, terms, labels)) : row));
+  const rows: TreeRowData[] = treeRows(prune(roots, shown), (id) => open.has(id)).map((row) => (lit.has(row.id) ? dress(row, marksOf(index.node.get(row.id) as TreeNodeData, byRow.get(row.id), terms, labels)) : row));
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i] as TreeRowData;
     const own = leaves.get(row.id);
