@@ -266,9 +266,9 @@ body.ord-page {
 .og-hint { color: var(--og-dim); }
 .og-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
 .og-sw-under { background: var(--og-under); }
-.og-sw-formunder { background: var(--og-formunder); }
+.og-sw-formunder { background: transparent; border: 2px dashed var(--og-formunder); }
 .og-sw-target { background: var(--og-target); }
-.og-sw-study { background: var(--og-study); }
+.og-sw-study { background: transparent; border: 2px dashed var(--og-study); }
 .og-sw-lease { background: var(--og-lease); }
 .og-sw-flow { background: var(--og-flow); }
 .og-facts { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; }
