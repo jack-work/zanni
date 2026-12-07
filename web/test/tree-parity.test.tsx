@@ -105,6 +105,13 @@ describe("the web tree draws the pager's l on the same forms (fixtures/tree-pari
     }
   });
 
+  it("zM closes every branch down to the node row, which reads its own keys inline", () => {
+    const { tree, roots } = topology();
+    render(<Tree roots={roots} mark={glyphs.select} current={forms.attend} defaultOpen={topologyOpen(tree, forms.attend)} />);
+    press(["g", "g", "z", "M"]);
+    same("tree-zM");
+  });
+
   it("a canary: the pre-0.102 rows, roles drawn and every key counted, do not pass", () => {
     const { tree, roots } = topology();
     const role = { id: "@c0de0001", label: "@king", count: 1, peek: "", role: "\u2192 massager-zebra" };
@@ -127,6 +134,8 @@ describe("the web state tree draws the pager's S on the same bound form", () => 
     ["state-enter", ["Enter"]],
     ["state-G", ["G"]],
     ["state-gg", ["g", "g"]],
+    ["state-zR", ["z", "R"]],
+    ["state-zM", ["z", "M"]],
   ];
 
   it("row for row through the pager's keys", () => {

@@ -1,4 +1,4 @@
-import { VALUE_COLUMNS, clip, shortId, stamp, type TreeNodeData } from "../../index";
+import { VALUE_COLUMNS, clip, inlineBranch, shortId, stamp, type TreeNodeData } from "../../index";
 import type { TreeNode, TreeState } from "figaro-forms/aria";
 
 const EPOCH_MS_LOW = 1_000_000_000_000;
@@ -87,7 +87,7 @@ export function topologyNodes(tree: TreeState, here: string | undefined, forms: 
     }
     const group: TreeNodeData = { id: "@arias:" + d.id, label: "arias", count: arias.length, peek: "", children: arias };
     const mine = (forms.troupe as Record<string, unknown> | undefined)?.[d.id];
-    out.push({ id: "@node:" + d.id, label: d.id, count: keyCount(mine) || 1, peek: "", here: d.self, children: [group] });
+    out.push({ id: "@node:" + d.id, label: d.id, count: keyCount(mine) || 1, peek: "", inline: inlineBranch(formNodes(mine)), here: d.self, children: [group] });
   }
   return out;
 }
