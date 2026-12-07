@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./button";
 import { useDialog } from "./dialog";
 import { useLinger } from "./motion";
@@ -26,6 +26,18 @@ export function Sheet(props: SheetProps) {
 function SheetPanel({ onClose, title, label, closeLabel = "Close", className, scrimClassName, data, leaving, children }: SheetProps & { leaving: boolean }) {
   const dialog = useRef<HTMLDivElement | null>(null);
   useDialog(dialog, onClose);
+  const body = useRef<HTMLDivElement | null>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const look = () => setScrolls(el.scrollHeight > el.clientHeight + 1);
+    look();
+    if (typeof ResizeObserver !== "function") return;
+    const watch = new ResizeObserver(look);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [children]);
 
   const leave = leaving ? { "data-leaving": "" } : {};
   return (
@@ -38,7 +50,9 @@ function SheetPanel({ onClose, title, label, closeLabel = "Close", className, sc
             {closeLabel}
           </Button>
         </div>
-        <div className="zr-sheet-body">{children}</div>
+        <div ref={body} className="zr-sheet-body" tabIndex={scrolls ? 0 : undefined} role={scrolls ? "region" : undefined} aria-label={scrolls ? label : undefined}>
+          {children}
+        </div>
       </div>
     </>
   );

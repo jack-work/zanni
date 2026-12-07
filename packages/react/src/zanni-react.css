@@ -65,6 +65,7 @@
 .zr-sheet[data-leaving] { translate: 0 100%; transition: translate var(--zr-d-exit) var(--zr-out); }
 .zr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--z-space-3, 8px); font: 400 1.25rem / 1 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace); letter-spacing: 0.04em; color: var(--z-muted); }
 .zr-sheet-body { display: flex; flex-direction: column; gap: var(--z-space-3, 8px); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.zr-sheet-body:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 
 .zr-shell {
   box-sizing: border-box;

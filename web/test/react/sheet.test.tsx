@@ -63,4 +63,26 @@ describe("Sheet", () => {
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(two);
   });
+  it("a body that scrolls is a named region in the Tab order, so the keyboard can scroll it; one that fits is not", () => {
+    const tall = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+    const box = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
+    const { unmount } = render(
+      <Sheet open onClose={() => {}} title="Commands" label="Commands">
+        <p>long text</p>
+      </Sheet>,
+    );
+    const body = document.querySelector<HTMLElement>(".zr-sheet-body")!;
+    expect(body.tabIndex).toBe(0);
+    expect(screen.getByRole("region", { name: "Commands" })).toBe(body);
+    unmount();
+    tall.mockReturnValue(300);
+    render(
+      <Sheet open onClose={() => {}} title="Commands" label="Commands">
+        <p>short text</p>
+      </Sheet>,
+    );
+    expect(document.querySelector<HTMLElement>(".zr-sheet-body")!.hasAttribute("tabindex")).toBe(false);
+    tall.mockRestore();
+    box.mockRestore();
+  });
 });
