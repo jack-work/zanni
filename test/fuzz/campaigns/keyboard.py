@@ -20,7 +20,7 @@ FACTS = """() => {
   return { hash: location.hash, modal: modal.length, inModal: modal.some((d) => d.contains(a)), body: !a || a === document.body,
            command: !!document.querySelector('.zr-composer[data-mode="command"]'), find: !!document.querySelector('.zr-tree-find input'),
            snap: pit ? pit.dataset.snap : null, docked: !!(pit && pit.hasAttribute('data-docked')),
-           value: i ? i.value : null, inInput: a === i, trees: trees.length, staleCursor: bad,
+           value: i ? i.value : null, sel: i ? [i.selectionStart, i.selectionEnd] : null, inInput: a === i, trees: trees.length, staleCursor: bad,
            tag: a ? a.tagName : null, cls: a && typeof a.className === 'string' ? a.className.slice(0, 50) : '' };
 }"""
 
@@ -101,8 +101,12 @@ class Keyboard(Campaign):
                 raise Failure("key-leak", "typing %r in the composer moved the page from %s to %s" % (a["text"], before["hash"], after["hash"]))
             if not after["inInput"]:
                 raise Failure("key-leak", "typing %r in the composer took focus to %s.%s" % (a["text"], after["tag"], after["cls"]))
-            if after["value"] is not None and not (after["value"].endswith(a["text"]) or (before["value"] == "" and a["text"].startswith(":") and after["command"])):
-                raise Failure("key-leak", "typed %r, the composer holds %r" % (a["text"], (after["value"] or "")[-40:]))
+            want = None
+            if before["value"] is not None and before["sel"] and before["command"] == after["command"]:
+                s, e = before["sel"]
+                want = before["value"][:s] + a["text"] + before["value"][e:]
+            if after["value"] is not None and want is not None and after["value"] != want and not (before["value"] == "" and a["text"].startswith(":") and after["command"]):
+                raise Failure("key-leak", "typed %r at %s, the composer holds %r, not %r" % (a["text"], before["sel"], (after["value"] or "")[-40:], want[-40:]))
         elif k == "tree-key":
             tree = page.locator(".zr-tree:visible")
             if not tree.count():
