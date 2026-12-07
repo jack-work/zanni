@@ -49,6 +49,7 @@
   z-index: 5;
   width: 100%;
   max-width: var(--zr-sheet-width, 46rem);
+  max-height: calc(var(--zr-vv-h, 100dvh) - env(safe-area-inset-top, 0px) - var(--zr-sheet-gap, 48px));
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -63,7 +64,7 @@
 }
 .zr-sheet[data-leaving] { translate: 0 100%; transition: translate var(--zr-d-exit) var(--zr-out); }
 .zr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--z-space-3, 8px); font: 400 1.25rem / 1 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace); letter-spacing: 0.04em; color: var(--z-muted); }
-.zr-sheet-body { display: flex; flex-direction: column; gap: var(--z-space-3, 8px); }
+.zr-sheet-body { display: flex; flex-direction: column; gap: var(--z-space-3, 8px); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 .zr-shell {
   box-sizing: border-box;

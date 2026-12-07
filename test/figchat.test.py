@@ -1172,6 +1172,22 @@ try:
             pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
             pg.wait_for_selector(".fw-new-form")
             snap(pg, "header-drop-new-%d" % width)
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector(".fw-new-form", state="detached")
+            pg.locator(".zr-pit-head .zr-input").fill(":")
+            pg.keyboard.type("help")
+            pg.keyboard.press("Enter")
+            pg.wait_for_selector(".fw-help-sheet")
+            settle_motion(pg)
+            close = pg.locator(".fw-help-sheet .zr-sheet-head button")
+            box = close.bounding_box()
+            assert box["y"] >= 0 and box["y"] + box["height"] <= height, "the Commands sheet's Close is on screen: %s" % box
+            assert pg.evaluate("document.elementFromPoint(innerWidth / 2, 8).closest('.zr-scrim') !== null"), "the scrim shows above the Commands sheet"
+            if phone:
+                close.tap()
+            else:
+                close.click()
+            pg.wait_for_selector(".fw-help-sheet", state="detached")
             assert not pg.errors, pg.errors
             ctx.close()
 
