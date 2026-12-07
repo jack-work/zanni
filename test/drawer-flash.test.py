@@ -145,6 +145,8 @@ def check_veil(pg, engine):
     assert rest["veil"] not in ("rgba(0, 0, 0, 0)", "transparent"), "%s: the veil is painted on the pseudo-element: %s" % (engine, rest)
     tinting = [f for f in pg.evaluate(FIXED) if f["bg"] not in ("rgba(0, 0, 0, 0)", "transparent") or f["filter"] != "none"]
     assert not tinting, "%s: no fixed element carries a background or backdrop filter: %s" % (engine, tinting)
+    shut = pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-scrim')).display")
+    assert shut == "none", "%s: the shut drawer's veil leaves the page, so it is not what iOS finds under the status bar and keeps no tint after a fade (iOS 27): %s" % (engine, shut)
 
 
 def check_follows(pg, engine, label, dy, open_after, from_snap="closed"):
