@@ -61,6 +61,12 @@ class Standalone(Campaign):
     def expected_error(self, text):
         return 'Viewport argument key "interactive-widget"' in text
 
+    def refit_keyboard(self, run):
+        kb = run.page.evaluate("window.__kb || 0")
+        fit = max(min(kb, run.page.viewport_size["height"] - 160), 0)
+        if fit != kb:
+            run.page.evaluate("(px) => window.__setKb(px)", fit)
+
     def insets(self, run):
         vp = run.page.viewport_size
         ins = dict(PORTRAIT if vp["height"] >= vp["width"] else LANDSCAPE) if vp["width"] < 1000 else {"top": 0, "bottom": 0, "left": 0, "right": 0}
@@ -94,10 +100,12 @@ class Standalone(Campaign):
             vp = page.viewport_size
             page.set_viewport_size({"width": vp["height"], "height": vp["width"]})
             self.insets(run)
+            self.refit_keyboard(run)
             page.evaluate("window.dispatchEvent(new Event('orientationchange'))")
         elif k == "resize":
             page.set_viewport_size({"width": a["w"], "height": a["h"]})
             self.insets(run)
+            self.refit_keyboard(run)
         elif k == "keyboard":
             if run.state.get("nokb"):
                 return
