@@ -102,7 +102,7 @@
   display: flex;
   flex-direction: column;
   color: var(--z-ink);
-  scroll-margin-top: env(safe-area-inset-top, 0px);
+  scroll-margin-top: var(--zr-top, env(safe-area-inset-top, 0px));
   transform: translate3d(0, 0, 0);
   transition: transform var(--zr-d-sheet) var(--zr-sheet-curve);
   will-change: transform;
@@ -111,7 +111,7 @@
 .zr-pit::before { content: ""; position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: calc(2 * var(--zr-vv-h, 100dvh) + var(--zr-kb, 0px)); border-radius: var(--zr-pit-radius, 18px) var(--zr-pit-radius, 18px) 0 0; background: var(--z-ground); }
 .zr-pit:not([data-open], [data-dragging])::before { background: var(--zr-pit-surface, var(--z-ground)); }
 .zr-pit[data-snap="half"] { transform: translate3d(0, calc(100% - var(--zr-vv-h, 100dvh) / 2), 0); }
-.zr-pit[data-snap="full"] { transform: translate3d(0, calc(100% - var(--zr-vv-h, 100dvh) + env(safe-area-inset-top, 0px)), 0); }
+.zr-pit[data-snap="full"] { transform: translate3d(0, calc(100% - var(--zr-vv-h, 100dvh) + var(--zr-top, env(safe-area-inset-top, 0px))), 0); }
 .zr-pit-knob { font: inherit; position: absolute; z-index: 1; top: calc(10px - var(--zr-pit-reach)); left: 50%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; width: 120px; height: var(--zr-pit-reach); margin: 0; padding: 0 0 7px; border: 0; background: transparent; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .zr-pit-knob:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 .zr-pit-knob-bar { display: block; width: 44px; height: 6px; border-radius: 999px; background: var(--z-line); transition: background-color var(--zr-d-press) var(--zr-out); }
@@ -131,7 +131,7 @@
   top: 100%;
   left: 0;
   right: 0;
-  height: calc(var(--zr-vv-h, 100dvh) - 100% - env(safe-area-inset-top, 0px));
+  height: calc(var(--zr-vv-h, 100dvh) - 100% - var(--zr-top, env(safe-area-inset-top, 0px)));
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;

@@ -68,13 +68,19 @@ The page sets no `apple-mobile-web-app-status-bar-style`. On iOS 26 a
 paints, and launched upright it starts a status bar short, leaving an empty band
 at the bottom (WebKit bugs 301108 and 317153). Without the style the page starts
 below the status bar, and iOS fills the bar with the colour of the fixed or
-sticky box under its top centre. That box is `.fw-status`: sticky at the top,
-full width, in the composer's colour.
+sticky box under its top centre, 4 px down, with pointer-events ignored. That
+box is `.fw-status`: `position: fixed` at the top, full width, opaque, in the
+composer's colour, no backdrop filter (rexdotsh/ios-pwa-top-blur rules 3 to 8,
+device-checked on iOS 27). Nothing else fixed may sit over that point: the
+drawer's veil leaves the page while the drawer is shut.
 
 iOS reads the style when the app is added. An app added while the page still set
-`black-translucent` keeps the frosted bar until it is removed and added again;
-`.fw-status` pads its top by `env(safe-area-inset-top)`, which is 0 in a fresh
-install and the status bar's height in such an old one, so both read correctly.
+`black-translucent`, and some iOS 27 installs without it, run under the status
+bar: `env(safe-area-inset-top)` is the bar's height and the frost reaches about
+105 px down whatever the page paints. In a home screen app with a top inset the
+bar's padding adds `--fw-band` (44 px) to the inset, so its row sits below the
+frost on the bar's own colour, and the full drawer stops at the same line
+(`--zr-top`). Without an inset, and in a browser tab, there is no band.
 
 ### Icon
 
@@ -129,16 +135,18 @@ entry for the extension.
 
 `.fw-status` keeps clear of the top inset (above), the composer and the
 drawer's last row keep clear of the bottom inset, the drawer's full stop sits
-under the top inset, and in landscape the edges keep clear of the notch.
+under the top inset and the band, and in landscape the edges keep clear of the
+notch.
 
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
 transcript's scroller scrolls by itself and keeps its pulls (`contain`).
 
-`test/standalone.test.py` checks the insets with Chromium's safe area override;
-in both engines it checks that the box under the status bar's hit point is a
-full-width bar in the composer's colour, reads the overscroll values, and checks
-the scroller still moves.
+`test/standalone.test.py` checks the insets with Chromium's safe area override,
+and an app drawn under the status bar with Chromium's display-mode emulation;
+in both engines it runs the vendored top edge check and wants `.fw-status` in
+the composer's colour, reads the overscroll values, and checks the scroller
+still moves.
 
 ### Diagnostics
 
