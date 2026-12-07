@@ -100,7 +100,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const last = useRef(0);
   const turned = useRef(-Infinity);
   const jumped = useRef(-Infinity);
-  const evicting = useRef(false);
+  const shifted = useRef<number | null>(null);
   const shed = useRef<{ px: number; at: number } | null>(null);
   const prior = useRef(turns);
   const place = useRef<{ turn: number; at: number } | null>(null);
@@ -188,14 +188,14 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     fit();
     document.querySelectorAll<HTMLElement>(".nodi-turn").forEach((t) => (heights.current[t.dataset.turn!] = t.offsetHeight + SPACING));
     const oldest = turns[0]?.turn ?? 0;
-    if (evicting.current) {
+    const since = shifted.current;
+    if (since !== null && performance.now() - since >= COAST_MS) shifted.current = null;
+    else if (since !== null && turns !== prior.current) {
+      shifted.current = null;
       const was = prior.current;
       let px = 0;
       for (let i = 0; i < was.length && was[i]!.turn < oldest; i++) px += sizeIn(heights.current, was, i);
-      if (px > 0) {
-        evicting.current = false;
-        shed.current = { px, at: performance.now() };
-      }
+      if (px > 0) shed.current = { px, at: performance.now() };
     }
     prior.current = turns;
     for (const k of Object.keys(heights.current)) if (Number(k) < oldest) delete heights.current[k];
@@ -300,7 +300,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const readerAt = useCallback(() => (pinned.current ? undefined : place.current?.turn), []);
 
   const shifting = useCallback(() => {
-    evicting.current = true;
+    shifted.current = performance.now();
   }, []);
 
   return { spans, away, toEnd, latest, reveal, readerAt, shifting };
