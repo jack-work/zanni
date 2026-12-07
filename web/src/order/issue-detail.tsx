@@ -3,7 +3,7 @@ import { useAtomValue } from "jotai";
 import { queueLinkAtom } from "./issues-state";
 import { isObject, type Json } from "figaro-forms";
 import { Swatch } from "./issue-tree-view";
-import { CHILDREN_CAP, type Forest, type IssueNode } from "./issue-tree";
+import { CHILDREN_CAP, FOREST_CAP, type Forest, type IssueNode } from "./issue-tree";
 import { PROBLEM_WORD, labelOf, pathOf, statusOf } from "./issue-words";
 
 function Fact({ name, children }: { name: string; children: ReactNode }) {
@@ -78,6 +78,11 @@ export function IssueDetail({ node, forest, blocks, onOpen }: { node: IssueNode;
       {node.dropped > 0 && (
         <p className="og-note" data-field="dropped">
           {node.dropped} more {node.dropped === 1 ? "piece is" : "pieces are"} listed than the {CHILDREN_CAP} shown, and not followed.
+        </p>
+      )}
+      {node.unfunded > 0 && (
+        <p className="og-note" data-field="unfunded">
+          {node.unfunded} more {node.unfunded === 1 ? "piece is" : "pieces are"} listed after the page reached its limit of {FOREST_CAP} pieces, and not followed.
         </p>
       )}
       <dl className="og-facts">

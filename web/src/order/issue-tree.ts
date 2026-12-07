@@ -57,6 +57,7 @@ export interface IssueNode {
   readonly leaf: readonly (readonly [string, Json])[];
   readonly children: readonly IssueNode[];
   readonly dropped: number;
+  readonly unfunded: number;
 }
 
 export interface QueueLink {
@@ -79,6 +80,7 @@ export interface Forest {
   readonly roots: readonly IssueNode[];
   readonly byKey: ReadonlyMap<string, IssueNode>;
   readonly problems: readonly IssueNode[];
+  readonly unfunded: number;
 }
 
 interface Entry {
@@ -124,13 +126,17 @@ function stepsOf(v: Json | undefined): Step[] {
 
 export const CHILDREN_CAP = 500;
 
+export const FOREST_CAP = 5000;
+
 const FORM_ID = /^@[0-9a-f]{32}$/;
 
 export const isFormId = (v: string): boolean => FORM_ID.test(v);
 
-function entriesOf(v: Json | undefined): { entries: Entry[]; dropped: number } {
-  if (!Array.isArray(v)) return { entries: [], dropped: 0 };
-  const entries = v.slice(0, CHILDREN_CAP).flatMap((c): Entry[] => {
+function entriesOf(v: Json | undefined, room: number): { entries: Entry[]; dropped: number; unfunded: number; spent: number } {
+  if (!Array.isArray(v)) return { entries: [], dropped: 0, unfunded: 0, spent: 0 };
+  const listed = Math.min(v.length, CHILDREN_CAP);
+  const taken = Math.min(listed, room);
+  const entries = v.slice(0, taken).flatMap((c): Entry[] => {
     const bare = whole(c);
     if (bare !== undefined && !isObject(c)) return [{ id: "", form: "", badForm: false, state: "", number: bare, k: undefined, summary: "", status: "" }];
     if (!isObject(c)) return [];
@@ -138,7 +144,7 @@ function entriesOf(v: Json | undefined): { entries: Entry[]; dropped: number } {
     const form = isFormId(named) ? named : "";
     return [{ id: text(c.id), form, badForm: named !== "" && !form, state: text(c.state), number: whole(c.number), k: whole(c.k), summary: text(c.summary), status: text(c.status) }];
   });
-  return { entries, dropped: Math.max(0, v.length - CHILDREN_CAP) };
+  return { entries, dropped: v.length - listed, unfunded: listed - taken, spent: taken };
 }
 
 function queueOf(v: Json | undefined): QueueLink | undefined {
@@ -202,28 +208,35 @@ interface Parsed {
   readonly p: JsonObject | undefined;
   readonly entries: readonly Entry[];
   readonly dropped: number;
+  readonly unfunded: number;
 }
 
-function parser(look: (form: string) => FormLook): (form: string) => Parsed {
+function parser(look: (form: string) => FormLook, cap: number): { parsed: (form: string) => Parsed; unfunded: () => number } {
   const memo = new Map<string, Parsed>();
-  return (form) => {
+  let left = cap;
+  let unfunded = 0;
+  const parsed = (form: string): Parsed => {
     let got = memo.get(form);
     if (!got) {
       const read = look(form);
       const p = read.look === "ready" ? praxisOf(read.root) : undefined;
-      got = { read, p, ...entriesOf(p?.children) };
+      const { entries, dropped, unfunded: over, spent } = entriesOf(p?.children, left);
+      left -= spent;
+      unfunded += over;
+      got = { read, p, entries, dropped, unfunded: over };
       memo.set(form, got);
     }
     return got;
   };
+  return { parsed, unfunded: () => unfunded };
 }
 
 function underSomeone(starts: readonly string[], parsed: (form: string) => Parsed, graftsOf: (form: string) => readonly string[], claimOk: (parent: string, child: string) => boolean): Set<string> {
   const under = new Set<string>();
   const seen = new Set<string>();
-  const stack = [...starts];
-  while (stack.length > 0) {
-    const form = stack.pop()!;
+  const queue = [...starts];
+  for (let i = 0; i < queue.length; i++) {
+    const form = queue[i]!;
     if (seen.has(form)) continue;
     seen.add(form);
     const { p, entries } = parsed(form);
@@ -231,19 +244,19 @@ function underSomeone(starts: readonly string[], parsed: (form: string) => Parse
     for (const next of [...entries.flatMap((e) => (e.form && claimOk(form, e.form) ? [e.form] : [])), ...graftsOf(form)]) {
       if (!next) continue;
       under.add(next);
-      stack.push(next);
+      queue.push(next);
     }
   }
   return under;
 }
 
-export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]; look: (form: string) => FormLook }): Forest {
+export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]; look: (form: string) => FormLook; cap?: number }): Forest {
   const byKey = new Map<string, IssueNode>();
   const problems: IssueNode[] = [];
   const claimed = new Set<string>();
   const seeds: Seed[] = [...o.rows.map((row) => ({ form: row.form, claimer: "", row, entry: undefined, entryIndex: 0 })), ...o.extra.map((form) => ({ form, claimer: "", row: undefined, entry: undefined, entryIndex: 0 }))];
   const rowOf = new Map(o.rows.map((r) => [r.form, r] as const));
-  const parsed = parser(o.look);
+  const { parsed, unfunded } = parser(o.look, o.cap ?? FOREST_CAP);
   const grafts = new Map<string, string[]>();
   for (const seed of new Set(seeds.map((s) => s.form))) {
     const up = text(parsed(seed).p?.parent_form);
@@ -299,7 +312,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     const { seed, parent, depth, key, aliases, kind, problem, p, children } = f;
     const { form, row, entry } = seed;
     if (p && problem === undefined) onPath.delete(form);
-    const dropped = p && problem === undefined ? parsed(form).dropped : 0;
+    const held = p && problem === undefined ? parsed(form) : undefined;
     const queue = queueOf(p?.queue);
     const leaf = p ? LEAF_KEYS.flatMap((name): (readonly [string, Json])[] => (blank(p[name]) ? [] : [[name, p[name]!] as const])) : [];
     const node: IssueNode = {
@@ -328,7 +341,8 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
       blockedBy: formsIn(p?.blocked_by),
       leaf,
       children,
-      dropped,
+      dropped: held?.dropped ?? 0,
+      unfunded: held?.unfunded ?? 0,
     };
     for (const name of [key, ...aliases]) if (!byKey.has(name)) byKey.set(name, node);
     if (problem && problem !== "loading") problems.push(node);
@@ -361,7 +375,7 @@ export function forestOf(o: { rows: readonly RootRow[]; extra: readonly string[]
     });
   plant(false);
   plant(true);
-  return { roots: placed.sort((a, b) => a[0] - b[0]).map(([, node]) => node), byKey, problems };
+  return { roots: placed.sort((a, b) => a[0] - b[0]).map(([, node]) => node), byKey, problems, unfunded: unfunded() };
 }
 
 const SETTLED = new Set(["done", "resolved", "cancelled"]);

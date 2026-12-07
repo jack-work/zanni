@@ -209,6 +209,17 @@ describe("the issues page: the tree", () => {
     expect(detail()!.querySelector('[data-field="dropped"]')?.textContent).toContain("100 more pieces");
   });
 
+  it("says when the page has reached its follow limit, and names at most 20 problem forms", async () => {
+    const forms: Record<string, unknown> = tree();
+    const mid = (i: number): string => "@7e1a" + String(1000 + i).padStart(28, "0");
+    ((forms[A] as { praxis: Record<string, unknown> }).praxis).children = Array.from({ length: 11 }, (_, i) => ({ number: i, form: mid(i) }));
+    for (let i = 0; i < 11; i++) forms[mid(i)] = issue({ k: i + 1, status: "split", parent_form: A, children: Array.from({ length: 500 }, (_, j) => ({ number: j, form: "@not-a-form-" + j })) });
+    mount("?roots=" + ROOTS, "#/issues/" + encodeURIComponent(A), forms);
+    await waitFor(() => expect(document.querySelector('[data-field="unfunded-note"]')?.textContent).toMatch(/^The page follows at most 5000 pieces; \d+ more are listed and not shown or followed\.$/), { timeout: 5000 });
+    await waitFor(() => expect(document.querySelector('[data-field="problems"]')?.textContent).toMatch(/, and \d+ more$/), { timeout: 5000 });
+    expect(document.querySelector('[data-field="problems"]')!.textContent!.split("(badform)").length - 1).toBe(20);
+  });
+
   it("draws a window of a long list, not every row, and brings a far row in when it is reached", async () => {
     const forms = tree();
     const N = 450;

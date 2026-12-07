@@ -1,7 +1,7 @@
 import type { JsonObject } from "figaro-forms";
 import type { BoundFormState } from "figaro-forms/aria";
 import { describe, expect, it } from "vitest";
-import { CHILDREN_CAP, blocksOf, countsOf, forestOf, lookOf, openByDefault, rootRowsOf, rowsOf, topOf, trailOf, type FormLook, type RootRow } from "../src/order/issue-tree";
+import { CHILDREN_CAP, FOREST_CAP, blocksOf, countsOf, forestOf, lookOf, openByDefault, rootRowsOf, rowsOf, topOf, trailOf, type FormLook, type RootRow } from "../src/order/issue-tree";
 
 type Forms = Record<string, FormLook | JsonObject>;
 
@@ -114,6 +114,23 @@ describe("the issue forest", () => {
     expect(asked.has(kid(CHILDREN_CAP))).toBe(false);
   });
 
+  it("follows at most FOREST_CAP pieces across the whole forest, nearest the roots first, and counts the rest", () => {
+    const top = id("a");
+    const mid = (i: number): string => "@7e1a" + String(i).padStart(28, "0");
+    const bogus = (i: number, j: number): string => "@deadbeef" + String(i * 1000 + j).padStart(24, "0");
+    const forms: Forms = { [top]: issue({ status: "split", children: Array.from({ length: CHILDREN_CAP }, (_, i) => ({ number: i, form: mid(i) })) }) };
+    for (let i = 0; i < CHILDREN_CAP; i++) forms[mid(i)] = issue({ k: i, status: "split", parent_form: top, children: Array.from({ length: CHILDREN_CAP }, (_, j) => ({ number: j, form: bogus(i, j) })) });
+    const asked = new Set<string>();
+    const look = lookIn(forms);
+    const forest = forestOf({ rows: [row(top)], extra: [], look: (f) => (asked.add(f), look(f)) });
+    expect(asked.size).toBe(1 + FOREST_CAP);
+    expect(forest.roots[0]!.children).toHaveLength(CHILDREN_CAP);
+    const funded = Math.floor((FOREST_CAP - CHILDREN_CAP) / CHILDREN_CAP);
+    expect(forest.byKey.get(mid(0))!.children).toHaveLength(CHILDREN_CAP);
+    expect(forest.byKey.get(mid(funded))).toMatchObject({ children: [], unfunded: CHILDREN_CAP });
+    expect(forest.unfunded).toBe(CHILDREN_CAP * CHILDREN_CAP + CHILDREN_CAP - FOREST_CAP);
+  });
+
   it("names a root row whose form is refused", () => {
     const forest = forestOf({ rows: [{ ...row(id("locked")), status: "split" }], extra: [], look: lookIn({ [id("locked")]: { look: "refused", root: {} } }) });
     expect(forest.roots[0]).toMatchObject({ key: id("locked"), problem: "refused", topic: "tessera", status: "split" });
@@ -172,7 +189,7 @@ describe("the issue forest", () => {
     const forms: Forms = {};
     const N = 20000;
     for (let i = 0; i < N; i++) forms[id("n" + i)] = issue({ status: "split", children: i + 1 < N ? [{ number: i + 1, form: id("n" + (i + 1)) }] : [] });
-    const forest = forestOf({ rows: [row(id("n0"))], extra: [], look: lookIn(forms) });
+    const forest = forestOf({ rows: [row(id("n0"))], extra: [], look: lookIn(forms), cap: N });
     expect(forest.byKey.get(id("n" + (N - 1)))).toMatchObject({ depth: N - 1, problem: undefined });
     expect(forest.problems).toEqual([]);
     expect(rowsOf(forest, new Map(Array.from({ length: N }, (_, i) => [id("n" + i), true] as const)))).toHaveLength(N);
