@@ -4,8 +4,8 @@
  "profile": "phone",
  "invariant": "modal-stack",
  "message": "2 modal dialogs open at once",
- "owner": "zanni (composer run: help opens a sheet over the open pit)",
- "status": "xfail",
+ "owner": "zanni (fixed by 041a62a: :help closes the pit before the Commands sheet opens)",
+ "status": "pass",
  "strict": [],
  "actions": [
   {
