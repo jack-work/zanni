@@ -30,7 +30,7 @@ export interface StageProps {
   readonly onSelect: (id: string | undefined) => void;
 }
 
-export function readingOrder(graph: Graph, layout: Layout): string[] {
+function readingOrder(graph: Graph, layout: Layout): string[] {
   const placed = graph.nodes.flatMap((n) => {
     const box = layout.boxes.get(n.id);
     return box && layout.text.get(n.id) ? [{ id: n.id, x: box.x, y: box.y }] : [];
@@ -47,13 +47,13 @@ const STEP: Record<string, (at: number, n: number) => number> = {
   End: (_, n) => n - 1,
 };
 
-export const ZOOM_MIN = 0.05;
-export const ZOOM_MAX = 2;
+const ZOOM_MIN = 0.05;
+const ZOOM_MAX = 2;
 const ZOOM_STEP = 1.5;
 const NARROW = "(max-width: 900px)";
-export const PHONE_FLOOR = 0.5;
+const PHONE_FLOOR = 0.5;
 
-export function fitScale(canvas: number, room: number): number {
+function fitScale(canvas: number, room: number): number {
   if (canvas <= 0 || room <= 0) return 1;
   return Math.max(ZOOM_MIN, Math.min(1, room / canvas));
 }
