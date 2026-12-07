@@ -234,7 +234,7 @@ export function firstSentence(text: string): string {
 
 const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
 
-export function askerOf(read: Read): Asker {
+function askerOf(read: Read): Asker {
   const root = read.form.root;
   const name = read.role?.name || read.queue?.name || text(root["role-name"]) || text(root.title) || text(root.name);
   return { name, form: read.id, listed: read.listed };
@@ -332,7 +332,7 @@ function queueAsksOf(read: Read, scan: Scan): BoardAsk[] {
     });
 }
 
-export function byAge(a: BoardAsk, b: BoardAsk): number {
+function byAge(a: BoardAsk, b: BoardAsk): number {
   const ta = a.since ?? Infinity;
   const tb = b.since ?? Infinity;
   if (ta !== tb) return ta < tb ? -1 : 1;

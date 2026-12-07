@@ -14,7 +14,7 @@ export const PROBLEM_WORD: Record<Problem, string> = {
   drifted: "parent_form names another form",
 };
 
-export function stackOf(node: IssueNode): string {
+function stackOf(node: IssueNode): string {
   if (node.k === undefined) return "";
   return node.n === undefined ? "[" + node.k + "]" : "[" + node.k + "-" + node.n + "]";
 }

@@ -1,4 +1,4 @@
-export const ROOTS_FORMS: readonly string[] = [];
+const ROOTS_FORMS: readonly string[] = [];
 
 export interface IssuesRoute {
   readonly node: string | undefined;
