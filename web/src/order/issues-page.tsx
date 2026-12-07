@@ -7,13 +7,14 @@ import { CHILDREN_CAP, FOREST_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, 
 import { labelOf } from "./issue-words";
 import { findAtom, finder, findStepAtom, useFound } from "./find";
 import type { DemoRunner } from "./issues-demo";
+import { READ_WORD } from "./read-words";
 import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
 
 const NARROW = "(max-width: 900px)";
 
 const NAMED = 20;
 
-const ROOTS_WHY: Record<RootsRead["look"], string> = { ready: "", loading: "", refused: "closed to you", gone: "not found", unreadable: "cannot be read", failed: "failing to read" };
+const ROOTS_WHY: Record<RootsRead["look"], string> = { ready: "", loading: "", refused: READ_WORD.refused, gone: READ_WORD.gone, unreadable: READ_WORD.incompatible, failed: READ_WORD.failed };
 
 function Counts({ forest }: { forest: Forest }) {
   const { total, pending, byStatus } = countsOf(forest);
@@ -69,7 +70,7 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
       )}
       {bad.map((r) => (
         <p key={r.form} className="og-note" data-field="roots-note">
-          Roots form {r.form} is {ROOTS_WHY[r.look]}.
+          Roots form {r.form}: {ROOTS_WHY[r.look]}.
         </p>
       ))}
       {capped.map((n) => (

@@ -1,10 +1,11 @@
 import type { IssueNode, Problem } from "./issue-tree";
+import { READ_WORD } from "./read-words";
 
 export const PROBLEM_WORD: Record<Problem, string> = {
-  refused: "closed to you",
-  gone: "not found",
-  unreadable: "cannot be read",
-  failed: "read failed",
+  refused: READ_WORD.refused,
+  gone: READ_WORD.gone,
+  unreadable: READ_WORD.incompatible,
+  failed: READ_WORD.failed,
   loading: "loading",
   cycle: "cycle: already above",
   twice: "already shown",
