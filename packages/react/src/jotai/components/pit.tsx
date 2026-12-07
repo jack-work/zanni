@@ -51,6 +51,11 @@ export function Pit({ head }: { head?: ReactNode }) {
   useEffect(() => {
     if (closed) setView("list");
   }, [closed, setView]);
+  useEffect(() => {
+    if (closed || (document.activeElement && document.activeElement !== document.body)) return;
+    const body = document.querySelector<HTMLElement>(".fw-pit .zr-pit-body");
+    (body?.querySelector<HTMLElement>("[data-autofocus]") ?? body?.querySelector<HTMLElement>("button:not(:disabled), input, textarea"))?.focus({ preventScroll: true });
+  }, [view, closed]);
   const name = attended ? own?.mantra || shortId(attended.aria) : "figaro web";
   return (
     <ZPit className="fw-pit" label={view === "list" ? "Controls" : TITLES[view]} snap={snap} onSnapChange={setSnap} head={head}>

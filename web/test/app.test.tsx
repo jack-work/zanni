@@ -51,6 +51,21 @@ describe("the pit's names", () => {
     });
     await screen.findByRole("dialog", { name: "Controls" });
   });
+
+  it("keeps focus inside the pit when a view replaces the control that had it", async () => {
+    open("#/");
+    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+    });
+    const recent = document.querySelector<HTMLElement>(".zr-pit-row[data-action='recent']")!;
+    recent.focus();
+    act(() => {
+      fireEvent.click(recent);
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Recent" });
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: /^Back to / }));
+  });
 });
 
 describe("the list", () => {
