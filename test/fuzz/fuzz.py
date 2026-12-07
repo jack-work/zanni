@@ -53,7 +53,7 @@ def main():
         browser = Browsers(p, ARGS)
         if o.replay:
             doc = json.load(open(o.replay))
-            f = execute(browser, bundle, ALL[doc["campaign"]], doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()), engine=o.engine or doc.get("engine"))
+            f = execute(browser, bundle, ALL[doc["campaign"]], doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()), engine=o.engine or doc.get("engine"), tolerate=allowed)
             print("replay %s: %s" % (o.replay, "passes" if f is None else "FAILS " + str(f)))
             browser.close()
             return 1 if f else 0
