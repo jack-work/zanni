@@ -113,6 +113,23 @@ class Run:
         found += self.page.evaluate("window.__fz.errors.concat(window.__fz.rejections)")
         return [e for e in found if not self.campaign.expected_error(e)]
 
+    def draft(self, text):
+        box = self.page.locator(".zr-input")
+        if box.is_visible():
+            box.fill(text)
+        else:
+            self.page.evaluate("""(t) => {
+              const el = document.querySelector('.zr-input');
+              Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, t);
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }""", text)
+
+    def submit(self):
+        if self.profile == "desktop" and self.page.locator(".zr-input").is_visible():
+            self.page.keyboard.press("Enter")
+        else:
+            self.page.locator(".zr-send").click(timeout=1500)
+
     def composer_text(self):
         return self.page.evaluate("document.querySelector('.zr-input') ? document.querySelector('.zr-input').value : null")
 
