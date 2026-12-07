@@ -274,7 +274,13 @@ body.ord-page {
 .og-side .ord-row { min-height: 40px; }
 .og-side .ord-note { padding: 6px 0; }
 
+.ord-navs { flex: none; display: flex; gap: var(--z-space-4, 12px); }
 .ord-nav { flex: none; font: 400 1.0625rem / 1.5 var(--ord-mono); letter-spacing: 0.04em; }
+.ord-nav[aria-current="page"] { color: var(--z-ink); text-decoration: none; }
+@media (max-width: 520px) {
+  .ord-bar { flex-wrap: wrap; row-gap: var(--z-space-2, 4px); }
+  .ord-navs { order: 1; flex-basis: 100%; }
+}
 .ord-board { max-width: 52rem; }
 .ord-asks { list-style: none; display: flex; flex-direction: column; gap: var(--z-space-3, 8px); }
 .ord-ask { border: 1px solid var(--z-line); background: var(--z-ground); }

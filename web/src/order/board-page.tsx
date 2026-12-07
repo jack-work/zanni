@@ -5,7 +5,8 @@ import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk, type Unread } from "./board";
 import { orderHash } from "./queue";
-import { Status, StandingNote } from "./standing";
+import { StandingNote } from "./standing";
+import { OrderBar } from "./bar";
 import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, orderHomeAtom, readsAtom, treeStateAtom, viewAtom } from "./state";
 
 import { standingOf } from "./derive";
@@ -248,7 +249,6 @@ function unreadLine(unread: readonly Unread[]): string {
 
 export function BoardPage({ open }: { open: string | undefined }) {
   const client = useAtomValue(orderClientAtom);
-  const home = useAtomValue(orderHomeAtom);
   const link = useAtomValue(linkAtom);
   const reads = useAtomValue(readsAtom);
   const known = useAtomValue(knownIdsAtom);
@@ -259,16 +259,7 @@ export function BoardPage({ open }: { open: string | undefined }) {
   const standing = board.settled && tree ? standingOf({ live: link === "live", complete: true, tree: tree.freshness, forms: reads.map((r) => r.form) }) : "current";
   return (
     <div className="ord" data-link={link}>
-      <header className="ord-bar">
-        <span className="ord-mark">order</span>
-        <h1 className="ord-h1">
-          Asks for you{board.asks.length > 0 && <span data-field="count"> ({board.asks.length})</span>}
-        </h1>
-        <a className="ord-link ord-nav" href={home + orderHash(undefined)}>
-          Work orders
-        </a>
-        <Status link={link} />
-      </header>
+      <OrderBar here="asks" link={link} asks={board.asks.length} title={<>Asks for you{board.asks.length > 0 && <span data-field="count"> ({board.asks.length})</span>}</>} />
       <main className="ord-main ord-board" tabIndex={-1}>
         {!client ? (
           <p className="ord-note">No door to figaro.</p>
