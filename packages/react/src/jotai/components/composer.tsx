@@ -148,7 +148,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
             if (!esc.current?.()) leave();
           }, onTab: () => tab.current?.() } : {})}
       hints={cmd.on ? <CommandHints line={cmd.line} why={cmd.why} shut={cmd.shut} onPick={pick} onShut={shutChips} onOpen={openChips} tab={tab} esc={esc} /> : undefined}
-      attach={cmd.on ? undefined : { glyph: attachGlyph, label: "Attach", title: attached.items.length >= MAX_FILES ? "At most " + MAX_FILES + " attachments." : "Attach photos or a PDF", disabled: !live || attached.items.length >= MAX_FILES, onClick: () => picker.current?.click() }}
+      attach={cmd.on ? undefined : { glyph: attachGlyph, label: "Attach", title: !live ? "Not connected." : attached.items.length >= MAX_FILES ? "At most " + MAX_FILES + " attachments." : "Attach photos or a PDF", disabled: !live || attached.items.length >= MAX_FILES, onClick: () => picker.current?.click() }}
       tray={
         cmd.on ? undefined : (
           <Tray
@@ -162,7 +162,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
           else setCmd({ on: true, line: "", why: "", shut: false });
           input.current?.focus({ preventScroll: true });
         } }}
-      sendDisabled={cmd.on ? !cmd.line.trim() : comp.sending || !live || attached.uploading}
+      sendDisabled={cmd.on ? !cmd.line.trim() : comp.sending || attached.uploading}
       running={running}
       focusTick={focusTick}
       inputRef={input}

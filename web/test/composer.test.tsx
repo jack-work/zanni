@@ -75,6 +75,20 @@ describe("the composer", () => {
     await waitFor(() => expect(core.sent?.[0]?.text).toBe("one"));
   });
 
+  it("keeps Send live while the link is down, so a tap says why and keeps the draft", async () => {
+    attend(1);
+    await live();
+    client.close();
+    await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).not.toBe("live"));
+    fireEvent.change(input(), { target: { value: "typed while offline" } });
+    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(false);
+    await act(async () => void send.click());
+    expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not connected. Reconnecting.");
+    expect(input().value).toBe("typed while offline");
+    expect((screen.getByRole("button", { name: "Attach" }) as HTMLButtonElement).title).toBe("Not connected.");
+  });
+
   it("does not send an empty draft", async () => {
     attend(1);
     await live();
