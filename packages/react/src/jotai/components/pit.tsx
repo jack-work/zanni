@@ -53,14 +53,14 @@ export function Pit({ head }: { head?: ReactNode }) {
   }, [closed, setView]);
   const name = attended ? own?.mantra || shortId(attended.aria) : "figaro web";
   return (
-    <ZPit className="fw-pit" label="Controls" snap={snap} onSnapChange={setSnap} head={head}>
-      <p className="fw-pit-title">
+    <ZPit className="fw-pit" label={view === "list" ? "Controls" : TITLES[view]} snap={snap} onSnapChange={setSnap} head={head}>
+      <h2 className="fw-pit-title">
         {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}
         {view === "list" ? name : TITLES[view]}
-      </p>
+      </h2>
       {view !== "list" && (
         <PitList>
-          <PitRow glyph="‹" label={name} className="fw-pit-back" onClick={() => setView("list")} />
+          <PitRow glyph="‹" label={name} name={"Back to " + name} className="fw-pit-back" onClick={() => setView("list")} />
         </PitList>
       )}
       {view === "list" && attended && <ControlStatus attended={attended} />}

@@ -14,11 +14,12 @@ export interface PitRowProps {
   disabled?: boolean;
   id?: string;
   action?: string;
+  name?: string;
   className?: string;
   onClick: () => void;
 }
 
-export function PitRow({ glyph, label, meta, sub, expanded, detail, depth = 0, current, pressed, disabled, id, action, className, onClick }: PitRowProps) {
+export function PitRow({ glyph, label, meta, sub, expanded, detail, depth = 0, current, pressed, disabled, id, action, name, className, onClick }: PitRowProps) {
   return (
     <li className="zr-pit-li">
       <button
@@ -30,6 +31,7 @@ export function PitRow({ glyph, label, meta, sub, expanded, detail, depth = 0, c
         aria-pressed={pressed}
         aria-expanded={expanded}
         aria-current={current ? "true" : undefined}
+        aria-label={name}
         disabled={disabled}
         onClick={onClick}
       >

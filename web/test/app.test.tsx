@@ -39,6 +39,20 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+describe("the pit's names", () => {
+  it("names the dialog and heads it for the view it shows, and names the way back", async () => {
+    open("#/");
+    await openTree();
+    const dialog = await screen.findByRole("dialog", { name: "Tree" });
+    expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toContain("Tree");
+    const back = within(dialog).getByRole("button", { name: /^Back to / });
+    act(() => {
+      fireEvent.click(back);
+    });
+    await screen.findByRole("dialog", { name: "Controls" });
+  });
+});
+
 describe("the list", () => {
   it("draws the topology as one tree, children under their parent, and a tap attends", async () => {
     open("#/");
