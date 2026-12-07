@@ -317,8 +317,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
               </span>
               {r.leaf ? (
                 <>
-                  <span className="zr-tree-colon">: </span>
-                  {r.gap}
+                  <span className="zr-tree-colon">{": " + r.gap}</span>
                   <span className="zr-tree-value">
                     {m?.value ?? r.value}
                   </span>

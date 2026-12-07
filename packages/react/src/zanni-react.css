@@ -159,7 +159,10 @@
 .zr-tree, .zr-tree-find { width: 100%; font: 400 1.125rem / 1.25 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace); letter-spacing: 0.04em; color: var(--z-ink); outline: none; }
 .zr-tree:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 .zr-tree { --zr-tree-indent: 2ch; }
-.zr-tree-row { display: block; min-height: 28px; line-height: 28px; white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.zr-tree-row { display: flex; align-items: center; min-height: 28px; line-height: 28px; white-space: pre; overflow: hidden; cursor: pointer; }
+.zr-tree-row > * { flex: none; }
+.zr-tree-row > .zr-tree-label, .zr-tree-row > .zr-tree-value { flex: 0 1 auto; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; }
+.zr-tree-row > .zr-tree-mantra, .zr-tree-row > .zr-tree-peek { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .zr-tree-row[data-cursor] { background: color-mix(in srgb, var(--z-ink) 8%, transparent); }
 .zr-tree-row[data-cursor] [data-tone] { color: var(--z-ink); }
 .zr-tree-mark { display: inline-block; width: 2ch; text-align: center; color: var(--z-accent); }
