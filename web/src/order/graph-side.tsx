@@ -172,7 +172,7 @@ export function Overview({ graph, view, on }: { graph: Graph; view: GraphView; o
           </li>
         ))}
       </ul>
-      <p className="og-hint">Select a node to see who it talks to and which way. Switch the view or the relationships in the bar above.</p>
+      <p className="og-hint">Select a node to see who it talks to and which way; on a keyboard, Tab into the graph and the arrow keys move between nodes. Switch the view or the relationships in the bar above.</p>
     </div>
   );
 }

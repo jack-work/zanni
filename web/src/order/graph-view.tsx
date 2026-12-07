@@ -1,3 +1,4 @@
+import { useMemo, useRef, useState } from "react";
 import { EDGE_KINDS, type EdgeKind, type Graph } from "./graph";
 import { KINDS, type Dir } from "./graph-kinds";
 import type { Layout } from "./graph-layout";
@@ -27,14 +28,45 @@ export interface StageProps {
   readonly onSelect: (id: string | undefined) => void;
 }
 
+export function readingOrder(graph: Graph, layout: Layout): string[] {
+  const placed = graph.nodes.flatMap((n) => {
+    const box = layout.boxes.get(n.id);
+    return box && layout.text.get(n.id) ? [{ id: n.id, x: box.x, y: box.y }] : [];
+  });
+  return placed.sort((a, b) => a.y - b.y || a.x - b.x).map((p) => p.id);
+}
+
+const STEP: Record<string, (at: number, n: number) => number> = {
+  ArrowDown: (at, n) => Math.min(n - 1, at + 1),
+  ArrowRight: (at, n) => Math.min(n - 1, at + 1),
+  ArrowUp: (at) => Math.max(0, at - 1),
+  ArrowLeft: (at) => Math.max(0, at - 1),
+  Home: () => 0,
+  End: (_, n) => n - 1,
+};
+
 export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: StageProps) {
+  const [focus, setFocus] = useState<string>();
+  const order = useMemo(() => readingOrder(graph, layout), [graph, layout]);
+  const at = useMemo(() => new Map(order.map((id, i) => [id, i] as const)), [order]);
+  const stop = focus !== undefined && at.has(focus) ? focus : selected !== undefined && at.has(selected) ? selected : order[0];
+  const svg = useRef<SVGSVGElement>(null);
+  const move = (from: string, key: string): boolean => {
+    const step = STEP[key];
+    const i = at.get(from);
+    if (!step || i === undefined || order.length === 0) return false;
+    const to = order[step(i, order.length)]!;
+    setFocus(to);
+    for (const el of svg.current?.querySelectorAll<SVGGElement>("[data-node]") ?? []) if (el.getAttribute("data-node") === to) el.focus();
+    return true;
+  };
   const b = layout.bounds;
   const lit = litNodes(graph, on, selected, dir);
   const width = b.w + MARGIN * 2;
   const height = b.h + MARGIN * 2;
   return (
     <div className="og-stage" data-field="stage" tabIndex={-1}>
-      <svg className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={width} height={height} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
+      <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={width} height={height} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
         <defs>
           {EDGE_KINDS.map((k) => (
             <marker key={k} id={"og-m-" + k} className={"og-mk og-mk-" + k} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -65,18 +97,19 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
                 data-node={n.id}
                 data-kind={n.kind}
                 role="button"
-                tabIndex={0}
+                tabIndex={stop === n.id ? 0 : -1}
                 aria-pressed={selected === n.id}
                 aria-label={n.label + ", " + n.sub}
                 onClick={(ev) => {
                   ev.stopPropagation();
                   pick();
                 }}
+                onFocus={() => setFocus(n.id)}
                 onKeyDown={(ev) => {
                   if (ev.key === "Enter" || ev.key === " ") {
                     ev.preventDefault();
                     pick();
-                  }
+                  } else if (move(n.id, ev.key)) ev.preventDefault();
                 }}
               >
                 <title>{n.label + ", " + n.sub}</title>

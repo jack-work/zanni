@@ -243,6 +243,28 @@ describe("the order page: relations and queue forms", () => {
     expect(link.getAttribute("href")).toMatch(/^#\/%40c0de0001/);
   });
 
+  it("is one tab stop: the arrow keys walk the nodes top to bottom, Home and End jump", async () => {
+    mount();
+    await shown();
+    const all = [...document.querySelectorAll<SVGGElement>("[data-node]")];
+    const stops = all.filter((n) => n.getAttribute("tabindex") === "0");
+    expect(stops).toHaveLength(1);
+    const ys = all.map((n) => Number(n.querySelector("rect")!.getAttribute("y")));
+    expect(Number(stops[0]!.querySelector("rect")!.getAttribute("y"))).toBe(Math.min(...ys));
+    stops[0]!.focus();
+    fireEvent.keyDown(stops[0]!, { key: "ArrowDown" });
+    const second = document.activeElement as SVGGElement;
+    expect(second).not.toBe(stops[0]);
+    expect(second.getAttribute("data-node")).not.toBeNull();
+    await waitFor(() => expect(second.getAttribute("tabindex")).toBe("0"));
+    expect(document.querySelectorAll('[data-node][tabindex="0"]')).toHaveLength(1);
+    fireEvent.keyDown(second, { key: "End" });
+    const last = document.activeElement as SVGGElement;
+    expect(Number(last.querySelector("rect")!.getAttribute("y"))).toBe(Math.max(...ys));
+    fireEvent.keyDown(last, { key: "Home" });
+    expect(document.activeElement).toBe(stops[0]);
+  });
+
   it("links a role to the queue forms it studies, and says which it cannot find", async () => {
     mount();
     await shown();
