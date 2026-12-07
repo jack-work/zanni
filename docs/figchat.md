@@ -78,24 +78,16 @@ install and the status bar's height in such an old one, so both read correctly.
 
 ### Icon
 
-iOS masks the icon to its own rounded square and a page cannot change the mask,
-so the icon is the head's silhouette: the 26 px head from `assets/parla` with its
-paper backdrop cut away and a two-tone gold edge, drawn whole inside the mask's
-safe area on the page's two-colour dither, one head pixel to a cell and every
-head pixel a whole number of icon pixels. Colours are the tokens in `gesso.css`.
-The 180, 192 and 512 px icons are opaque (iOS paints a transparent icon black);
-the maskable one keeps everything but its ground inside the middle 80% circle.
-
-`bin/figchat-icons` draws them into `web/icons/*.png`:
-
-- `--out web/icons [--option N]` redraws the shipped set (icons and launch
-  images) for an option; the default is 4, `silhouette`.
-- `--preview DIR` draws every option's icons and one launch image to look at.
-- `--mock web/icons/mock` draws every option under an iOS-like mask (a
-  superellipse, n=5) and writes their names to `options.json`; the build emits
-  `web/icons/mock` as
-  `assets/icon-shape-<hash>.html`, each option at home screen, small and full
-  size on a dark and a light wallpaper.
+iOS masks the icon to its own rounded square and a page cannot change the mask.
+The icons are `web/icons/*.png`, drawn by `bin/figchat-icons` from the 26 px
+head in `assets/parla` and the tokens in `gesso.css`: every head pixel is a whole
+number of icon pixels, and the ground around it is the page's own two-colour
+dither, one head pixel to a cell. The default is the head in an arch with a
+two-tone gold edge on the stage. `bin/figchat-icons --option N --out web/icons`
+redraws the set for another option, and `--preview DIR` draws all of them to look
+at. The 180 px icon and the 192 and 512 px ones are opaque (iOS paints a
+transparent icon black); the maskable one keeps everything but its ground inside
+the middle 80% circle.
 
 ### Launch images
 
@@ -104,9 +96,9 @@ Safari builds no launch screen from the manifest's `background_color` and icon
 It takes a `<link rel="apple-touch-startup-image">` whose media query names the
 screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists
 the portrait screens of the iPhones iOS 26 runs on; `bin/figchat-icons` draws
-one image for each, the page's ground in its dither with the icon's silhouette
-at the centre, so opening the app does not flash another ground. Landscape
-launches and iPads get iOS's own screen.
+one image for each, the page's ground in its dither with the icon's arch at the
+centre, so opening the app does not flash another ground. Landscape launches and
+iPads get iOS's own screen.
 
 ### What needs a reinstall
 
