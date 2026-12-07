@@ -1,5 +1,6 @@
 import { isObject, type Json, type JsonObject } from "figaro-forms";
 import type { BoundFormState } from "figaro-forms/aria";
+import { text } from "zanni-react/jotai/lib/json";
 
 export const STATUSES = ["posted", "claimed", "split", "in-progress", "review", "blocked", "handoff", "pr-open", "done", "resolved", "cancelled"] as const;
 
@@ -93,8 +94,6 @@ interface Entry {
 }
 
 const LEAF_KEYS = ["contract", "live_change", "repro", "evidence", "files", "verify", "must_not_break", "size", "risks", "assumptions", "critical_paths", "needs", "mutation", "why", "approach"] as const;
-
-const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const blank = (v: Json | undefined): boolean => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 
