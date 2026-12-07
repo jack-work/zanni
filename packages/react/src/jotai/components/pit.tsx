@@ -70,21 +70,31 @@ export function Pit({ head }: { head?: ReactNode }) {
         {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}
         {view === "list" ? name : TITLES[view]}
       </h2>
-      {view !== "list" && (
-        <PitList>
-          <PitRow glyph="‹" label={name} name={"Back to " + name} className="fw-pit-back" onClick={() => setView("list")} />
-        </PitList>
-      )}
       {view === "list" && attended && <ControlStatus attended={attended} />}
       {view === "list" && <ControlList />}
-      {view === "state" && <StateView />}
-      {view === "fork-at" && <ForkAtView />}
-      {view === "tree" && <TreeView />}
-      {view === "recent" && <RecentView />}
-      {view === "asks" && <AsksView />}
-      {view === "queue" && <QueueView />}
-      {view === "models" && <ModelsView />}
-      {view === "outfits" && <OutfitsView />}
+      {view !== "list" && (
+        <div
+          className="fw-pit-view"
+          onKeyDown={(ev) => {
+            if (ev.key !== "Escape" || ev.defaultPrevented) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            setView("list");
+          }}
+        >
+          <PitList>
+            <PitRow glyph="‹" label={name} name={"Back to " + name} className="fw-pit-back" onClick={() => setView("list")} />
+          </PitList>
+          {view === "state" && <StateView />}
+          {view === "fork-at" && <ForkAtView />}
+          {view === "tree" && <TreeView />}
+          {view === "recent" && <RecentView />}
+          {view === "asks" && <AsksView />}
+          {view === "queue" && <QueueView />}
+          {view === "models" && <ModelsView />}
+          {view === "outfits" && <OutfitsView />}
+        </div>
+      )}
     </ZPit>
   );
 }

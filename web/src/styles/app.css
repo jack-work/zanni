@@ -94,6 +94,7 @@ body.fw-page {
 .fw-status-ctx { flex: none; margin-left: auto; padding-left: var(--z-space-3, 8px); }
 .fw-head { width: 20px; height: 20px; image-rendering: pixelated; border: 2px solid var(--z-accent); background: var(--z-ground); }
 .fw-pit-fact[data-key="system.thinking_effort"] dd { color: var(--z-accent); }
+.fw-pit-view { display: contents; }
 .fw-pit-state { display: flex; flex-direction: column; gap: var(--z-space-2, 4px); margin: 0; font: 400 1.125rem / 1.2 var(--fw-mono); letter-spacing: 0.04em; }
 .fw-pit-fact { display: flex; gap: var(--z-space-4, 12px); }
 .fw-pit-fact dt { flex: none; width: 5rem; color: var(--z-muted); }
