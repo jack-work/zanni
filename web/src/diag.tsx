@@ -65,7 +65,7 @@ export function measure(host: HTMLElement, frames: readonly string[]): string {
     `scroll ${r(scrollX)},${r(scrollY)} doc ${r(document.documentElement.scrollTop)}`,
     `safe t r b l ${p.insets}`,
     p.units,
-    rootVars(),
+    rootVars() + `, rest ${rectOf(".zr-rest-probe")?.height ?? "-"}`,
     `keyboard ${document.documentElement.hasAttribute("data-keyboard") ? "open" : "closed"} focus ${active && active !== document.body ? active.tagName.toLowerCase() + (active.className && typeof active.className === "string" ? "." + active.className.split(" ")[0] : "") : "none"}`,
     showRect("html", rectOf("html")),
     showRect("body", rectOf("body")),

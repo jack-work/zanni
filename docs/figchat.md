@@ -138,6 +138,15 @@ drawer's last row keep clear of the bottom inset, the drawer's full stop sits
 under the top inset and the band, and in landscape the edges keep clear of the
 notch.
 
+A home screen app drawn under the status bar can launch with a window one
+status bar short: `innerHeight`, `dvh` and the visual viewport read the screen
+less the inset while `lvh` is the screen, and the strip below shows the page's
+ground (WebKit 301108; measured on iOS 27.0.1 by
+Doogiemuc/pwa-header-and-footer-iOS-2026). There the page's resting height,
+`--zr-full`, is `lvh`; elsewhere it is `dvh`, since without the inset `lvh`
+counts the status bar too (WebKit 316008). The body, the shell and the drawer
+size by it, and `viewportHeight()` reads it through a hidden probe.
+
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
 transcript's scroller scrolls by itself and keeps its pulls (`contain`).

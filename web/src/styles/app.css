@@ -1,9 +1,13 @@
 :where(:root[data-theme="registro"]) { color-scheme: dark; }
 
 html.fw-html { height: 100%; overflow: hidden; overscroll-behavior: none; background-color: var(--z-ground); }
+@media (display-mode: standalone) {
+  html.fw-html { --zr-full: max(100dvh, calc(100lvh - 10000px + min(env(safe-area-inset-top) * 10000, 10000px))); }
+}
 body.fw-page {
   position: fixed;
   inset: 0;
+  min-height: var(--zr-full, 0px);
   overflow: hidden;
   overscroll-behavior: none;
   margin: 0;

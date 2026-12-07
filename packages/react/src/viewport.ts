@@ -28,9 +28,24 @@ export function frameOf(vv: Pick<VisualViewportLike, "height" | "offsetTop" | "s
 
 type ViewportSource = { visualViewport?: VisualViewportLike | null };
 
+let restProbe: HTMLElement | undefined;
+
+function restHeight(): number {
+  if (!document.body) return 0;
+  if (!restProbe || !restProbe.isConnected) {
+    restProbe = document.createElement("div");
+    restProbe.className = "zr-rest-probe";
+    restProbe.setAttribute("aria-hidden", "true");
+    document.body.appendChild(restProbe);
+  }
+  return Math.round(restProbe.getBoundingClientRect().height);
+}
+
 export function viewportHeight(): number {
   const vv = (window as unknown as ViewportSource).visualViewport;
-  return vv ? frameOf(vv, window.innerHeight).height : Math.round(window.innerHeight);
+  const f = vv ? frameOf(vv, window.innerHeight) : null;
+  if (f?.keyboard) return f.height;
+  return Math.max(f ? f.height : Math.round(window.innerHeight), restHeight());
 }
 
 function clear(): void {

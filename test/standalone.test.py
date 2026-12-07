@@ -228,6 +228,7 @@ def fresh_install(ctx, pg):
     ground = hexed(pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-head')).backgroundColor"))
     got = pg.evaluate("""() => { const s = document.querySelector('.fw-status').getBoundingClientRect(), sh = document.querySelector('.zr-shell').getBoundingClientRect(); return { top: s.top, bottom: s.bottom, shell: sh.bottom, view: innerHeight }; }""")
     assert got["top"] == 0 and got["bottom"] <= 30, "a fresh install starts below the status bar, so the bar sits at the page's top with no inset above it: %s" % got
+    assert pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--zr-full')") == "", "a browser tab rests on dvh, never lvh, which counts the toolbars and, in an app without a status bar style, the bar (WebKit 316008)"
     assert got["shell"] == got["view"], "the shell reaches the bottom of the viewport, no band under it: %s" % got
     pg.locator(".zr-pit-knob").press("ArrowUp")
     pg.wait_for_selector(".zr-pit[data-snap='half']")
@@ -257,6 +258,10 @@ def old_install(ctx, pg):
     assert got["glyph"]["t"] >= inset + band, "an app drawn under the status bar (black-translucent, or an iOS that ignores the missing style) keeps its row below the blur band, which reaches about 105 px down: %s" % got
     assert abs(got["body"]["t"] - got["bar"]["b"]) <= 1, "the transcript starts where the bar ends: %s" % got
     top_edge("chromium", pg, ground, "drawn under the status bar")
+    rest = pg.evaluate("""() => { const b = (s) => document.querySelector(s).getBoundingClientRect().bottom;
+      return { full: getComputedStyle(document.documentElement).getPropertyValue('--zr-full'), body: b('body'), shell: b('.zr-shell'), view: innerHeight }; }""")
+    assert "lvh" in rest["full"] and "safe-area-inset-top" in rest["full"], "a home screen app rests on lvh while it has a top inset, since iOS can launch it with a window one status bar short (WebKit 301108): %s" % rest
+    assert rest["body"] >= rest["view"] and rest["shell"] >= rest["view"], "the body and the shell reach the bottom of the screen: %s" % rest
     pg.locator(".zr-pit-knob").press("ArrowUp")
     pg.wait_for_selector(".zr-pit[data-snap='half']")
     pg.locator(".zr-pit-knob").press("ArrowUp")
