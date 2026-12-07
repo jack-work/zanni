@@ -1,7 +1,7 @@
 {
   "findings": [
     {"kind": "link-fidelity", "page": "/dots/", "why": "keys named . and .. are unreachable by URL: browsers collapse dot segments before the request"},
-    {"kind": "viewer-status", "page": "/_files/view?uri=%2Fmedia%2Fodd%252520name.mp4", "why": "a key holding a literal %20 is refused by the viewer (open, finding 8)"},
+    {"kind": "viewer-status", "page": "/_files/view?uri=%2Fmedia%2Fodd%252520name.mp4", "why": "a key holding a literal %20 is refused by the viewer"},
     {"kind": "viewer-no-way-back", "page": "/_files/view?uri=%2Fmedia%2Fodd%252520name.mp4", "why": "the same request lands on the refusal page, which has no folder link"}
   ],
   "crawl": [

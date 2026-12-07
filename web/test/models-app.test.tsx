@@ -42,9 +42,10 @@ async function attend(o: { forms?: Record<string, unknown>; denied?: Record<stri
   await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
 }
 
-const box = () => screen.getByLabelText("Message", { selector: "textarea" }) as HTMLTextAreaElement;
+const box = () => document.querySelector<HTMLTextAreaElement>("textarea.zr-input")!;
 const run = async (line: string) => {
-  fireEvent.change(box(), { target: { value: ":" + line } });
+  fireEvent.change(box(), { target: { value: ":" } });
+  fireEvent.change(box(), { target: { value: line } });
   await act(async () => {
     fireEvent.keyDown(box(), { key: "Enter" });
   });
