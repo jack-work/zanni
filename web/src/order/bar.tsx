@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
+import { FindBox, findAtom } from "./find";
 import { boardHash } from "./board";
 import { issuesHash } from "./issues-route";
 import { orderHash } from "./queue";
@@ -21,13 +22,16 @@ function Nav({ here, to, page, children, field, count }: { here: Here; to: strin
 
 export function OrderBar({ here, title, link, asks }: { here: Here; title: ReactNode; link: Link; asks?: number }) {
   const home = useAtomValue(orderHomeAtom);
+  const clear = useSetAtom(findAtom);
   useEffect(() => {
     document.title = TITLE[here];
-  }, [here]);
+    clear("");
+  }, [here, clear]);
   return (
     <header className="ord-bar">
       <span className="ord-mark">order</span>
       <h1 className="ord-h1">{title}</h1>
+      <FindBox />
       <nav className="ord-navs" aria-label="Order pages">
         <Nav here={here} page="orders" to={home + orderHash(undefined)}>
           Work orders

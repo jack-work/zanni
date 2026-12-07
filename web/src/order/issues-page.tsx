@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Sheet, useMedia } from "zanni-react";
 import { IssueDetail } from "./issue-detail";
 import { IssueTree, Swatch } from "./issue-tree-view";
 import { CHILDREN_CAP, FOREST_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
+import { findAtom, finder, findStepAtom, useFound } from "./find";
 import type { DemoRunner } from "./issues-demo";
 import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
 
@@ -104,7 +105,31 @@ export function IssuesPage() {
   const runner = useAtomValue(demoRunnerAtom);
   const [openness, setOpenness] = useState<ReadonlyMap<string, boolean>>(new Map());
   const selected = route?.node ? forest.byKey.get(route.node) : undefined;
-  const rows = useMemo(() => rowsOf(forest, openness), [forest, openness]);
+  const query = useAtomValue(findAtom);
+  const step = useAtomValue(findStepAtom);
+  const hits = useMemo(() => {
+    const match = finder(query);
+    if (!match) return undefined;
+    return new Set([...new Set(forest.byKey.values())].filter((n) => match(labelOf(n), n.summary, n.topic, n.form, n.owner, n.assignee)).map((n) => n.key));
+  }, [query, forest]);
+  useFound(hits?.size);
+  const rows = useMemo(() => {
+    if (!hits) return rowsOf(forest, openness);
+    const keep = new Set<string>();
+    for (const k of hits) {
+      keep.add(k);
+      for (const up of trailOf(forest, k)) keep.add(up);
+    }
+    return rowsOf(forest, new Map([...keep].map((k) => [k, true] as const))).filter((n) => keep.has(n.key));
+  }, [forest, openness, hits]);
+  const stepped = useRef(step);
+  useEffect(() => {
+    if (step === stepped.current) return;
+    stepped.current = step;
+    const order = rows.filter((n) => hits?.has(n.key)).map((n) => n.key);
+    if (order.length === 0) return;
+    open(order[(order.indexOf(selected?.key ?? "") + 1) % order.length]);
+  }, [step]);
   const blocks = useMemo(() => blocksOf(forest), [forest]);
   const linked = useMemo(() => {
     const out = new Map<string, "blocker" | "blocked">();

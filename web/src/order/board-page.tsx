@@ -7,6 +7,7 @@ import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAs
 import { orderHash } from "./queue";
 import { StandingNote } from "./standing";
 import { OrderBar } from "./bar";
+import { findAtom, finder, useFound } from "./find";
 import { answersFormAtom, knownIdsAtom, linkAtom, localAnswersAtom, openAskAtom, orderClientAtom, orderHomeAtom, readsAtom, treeStateAtom, viewAtom } from "./state";
 
 import { standingOf } from "./derive";
@@ -228,6 +229,18 @@ function Row({ ask, open, now, central, toggle }: { ask: BoardAsk; open: boolean
 function List({ board, open, now }: { board: Board; open: string | undefined; now: number }) {
   const toggle = useSetAtom(openAskAtom);
   const central = useAtomValue(viewAtom).central;
+  const query = useAtomValue(findAtom);
+  const shown = useMemo(() => {
+    const match = finder(query);
+    return match ? board.asks.filter((a) => match(a.title, a.ask, a.context, a.asker.name, a.key)) : board.asks;
+  }, [board.asks, query]);
+  useFound(finder(query) ? shown.length : undefined);
+  if (board.asks.length > 0 && shown.length === 0)
+    return (
+      <p className="ord-note" data-field="no-match">
+        No ask matches.
+      </p>
+    );
   if (board.asks.length === 0)
     return board.unread.length > 0 && board.settled ? null : (
       <p className="ord-note" data-field="empty">
@@ -236,7 +249,7 @@ function List({ board, open, now }: { board: Board; open: string | undefined; no
     );
   return (
     <ol className="ord-asks" data-field="asks">
-      {board.asks.map((a) => (
+      {shown.map((a) => (
         <Row key={a.id} ask={a} open={open === a.id} now={now} central={central} toggle={(id) => toggle(open === id ? undefined : id)} />
       ))}
     </ol>

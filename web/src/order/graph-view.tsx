@@ -26,6 +26,7 @@ export interface StageProps {
   readonly on: Record<EdgeKind, boolean>;
   readonly dir: Dir;
   readonly anim: boolean;
+  readonly hits?: readonly string[];
   readonly onSelect: (id: string | undefined) => void;
 }
 
@@ -70,7 +71,7 @@ function useRoom(el: React.RefObject<HTMLDivElement | null>): number {
   return room;
 }
 
-export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: StageProps) {
+export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }: StageProps) {
   const stage = useRef<HTMLDivElement>(null);
   const room = useRoom(stage);
   const narrow = useMedia(NARROW);
@@ -92,6 +93,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
   };
   const b = layout.bounds;
   const lit = litNodes(graph, on, selected, dir);
+  const found = useMemo(() => (hits ? new Set(hits) : undefined), [hits]);
   const width = b.w + MARGIN * 2;
   const height = b.h + MARGIN * 2;
   const fit = fitScale(width, room);
@@ -151,7 +153,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
             const box = layout.boxes.get(n.id);
             const text = layout.text.get(n.id);
             if (!box || !text) return null;
-            const cls = ["og-node", "og-" + n.kind, n.tone ? "og-tone-" + n.tone : "", selected === n.id ? "og-sel" : "", selected && !lit.has(n.id) ? "og-dim" : ""].filter(Boolean).join(" ");
+            const cls = ["og-node", "og-" + n.kind, n.tone ? "og-tone-" + n.tone : "", selected === n.id ? "og-sel" : "", (selected && !lit.has(n.id)) || (found && !found.has(n.id) && n.id !== selected) ? "og-dim" : "", found?.has(n.id) ? "og-hit" : ""].filter(Boolean).join(" ");
             const pick = (): void => onSelect(selected === n.id ? undefined : n.id);
             return (
               <g

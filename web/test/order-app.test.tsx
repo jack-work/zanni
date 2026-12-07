@@ -243,6 +243,25 @@ describe("the order page: relations and queue forms", () => {
     expect(link.getAttribute("href")).toMatch(/^#\/%40c0de0001/);
   });
 
+  it("finds nodes by their words, entries by title through their queue, and steps through them on Enter", async () => {
+    mount();
+    await shown();
+    const box = screen.getByRole("searchbox", { name: "Find on this page" });
+    fireEvent.change(box, { target: { value: "brisk" } });
+    const hit = [...document.querySelectorAll("[data-node].og-hit")].map((n) => n.getAttribute("data-node"));
+    expect(hit).toEqual(["@c0de0101"]);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe("1 match");
+    expect(document.querySelectorAll("[data-node].og-dim").length).toBe(document.querySelectorAll("[data-node]").length - 1);
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(node("@c0de0101").classList.contains("og-sel")).toBe(true));
+    fireEvent.change(box, { target: { value: "frontier" } });
+    const many = document.querySelectorAll("[data-node].og-hit").length;
+    expect(many).toBeGreaterThan(1);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe(many + " matches");
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(document.querySelector("[data-node].og-sel.og-hit")).not.toBeNull());
+  });
+
   it("lets the keyboard reach and scroll the side panel even when it holds no link", async () => {
     mount();
     await shown();
@@ -742,6 +761,23 @@ describe("the order page: what a repaint costs", () => {
 });
 
 describe("the order page: the asks board", () => {
+  it("finds asks by their words and says how many match", async () => {
+    const roles = structuredClone(fixture.roles);
+    roles.find((r) => r.name === "Crown")!.form.comms = { pending: { "widget-keys": "Rotate the widget keys.", "zanni-pick": "Pick A or B for the gallery.", undated: "Say yes or no." } };
+    window.location.hash = "#/asks";
+    mount({ roles });
+    await waitFor(() => expect(document.querySelectorAll(".ord-ask")).toHaveLength(3), { timeout: 3000 });
+    const box = screen.getByRole("searchbox", { name: "Find on this page" });
+    fireEvent.change(box, { target: { value: "widget" } });
+    expect([...document.querySelectorAll(".ord-ask")].map((a) => a.getAttribute("data-ask"))).toEqual(["pending:c0de0001c0de0001c0de0001c0de0001:widget-keys"]);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe("1 match");
+    fireEvent.change(box, { target: { value: "nothing like this" } });
+    expect(document.querySelector('[data-field="no-match"]')!.textContent).toBe("No ask matches.");
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(document.querySelectorAll(".ord-ask")).toHaveLength(3);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe("");
+  });
+
   it("says a deep-linked ask is no longer open, and not before the forms are read", async () => {
     window.location.hash = "#/asks/" + encodeURIComponent("pending:c0de0001:long-closed");
     mount();

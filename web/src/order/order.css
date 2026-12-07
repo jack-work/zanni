@@ -227,6 +227,7 @@ body.ord-page {
 .og-label { fill: var(--og-ink); font: 700 14px / 1 var(--ord-prose); pointer-events: none; }
 .og-sub { fill: var(--og-dim); font: 400 11.5px / 1 var(--ord-prose); pointer-events: none; }
 .og-node.og-dim { opacity: 0.18; }
+.og-node.og-hit rect { stroke: var(--og-flow); stroke-width: 4; }
 .og-node.og-sel rect { stroke-width: 4; filter: drop-shadow(0 0 6px var(--og-gold)); }
 .og-node:focus-visible rect { stroke: #fff; stroke-width: 4; }
 
@@ -289,11 +290,18 @@ body.ord-page {
 .og-side .ord-note { padding: 6px 0; }
 
 .ord-navs { flex: none; display: flex; gap: var(--z-space-4, 12px); }
+.ord-find { flex: 0 1 14rem; min-width: 6rem; display: flex; align-items: center; gap: var(--z-space-2, 4px); }
+.ord-find-input { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 0 8px; border: 1px solid var(--z-line); border-radius: 0; background: var(--z-ground); color: var(--z-ink); font: 400 1.0625rem / 1.2 var(--ord-mono); letter-spacing: 0.04em; }
+.ord-find-input:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 1px; }
+.ord-find-count { flex: none; font: 400 1rem / 1 var(--ord-mono); color: var(--z-muted); white-space: nowrap; }
+.ord-find-count:empty { display: none; }
+@media (pointer: coarse) { .ord-find-input { min-height: 44px; font-size: 1.0625rem; } }
 .ord-nav { flex: none; font: 400 1.0625rem / 1.5 var(--ord-mono); letter-spacing: 0.04em; }
 .ord-nav[aria-current="page"] { color: var(--z-ink); text-decoration: none; }
 @media (max-width: 520px) {
   .ord-bar { flex-wrap: wrap; row-gap: var(--z-space-2, 4px); }
   .ord-navs { order: 1; flex-basis: 100%; }
+  .ord-find { order: 2; flex: 1 1 100%; }
 }
 .ord-board { max-width: 52rem; }
 .ord-asks { list-style: none; display: flex; flex-direction: column; gap: var(--z-space-3, 8px); }

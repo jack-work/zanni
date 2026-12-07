@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AriaClient } from "figaro-forms/aria";
@@ -57,6 +57,19 @@ afterEach(() => {
 });
 
 describe("the issues page: the tree", () => {
+  it("finds an issue under a folded branch, shows its trail only, and selects it on Enter", async () => {
+    mount();
+    await shown([A, B, C]);
+    const box = screen.getByRole("searchbox", { name: "Find on this page" });
+    fireEvent.change(box, { target: { value: "mark" } });
+    await shown([A, C, D]);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe("1 match");
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(row(D).getAttribute("aria-selected")).toBe("true"));
+    fireEvent.change(box, { target: { value: "" } });
+    await waitFor(() => expect(rows()).toContain(B));
+  });
+
   it("draws the roots, opens what is under way and folds what is done", async () => {
     mount();
     await shown([A, B, C]);
