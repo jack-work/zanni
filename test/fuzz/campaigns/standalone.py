@@ -58,9 +58,6 @@ class Standalone(Campaign):
         if not run.page.evaluate("window.__fakeVV"):
             run.state["nokb"] = True
 
-    def expected_error(self, text):
-        return 'Viewport argument key "interactive-widget"' in text
-
     def refit_keyboard(self, run):
         kb = run.page.evaluate("window.__kb || 0")
         fit = max(min(kb, run.page.viewport_size["height"] - 160), 0)

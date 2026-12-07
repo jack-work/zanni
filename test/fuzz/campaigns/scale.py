@@ -123,7 +123,7 @@ class Scale(Campaign):
             page.wait_for_timeout(150)
         elif k == "fling":
             box = page.locator("[data-testid=transcript-scroller]")
-            if box.count():
+            if box.count() and run.wheels:
                 b = box.first.bounding_box()
                 if b:
                     page.evaluate("window.__sc.frames = []; window.__sc.on = true")

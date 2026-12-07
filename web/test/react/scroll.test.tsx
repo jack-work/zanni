@@ -38,12 +38,19 @@ function turnsOf(n: number, from = 1): Turn[] {
   return Array.from({ length: n }, (_, i) => ({ turn: from + i, key: "t" + (from + i) }));
 }
 
-function geometry(root: HTMLElement, sizes: { height: number; client: number }) {
-  Object.defineProperty(root, "scrollHeight", { configurable: true, get: () => sizes.height });
-  Object.defineProperty(root, "clientHeight", { configurable: true, get: () => sizes.client });
+interface Sizes {
+  height: number;
+  client: number;
+  width: number;
 }
 
-function Harness({ turns, sizes, out }: { turns: Turn[]; sizes: { height: number; client: number }; out: { current: TranscriptScroll | null } }) {
+function geometry(root: HTMLElement, sizes: Sizes) {
+  Object.defineProperty(root, "scrollHeight", { configurable: true, get: () => sizes.height });
+  Object.defineProperty(root, "clientHeight", { configurable: true, get: () => sizes.client });
+  Object.defineProperty(root, "clientWidth", { configurable: true, get: () => sizes.width });
+}
+
+function Harness({ turns, sizes, out }: { turns: Turn[]; sizes: Sizes; out: { current: TranscriptScroll | null } }) {
   const pane: RefObject<HTMLElement | null> = createRef();
   const scroll = useTranscriptScroll(turns, pane, true);
   out.current = scroll;
@@ -62,7 +69,7 @@ function Harness({ turns, sizes, out }: { turns: Turn[]; sizes: { height: number
 }
 
 function scene(count: number) {
-  const sizes = { height: 5000, client: 800 };
+  const sizes = { height: 5000, client: 800, width: 0 };
   const out: { current: TranscriptScroll | null } = { current: null };
   const view = render(<Harness turns={turnsOf(count)} sizes={sizes} out={out} />);
   const root = view.container.querySelector<HTMLElement>("[data-zr-scroll]")!;
@@ -88,6 +95,17 @@ describe("useTranscriptScroll", () => {
     sizes.height = 7000;
     again(15);
     expect(root.scrollTop, "after a wheel up the view stays where the reader left it").toBe(5200);
+  });
+
+  it("lets go on Shift+Space, the page-up key, before its scroll lands", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new KeyboardEvent("keydown", { key: " ", shiftKey: true, bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop, "a streaming reply does not pull a reader who paged up back to the end").toBe(4200);
   });
 
   it("lets go when the view moves far from the end without a gesture, and shows the pill", () => {
@@ -209,6 +227,43 @@ describe("useTranscriptScroll", () => {
       root.dispatchEvent(new Event("scroll"));
     });
     expect(out.current!.readerAt()).toBeDefined();
+  });
+
+  const rotate = (root: HTMLElement, sizes: Sizes, to: { width: number; height: number; client: number; top: number }) =>
+    act(() => {
+      Object.assign(sizes, { width: to.width, height: to.height, client: to.client });
+      root.scrollTop = to.top;
+      root.dispatchEvent(new Event("scroll"));
+    });
+
+  it("keeps the end under the reader when a rotation's scroll arrives before the resize does", () => {
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    expect(root.scrollTop).toBe(4200);
+    rotate(root, sizes, { width: 844, height: 3000, client: 390, top: 1500 });
+    expect(out.current!.readerAt(), "the drop is the new layout's, not the reader's").toBeUndefined();
+    sizes.height = 3200;
+    again(14);
+    expect(root.scrollTop).toBe(2810);
+    rotate(root, sizes, { width: 390, height: 6000, client: 800, top: 2000 });
+    expect(out.current!.readerAt(), "nor is the drop on the way back").toBeUndefined();
+    again(15);
+    expect(root.scrollTop).toBe(5200);
+  });
+
+  it("lets go on a gestureless jump inside the rotation window when the layout did not move under it", () => {
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    rotate(root, sizes, { width: 844, height: 3000, client: 390, top: 1500 });
+    again(14);
+    expect(root.scrollTop).toBe(2610);
+    now += 50;
+    jump(root, 300);
+    expect(out.current!.readerAt(), "a find hit or a focus scroll right after a resize is the reader's").toBeDefined();
+    again(15);
+    expect(root.scrollTop).toBe(300);
   });
 
   it("toEnd pins again and scrolls to the end once the commit has measured", () => {

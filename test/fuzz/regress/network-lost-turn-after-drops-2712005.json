@@ -1,0 +1,110 @@
+{
+ "campaign": "network",
+ "seed": 2712005,
+ "profile": "desktop",
+ "invariant": "lost-turn",
+ "message": "turn 32 (\"net17 [plain] short\") is on the door and not on the page",
+ "owner": "zanni (transcript resync: a turn sent while figaro.aria frames are dropped and the socket storms never reaches the page)",
+ "status": "xfail",
+ "flaky": true,
+ "strict": [],
+ "actions": [
+  {
+   "k": "interrupt"
+  },
+  {
+   "k": "send",
+   "n": 1,
+   "kind": "[md]"
+  },
+  {
+   "k": "interrupt"
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "door.bearer",
+    "ms": 3000
+   }
+  },
+  {
+   "k": "storm",
+   "n": 5,
+   "gap": 150,
+   "code": 1001
+  },
+  {
+   "k": "send",
+   "n": 5,
+   "kind": "[plain]"
+  },
+  {
+   "k": "send",
+   "n": 6,
+   "kind": "[plain]"
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "door.drop",
+    "method": "figaro.aria",
+    "count": 1
+   }
+  },
+  {
+   "k": "send",
+   "n": 30,
+   "kind": "[long]"
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "page.delay",
+    "method": "figaro.aria",
+    "ms": 500,
+    "count": 2
+   }
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "door.drop",
+    "method": "figaro.aria",
+    "count": 2
+   }
+  },
+  {
+   "k": "send",
+   "n": 33,
+   "kind": "[md]"
+  },
+  {
+   "k": "storm",
+   "n": 8,
+   "gap": 400,
+   "code": 1006
+  },
+  {
+   "k": "storm",
+   "n": 4,
+   "gap": 30,
+   "code": 1006
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "door.stall",
+    "ms": 2000,
+    "count": 1
+   }
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "page.drop",
+    "method": "figaro.aria",
+    "count": 6
+   }
+  }
+ ]
+}

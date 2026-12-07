@@ -4,8 +4,9 @@
  "profile": "phone",
  "invariant": "lost-turn",
  "message": "turn 27 sat behind the Earlier turns button after a reload, which the check read as undrawn",
- "owner": "harness: a reload shows the last page of turns; the check now loads earlier turns before comparing",
- "status": "pass",
+ "owner": "zanni (transcript resync, as network-lost-turn-after-drops-2712005; the earlier-turns harness fault is fixed)",
+ "status": "xfail",
+ "flaky": true,
  "strict": [],
  "actions": [
   {

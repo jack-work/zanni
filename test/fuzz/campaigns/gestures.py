@@ -18,6 +18,7 @@ SELECTORS = {
 
 class Gestures(Campaign):
     name = "gestures"
+    engines = ("chromium",)
 
     def start(self, run):
         run.cdp = run.ctx.new_cdp_session(run.page)
