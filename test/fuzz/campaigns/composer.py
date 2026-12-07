@@ -37,6 +37,9 @@ class Composer(Campaign):
     name = "composer"
     profiles = ("phone", "desktop")
 
+    def expected_error(self, text):
+        return "Failed to load resource" in text and any("status of %d" % c in text for c in (400, 413, 415, 429))
+
     def gen(self, rng, i):
         r = rng.random()
         pick = lambda pool: rng.choice(pool)
