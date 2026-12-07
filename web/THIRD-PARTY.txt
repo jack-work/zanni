@@ -1,9 +1,10 @@
 figaro web: third-party notices
 
-figaro web is built from React and Jotai and carries code adapted from
-assistant-ui and Volt. Each is MIT licensed. The copyright lines come first,
-the licence text once after them. Adapted code is rewritten for this app, not
-copied wholesale. Each file below names its upstream source and commit.
+figaro web is built from React and Jotai, carries code adapted from
+assistant-ui and Volt, and one file copied from ios-pwa-top-blur. Each is MIT
+licensed. The copyright lines come first, the licence text once after them.
+Adapted code is rewritten for this app; the copied file says what changed.
+Each file below names its upstream source and commit.
 
 React and react-dom
   Copyright (c) Meta Platforms, Inc. and affiliates.
@@ -44,6 +45,13 @@ Volt, commit cfe5d484
     <- apps/mobile Composer and Trays: a send button that changes meaning while a
        turn runs; things above the composer enter from below and leave downward.
        Read for the pattern, not copied.
+
+ios-pwa-top-blur, commit 0308757
+  Copyright (c) 2026 rexdotsh
+  web/vendor/ios-pwa-top-blur/ios-top-edge-check.js
+    <- checker/ios-top-edge-check.js, copied whole for the ?diag overlay. One
+       change: the pointer-events override goes through a constructed stylesheet,
+       so the check runs under the page's Content-Security-Policy.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

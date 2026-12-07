@@ -140,6 +140,24 @@ in both engines it checks that the box under the status bar's hit point is a
 full-width bar in the composer's colour, reads the overscroll values, and checks
 the scroller still moves.
 
+### Diagnostics
+
+`?diag` on the page's URL opens a panel over the app with what a phone needs to
+say about its viewport: iOS version from the user agent, standalone and display
+mode, screen, window and visual viewport sizes, scroll, the four safe area
+insets, `vh`, `svh`, `lvh` and `dvh`, the shell's viewport variables, the
+keyboard state and focus, the rects of the shell, the status bar, the composer
+and the drawer, the status bar meta, the last six viewport changes, and the top
+edge check: the box WebKit would take under the status bar's hit point, by the
+rules of rexdotsh/ios-pwa-top-blur, whose checker is vendored in
+`web/vendor/ios-pwa-top-blur`. One screenshot carries all of it.
+
+The panel stays on through reloads and relaunches (`localStorage` `fw.diag`);
+`?diag=0` or its own button turns it off. An installed app has its own storage
+and may open at the manifest's `start_url` without the query, so five taps on
+the status bar within two seconds toggle it too. The panel's code loads only
+when it opens.
+
 ## Routes
 
 `#/` the aria list, `#/<store>/<aria>` an aria, `#/<store>/<aria>:<turn>` an
