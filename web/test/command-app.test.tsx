@@ -28,7 +28,8 @@ const box = () => screen.getByLabelText("Message", { selector: "textarea" }) as 
 const pill = () => screen.getByRole("button", { name: "Command" });
 const typed = (text: string) => fireEvent.change(box(), { target: { value: text } });
 const run = async (line: string) => {
-  typed(pill().getAttribute("aria-pressed") === "true" ? line : ":" + line);
+  if (pill().getAttribute("aria-pressed") !== "true") typed(":");
+  typed(line);
   await act(async () => {
     fireEvent.keyDown(box(), { key: "Enter" });
   });
@@ -58,6 +59,13 @@ describe("command mode in the composer", () => {
     expect(document.querySelector(".zr-prompt")).toBeNull();
   });
 
+  it("is entered by a lone colon only: a paste that starts with one stays a message", async () => {
+    await attend();
+    typed(":) thanks for that");
+    expect(pill().getAttribute("aria-pressed")).toBe("false");
+    expect(box().value).toBe(":) thanks for that");
+  });
+
   it("is entered and left by the command pill, and a typed message survives the visit", async () => {
     await attend();
     typed("half a thought");
@@ -71,7 +79,8 @@ describe("command mode in the composer", () => {
 
   it("completes a verb from its chip and with Tab", async () => {
     await attend();
-    typed(":fo");
+    typed(":");
+    typed("fo");
     fireEvent.click(document.querySelector<HTMLElement>(".zr-chip")!);
     expect(box().value).toBe("fork ");
     typed("unse");
@@ -137,7 +146,8 @@ describe("command mode in the composer", () => {
 
   it("the first Escape closes the completion chips and keeps the line, the second leaves; typing or Tab brings the chips back", async () => {
     await attend();
-    typed(":fo");
+    typed(":");
+    typed("fo");
     expect(screen.getByRole("group", { name: "Completions" }).querySelector(".zr-chip")).toBeTruthy();
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(pill().getAttribute("aria-pressed")).toBe("true");
@@ -192,7 +202,8 @@ describe("command mode in the composer", () => {
 
   it("shows why a refused verb cannot run, while typing it and when it is run, and stays put", async () => {
     await attend();
-    typed(":kill ");
+    typed(":");
+    typed("kill ");
     expect(reason()).toMatch(/delegated connection refuses/);
     await run("kill");
     expect(reason()).toMatch(/delegated connection refuses/);

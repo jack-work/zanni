@@ -92,7 +92,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
 
   const leave = () => setCmd(COMMAND_OFF);
   const typeDraft = (next: string) => {
-    if (draft === "" && next.startsWith(":")) setCmd({ on: true, line: next.slice(1), why: "", shut: false });
+    if (draft === "" && next === ":") setCmd({ on: true, line: "", why: "", shut: false });
     else setDraft(next);
   };
   const pick = (item: Candidate) => {
