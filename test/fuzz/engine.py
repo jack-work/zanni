@@ -210,6 +210,9 @@ def shown(text):
     return "".join(out)
 
 
+PDF_BLOCK = re.compile(r"\n\n```pdf [^\n]*\n.*?\n```", re.S)
+
+
 def norm(s):
     return re.sub(r"\s+", " ", s or "").strip()
 
@@ -266,7 +269,7 @@ def check_quiescent(run):
     drawn = {t["no"]: t for t in run.dom_turns() if t["no"] is not None}
     sent = run.stack.state()["sent"]
     mine = [t for t in truth if t["id"] > run.base]
-    have = sorted([norm(t["inquiry"]) for t in mine] + [norm(n["markdown"]) for t in mine for n in t["nodes"] if n["type"] == "steering"])
+    have = sorted([norm(PDF_BLOCK.sub("", t["inquiry"] or "")) for t in mine] + [norm(n["markdown"]) for t in mine for n in t["nodes"] if n["type"] == "steering"])
     want = sorted(norm(x["text"]) for x in sent)
     if not run.navigated() and have != want:
         raise Failure("door-order", "the door holds %d prompts as turns or steering, the page sent %d" % (len(have), len(want)))
