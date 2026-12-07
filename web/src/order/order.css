@@ -349,6 +349,9 @@ body.ord-page {
 .oi-guide { position: absolute; inset: 0 auto 0 4px; width: calc(var(--d) * var(--oi-step)); pointer-events: none; background: repeating-linear-gradient(to right, transparent 0 calc(var(--oi-step) - 1px), var(--og-line) calc(var(--oi-step) - 1px) var(--oi-step)); }
 .oi-twist { flex: none; display: grid; place-items: center; width: 28px; height: 36px; margin: 0; padding: 0; border: 0; background: none; color: var(--og-dim); cursor: pointer; touch-action: manipulation; }
 .oi-twist:disabled { cursor: default; }
+@media (pointer: coarse) {
+  .oi-twist { width: 44px; height: 44px; margin-right: -8px; }
+}
 .oi-twist:disabled .oi-caret { visibility: hidden; }
 .oi-caret { width: 0; height: 0; border-left: 7px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
 .oi-caret[data-open="true"] { border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid currentColor; border-bottom: 0; }
