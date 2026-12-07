@@ -143,8 +143,10 @@ def check_veil(pg, engine):
     assert rest["opacity"] == "0" and rest["events"] == "none", "%s: the shut drawer's veil is invisible and lets taps through: %s" % (engine, rest)
     assert rest["bg"] in ("rgba(0, 0, 0, 0)", "transparent"), "%s: the fixed scrim carries no colour of its own, Safari 26 tints its toolbars from that: %s" % (engine, rest)
     assert rest["veil"] not in ("rgba(0, 0, 0, 0)", "transparent"), "%s: the veil is painted on the pseudo-element: %s" % (engine, rest)
-    tinting = [f for f in pg.evaluate(FIXED) if f["bg"] not in ("rgba(0, 0, 0, 0)", "transparent") or f["filter"] != "none"]
-    assert not tinting, "%s: no fixed element carries a background or backdrop filter: %s" % (engine, tinting)
+    tinting = [f for f in pg.evaluate(FIXED) if (f["bg"] not in ("rgba(0, 0, 0, 0)", "transparent") or f["filter"] != "none") and f["cls"] != "fw-status"]
+    assert not tinting, "%s: no fixed element but the status bar, whose colour iOS is meant to take, carries a background or backdrop filter: %s" % (engine, tinting)
+    shut = pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-scrim')).display")
+    assert shut == "none", "%s: the shut drawer's veil leaves the page, so it is not what iOS finds under the status bar and keeps no tint after a fade (iOS 27): %s" % (engine, shut)
 
 
 def check_follows(pg, engine, label, dy, open_after, from_snap="closed"):

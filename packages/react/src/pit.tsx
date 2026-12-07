@@ -189,7 +189,10 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
       }
       g.moved = true;
       el.style.transition = "none";
-      if (scrim.current) scrim.current.style.transition = "none";
+      if (scrim.current) {
+        scrim.current.style.transition = "none";
+        scrim.current.setAttribute("data-dragging", "");
+      }
       setDragging(true);
     }
     g.y = pitRubber(g.from + (y - g.startY), g.frame);
@@ -212,6 +215,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     if (s) {
       s.style.transition = "";
       s.style.opacity = "";
+      s.removeAttribute("data-dragging");
       if (next === "closed") s.removeAttribute("data-open");
       else s.setAttribute("data-open", "");
       if (!s.getAttribute("style")) s.removeAttribute("style");

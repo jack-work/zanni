@@ -1,7 +1,10 @@
 import { useAtomValue, useSetAtom } from "jotai";
-import { useEffect, useSyncExternalStore } from "react";
+import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
 import { useViewport } from "zanni-react";
+import { useDiagSwitch } from "./diag-switch";
 import { AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom, landAtom, linkAtom, voiceAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar } from "zanni-react/jotai";
+
+const Diag = lazy(() => import("./diag"));
 
 function ListHint() {
   return (
@@ -39,6 +42,7 @@ export function App() {
     if (landing && link === "live") void land();
   }, [landing, link === "live"]);
   useViewport();
+  const [diag, setDiag] = useDiagSwitch();
   const phase = useSyncExternalStore(
     (fn) => session.subscribe(fn),
     () => session.phase(),
@@ -53,6 +57,11 @@ export function App() {
       </div>
       <NewFigaro />
       {!attended && <BoundPit />}
+      {diag && (
+        <Suspense fallback={null}>
+          <Diag onClose={() => setDiag(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

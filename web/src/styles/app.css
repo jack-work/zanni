@@ -1,9 +1,13 @@
 :where(:root[data-theme="registro"]) { color-scheme: dark; }
 
 html.fw-html { height: 100%; overflow: hidden; overscroll-behavior: none; background-color: var(--z-ground); }
+@media (display-mode: standalone) {
+  html.fw-html { --zr-full: max(100dvh, calc(100lvh - 10000px + min(env(safe-area-inset-top) * 10000, 10000px))); }
+}
 body.fw-page {
   position: fixed;
   inset: 0;
+  min-height: var(--zr-full, 0px);
   overflow: hidden;
   overscroll-behavior: none;
   margin: 0;
@@ -26,6 +30,9 @@ body.fw-page {
   --figchat-bar: var(--fw-bar);
   --fw-width: 46rem;
   --fw-caret: polygon(0 0,14.286% 0,14.286% 14.286%,42.857% 14.286%,42.857% 28.571%,71.429% 28.571%,71.429% 42.857%,100% 42.857%,100% 57.143%,71.429% 57.143%,71.429% 71.429%,42.857% 71.429%,42.857% 85.714%,14.286% 85.714%,14.286% 100%,0 100%);
+  --fw-band: 44px;
+  --fw-top: env(safe-area-inset-top);
+  --zr-top: var(--fw-top);
   --fw-edge-l: max(var(--z-space-5, 16px), env(safe-area-inset-left));
   --fw-edge-r: max(var(--z-space-5, 16px), env(safe-area-inset-right));
   --fw-pop: var(--zr-pop);
@@ -41,6 +48,9 @@ body.fw-page {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
+@media (display-mode: standalone) {
+  .fw { --fw-top: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top) * 1000, var(--fw-band))); }
+}
 .fw *, .fw *::before, .fw *::after { box-sizing: border-box; }
 .fw [hidden] { display: none !important; }
 :where(.fw) :is(h1, h2, p, ol, ul) { margin: 0; padding: 0; }
@@ -48,15 +58,16 @@ body.fw-page {
 .fw h1:focus { outline: none; }
 
 .fw-status {
-  position: sticky;
+  position: fixed;
   top: 0;
-  flex: none;
+  left: 0;
+  right: 0;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--z-space-3, 8px);
-  height: calc(var(--fw-bar) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) var(--fw-edge-r) 0 var(--fw-edge-l);
+  height: calc(var(--fw-bar) + var(--fw-top));
+  padding: var(--fw-top) var(--fw-edge-r) 0 var(--fw-edge-l);
   background: var(--z-ground);
   border-bottom: 1px solid var(--z-line);
   font: 400 1rem / 1 var(--fw-mono);
@@ -102,6 +113,7 @@ body.fw-page {
 }
 .fw-ask-detail .fw-pit-fact dt { width: 4.5rem; }
 
+.fw-status + .fw-body { margin-top: calc(var(--fw-bar) + var(--fw-top)); }
 .fw-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .fw-note { color: var(--z-muted); font-size: 1rem; font-style: italic; overflow-wrap: anywhere; }
 .fw-topology-note { position: sticky; top: 0; z-index: 1; margin: 0; padding: 4px 2ch; background: var(--z-ground); }
@@ -287,3 +299,14 @@ body.fw-page {
 .fw-pile-body .fw-stop-all { margin-block: var(--z-space-2, 4px); border-color: currentColor; color: inherit; }
 @media (pointer: coarse) { .fw-pile-head { min-height: 44px; } }
 .zr-compose-row[data-stack] > .fw-mic:not(.zr-input) { grid-area: 1 / 1 / 2 / -1; }
+
+.fw-diag { position: fixed; z-index: 50; top: calc(env(safe-area-inset-top) + 120px); left: 8px; right: 8px; max-height: 60%; overflow: auto; padding: 6px 8px; border: 1px solid #5f8; background: rgb(0 0 0 / 0.86); color: #dfd; font: 400 10px / 1.3 ui-monospace, Menlo, monospace; -webkit-text-size-adjust: 100%; }
+.fw-diag-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fw-diag-close { margin-top: 6px; min-height: 32px; padding: 0 10px; border: 1px solid #5f8; background: none; color: #dfd; font: inherit; }
+.fw-diag-probes { position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.fw-diag-probes > div { position: absolute; top: 0; left: 0; width: 0; }
+.fw-diag-inset { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.fw-diag-vh { height: 100vh; }
+.fw-diag-svh { height: 100svh; }
+.fw-diag-lvh { height: 100lvh; }
+.fw-diag-dvh { height: 100dvh; }

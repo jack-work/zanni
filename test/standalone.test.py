@@ -112,32 +112,21 @@ def png_colours(body):
     return [tuple(plte[i : i + 3]) for i in range(0, len(plte), 3)]
 
 
-TOP_EDGE = """() => {
-  const x = innerWidth / 2, y = 4;
-  let n = document.elementFromPoint(x, y);
-  const walk = [];
-  let blurred = false;
-  while (n && n !== document.documentElement) {
-    const cs = getComputedStyle(n);
-    walk.push(n.className || n.tagName);
-    if (cs.backdropFilter && cs.backdropFilter !== 'none') blurred = true;
-    if (cs.position === 'fixed' || cs.position === 'sticky') {
-      const b = n.getBoundingClientRect();
-      return { found: walk.join(' < '), width: b.width, height: b.height, top: b.top, colour: cs.backgroundColor, opacity: +cs.opacity, visible: cs.visibility, blurred, view: innerWidth, tall: innerHeight };
-    }
-    n = n.parentElement;
-  }
-  return { found: null, walk: walk.join(' < ') };
-}"""
+CHECKER = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "vendor", "ios-pwa-top-blur", "ios-top-edge-check.js")).read().replace("export function", "function")
+TOP_EDGE = "(() => {\n" + CHECKER + """
+  const r = checkTopEdge();
+  const box = r.container ? r.container.getBoundingClientRect() : null;
+  return { verdict: r.verdict, container: r.container ? r.container.tagName.toLowerCase() + '.' + r.container.className : null, hit: r.hit ? r.hit.className : null,
+    colour: r.estimatedColor, top: box ? box.top : null, text: formatTopEdgeCheck(r) };
+})()"""
 
 
-def top_edge(engine, pg, ground, where):
+def top_edge(engine, pg, ground, where, bar=True):
     edge = pg.evaluate(TOP_EDGE)
-    assert edge["found"], "%s %s: under the status bar's hit point (top centre, 4 px down) a fixed or sticky box paints the bar, or iOS 26 frosts the strip: %s" % (engine, where, edge)
-    assert edge["top"] <= 0 and edge["height"] > 10 and edge["height"] < 1.05 * edge["tall"], "%s %s: the box starts at the top and is a bar, not a sliver: %s" % (engine, where, edge)
-    assert edge["width"] >= 0.9 * (edge["view"] - 8), "%s %s: the box spans 90%% of the width, as WebKit asks: %s" % (engine, where, edge)
-    assert edge["visible"] == "visible" and edge["opacity"] >= 0.1 and not edge["blurred"], "%s %s: the box is visible and carries no backdrop filter: %s" % (engine, where, edge)
-    assert hexed(edge["colour"]) == ground, "%s %s: the box is the composer's colour, which iOS extends behind the clock: %s against %s" % (engine, where, edge["colour"], ground)
+    assert edge["verdict"] == "candidate", "%s %s: by WebKit's rules (rexdotsh/ios-pwa-top-blur, pointer-events ignored as WebKit does) a box under the status bar's hit point paints the bar, or iOS frosts the strip: %s" % (engine, where, edge["text"])
+    if bar:
+        assert edge["container"].startswith("header.fw-status") and edge["top"] <= 0, "%s %s: the box is the status bar itself, fixed at the top, not a viewport-sized fallback: %s" % (engine, where, edge)
+    assert edge["colour"] == ground, "%s %s: iOS extends the composer's colour behind the clock: %s against %s" % (engine, where, edge["colour"], ground)
 
 
 def near(a, b, what, tol=3):
@@ -239,15 +228,53 @@ def fresh_install(ctx, pg):
     ground = hexed(pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-head')).backgroundColor"))
     got = pg.evaluate("""() => { const s = document.querySelector('.fw-status').getBoundingClientRect(), sh = document.querySelector('.zr-shell').getBoundingClientRect(); return { top: s.top, bottom: s.bottom, shell: sh.bottom, view: innerHeight }; }""")
     assert got["top"] == 0 and got["bottom"] <= 30, "a fresh install starts below the status bar, so the bar sits at the page's top with no inset above it: %s" % got
+    assert pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--zr-full')") == "", "a browser tab rests on dvh, never lvh, which counts the toolbars and, in an app without a status bar style, the bar (WebKit 316008)"
     assert got["shell"] == got["view"], "the shell reaches the bottom of the viewport, no band under it: %s" % got
     pg.locator(".zr-pit-knob").press("ArrowUp")
     pg.wait_for_selector(".zr-pit[data-snap='half']")
     pg.locator(".zr-pit-knob").press("ArrowUp")
     pg.wait_for_selector(".zr-pit[data-snap='full']")
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
-    top_edge("chromium", pg, ground, "drawer full")
+    top_edge("chromium", pg, ground, "drawer full", bar=False)
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+
+
+def old_install(ctx, pg):
+    cdp = ctx.new_cdp_session(pg)
+    lifted = pg.evaluate("""() => { const inner = [];
+      for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) if (rule instanceof CSSMediaRule && rule.conditionText.includes('display-mode: standalone')) for (const r of rule.cssRules) inner.push(r.cssText);
+      const s = new CSSStyleSheet(); s.replaceSync(inner.join('\\n')); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; window.__standalone = s; return inner.length; }""")
+    assert lifted >= 2, "the page's home screen rules are found and applied as a home screen app would: %s" % lifted
+    ground = hexed(pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-head')).backgroundColor"))
+    cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "bottom": 34, "left": 0, "right": 0}})
+    pg.wait_for_timeout(300)
+    fresh = pg.evaluate("document.querySelector('.fw-status').getBoundingClientRect().height")
+    assert fresh <= 30, "an app that starts below the status bar keeps a 28 px bar, no band: %s" % fresh
+    inset, band = 59, 44
+    cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": inset, "bottom": 34, "left": 0, "right": 0}})
+    pg.wait_for_timeout(300)
+    got = pg.evaluate("""() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { t: b.top, b: b.bottom }; };
+      return { bar: r('.fw-status'), glyph: r('.fw-status-glyph'), body: r('.fw-body') }; }""")
+    assert got["bar"]["t"] == 0, "the bar still starts at the top edge, under the clock: %s" % got
+    assert got["glyph"]["t"] >= inset + band, "an app drawn under the status bar (black-translucent, or an iOS that ignores the missing style) keeps its row below the blur band, which reaches about 105 px down: %s" % got
+    assert abs(got["body"]["t"] - got["bar"]["b"]) <= 1, "the transcript starts where the bar ends: %s" % got
+    top_edge("chromium", pg, ground, "drawn under the status bar")
+    rest = pg.evaluate("""() => { const b = (s) => document.querySelector(s).getBoundingClientRect().bottom;
+      return { full: getComputedStyle(document.documentElement).getPropertyValue('--zr-full'), body: b('body'), shell: b('.zr-shell'), view: innerHeight }; }""")
+    assert "100lvh" in rest["full"], "a home screen app rests on lvh while it has a top inset, since iOS can launch it with a window one status bar short (WebKit 301108): %s" % rest
+    assert rest["body"] >= rest["view"] and rest["shell"] >= rest["view"], "the body and the shell reach the bottom of the screen: %s" % rest
+    pg.locator(".zr-pit-knob").press("ArrowUp")
+    pg.wait_for_selector(".zr-pit[data-snap='half']")
+    pg.locator(".zr-pit-knob").press("ArrowUp")
+    pg.wait_for_selector(".zr-pit[data-snap='full']")
+    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+    full = pg.evaluate("document.querySelector('.zr-pit').getBoundingClientRect().top")
+    assert full >= inset + band - 1, "the full drawer stops below the band too: %s" % full
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+    cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "bottom": 0, "left": 0, "right": 0}})
+    pg.evaluate("document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== window.__standalone)")
 
 
 def safe_areas(ctx, pg, d):
@@ -285,6 +312,59 @@ def safe_areas(ctx, pg, d):
     cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "bottom": 0, "left": 0, "right": 0}})
 
 
+DIAG_ROWS = ["ios ", "standalone ", "screen ", "inner ", "vv ", "scroll ", "safe t r b l ", "lvh ", "vv-h ", "keyboard ", "shell top ", "bar top ", "composer top ", "pit top ", "status bar meta ", "top edge ", "frames:", "ua "]
+
+
+def diag_text(pg):
+    pg.wait_for_selector(".fw-diag-text:has-text('top edge')")
+    return pg.locator(".fw-diag-text").inner_text()
+
+
+def diagnostics(engine, ctx, pg, d):
+    violations = []
+    pg.on("console", lambda m: violations.append(m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
+    loaded = []
+    pg.on("request", lambda r: loaded.append(r.url) if "/diag-" in r.url else None)
+    attend(pg, d)
+    pg.wait_for_timeout(300)
+    assert pg.locator(".fw-diag").count() == 0 and not loaded, "%s: no panel and no panel code without ?diag: %s" % (engine, loaded)
+
+    pg.goto(d.url + "?diag#/gluck/" + MAIN)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    text = diag_text(pg)
+    for row in DIAG_ROWS:
+        assert row in text, "%s: the panel reports %r: %s" % (engine, row.strip(), text)
+    assert "top edge candidate" in text, "%s: the top edge check finds a box for the status bar: %s" % (engine, text)
+    box = pg.evaluate("(() => { const b = document.querySelector('.fw-diag').getBoundingClientRect(); return { top: b.top, left: b.left, right: b.right }; })()")
+    assert box["top"] > 20, "%s: the panel keeps off the status bar's hit point, or it would change what it reports: %s" % (engine, box)
+    assert not violations, "%s: the panel and its check run under the page's policy: %s" % (engine, violations)
+
+    pg.goto(d.url + "#/gluck/" + MAIN)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    diag_text(pg)
+    assert pg.locator(".fw-diag").count() == 1, "%s: the panel survives a relaunch without the query" % engine
+
+    pg.locator(".fw-diag-close").click()
+    pg.wait_for_selector(".fw-diag", state="detached")
+    pg.reload()
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    pg.wait_for_timeout(300)
+    assert pg.locator(".fw-diag").count() == 0, "%s: hidden stays hidden" % engine
+
+    bar = pg.locator(".fw-status-handle")
+    for _ in range(5):
+        bar.click()
+    diag_text(pg)
+    for _ in range(5):
+        bar.click()
+    pg.wait_for_selector(".fw-diag", state="detached")
+    pg.goto(d.url + "?diag=0#/gluck/" + MAIN)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    pg.wait_for_timeout(300)
+    assert pg.locator(".fw-diag").count() == 0, "%s: ?diag=0 turns it off" % engine
+    assert not violations, "%s: %s" % (engine, violations)
+
+
 with sync_playwright() as p:
     webkit = p.webkit.launch()
     phone = dict(p.devices["iPhone 15"])
@@ -296,6 +376,10 @@ with sync_playwright() as p:
     ctx.set_default_timeout(HANG_MS)
     pg = ctx.new_page()
     home_screen("webkit", ctx, pg, d)
+    ctx.close()
+    ctx = webkit.new_context(**phone)
+    ctx.set_default_timeout(HANG_MS)
+    diagnostics("webkit", ctx, ctx.new_page(), d)
     ctx.close()
     webkit.close()
 
@@ -311,7 +395,12 @@ with sync_playwright() as p:
     assert not seen.get("errors"), "chromium parses the manifest without complaint: %s" % seen.get("errors")
     assert json.loads(seen["data"])["display"] == "standalone"
     fresh_install(ctx, pg)
+    old_install(ctx, pg)
     safe_areas(ctx, pg, d)
+    ctx.close()
+    ctx = chromium.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
+    ctx.set_default_timeout(HANG_MS)
+    diagnostics("chromium", ctx, ctx.new_page(), d)
     ctx.close()
     chromium.close()
 print("standalone: ok")

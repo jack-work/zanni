@@ -68,13 +68,19 @@ The page sets no `apple-mobile-web-app-status-bar-style`. On iOS 26 a
 paints, and launched upright it starts a status bar short, leaving an empty band
 at the bottom (WebKit bugs 301108 and 317153). Without the style the page starts
 below the status bar, and iOS fills the bar with the colour of the fixed or
-sticky box under its top centre. That box is `.fw-status`: sticky at the top,
-full width, in the composer's colour.
+sticky box under its top centre, 4 px down, with pointer-events ignored. That
+box is `.fw-status`: `position: fixed` at the top, full width, opaque, in the
+composer's colour, no backdrop filter (rexdotsh/ios-pwa-top-blur rules 3 to 8,
+device-checked on iOS 27). Nothing else fixed may sit over that point: the
+drawer's veil leaves the page while the drawer is shut.
 
 iOS reads the style when the app is added. An app added while the page still set
-`black-translucent` keeps the frosted bar until it is removed and added again;
-`.fw-status` pads its top by `env(safe-area-inset-top)`, which is 0 in a fresh
-install and the status bar's height in such an old one, so both read correctly.
+`black-translucent`, and some iOS 27 installs without it, run under the status
+bar: `env(safe-area-inset-top)` is the bar's height and the frost reaches about
+105 px down whatever the page paints. In a home screen app with a top inset the
+bar's padding adds `--fw-band` (44 px) to the inset, so its row sits below the
+frost on the bar's own colour, and the full drawer stops at the same line
+(`--zr-top`). Without an inset, and in a browser tab, there is no band.
 
 ### Icon
 
@@ -129,16 +135,55 @@ entry for the extension.
 
 `.fw-status` keeps clear of the top inset (above), the composer and the
 drawer's last row keep clear of the bottom inset, the drawer's full stop sits
-under the top inset, and in landscape the edges keep clear of the notch.
+under the top inset and the band, and in landscape the edges keep clear of the
+notch.
+
+A home screen app drawn under the status bar can launch with a window one
+status bar short: `innerHeight`, `dvh` and the visual viewport read the screen
+less the inset while `lvh` is the screen, and the strip below shows the page's
+ground (WebKit 301108; measured on iOS 27.0.1 by
+Doogiemuc/pwa-header-and-footer-iOS-2026). There the page's resting height,
+`--zr-full`, is `lvh`; elsewhere it is `dvh`, since without the inset `lvh`
+counts the status bar too (WebKit 316008). The body, the shell and the drawer
+size by it, and `viewportHeight()` reads it through a hidden probe.
+
+The keyboard: the shell follows the visual viewport (`--zr-vv-h`, `--zr-vv-top`)
+and pads its bottom by what the keyboard covers (`--zr-kb`). A home screen app
+may shrink the whole window with the keyboard instead, so the keyboard also
+counts as open while a field has focus and the visual viewport is at least
+`KEYBOARD_MIN` short of the height before the focus; the composer then drops the
+home indicator's padding. If iOS scrolled the document to reveal the field, it
+is put back at the top before the shell is pinned (a band the keyboard's height
+between composer and keyboard otherwise, MashellHan/mymausbot 1542).
 
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
 transcript's scroller scrolls by itself and keeps its pulls (`contain`).
 
-`test/standalone.test.py` checks the insets with Chromium's safe area override;
-in both engines it checks that the box under the status bar's hit point is a
-full-width bar in the composer's colour, reads the overscroll values, and checks
-the scroller still moves.
+`test/standalone.test.py` checks the insets with Chromium's safe area override,
+and an app drawn under the status bar by applying the page's home screen rules;
+in both engines it runs the vendored top edge check and wants `.fw-status` in
+the composer's colour, reads the overscroll values, and checks the scroller
+still moves. `test/ios-composer.test.py` covers the keyboard, including a window
+that shrinks with it.
+
+### Diagnostics
+
+`?diag` on the page's URL opens a panel over the app with what a phone needs to
+say about its viewport: iOS version from the user agent, standalone and display
+mode, screen, window and visual viewport sizes, scroll, the four safe area
+insets, `vh`, `svh`, `lvh` and `dvh`, the shell's viewport variables, the
+keyboard state and focus, the rects of the shell, the status bar, the composer
+and the drawer, the status bar meta, the last six viewport changes, and the top
+edge check: the box WebKit would take under the status bar's hit point, by the
+rules of rexdotsh/ios-pwa-top-blur, whose checker is vendored in
+`web/vendor/ios-pwa-top-blur`. One screenshot carries all of it.
+
+The panel stays on through reloads and relaunches (`localStorage` `fw.diag`);
+`?diag=0` or its own button turns it off. An installed app has its own storage
+and may open at the manifest's `start_url` without the query, so five taps on
+the status bar within two seconds toggle it too. The panel's code loads only
+when it opens.
 
 ## Routes
 
