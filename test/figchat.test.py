@@ -1118,7 +1118,9 @@ try:
                 pg.locator(".zr-pit-scrim").click(position={"x": 10, "y": 10})
             else:
                 knob.click()
-            pit_gone(pg, "the scrim or the tab closes")
+                pit_at(pg, "full", 0, "a second tap on the tab goes full")
+                knob.click()
+            pit_gone(pg, "the scrim, or a tap on the tab at full, closes")
             assert not pg.errors, pg.errors
             ctx.close()
 
