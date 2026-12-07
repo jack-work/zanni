@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "build:order": "vite build -c vite.order.config.ts",
+    "build:asks": "vite build -c vite.asks.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "gallery": "vite --open /gallery/index.html",

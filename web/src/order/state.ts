@@ -10,6 +10,8 @@ import { orderHash, parseOrderRoute, type GraphView, type OrderRoute } from "./q
 
 export const orderClientAtom = atom<AriaClient | null>(null);
 
+export const orderHomeAtom = atom("");
+
 export const hashAtom = atom(typeof window === "undefined" ? "" : window.location.hash);
 hashAtom.onMount = (set) => {
   const read = () => set(window.location.hash);

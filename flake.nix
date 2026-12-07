@@ -168,6 +168,23 @@
           '';
         });
 
+        packages.asks-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
+          pname = "zanni-asks-page";
+          npmBuildScript = "build:asks";
+          installPhase = ''
+            runHook preInstall
+            cp -r dist-asks $out
+            runHook postInstall
+          '';
+        });
+
+        checks.asks-page = pkgs.runCommand "zanni-asks-page-check" {
+          nativeBuildInputs = [ pkgs.nodejs ];
+        } ''
+          node ${./test/asks-built.mjs} ${self.packages.${system}.asks-page}
+          touch $out
+        '';
+
         packages.zanni-react = pkgs.buildNpmPackage {
           pname = "zanni-react";
           inherit version;
@@ -512,6 +529,7 @@
             [ -d node_modules ] || npm ci --ignore-scripts
             npm run build --silent -- --logLevel warn
             npm run build:order --silent -- --logLevel warn
+            npm run build:asks --silent -- --logLevel warn
             exec npx playwright test "$@"
           '');
         };
