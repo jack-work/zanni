@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { glyphs } from "./glyphs";
 import { Glyph } from "./ink";
+import { useRowWindow } from "./row-window";
 
 export interface TreeNodeData {
   id: string;
@@ -120,6 +121,8 @@ export interface TreeProps {
 
 const never = () => false;
 
+const ROW_GUESS = 28;
+
 interface Find {
   query: string;
   flat: boolean;
@@ -166,11 +169,21 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
     if (autoFocus) box.current?.focus({ preventScroll: true });
   }, [autoFocus, plain.length > 0]);
 
+  const win = useRowWindow(box, rows.length, ".zr-tree-row", ROW_GUESS);
+  const bring = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!cursor) return;
-    const el = [...(box.current?.querySelectorAll<HTMLElement>("[data-id]") ?? [])].find((e) => e.dataset.id === cursor.id);
-    el?.scrollIntoView?.({ block: "nearest" });
+    bring.current = cursor.id;
+    win.reveal(at);
   }, [cursor?.id]);
+  useEffect(() => {
+    const id = bring.current;
+    if (id === undefined) return;
+    const el = document.getElementById("zr-tree-" + id);
+    if (!el) return;
+    bring.current = undefined;
+    el.scrollIntoView?.({ block: "nearest" });
+  });
 
   if (plain.length === 0) return <>{empty ?? null}</>;
 
@@ -289,8 +302,9 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
     <>
       {find && kit && <kit.Bar query={find.query} tally={found ? (step < 0 ? "none" : step + 1 + "/" + found.steps.length) : ""} edit={(query) => setFind({ ...find, query, at: -1 })} hop={hop} flip={() => setFind({ ...find, flat: !find.flat, at: -1 })} end={(keep) => end(keep ? there : undefined)} />}
       <div ref={box} className={["zr-tree", className].filter(Boolean).join(" ")} role="tree" aria-label={label} data-testid={testid} tabIndex={0} aria-activedescendant={cursor ? "zr-tree-" + cursor.id : undefined} onKeyDown={onKeyDown}>
-        {rows.map((r, i) => {
-          const selected = i === at;
+        {win.shown.from > 0 && <div className="zr-tree-gap" role="none" aria-hidden="true" style={{ height: win.shown.from * win.rowHeight }} />}
+        {rows.slice(win.shown.from, win.shown.to).map((r, j) => {
+          const selected = win.shown.from + j === at;
           const m = r.shown;
           return (
             <div
@@ -366,6 +380,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
             </div>
           );
         })}
+        {win.shown.to < rows.length && <div className="zr-tree-gap" role="none" aria-hidden="true" style={{ height: (rows.length - win.shown.to) * win.rowHeight }} />}
       </div>
     </>
   );

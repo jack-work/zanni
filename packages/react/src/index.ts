@@ -8,6 +8,7 @@ export type { Theme } from "./theme";
 export { Sheet } from "./sheet";
 export type { SheetProps } from "./sheet";
 export { Tree, VALUE_COLUMNS, branchPeek, inlineBranch, treeRows } from "./tree";
+export { useRowWindow } from "./row-window";
 export type { TreeNodeData, TreeProps, TreeRowData } from "./tree";
 export { Pill, PillPair } from "./pill";
 export type { PillSpec } from "./pill";
