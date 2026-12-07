@@ -51,6 +51,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const seeking = useRef(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [pageError, setPageError] = useState("");
+  const [seekNote, setSeekNote] = useState("");
   const [followed, setFollowed] = useState(false);
   const [baseline, setBaseline] = useState<number | null>(null);
   const live = snap.phase === "live";
@@ -92,6 +93,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const seek = useCallback(
     async (turn: number) => {
       seeking.current = true;
+      setSeekNote("Finding turn " + turn + ".");
       try {
         for (let n = 0; n <= DEEP_LIMIT; n++) {
           reveal(turn);
@@ -99,6 +101,7 @@ export function AriaView({ attended }: { attended: Attended }) {
           if (el) {
             el.setAttribute("data-flash", "");
             setTimeout(() => el.removeAttribute("data-flash"), FLASH_MS);
+            setSeekNote("");
             return;
           }
           if (client.peek(aria).snapshot().olderAvailable !== true) break;
@@ -111,6 +114,7 @@ export function AriaView({ attended }: { attended: Attended }) {
       } finally {
         seeking.current = false;
       }
+      setSeekNote("Turn " + turn + " could not be reached; showing the latest.");
       toEnd();
     },
     [client, aria, loadOlder, reveal, toEnd],
@@ -213,6 +217,11 @@ export function AriaView({ attended }: { attended: Attended }) {
             </ol>
           </TranscriptContext>
           {note && <p className="fw-note">{note}</p>}
+          {seekNote && (
+            <p className="fw-note" role="status">
+              {seekNote}
+            </p>
+          )}
         </main>
         {away && pitClosed && (
           <div className="zr-latest-dock">

@@ -171,6 +171,7 @@ describe("attending an aria", () => {
   it("draws unknown nodes by name, who said what, and tool blocks open", async () => {
     open("#/home/" + "c0ffee01".repeat(4) + ":7");
     await waitFor(() => expect(document.querySelector('.nodi-turn[data-turn="7"]')).toBeTruthy(), { timeout: 5000 });
+    await waitFor(() => expect(document.querySelector(".fw-note[role=status]")).toBeNull());
     const turn = document.querySelector<HTMLElement>('.nodi-turn[data-turn="7"]')!;
     const tool = turn.querySelector<HTMLDetailsElement>(".nodi-tool")!;
     expect(tool.open).toBe(true);
@@ -204,6 +205,12 @@ describe("attending an aria", () => {
     });
     expect(note.compareDocumentPosition(document.querySelector(".nodi-turns")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+
+  it("says it is finding a linked turn while it pages back, and says so when the turn is not there", async () => {
+    open("#/home/" + "c0ffee01".repeat(4) + ":999");
+    await waitFor(() => expect(document.querySelector(".fw-note[role=status]")?.textContent).toBe("Finding turn 999."));
+    await waitFor(() => expect(document.querySelector(".fw-note[role=status]")?.textContent).toBe("Turn 999 could not be reached; showing the latest."), { timeout: 12000 });
+  }, 15000);
 
   it("says so when the aria is not there", async () => {
     open("#/home/" + "f".repeat(32));
