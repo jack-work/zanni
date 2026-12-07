@@ -108,6 +108,17 @@ describe("the router's budget", () => {
     expect(spent.filter((r, i) => Boolean(r.lp) !== Boolean(wires[i]!.label))).toEqual([]);
   });
 
+  it("stops at its budget in the pass that draws the wires too, not only in the pass that picks their sides", () => {
+    const layout = layoutOf(full);
+    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, kind: e.kind, label: e.label }));
+    for (const budget of [60_000, 100_000, 125_000, 130_000]) {
+      const meter = { spent: 0 };
+      const routes = routeWires(layout.boxes, wires, budget, meter);
+      expect(meter.spent).toBeLessThanOrEqual(budget);
+      expect(strayEnds({ ...layout, edges: layout.edges.map((e, i) => ({ ...e, d: routes[i]!.d })) })).toEqual([]);
+    }
+  });
+
   it("lays out 2000 nodes in seconds, not the half minute the unbudgeted router took", () => {
     const big = star(2000);
     const t = performance.now();

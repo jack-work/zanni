@@ -458,8 +458,8 @@ function candidates(from: Box, to: Box): Side[] {
   return SIDES.filter((s) => (SIDE_NORMAL[s].x * v.x + SIDE_NORMAL[s].y * v.y) / len > -0.01);
 }
 
-export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire[], budget = ROUTE_BUDGET): Route[] {
-  const meter: Meter = { spent: 0 };
+export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire[], budget = ROUTE_BUDGET, meter: Meter = { spent: 0 }): Route[] {
+  const searchBudget = (budget * 4) / 5;
   const field = new Field(boxes, meter);
   const routed: boolean[] = [];
   const bare = new Grid([...boxes.values()].map((box) => rectOf(box, 0)));
@@ -479,7 +479,7 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
       routed.push(false);
       return;
     }
-    if (meter.spent > budget) {
+    if (meter.spent > searchBudget) {
       const [sides] = natural(a, b);
       chosen.push(sides ? { sa: sides[0], sb: sides[1] } : fallback(w));
       routed.push(false);
@@ -488,13 +488,13 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
     let best: { sa: Side; sb: Side; cost: number } | undefined;
     for (const sa of candidates(a, b)) {
       for (const sb of candidates(b, a)) {
-        const p = plan(field, boxes, w.a, w.b, endOf(a, sa, 0), endOf(b, sb, 0), budget);
+        const p = plan(field, boxes, w.a, w.b, endOf(a, sa, 0), endOf(b, sb, 0), searchBudget);
         const cost = p ? p.cost + (natural(a, b).some(([x, y]) => x === sa && y === sb) ? 0 : UNNATURAL) : Infinity;
         if (p && (!best || cost < best.cost - 1e-6)) best = { sa, sb, cost };
       }
     }
     chosen.push(best ?? fallback(w));
-    routed.push(meter.spent <= budget);
+    routed.push(meter.spent <= searchBudget);
   });
 
   const lanes = new Map<string, { index: number; key: number; rank: number; end: "a" | "b" }[]>();
@@ -532,7 +532,8 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
     const sides = chosen[index]!;
     const ea = endOf(a, sides.sa, offsets.get(index + "|a") ?? 0);
     const eb = endOf(b, sides.sb, offsets.get(index + "|b") ?? 0);
-    const p = routed[index] ? (plan(field, boxes, w.a, w.b, ea, eb, Infinity) ?? { path: rounded([ea.pt, eb.pt]), cost: 0 }) : { path: [bow(ea, eb)], cost: 0 };
+    const planned = routed[index] && meter.spent <= budget ? plan(field, boxes, w.a, w.b, ea, eb, budget) : undefined;
+    const p = planned ?? (routed[index] && meter.spent <= budget ? { path: rounded([ea.pt, eb.pt]), cost: 0 } : { path: [bow(ea, eb)], cost: 0 });
     return { d: pathData(p.path), lp: labelAt(p.path, w.label, bare), samples: sample(p.path) };
   });
 }
