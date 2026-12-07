@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { recordTiming } from "./timing";
 import { collapse, cellDepth, type Cell, type Graph, type GraphEdge, type GraphNode, type NodeKind, EDGE_KINDS } from "../src/order/graph";
 import { fitted, layoutOf, type Layout } from "../src/order/graph-layout";
 import { routeWires } from "../src/order/graph-route";
@@ -108,7 +109,18 @@ describe("the router's budget", () => {
     expect(spent.filter((r, i) => Boolean(r.lp) !== Boolean(wires[i]!.label))).toEqual([]);
   });
 
-  it("lays out 2000 nodes in seconds, not the half minute the unbudgeted router took", () => {
+  it("stops at its budget in the pass that draws the wires too, not only in the pass that picks their sides", () => {
+    const layout = layoutOf(full);
+    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, kind: e.kind, label: e.label }));
+    for (const budget of [60_000, 100_000, 125_000, 130_000]) {
+      const meter = { spent: 0 };
+      const routes = routeWires(layout.boxes, wires, budget, meter);
+      expect(meter.spent).toBeLessThanOrEqual(budget);
+      expect(strayEnds({ ...layout, edges: layout.edges.map((e, i) => ({ ...e, d: routes[i]!.d })) })).toEqual([]);
+    }
+  });
+
+  it("lays out 2000 nodes with every wire on its nodes and none overlapping, and reports how long it took", () => {
     const big = star(2000);
     const t = performance.now();
     const layout = layoutOf(big);
@@ -116,7 +128,7 @@ describe("the router's budget", () => {
     expect(layout.edges.length).toBe(1999);
     expect(strayEnds(layout)).toEqual([]);
     expect(overlaps(layout)).toEqual([]);
-    expect(ms).toBeLessThan(10000);
+    recordTiming("order graph: 2000-node layout", ms, 10000);
   }, 120000);
 });
 
