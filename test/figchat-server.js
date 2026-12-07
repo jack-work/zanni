@@ -43,6 +43,12 @@ const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel)(\/|$)/.t
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
+  if (url.pathname === '/chat/' && process.env.FIGCHAT_STORE) {
+    const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/data-store="[^"]*"/, 'data-store="' + process.env.FIGCHAT_STORE.replace(/[^a-z0-9-]/g, '') + '"');
+    res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' });
+    res.end(page);
+    return;
+  }
   if (url.pathname === '/chat/') { file(res, 'index.html', { 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {

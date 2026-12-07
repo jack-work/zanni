@@ -7,7 +7,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from playwright.sync_api import sync_playwright
-from stack import MAIN, Stack
+from stack import MAIN, STORE, Stack
 
 LANE = "c0ffee02" * 4
 
@@ -131,7 +131,7 @@ def main():
     axe_js = open(args.axe).read()
     os.makedirs(args.out, exist_ok=True)
     report = {}
-    st = Stack(args.bundle, step=15)
+    st = Stack(args.bundle, step=15, store=STORE)
     try:
         with sync_playwright() as pw:
             for name in args.profiles.split(","):
@@ -144,7 +144,7 @@ def main():
                     page.on("console", lambda m, errors=errors: m.type == "error" and errors.append(m.text[:200]))
                     page.on("pageerror", lambda e, errors=errors: errors.append("pageerror " + str(e)[:200]))
                     r = report.setdefault(name + "/" + motion, {})
-                    page.goto(st.url + "#/gluck/" + MAIN)
+                    page.goto(st.url + "#/" + STORE + "/" + MAIN)
                     wait_turns(page)
                     page.wait_for_timeout(600)
                     tag = name + "-" + motion
@@ -166,7 +166,7 @@ def main():
                     page.wait_for_timeout(800)
                     page.screenshot(path=os.path.join(args.out, tag + "-main-top.png"))
                     r["tab"] = tab_order(page, 30)
-                    page.goto(st.url + "#/gluck/" + LANE)
+                    page.goto(st.url + "#/" + STORE + "/" + LANE)
                     wait_turns(page, 1)
                     page.wait_for_timeout(400)
                     d = page.locator(".nodi-turn-delta").first
@@ -188,7 +188,7 @@ def main():
                     r["text_spacing_clipped"] = page.evaluate(CLIPPED)
                     r["overflow_spacing"] = page.evaluate(OVERFLOW)
                     page.screenshot(path=os.path.join(args.out, tag + "-lane-spacing.png"))
-                    page.goto(st.url + "#/gluck/" + MAIN)
+                    page.goto(st.url + "#/" + STORE + "/" + MAIN)
                     wait_turns(page)
                     page.wait_for_timeout(400)
                     page.locator(".zr-input").fill("run the [tool] check")

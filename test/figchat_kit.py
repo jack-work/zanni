@@ -8,6 +8,7 @@ import zlib
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN = "c0ffee01" * 4
+STORE = "fixture"
 
 FAKE_VISUAL_VIEWPORT = """
 (() => {
@@ -148,8 +149,10 @@ def quantile(xs, q):
 
 
 class Door:
-    def __init__(self, bundle, step, fixture=None, orders=None, preload=None, **bench):
+    def __init__(self, bundle, step, fixture=None, orders=None, preload=None, store=None, **bench):
         env = dict(os.environ)
+        if store:
+            env["FIGCHAT_STORE"] = store
         if fixture:
             env["FIGCHAT_FIXTURE"] = fixture
         if orders:

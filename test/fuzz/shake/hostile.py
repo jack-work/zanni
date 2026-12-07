@@ -6,7 +6,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from playwright.sync_api import sync_playwright
-from stack import MAIN, Stack
+from stack import MAIN, STORE, Stack
 
 CASES = {
     "token-2000": "x" * 2000,
@@ -56,12 +56,12 @@ def main():
                 for name, text in CASES.items():
                     if st:
                         st.stop()
-                    st = Stack(bundle, step=5)
+                    st = Stack(bundle, step=5, store=STORE)
                     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=engine == "chromium", has_touch=True)
                     pg = ctx.new_page()
                     errs = []
                     pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)[:160]))
-                    pg.goto(st.url + "#/gluck/" + MAIN)
+                    pg.goto(st.url + "#/" + STORE + "/" + MAIN)
                     pg.wait_for_function("() => document.querySelectorAll('.nodi-turn').length >= 3", timeout=20000)
                     if engine == "chromium":
                         pg.evaluate(LONG)

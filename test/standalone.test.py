@@ -9,7 +9,7 @@ from urllib.parse import urljoin, urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, Door, until
+from figchat_kit import HANG_MS, MAIN, STORE, Door, until
 
 bundle = os.path.abspath(sys.argv[1])
 
@@ -320,16 +320,21 @@ def diag_text(pg):
     return pg.locator(".fw-diag-text").inner_text()
 
 
-def diagnostics(engine, ctx, pg, d):
+def diagnostics(engine, ctx, pg):
+    d = Door(bundle, 12, store=STORE)
+    doors.append(d)
+    route = "#/" + STORE + "/" + MAIN
     violations = []
     pg.on("console", lambda m: violations.append(m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
     loaded = []
     pg.on("request", lambda r: loaded.append(r.url) if "/diag-" in r.url else None)
-    attend(pg, d)
+    pg.goto(d.url + route)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    pg.wait_for_selector(".zr-pit .zr-pit-head .zr-input")
     pg.wait_for_timeout(300)
     assert pg.locator(".fw-diag").count() == 0 and not loaded, "%s: no panel and no panel code without ?diag: %s" % (engine, loaded)
 
-    pg.goto(d.url + "?diag#/gluck/" + MAIN)
+    pg.goto(d.url + "?diag" + route)
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     text = diag_text(pg)
     for row in DIAG_ROWS:
@@ -339,7 +344,7 @@ def diagnostics(engine, ctx, pg, d):
     assert box["top"] > 20, "%s: the panel keeps off the status bar's hit point, or it would change what it reports: %s" % (engine, box)
     assert not violations, "%s: the panel and its check run under the page's policy: %s" % (engine, violations)
 
-    pg.goto(d.url + "#/gluck/" + MAIN)
+    pg.goto(d.url + route)
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     diag_text(pg)
     assert pg.locator(".fw-diag").count() == 1, "%s: the panel survives a relaunch without the query" % engine
@@ -358,7 +363,7 @@ def diagnostics(engine, ctx, pg, d):
     for _ in range(5):
         bar.click()
     pg.wait_for_selector(".fw-diag", state="detached")
-    pg.goto(d.url + "?diag=0#/gluck/" + MAIN)
+    pg.goto(d.url + "?diag=0" + route)
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     pg.wait_for_timeout(300)
     assert pg.locator(".fw-diag").count() == 0, "%s: ?diag=0 turns it off" % engine
@@ -379,7 +384,7 @@ with sync_playwright() as p:
     ctx.close()
     ctx = webkit.new_context(**phone)
     ctx.set_default_timeout(HANG_MS)
-    diagnostics("webkit", ctx, ctx.new_page(), d)
+    diagnostics("webkit", ctx, ctx.new_page())
     ctx.close()
     webkit.close()
 
@@ -400,7 +405,7 @@ with sync_playwright() as p:
     ctx.close()
     ctx = chromium.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
     ctx.set_default_timeout(HANG_MS)
-    diagnostics("chromium", ctx, ctx.new_page(), d)
+    diagnostics("chromium", ctx, ctx.new_page())
     ctx.close()
     chromium.close()
 print("standalone: ok")

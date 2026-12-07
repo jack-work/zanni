@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from playwright.sync_api import sync_playwright
-from stack import MAIN, Stack
+from stack import MAIN, STORE, Stack
 
 SMALL = """() => [...document.querySelectorAll('.fw-pane-inner button, .fw-pane-inner a, .fw-pane-inner summary')].map(e => { const r = e.getBoundingClientRect(); return { cls: String(e.className), name: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; }).filter(o => o.w && o.h && (o.h < 44 || o.w < 44))"""
 
@@ -27,14 +27,14 @@ def main():
     bundle, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     rep = {}
-    st = Stack(bundle, step=15, door_flags=("--history", 600, "--page", 24000))
+    st = Stack(bundle, step=15, door_flags=("--history", 600, "--page", 24000), store=STORE)
     try:
         with sync_playwright() as pw:
             for engine, opts in (("chromium", dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)), ("chromium-light", dict(viewport={"width": 390, "height": 844}, color_scheme="light"))):
                 b = pw.chromium.launch()
                 ctx = b.new_context(**opts)
                 pg = ctx.new_page()
-                pg.goto(st.url + "#/gluck/" + MAIN)
+                pg.goto(st.url + "#/" + STORE + "/" + MAIN)
                 pg.wait_for_function("() => document.querySelectorAll('.nodi-turn').length >= 3", timeout=30000)
                 pg.wait_for_timeout(800)
                 r = rep.setdefault(engine, {})
@@ -70,7 +70,7 @@ def main():
                 pg.wait_for_timeout(1500)
                 r["retranscribe_typed_note"] = pg.evaluate("() => [...document.querySelectorAll('.fw-inline-note, .fw-inline-heard')].map(e => e.textContent.slice(0, 120))")
                 pg.screenshot(path=os.path.join(out, "retranscribe.png"))
-                pg.goto(st.url + "#/gluck/" + MAIN + ":40")
+                pg.goto(st.url + "#/" + STORE + "/" + MAIN + ":40")
                 pg.wait_for_timeout(4000)
                 r["seek_40"] = pg.evaluate("() => { const t = document.querySelector('.nodi-turn[data-turn=\"40\"]'); if (!t) return null; const s = " + sc + ".getBoundingClientRect(); const b = t.getBoundingClientRect(); return { top: Math.round(b.top - s.top), flash: t.hasAttribute('data-flash') }; }")
                 pg.screenshot(path=os.path.join(out, "seek-40.png"))

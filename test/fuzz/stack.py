@@ -10,6 +10,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST = os.path.dirname(HERE)
 MAIN = "c0ffee01" * 4
+STORE = "fixture"
 ADMIN = "boss"
 
 
@@ -21,9 +22,11 @@ class Stack:
     dials the mock door; fault ops go to the gateway's --fault-socket.
     """
 
-    def __init__(self, bundle, step=15, gateway=None, fixture=None, speech=False, door_flags=()):
+    def __init__(self, bundle, step=15, gateway=None, fixture=None, speech=False, door_flags=(), store=None):
         self.tmp = tempfile.mkdtemp(prefix="figfuzz-")
         env = dict(os.environ, FIGCHAT_BARE_ORIGIN="1")
+        if store:
+            env["FIGCHAT_STORE"] = store
         if fixture:
             env["FIGCHAT_FIXTURE"] = fixture
         self.door = subprocess.Popen(["node", os.path.join(TEST, "figchat-server.js"), bundle, str(step), *map(str, door_flags)], stdout=subprocess.PIPE, text=True, env=env)

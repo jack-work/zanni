@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from playwright.sync_api import sync_playwright
-from stack import MAIN, Stack
+from stack import MAIN, STORE, Stack
 
 LOOK = """(t) => { const el = document.querySelector('.nodi-turn[data-turn="' + t + '"]'); const s = document.querySelector('[data-zr-scroll]'); const all = [...document.querySelectorAll('.nodi-turn')].map(e => +e.dataset.turn); const out = { held: all.length, lo: Math.min(...all), hi: Math.max(...all), fromEnd: Math.round(s.scrollHeight - s.clientHeight - s.scrollTop), note: [...document.querySelectorAll('.fw-note')].map(e => e.textContent).join(' | ') }; if (el) { out.top = Math.round(el.getBoundingClientRect().top - s.getBoundingClientRect().top); out.flash = el.hasAttribute('data-flash'); } return out; }"""
 
@@ -14,7 +14,7 @@ def main():
     bundle, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     rep = {}
-    st = Stack(bundle, step=15, door_flags=("--history", 600, "--page", 24000))
+    st = Stack(bundle, step=15, door_flags=("--history", 600, "--page", 24000), store=STORE)
     try:
         with sync_playwright() as pw:
             b = pw.chromium.launch()
@@ -23,12 +23,12 @@ def main():
                     ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
                     pg = ctx.new_page()
                     if how == "cold":
-                        pg.goto(st.url + "#/gluck/" + MAIN + ":" + str(turn))
+                        pg.goto(st.url + "#/" + STORE + "/" + MAIN + ":" + str(turn))
                     else:
-                        pg.goto(st.url + "#/gluck/" + MAIN)
+                        pg.goto(st.url + "#/" + STORE + "/" + MAIN)
                         pg.wait_for_function("() => document.querySelectorAll('.nodi-turn').length >= 3", timeout=30000)
                         pg.wait_for_timeout(500)
-                        pg.evaluate("(h) => { location.hash = h; }", "#/gluck/" + MAIN + ":" + str(turn))
+                        pg.evaluate("(h) => { location.hash = h; }", "#/" + STORE + "/" + MAIN + ":" + str(turn))
                     series = []
                     for i in range(60 if turn == 40 else 16):
                         pg.wait_for_timeout(500)

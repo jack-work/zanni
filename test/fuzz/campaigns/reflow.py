@@ -1,5 +1,5 @@
 from engine import Campaign, Failure
-from stack import MAIN
+from stack import MAIN, STORE
 
 SIZES = [(390, 844), (844, 390), (320, 568), (568, 320), (768, 1024), (1024, 768), (1280, 800), (1920, 1080), (600, 400)]
 SCROLLER = "[data-testid=transcript-scroller]"
@@ -24,6 +24,7 @@ class Reflow(Campaign):
     name = "reflow"
     step = 40
     door_flags = ("--history", 600, "--chunk", 40)
+    store = STORE
 
     def start(self, run):
         run.state.update(bottom_before=None, last_size=None)
@@ -69,7 +70,7 @@ class Reflow(Campaign):
                     s = after["scroller"]
                     raise Failure("resize-lost-bottom", "at the bottom before a resize to %dx%d, %d px from it after %d ms" % (w, h, s["height"] - s["top"] - s["client"], a["settle"]))
         elif k == "attach":
-            page.evaluate("(a) => { location.hash = '#/gluck/' + a }", MAIN)
+            page.evaluate("(a) => { location.hash = a }", "#/" + STORE + "/" + MAIN)
             page.wait_for_timeout(400)
         elif k == "detach":
             page.evaluate("() => { location.hash = '#/' }")

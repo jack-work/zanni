@@ -74,7 +74,7 @@ class Run:
     def __init__(self, browser, bundle, campaign, profile, gateway=None):
         self.campaign = campaign
         self.profile = profile
-        self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, speech=campaign.needs_speech, door_flags=campaign.door_flags)
+        self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, speech=campaign.needs_speech, door_flags=campaign.door_flags, store=campaign.store)
         self.engine, opts = browser.context_options(profile)
         if opts.get("is_mobile"):
             opts["reduced_motion"] = "no-preference"
@@ -93,7 +93,7 @@ class Run:
         self.typed = ""
         self.sent = []
         self.state = {}
-        self.page.goto(self.stack.url + "#/gluck/" + MAIN)
+        self.page.goto(self.stack.url + "#/" + (campaign.store or "gluck") + "/" + MAIN)
         self.page.wait_for_selector(".zr-input", timeout=15000)
         self.base = len(self.stack.turns())
         campaign.start(self)
@@ -299,6 +299,7 @@ class Campaign:
     needs_gateway = False
     needs_speech = False
     door_flags = ()
+    store = None
     init_script = None
     extra_quiescent = None
     extra_always = None
