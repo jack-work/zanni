@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { EDGE_KINDS, type EdgeKind, type Graph } from "./graph";
 import { KINDS, type Dir } from "./graph-kinds";
 import type { Layout } from "./graph-layout";
@@ -46,6 +46,7 @@ const STEP: Record<string, (at: number, n: number) => number> = {
 };
 
 export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: StageProps) {
+  const uid = useId();
   const [focus, setFocus] = useState<string>();
   const order = useMemo(() => readingOrder(graph, layout), [graph, layout]);
   const at = useMemo(() => new Map(order.map((id, i) => [id, i] as const)), [order]);
@@ -84,7 +85,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
           })}
         </g>
         <g>
-          {graph.nodes.map((n) => {
+          {graph.nodes.map((n, i) => {
             const box = layout.boxes.get(n.id);
             const text = layout.text.get(n.id);
             if (!box || !text) return null;
@@ -99,7 +100,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
                 role="button"
                 tabIndex={stop === n.id ? 0 : -1}
                 aria-pressed={selected === n.id}
-                aria-label={n.label + ", " + n.sub}
+                aria-labelledby={`${uid}n${i}l ${uid}n${i}s`}
                 onClick={(ev) => {
                   ev.stopPropagation();
                   pick();
@@ -114,10 +115,10 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
               >
                 <title>{n.label + ", " + n.sub}</title>
                 <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={9} />
-                <text className="og-label" x={box.x + box.w / 2} y={box.y + box.h / 2 - 2} textAnchor="middle">
+                <text id={`${uid}n${i}l`} className="og-label" x={box.x + box.w / 2} y={box.y + box.h / 2 - 2} textAnchor="middle">
                   {text.label}
                 </text>
-                <text className="og-sub" x={box.x + box.w / 2} y={box.y + box.h / 2 + 14} textAnchor="middle">
+                <text id={`${uid}n${i}s`} className="og-sub" x={box.x + box.w / 2} y={box.y + box.h / 2 + 14} textAnchor="middle">
                   {text.sub}
                 </text>
               </g>

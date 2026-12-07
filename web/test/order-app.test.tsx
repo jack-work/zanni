@@ -243,6 +243,16 @@ describe("the order page: relations and queue forms", () => {
     expect(link.getAttribute("href")).toMatch(/^#\/%40c0de0001/);
   });
 
+  it("names each node by the words drawn in it", async () => {
+    mount();
+    await shown();
+    for (const g of document.querySelectorAll<SVGGElement>("[data-node]")) {
+      expect(g.getAttribute("aria-label")).toBeNull();
+      const named = g.getAttribute("aria-labelledby")!.split(" ").map((id) => document.getElementById(id));
+      expect(named).toEqual([g.querySelector(".og-label"), g.querySelector(".og-sub")]);
+    }
+  });
+
   it("is one tab stop: the arrow keys walk the nodes top to bottom, Home and End jump", async () => {
     mount();
     await shown();
