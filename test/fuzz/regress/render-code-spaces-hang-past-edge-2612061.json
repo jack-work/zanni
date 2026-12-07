@@ -4,8 +4,8 @@
  "profile": "desktop",
  "invariant": "content-escapes-viewport",
  "message": "CODE.nodi-code 16..2126 for \"```                                                                                                                     ...(390 chars)\"",
- "owner": "zanni (nodi.css: inline code inherits pre-wrap, its trailing spaces hang past the edge)",
- "status": "xfail",
+ "owner": "zanni",
+ "status": "pass",
  "strict": [],
  "actions": [
   {
