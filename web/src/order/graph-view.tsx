@@ -1,3 +1,5 @@
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMedia } from "zanni-react";
 import { EDGE_KINDS, type EdgeKind, type Graph } from "./graph";
 import { KINDS, type Dir } from "./graph-kinds";
 import type { Layout } from "./graph-layout";
@@ -24,17 +26,124 @@ export interface StageProps {
   readonly on: Record<EdgeKind, boolean>;
   readonly dir: Dir;
   readonly anim: boolean;
+  readonly hits?: readonly string[];
   readonly onSelect: (id: string | undefined) => void;
 }
 
-export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: StageProps) {
+export function readingOrder(graph: Graph, layout: Layout): string[] {
+  const placed = graph.nodes.flatMap((n) => {
+    const box = layout.boxes.get(n.id);
+    return box && layout.text.get(n.id) ? [{ id: n.id, x: box.x, y: box.y }] : [];
+  });
+  return placed.sort((a, b) => a.y - b.y || a.x - b.x).map((p) => p.id);
+}
+
+const STEP: Record<string, (at: number, n: number) => number> = {
+  ArrowDown: (at, n) => Math.min(n - 1, at + 1),
+  ArrowRight: (at, n) => Math.min(n - 1, at + 1),
+  ArrowUp: (at) => Math.max(0, at - 1),
+  ArrowLeft: (at) => Math.max(0, at - 1),
+  Home: () => 0,
+  End: (_, n) => n - 1,
+};
+
+export const ZOOM_MIN = 0.05;
+export const ZOOM_MAX = 2;
+const ZOOM_STEP = 1.5;
+const NARROW = "(max-width: 900px)";
+export const PHONE_FLOOR = 0.5;
+
+export function fitScale(canvas: number, room: number): number {
+  if (canvas <= 0 || room <= 0) return 1;
+  return Math.max(ZOOM_MIN, Math.min(1, room / canvas));
+}
+
+function useRoom(el: React.RefObject<HTMLDivElement | null>): number {
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const box = el.current;
+    if (!box) return;
+    setRoom(box.clientWidth);
+    if (typeof ResizeObserver !== "function") return;
+    const watch = new ResizeObserver(() => setRoom(box.clientWidth));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [el]);
+  return room;
+}
+
+export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }: StageProps) {
+  const stage = useRef<HTMLDivElement>(null);
+  const room = useRoom(stage);
+  const narrow = useMedia(NARROW);
+  const [zoom, setZoom] = useState<number | "fit" | undefined>(undefined);
+  const uid = useId();
+  const [focus, setFocus] = useState<string>();
+  const order = useMemo(() => readingOrder(graph, layout), [graph, layout]);
+  const at = useMemo(() => new Map(order.map((id, i) => [id, i] as const)), [order]);
+  const stop = focus !== undefined && at.has(focus) ? focus : selected !== undefined && at.has(selected) ? selected : order[0];
+  const svg = useRef<SVGSVGElement>(null);
+  const move = (from: string, key: string): boolean => {
+    const step = STEP[key];
+    const i = at.get(from);
+    if (!step || i === undefined || order.length === 0) return false;
+    const to = order[step(i, order.length)]!;
+    setFocus(to);
+    for (const el of svg.current?.querySelectorAll<SVGGElement>("[data-node]") ?? []) if (el.getAttribute("data-node") === to) el.focus();
+    return true;
+  };
   const b = layout.bounds;
   const lit = litNodes(graph, on, selected, dir);
+  const found = useMemo(() => (hits ? new Set(hits) : undefined), [hits]);
   const width = b.w + MARGIN * 2;
   const height = b.h + MARGIN * 2;
+  const fit = fitScale(width, room);
+  const mode = zoom ?? (narrow ? (fit >= PHONE_FLOOR ? "fit" : PHONE_FLOOR) : 1);
+  const scale = mode === "fit" ? fit : mode;
+  const kept = useRef<{ x: number; y: number } | undefined>(undefined);
+  const rescale = (next: number | "fit"): void => {
+    const box = stage.current;
+    if (box) kept.current = { x: (box.scrollLeft + box.clientWidth / 2) / scale, y: (box.scrollTop + box.clientHeight / 2) / scale };
+    setZoom(next === "fit" ? "fit" : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next)));
+  };
+  useEffect(() => {
+    const box = stage.current;
+    const c = kept.current;
+    kept.current = undefined;
+    if (!box || !c) return;
+    box.scrollLeft = c.x * scale - box.clientWidth / 2;
+    box.scrollTop = c.y * scale - box.clientHeight / 2;
+  }, [scale]);
+  const centred = useRef(false);
+  useEffect(() => {
+    const box = stage.current;
+    if (centred.current || !box || zoom !== undefined || room === 0) return;
+    centred.current = true;
+    const central = graph.nodes.find((n) => n.tone === "central");
+    const at = central ? layout.boxes.get(central.id) : undefined;
+    if (!at) return;
+    box.scrollLeft = (at.x + at.w / 2 - (b.x - MARGIN)) * scale - box.clientWidth / 2;
+    box.scrollTop = (at.y + at.h / 2 - (b.y - MARGIN)) * scale - box.clientHeight / 2;
+  }, [room, scale]);
+  const pct = Math.round(scale * 100);
   return (
-    <div className="og-stage" data-field="stage" tabIndex={-1}>
-      <svg className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={width} height={height} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
+    <div className="og-stage-wrap">
+    <div className="og-zoom" role="group" aria-label="Zoom">
+      <button type="button" className="og-chip og-plain" aria-label="Zoom out" disabled={scale <= ZOOM_MIN} onClick={() => rescale(scale / ZOOM_STEP)}>
+        −
+      </button>
+      <button type="button" className="og-chip og-plain" aria-pressed={mode === "fit"} onClick={() => rescale("fit")}>
+        fit
+      </button>
+      <button type="button" className="og-chip og-plain" aria-label="Zoom in" disabled={scale >= ZOOM_MAX} onClick={() => rescale(scale * ZOOM_STEP)}>
+        +
+      </button>
+      <span className="og-zoom-pct" data-field="zoom" aria-live="polite">
+        {pct + "%"}
+      </span>
+    </div>
+    <div ref={stage} className="og-stage" data-field="stage" data-scale={scale} tabIndex={-1}>
+      <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={Math.round(width * scale)} height={Math.round(height * scale)} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
         <defs>
           {EDGE_KINDS.map((k) => (
             <marker key={k} id={"og-m-" + k} className={"og-mk og-mk-" + k} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -52,11 +161,11 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
           })}
         </g>
         <g>
-          {graph.nodes.map((n) => {
+          {graph.nodes.map((n, i) => {
             const box = layout.boxes.get(n.id);
             const text = layout.text.get(n.id);
             if (!box || !text) return null;
-            const cls = ["og-node", "og-" + n.kind, n.tone ? "og-tone-" + n.tone : "", selected === n.id ? "og-sel" : "", selected && !lit.has(n.id) ? "og-dim" : ""].filter(Boolean).join(" ");
+            const cls = ["og-node", "og-" + n.kind, n.tone ? "og-tone-" + n.tone : "", selected === n.id ? "og-sel" : "", (selected && !lit.has(n.id)) || (found && !found.has(n.id) && n.id !== selected) ? "og-dim" : "", found?.has(n.id) ? "og-hit" : ""].filter(Boolean).join(" ");
             const pick = (): void => onSelect(selected === n.id ? undefined : n.id);
             return (
               <g
@@ -65,26 +174,27 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
                 data-node={n.id}
                 data-kind={n.kind}
                 role="button"
-                tabIndex={0}
+                tabIndex={stop === n.id ? 0 : -1}
                 aria-pressed={selected === n.id}
-                aria-label={n.label + ", " + n.sub}
+                aria-labelledby={`${uid}n${i}l ${uid}n${i}s`}
                 onClick={(ev) => {
                   ev.stopPropagation();
                   pick();
                 }}
+                onFocus={() => setFocus(n.id)}
                 onKeyDown={(ev) => {
                   if (ev.key === "Enter" || ev.key === " ") {
                     ev.preventDefault();
                     pick();
-                  }
+                  } else if (move(n.id, ev.key)) ev.preventDefault();
                 }}
               >
                 <title>{n.label + ", " + n.sub}</title>
                 <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={9} />
-                <text className="og-label" x={box.x + box.w / 2} y={box.y + box.h / 2 - 2} textAnchor="middle">
+                <text id={`${uid}n${i}l`} className="og-label" x={box.x + box.w / 2} y={box.y + box.h / 2 - 2} textAnchor="middle">
                   {text.label}
                 </text>
-                <text className="og-sub" x={box.x + box.w / 2} y={box.y + box.h / 2 + 14} textAnchor="middle">
+                <text id={`${uid}n${i}s`} className="og-sub" x={box.x + box.w / 2} y={box.y + box.h / 2 + 14} textAnchor="middle">
                   {text.sub}
                 </text>
               </g>
@@ -104,6 +214,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, onSelect }: Stag
           })}
         </g>
       </svg>
+    </div>
     </div>
   );
 }

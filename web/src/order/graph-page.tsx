@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSetAtom } from "jotai";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { findAtom, finder, findStepAtom, useFound } from "./find";
 import type { AriaClient } from "figaro-forms/aria";
 import { bare } from "./charter";
 import type { ReadyView, Read } from "./derive";
 import { EDGE_KINDS, collapse, graphOf, nodeAt, type EdgeKind, type Graph } from "./graph";
 import { KINDS, NEXT_DIR, VIEWS, type Dir } from "./graph-kinds";
-import { layoutOf } from "./graph-layout";
+import { layoutKey, layoutOf } from "./graph-layout";
 import { Detail, Overview } from "./graph-side";
 import { Stage } from "./graph-view";
 import { entriesOf, type GraphView } from "./queue";
@@ -41,9 +42,26 @@ export function GraphPage({ client, view, reads, page, overrides }: { client: Ar
   const entries = useMemo(() => new Map(reads.flatMap((r) => (r.queue ? [[bare(r.id), entriesOf(r.form.root)] as const] : []))), [reads]);
   const full = useMemo<Graph>(() => graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: page.nameOf, now: minute * 60_000 }), [view.topology, view.atlas, entries, page.nameOf, minute]);
   const graph = useMemo(() => (page.route.view === "command" ? collapse(full) : full), [full, page.route.view]);
-  const layout = useMemo(() => layoutOf(graph), [graph]);
+  const shape = useMemo(() => layoutKey(graph), [graph]);
+  const layout = useMemo(() => layoutOf(graph), [shape]);
   const selected = nodeAt(graph, page.route.node);
   const bad = useMemo(() => unreadableOf(reads), [reads]);
+  const query = useAtomValue(findAtom);
+  const step = useAtomValue(findStepAtom);
+  const hits = useMemo(() => {
+    const match = finder(query);
+    if (!match) return undefined;
+    return graph.nodes.filter((n) => match(n.label, n.sub, n.holder) || (n.kind === "queue" && (entries.get(bare(n.id)) ?? []).some((e) => match(e.title, e.id, e.owner)))).map((n) => n.id);
+  }, [query, graph, entries]);
+  useFound(hits?.length);
+  const stepped = useRef(step);
+  useEffect(() => {
+    if (step === stepped.current) return;
+    stepped.current = step;
+    if (!hits || hits.length === 0) return;
+    const at = selected ? hits.indexOf(selected.id) : -1;
+    open({ node: hits[(at + 1) % hits.length] });
+  }, [step]);
 
   useEffect(() => {
     if (!selected) return;
@@ -96,8 +114,8 @@ export function GraphPage({ client, view, reads, page, overrides }: { client: Ar
         </p>
       )}
       <div className="og-wrap">
-        <Stage graph={graph} layout={layout} selected={selected?.id} on={on} dir={dir} anim={anim} onSelect={select} />
-        <aside className="og-side" aria-live="polite">
+        <Stage graph={graph} layout={layout} selected={selected?.id} on={on} dir={dir} anim={anim} hits={hits} onSelect={select} />
+        <aside className="og-side" aria-live="polite" tabIndex={0} aria-label="Details">
           {selected ? <Detail node={selected} graph={graph} on={on} client={client} page={page} central={view.central} /> : <Overview graph={graph} view={page.route.view} on={on} />}
         </aside>
       </div>

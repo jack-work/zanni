@@ -27,8 +27,21 @@ async function until<T>(read: () => T | undefined): Promise<T> {
   throw new Error("never arrived");
 }
 
-export async function fixtureGraph(): Promise<Graph> {
-  const core = (mock as unknown as { create(o: object): any }).create({ step: 1, roles: fixture.roles, topology: fixture.topology });
+export function crowdRoles(n: number): Role[] {
+  const out: Role[] = [];
+  for (let c = 0; c < n; c++) {
+    const h = (0xfa000000 + c).toString(16);
+    const target = h + h + h + h;
+    const id = "@c0de" + (0x1000 + c).toString(16).padStart(4, "0");
+    const name = "Crowd Seat " + c;
+    const reports = c < 20 ? "@c0de0001" : "@c0de" + (0x1000 + (c % 20)).toString(16);
+    out.push({ id, name, target, form: { name, "role-name": name, "target-aria": target, chartered: { seat: "seat" + c, regiment: c % 2 ? "frontend" : "backend", "reports-to": reports, root: "@c0de0001" } } });
+  }
+  return out;
+}
+
+export async function fixtureGraph(crowd = 0): Promise<Graph> {
+  const core = (mock as unknown as { create(o: object): any }).create({ step: 1, roles: [...fixture.roles, ...crowdRoles(crowd)], topology: fixture.topology, figaros: crowd });
   const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   const store = createStore();
   store.set(orderClientAtom, client);

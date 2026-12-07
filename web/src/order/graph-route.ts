@@ -172,6 +172,61 @@ function pathData(path: readonly Cubic[]): string {
   return "M" + round(first.x) + "," + round(first.y) + path.map((c) => " C" + [c[1], c[2], c[3]].map((p) => round(p.x) + "," + round(p.y)).join(" ")).join("");
 }
 
+const CELL = 96;
+const REACH = 480;
+
+class Grid {
+  private readonly cells = new Map<number, number[]>();
+  private readonly stamp: number[];
+  private tick = 0;
+
+  constructor(readonly rects: readonly Rect[]) {
+    this.stamp = new Array<number>(rects.length).fill(0);
+    rects.forEach((r, i) => {
+      for (let cx = Math.floor(r.x0 / CELL); cx <= Math.floor(r.x1 / CELL); cx++)
+        for (let cy = Math.floor(r.y0 / CELL); cy <= Math.floor(r.y1 / CELL); cy++) {
+          const k = this.key(cx, cy);
+          const list = this.cells.get(k);
+          if (list) list.push(i);
+          else this.cells.set(k, [i]);
+        }
+    });
+  }
+
+  private key(cx: number, cy: number): number {
+    return (cx + 32768) * 65536 + (cy + 32768);
+  }
+
+  near(x0: number, y0: number, x1: number, y1: number, hit: (i: number) => boolean): boolean {
+    const t = ++this.tick;
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++)
+      for (let cy = Math.floor(y0 / CELL); cy <= Math.floor(y1 / CELL); cy++) {
+        const list = this.cells.get(this.key(cx, cy));
+        if (!list) continue;
+        for (const i of list) {
+          if (this.stamp[i] === t) continue;
+          this.stamp[i] = t;
+          if (hit(i)) return true;
+        }
+      }
+    return false;
+  }
+
+  crossed(p: Pt, q: Pt, skip?: (i: number) => boolean): boolean {
+    const test = (i: number): boolean => !skip?.(i) && crossesRect(p, q, this.rects[i]!);
+    const dx = q.x - p.x;
+    const dy = q.y - p.y;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / CELL));
+    let a = p;
+    for (let s = 1; s <= steps; s++) {
+      const b = s === steps ? q : { x: p.x + (dx * s) / steps, y: p.y + (dy * s) / steps };
+      if (this.near(Math.min(a.x, b.x) - EPS, Math.min(a.y, b.y) - EPS, Math.max(a.x, b.x) + EPS, Math.max(a.y, b.y) + EPS, test)) return true;
+      a = b;
+    }
+    return false;
+  }
+}
+
 class Heap {
   private readonly items: [number, number][] = [];
   push(cost: number, id: number): void {
@@ -209,67 +264,90 @@ class Heap {
 }
 
 class Field {
-  readonly padded: readonly Rect[];
+  readonly padded: Grid;
+  readonly tight: Grid;
+  readonly ids: readonly string[];
   readonly corners: Pt[] = [];
-  readonly links: [number, number][][] = [];
+  private readonly links: ([number, number][] | undefined)[] = [];
+  private cornerGrid: Grid;
 
   constructor(boxes: ReadonlyMap<string, Box>) {
-    this.padded = [...boxes.values()].map((box) => rectOf(box, PAD));
-    for (const r of this.padded) {
+    this.ids = [...boxes.keys()];
+    const padded = [...boxes.values()].map((box) => rectOf(box, PAD));
+    this.padded = new Grid(padded);
+    this.tight = new Grid([...boxes.values()].map((box) => rectOf(box, 6)));
+    padded.forEach((r, ri) => {
       for (const p of [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 }]) {
-        if (!this.padded.some((o) => o !== r && inside(p, o))) this.corners.push(p);
+        if (!this.padded.near(p.x, p.y, p.x, p.y, (i) => i !== ri && inside(p, padded[i]!))) this.corners.push(p);
       }
-    }
-    for (let i = 0; i < this.corners.length; i++) this.links.push([]);
-    for (let i = 0; i < this.corners.length; i++) {
-      for (let j = i + 1; j < this.corners.length; j++) {
-        if (this.clear(this.corners[i]!, this.corners[j]!)) {
-          const d = dist(this.corners[i]!, this.corners[j]!);
-          this.links[i]!.push([j, d]);
-          this.links[j]!.push([i, d]);
-        }
-      }
-    }
+    });
+    this.cornerGrid = new Grid(this.corners.map((p) => ({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })));
   }
 
   clear(p: Pt, q: Pt): boolean {
-    return !this.padded.some((r) => crossesRect(p, q, r));
+    return !this.padded.crossed(p, q);
+  }
+
+  private nearCorners(p: Pt, reach: number): number[] {
+    const out: number[] = [];
+    this.cornerGrid.near(p.x - reach, p.y - reach, p.x + reach, p.y + reach, (j) => {
+      out.push(j);
+      return false;
+    });
+    return out.sort((x, y) => x - y);
+  }
+
+  private visible(p: Pt, self: number): [number, number][] {
+    const out: [number, number][] = [];
+    for (const j of this.nearCorners(p, REACH)) if (j !== self && this.clear(p, this.corners[j]!)) out.push([j, dist(p, this.corners[j]!)]);
+    if (out.length > 0) return out;
+    for (let j = 0; j < this.corners.length; j++) if (j !== self && this.clear(p, this.corners[j]!)) out.push([j, dist(p, this.corners[j]!)]);
+    return out;
+  }
+
+  linksOf(i: number): [number, number][] {
+    const held = this.links[i];
+    if (held) return held;
+    const out = this.visible(this.corners[i]!, i);
+    this.links[i] = out;
+    return out;
   }
 
   shortest(from: Pt, to: Pt): Pt[] | undefined {
     if (this.clear(from, to)) return [from, to];
     const n = this.corners.length;
-    const nodes = [...this.corners, from, to];
     const S = n;
     const T = n + 1;
-    const reach = (p: Pt): [number, number][] => {
-      const out: [number, number][] = [];
-      for (let i = 0; i < n; i++) if (this.clear(p, this.corners[i]!)) out.push([i, dist(p, this.corners[i]!)]);
-      return out;
-    };
-    const fromS = reach(from);
-    const toT = new Map(reach(to));
-    const best = new Array<number>(n + 2).fill(Infinity);
-    const prev = new Array<number>(n + 2).fill(-1);
+    const at = (i: number): Pt => (i === S ? from : i === T ? to : this.corners[i]!);
+    const fromS = this.visible(from, -1);
+    const toT = new Map(this.visible(to, -1));
+    const best = new Map<number, number>([[S, 0]]);
+    const prev = new Map<number, number>();
     const heap = new Heap();
-    best[S] = 0;
-    heap.push(0, S);
+    const h = (i: number): number => dist(at(i), to);
+    heap.push(h(S), S);
     for (let it = heap.pop(); it; it = heap.pop()) {
-      const [cost, u] = it;
-      if (cost > best[u]!) continue;
+      const [f, u] = it;
+      const cost = best.get(u)!;
+      if (f > cost + h(u) + EPS) continue;
       if (u === T) break;
-      const edges: [number, number][] = u === S ? fromS : [...this.links[u]!, ...(toT.has(u) ? ([[T, toT.get(u)!]] as [number, number][]) : [])];
-      for (const [v, w] of edges) {
-        if (cost + w < best[v]!) {
-          best[v] = cost + w;
-          prev[v] = u;
-          heap.push(cost + w, v);
+      const step = (v: number, w: number): void => {
+        if (cost + w < (best.get(v) ?? Infinity) - EPS) {
+          best.set(v, cost + w);
+          prev.set(v, u);
+          heap.push(cost + w + h(v), v);
         }
+      };
+      if (u === S) for (const [v, w] of fromS) step(v, w);
+      else {
+        for (const [v, w] of this.linksOf(u)) step(v, w);
+        const last = toT.get(u);
+        if (last !== undefined) step(T, last);
       }
     }
-    if (!Number.isFinite(best[T]!)) return undefined;
+    if (!best.has(T)) return undefined;
     const out: Pt[] = [];
-    for (let at = T; at !== -1; at = prev[at]!) out.push(nodes[at]!);
+    for (let i: number | undefined = T; i !== undefined; i = prev.get(i)) out.push(at(i));
     return out.reverse();
   }
 }
@@ -289,10 +367,10 @@ interface Plan {
 }
 
 function plan(field: Field, boxes: ReadonlyMap<string, Box>, a: string, b: string, ea: End, eb: End): Plan | undefined {
-  const others = [...boxes].filter(([id]) => id !== a && id !== b).map(([, box]) => rectOf(box, 6));
+  const ends = (i: number): boolean => field.ids[i] === a || field.ids[i] === b;
   const clearOf = (path: readonly Cubic[]): boolean => {
     const pts = sample(path);
-    for (let i = 1; i < pts.length; i++) if (others.some((r) => crossesRect(pts[i - 1]!, pts[i]!, r))) return false;
+    for (let i = 1; i < pts.length; i++) if (field.tight.crossed(pts[i - 1]!, pts[i]!, ends)) return false;
     return true;
   };
   const k = Math.max(20, Math.min(140, dist(ea.pt, eb.pt) * 0.45));
@@ -314,18 +392,17 @@ function plan(field: Field, boxes: ReadonlyMap<string, Box>, a: string, b: strin
   return { path, cost: pathLength(points) + BEND * turns(points) + 24 };
 }
 
-function labelAt(path: readonly Cubic[], text: string, boxes: ReadonlyMap<string, Box>): Pt | undefined {
+function labelAt(path: readonly Cubic[], text: string, bare: Grid): Pt | undefined {
   if (!text) return undefined;
   const pts = sample(path);
   const total = pathLength(pts);
   const width = text.length * 6.6 + 8;
   const free = (p: Pt): boolean => {
     const r: Rect = { x0: p.x - width / 2, y0: p.y - 9, x1: p.x + width / 2, y1: p.y + 9 };
-    for (const b of boxes.values()) {
-      const o = rectOf(b, 0);
-      if (r.x0 < o.x1 && r.x1 > o.x0 && r.y0 < o.y1 && r.y1 > o.y0) return false;
-    }
-    return true;
+    return !bare.near(r.x0, r.y0, r.x1, r.y1, (i) => {
+      const o = bare.rects[i]!;
+      return r.x0 < o.x1 && r.x1 > o.x0 && r.y0 < o.y1 && r.y1 > o.y0;
+    });
   };
   const at = (fraction: number): Pt => {
     let left = total * fraction;
@@ -362,6 +439,7 @@ function candidates(from: Box, to: Box): Side[] {
 
 export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire[]): Route[] {
   const field = new Field(boxes);
+  const bare = new Grid([...boxes.values()].map((box) => rectOf(box, 0)));
   const chosen: { sa: Side; sb: Side }[] = [];
   const fallback = (w: Wire): { sa: Side; sb: Side } => {
     const a = boxes.get(w.a)!;
@@ -421,6 +499,6 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
     const ea = endOf(a, sides.sa, offsets.get(index + "|a") ?? 0);
     const eb = endOf(b, sides.sb, offsets.get(index + "|b") ?? 0);
     const p = plan(field, boxes, w.a, w.b, ea, eb) ?? { path: rounded([ea.pt, eb.pt]), cost: 0 };
-    return { d: pathData(p.path), lp: labelAt(p.path, w.label, boxes), samples: sample(p.path) };
+    return { d: pathData(p.path), lp: labelAt(p.path, w.label, bare), samples: sample(p.path) };
   });
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Button, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
-import { boardHash, boardOf, LinkMemo } from "./board";
+import { boardOf, LinkMemo } from "./board";
 import { BoardPage } from "./board-page";
 import { EntrySheet } from "./entry-sheet";
 import { GraphPage } from "./graph-page";
@@ -11,10 +11,10 @@ import { useRoleQueue } from "./queue-detail";
 import { orderHash } from "./queue";
 import { namerOf } from "./roles";
 import { scoped, type PageContext } from "./rows";
-import { Status, StandingNote } from "./standing";
+import { StandingNote } from "./standing";
+import { OrderBar } from "./bar";
 import { queueFormsOf, sameId, type QueueForm } from "./charter";
 import type { MissingWhy, OrderView, Standing } from "./derive";
-import { issuesHash } from "./issues-route";
 import { issuesRouteAtom } from "./issues-state";
 import { boardRouteAtom, carryCentralAtom, linkAtom, openAtom, orderClientAtom, orderRouteAtom, pageAtom, readsAtom, treeStateAtom, type Page } from "./state";
 
@@ -102,6 +102,7 @@ function OrderApp() {
   const open = useSetAtom(openAtom);
   const shown = useLastComplete(useAtomValue(pageAtom), route.central);
   const carry = useSetAtom(carryCentralAtom);
+  const asks = useAsksCount();
   const now = useTick(30_000);
   useEffect(() => {
     if (shown.view.central) carry();
@@ -110,15 +111,7 @@ function OrderApp() {
   const page = useMemo<PageContext>(() => ({ now, nameOf, route, openIn: (node, entry) => open({ node, entry }) }), [now, nameOf, route, open]);
   return (
     <div className="ord" data-link={link}>
-      <header className="ord-bar">
-        <span className="ord-mark">order</span>
-        <h1 className="ord-h1">Work orders</h1>
-        <AsksLink />
-        <a className="ord-link ord-nav" href={issuesHash()}>
-          Issues
-        </a>
-        <Status link={link} />
-      </header>
+      <OrderBar here="orders" title="Work orders" link={link} asks={asks} />
       <main className="ord-main" data-standing={shown.standing} tabIndex={-1}>
         {shown.view.kind !== "loading" && link !== "signedout" && <StandingNote standing={shown.standing} link={link} />}
         <Body page={page} shown={shown} />
@@ -128,15 +121,10 @@ function OrderApp() {
   );
 }
 
-function AsksLink() {
+function useAsksCount(): number {
   const reads = useAtomValue(readsAtom);
   const memo = useMemo(() => new LinkMemo(), []);
-  const count = useMemo(() => boardOf(reads, 0, [], memo).asks.length, [reads, memo]);
-  return (
-    <a className="ord-link ord-nav" href={boardHash()} data-field="asks-link" data-count={count}>
-      {"Asks" + (count > 0 ? " " + count : "")}
-    </a>
-  );
+  return useMemo(() => boardOf(reads, 0, [], memo).asks.length, [reads, memo]);
 }
 
 export function App() {

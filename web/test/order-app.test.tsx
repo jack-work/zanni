@@ -243,6 +243,109 @@ describe("the order page: relations and queue forms", () => {
     expect(link.getAttribute("href")).toMatch(/^#\/%40c0de0001/);
   });
 
+  it("finds nodes by their words, entries by title through their queue, and steps through them on Enter", async () => {
+    mount();
+    await shown();
+    const box = screen.getByRole("searchbox", { name: "Find on this page" });
+    fireEvent.change(box, { target: { value: "brisk" } });
+    const hit = [...document.querySelectorAll("[data-node].og-hit")].map((n) => n.getAttribute("data-node"));
+    expect(hit).toEqual(["@c0de0101"]);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe("1 match");
+    expect(document.querySelectorAll("[data-node].og-dim").length).toBe(document.querySelectorAll("[data-node]").length - 1);
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(node("@c0de0101").classList.contains("og-sel")).toBe(true));
+    fireEvent.change(box, { target: { value: "frontier" } });
+    const many = document.querySelectorAll("[data-node].og-hit").length;
+    expect(many).toBeGreaterThan(1);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe(many + " matches");
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(document.querySelector("[data-node].og-sel.og-hit")).not.toBeNull());
+  });
+
+  it("lets the keyboard reach and scroll the side panel even when it holds no link", async () => {
+    mount();
+    await shown();
+    const side = document.querySelector<HTMLElement>("aside.og-side")!;
+    expect(side.querySelector('[data-field="overview"]')).not.toBeNull();
+    expect(side.tabIndex).toBe(0);
+    expect(side.getAttribute("aria-label")).toBe("Details");
+  });
+
+  it("zooms the graph in and out from its own controls, and fits it to the stage's width", async () => {
+    const width = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth")!;
+    Object.defineProperty(Element.prototype, "clientWidth", { configurable: true, get: () => 358 });
+    try {
+      mount();
+      await shown();
+      const svg = document.querySelector<SVGSVGElement>(".og-svg")!;
+      const canvas = Number(svg.getAttribute("viewBox")!.split(" ")[2]);
+      expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas));
+      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas * 1.5));
+      expect(document.querySelector('[data-field="zoom"]')!.textContent).toBe("150%");
+      fireEvent.click(screen.getByRole("button", { name: "fit" }));
+      expect(Number(svg.getAttribute("width"))).toBe(358);
+      expect(screen.getByRole("button", { name: "fit" }).getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+      expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas * (358 / canvas / 1.5)));
+    } finally {
+      Object.defineProperty(Element.prototype, "clientWidth", width);
+    }
+  });
+
+  it("opens a phone at half scale on the central command when fitting would shrink the nodes below a finger", async () => {
+    const width = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth")!;
+    Object.defineProperty(Element.prototype, "clientWidth", { configurable: true, get: () => 358 });
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width: 900px"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+    try {
+      mount();
+      await shown();
+      const svg = document.querySelector<SVGSVGElement>(".og-svg")!;
+      const canvas = Number(svg.getAttribute("viewBox")!.split(" ")[2]);
+      expect(358 / canvas).toBeLessThan(0.5);
+      await waitFor(() => expect(Number(svg.getAttribute("width"))).toBe(Math.round(canvas * 0.5)));
+      expect(document.querySelector('[data-field="zoom"]')!.textContent).toBe("50%");
+      fireEvent.click(screen.getByRole("button", { name: "fit" }));
+      expect(Number(svg.getAttribute("width"))).toBe(358);
+    } finally {
+      window.matchMedia = media;
+      Object.defineProperty(Element.prototype, "clientWidth", width);
+    }
+  });
+
+  it("names each node by the words drawn in it", async () => {
+    mount();
+    await shown();
+    for (const g of document.querySelectorAll<SVGGElement>("[data-node]")) {
+      expect(g.getAttribute("aria-label")).toBeNull();
+      const named = g.getAttribute("aria-labelledby")!.split(" ").map((id) => document.getElementById(id));
+      expect(named).toEqual([g.querySelector(".og-label"), g.querySelector(".og-sub")]);
+    }
+  });
+
+  it("is one tab stop: the arrow keys walk the nodes top to bottom, Home and End jump", async () => {
+    mount();
+    await shown();
+    const all = [...document.querySelectorAll<SVGGElement>("[data-node]")];
+    const stops = all.filter((n) => n.getAttribute("tabindex") === "0");
+    expect(stops).toHaveLength(1);
+    const ys = all.map((n) => Number(n.querySelector("rect")!.getAttribute("y")));
+    expect(Number(stops[0]!.querySelector("rect")!.getAttribute("y"))).toBe(Math.min(...ys));
+    stops[0]!.focus();
+    fireEvent.keyDown(stops[0]!, { key: "ArrowDown" });
+    const second = document.activeElement as SVGGElement;
+    expect(second).not.toBe(stops[0]);
+    expect(second.getAttribute("data-node")).not.toBeNull();
+    await waitFor(() => expect(second.getAttribute("tabindex")).toBe("0"));
+    expect(document.querySelectorAll('[data-node][tabindex="0"]')).toHaveLength(1);
+    fireEvent.keyDown(second, { key: "End" });
+    const last = document.activeElement as SVGGElement;
+    expect(Number(last.querySelector("rect")!.getAttribute("y"))).toBe(Math.max(...ys));
+    fireEvent.keyDown(last, { key: "Home" });
+    expect(document.activeElement).toBe(stops[0]);
+  });
+
   it("links a role to the queue forms it studies, and says which it cannot find", async () => {
     mount();
     await shown();
@@ -652,9 +755,50 @@ describe("the order page: what a repaint costs", () => {
     expect(vi.mocked(graphModule.graphOf).mock.calls.length).toBe(graphs);
     expect(vi.mocked(layoutModule.layoutOf).mock.calls.length).toBe(layouts);
   });
+
+  it("does not lay the graph out again when only the minute moves", async () => {
+    const ticks: (() => void)[] = [];
+    const real = window.setInterval;
+    const spy = vi.spyOn(window, "setInterval").mockImplementation(((fn: () => void, ms?: number) => {
+      if (ms === 30_000) ticks.push(fn);
+      return real(fn, ms);
+    }) as typeof window.setInterval);
+    try {
+      mount();
+      await shown();
+      await new Promise((r) => setTimeout(r, 100));
+      const graphs = vi.mocked(graphModule.graphOf).mock.calls.length;
+      const layouts = vi.mocked(layoutModule.layoutOf).mock.calls.length;
+      const at = Date.now() + 5 * 60_000;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(at);
+      act(() => ticks.forEach((t) => t()));
+      await waitFor(() => expect(vi.mocked(graphModule.graphOf).mock.calls.length).toBeGreaterThan(graphs));
+      expect(vi.mocked(layoutModule.layoutOf).mock.calls.length).toBe(layouts);
+      clock.mockRestore();
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("the order page: the asks board", () => {
+  it("finds asks by their words and says how many match", async () => {
+    const roles = structuredClone(fixture.roles);
+    roles.find((r) => r.name === "Crown")!.form.comms = { pending: { "widget-keys": "Rotate the widget keys.", "zanni-pick": "Pick A or B for the gallery.", undated: "Say yes or no." } };
+    window.location.hash = "#/asks";
+    mount({ roles });
+    await waitFor(() => expect(document.querySelectorAll(".ord-ask")).toHaveLength(3), { timeout: 3000 });
+    const box = screen.getByRole("searchbox", { name: "Find on this page" });
+    fireEvent.change(box, { target: { value: "widget" } });
+    expect([...document.querySelectorAll(".ord-ask")].map((a) => a.getAttribute("data-ask"))).toEqual(["pending:c0de0001c0de0001c0de0001c0de0001:widget-keys"]);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe("1 match");
+    fireEvent.change(box, { target: { value: "nothing like this" } });
+    expect(document.querySelector('[data-field="no-match"]')!.textContent).toBe("No ask matches.");
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(document.querySelectorAll(".ord-ask")).toHaveLength(3);
+    expect(document.querySelector('[data-field="found"]')!.textContent).toBe("");
+  });
+
   it("says a deep-linked ask is no longer open, and not before the forms are read", async () => {
     window.location.hash = "#/asks/" + encodeURIComponent("pending:c0de0001:long-closed");
     mount();
