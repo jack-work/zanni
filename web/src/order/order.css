@@ -175,7 +175,11 @@ body.ord-page {
 }
 .og-chip i { width: 18px; border-top: 3px solid var(--c); }
 .og-chip.og-dash i { border-top-style: dashed; }
-.og-chip[aria-pressed="false"] { opacity: 0.35; border-style: dashed; }
+.og-chip[aria-pressed="false"] { --c: var(--og-dim); border-style: dashed; }
+.og-chip[aria-pressed="false"] i { opacity: 0.35; }
+@media (pointer: coarse) {
+  .og-chip { min-height: 44px; border-radius: 22px; }
+}
 .og-view { --c: var(--og-gold); }
 .og-plain { --c: var(--og-dim); }
 .og-c-under { --c: var(--og-under); }
