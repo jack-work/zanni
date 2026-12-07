@@ -50,87 +50,35 @@ CSP would block it. `THIRD-PARTY.txt` carries the notices and the upstream map.
 
 ## Home screen
 
-The page installs to an iPhone home screen and opens standalone.
-
-### Page head
-
-`index.html` carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`,
-the home screen title (`figaro`) and a 180 px opaque `apple-touch-icon`.
-`web/vite.manifest.ts` emits the manifest, its three icons (192, 512 and a 512
-maskable) and the launch images as hashed assets, and writes the manifest link,
-`theme-color` and the launch image links into the built page. The manifest's two
-colours and `theme-color` are `--stage` from `gesso.css`, the composer's colour.
-
-### Status bar
-
-The page sets no `apple-mobile-web-app-status-bar-style`. On iOS 26 a
-`black-translucent` app is frosted under the status bar whatever the page
-paints, and launched upright it starts a status bar short, leaving an empty band
-at the bottom (WebKit bugs 301108 and 317153). Without the style the page starts
-below the status bar, and iOS fills the bar with the colour of the fixed or
-sticky box under its top centre. That box is `.fw-status`: sticky at the top,
-full width, in the composer's colour.
-
-iOS reads the style when the app is added. An app added while the page still set
-`black-translucent` keeps the frosted bar until it is removed and added again;
-`.fw-status` pads its top by `env(safe-area-inset-top)`, which is 0 in a fresh
-install and the status bar's height in such an old one, so both read correctly.
-
-### Icon
-
-iOS masks the icon to its own rounded square and a page cannot change the mask.
-The icons are `web/icons/*.png`, drawn by `bin/figchat-icons` from the 26 px
-head in `assets/parla` and the tokens in `gesso.css`: every head pixel is a whole
-number of icon pixels, and the ground around it is the page's own two-colour
-dither, one head pixel to a cell. The default is the head in an arch with a
-two-tone gold edge on the stage. `bin/figchat-icons --option N --out web/icons`
-redraws the set for another option, and `--preview DIR` draws all of them to look
-at. The 180 px icon and the 192 and 512 px ones are opaque (iOS paints a
-transparent icon black); the maskable one keeps everything but its ground inside
-the middle 80% circle.
-
-### Launch images
-
-Safari builds no launch screen from the manifest's `background_color` and icon
-(MDN lists no support, and iOS 26 notes say the same; not yet seen on a phone).
-It takes a `<link rel="apple-touch-startup-image">` whose media query names the
-screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists
-the portrait screens of the iPhones iOS 26 runs on; `bin/figchat-icons` draws
-one image for each, the page's ground in its dither with the icon's arch at the
-centre, so opening the app does not flash another ground. Landscape launches and
-iPads get iOS's own screen.
-
-### What needs a reinstall
-
-iOS reads the status bar style, the icon and the launch images when the app is
-added to the home screen. A change to any of them shows only after the app is
-removed and added again.
-
-### Manifest and the edge
+The page installs to an iPhone home screen and opens standalone. `index.html`
+carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`, the
+`black-translucent` status bar style, the home screen title and a 180 px opaque
+`apple-touch-icon`. `web/vite.manifest.ts` emits the manifest and its three
+icons (192, 512 and a 512 maskable) as hashed assets and puts the manifest link
+and `theme-color` into the built page. The manifest's two colours and
+`theme-color` are `--stage` from `gesso.css`, which is the composer's colour.
+The icons are `web/icons/*.png`: the 26 px head from `assets/parla` on that
+colour, scaled by whole steps.
 
 The manifest's `start_url` and `scope` are the absolute path the shell is served
-at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev
-both serve `/chat/`). The link says `crossorigin="use-credentials"`: a manifest
-is fetched without cookies unless it does, and the edge signs people in before
-it serves anything under `/chat/`. The edge needs `manifest-src 'self'` in the
-page policy (`lib/figchat-routes.nix` has it) and should answer a `.webmanifest`
-under `/chat/assets/` as `application/manifest+json`; Caddy's mime table has no
-entry for the extension.
+at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev both
+serve `/chat/`). The link says `crossorigin="use-credentials"`:
+a manifest is fetched without cookies unless it does, and the edge signs people
+in before it serves anything under `/chat/`. The edge needs `manifest-src 'self'`
+in the page policy (`lib/figchat-routes.nix` has it) and should answer a
+`.webmanifest` under `/chat/assets/` as `application/manifest+json`; Caddy's
+mime table has no entry for the extension.
 
-### Safe areas and the window
-
-`.fw-status` keeps clear of the top inset (above), the composer and the
-drawer's last row keep clear of the bottom inset, the drawer's full stop sits
-under the top inset, and in landscape the edges keep clear of the notch.
+In standalone the status bar floats over the page. `.fw-status` pads its top by
+`env(safe-area-inset-top)`, the composer and the drawer's last row keep clear of
+the bottom inset, the drawer's full stop sits under the top inset, and in
+landscape the edges keep clear of the notch. `test/standalone.test.py` checks
+this with Chromium's safe area override.
 
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
-transcript's scroller scrolls by itself and keeps its pulls (`contain`).
-
-`test/standalone.test.py` checks the insets with Chromium's safe area override;
-in both engines it checks that the box under the status bar's hit point is a
-full-width bar in the composer's colour, reads the overscroll values, and checks
-the scroller still moves.
+transcript's scroller scrolls by itself and keeps its pulls (`contain`). The test
+reads those computed values in both engines and that the scroller still moves.
 
 ## Routes
 

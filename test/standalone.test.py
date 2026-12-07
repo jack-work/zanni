@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import struct
 import sys
 import zlib
@@ -23,7 +22,6 @@ HEAD = """() => {
   return {
     manifest: link('link[rel="manifest"]'),
     touch: link('link[rel="apple-touch-icon"]'),
-    launch: [...document.querySelectorAll('link[rel="apple-touch-startup-image"]')].map((n) => ({ href: n.href, media: n.getAttribute('media') })),
     capable: meta('apple-mobile-web-app-capable'),
     mobileCapable: meta('mobile-web-app-capable'),
     bar: meta('apple-mobile-web-app-status-bar-style'),
@@ -94,52 +92,6 @@ def png_header(body):
     return width, height, depth, colour
 
 
-LAUNCH_SCREENS = [
-    (440, 956, 3), (420, 912, 3), (402, 874, 3), (430, 932, 3), (393, 852, 3), (428, 926, 3),
-    (390, 844, 3), (375, 812, 3), (414, 896, 3), (414, 896, 2), (375, 667, 2),
-]
-
-
-def png_colours(body):
-    width, height, depth, colour = png_header(body)
-    assert (depth, colour) == (8, 3), "an 8-bit palette PNG"
-    pos, plte = 8, b""
-    while pos < len(body):
-        size, kind = struct.unpack(">I4s", body[pos : pos + 8])
-        if kind == b"PLTE":
-            plte = body[pos + 8 : pos + 8 + size]
-        pos += 12 + size
-    return [tuple(plte[i : i + 3]) for i in range(0, len(plte), 3)]
-
-
-TOP_EDGE = """() => {
-  const x = innerWidth / 2, y = 4;
-  let n = document.elementFromPoint(x, y);
-  const walk = [];
-  let blurred = false;
-  while (n && n !== document.documentElement) {
-    const cs = getComputedStyle(n);
-    walk.push(n.className || n.tagName);
-    if (cs.backdropFilter && cs.backdropFilter !== 'none') blurred = true;
-    if (cs.position === 'fixed' || cs.position === 'sticky') {
-      const b = n.getBoundingClientRect();
-      return { found: walk.join(' < '), width: b.width, height: b.height, top: b.top, colour: cs.backgroundColor, opacity: +cs.opacity, visible: cs.visibility, blurred, view: innerWidth, tall: innerHeight };
-    }
-    n = n.parentElement;
-  }
-  return { found: null, walk: walk.join(' < ') };
-}"""
-
-
-def top_edge(engine, pg, ground, where):
-    edge = pg.evaluate(TOP_EDGE)
-    assert edge["found"], "%s %s: under the status bar's hit point (top centre, 4 px down) a fixed or sticky box paints the bar, or iOS 26 frosts the strip: %s" % (engine, where, edge)
-    assert edge["top"] <= 0 and edge["height"] > 10 and edge["height"] < 1.05 * edge["tall"], "%s %s: the box starts at the top and is a bar, not a sliver: %s" % (engine, where, edge)
-    assert edge["width"] >= 0.9 * (edge["view"] - 8), "%s %s: the box spans 90%% of the width, as WebKit asks: %s" % (engine, where, edge)
-    assert edge["visible"] == "visible" and edge["opacity"] >= 0.1 and not edge["blurred"], "%s %s: the box is visible and carries no backdrop filter: %s" % (engine, where, edge)
-    assert hexed(edge["colour"]) == ground, "%s %s: the box is the composer's colour, which iOS extends behind the clock: %s against %s" % (engine, where, edge["colour"], ground)
-
-
 def near(a, b, what, tol=3):
     assert max(abs(x - y) for x, y in zip(a, b)) <= tol, "%s: %s against %s" % (what, a, b)
 
@@ -159,7 +111,7 @@ def home_screen(engine, ctx, pg, d):
     ground = hexed(head["ground"])
 
     assert head["capable"] == "yes" and head["mobileCapable"] == "yes", "%s: the page asks to open standalone: %s" % (engine, head)
-    assert head["bar"] is None, "%s: no status bar style; iOS 26 frosts a black-translucent bar and starts the app a status bar short, leaving a band at the bottom: %s" % (engine, head["bar"])
+    assert head["bar"] == "black-translucent", "%s: the status bar floats over the dark page: %s" % (engine, head["bar"])
     assert head["title"] == "figaro", "%s: the home screen label: %s" % (engine, head["title"])
     assert "viewport-fit=cover" in head["viewport"], "%s: the page reaches under the notch, so the safe areas are its own to keep: %s" % (engine, head["viewport"])
     assert head["theme"] == ground, "%s: theme-color is the composer's colour: %s against %s" % (engine, head["theme"], ground)
@@ -172,7 +124,7 @@ def home_screen(engine, ctx, pg, d):
     assert reply.headers["content-type"].split(";")[0] == "application/manifest+json", "%s: the manifest has its own type: %s" % (engine, reply.headers["content-type"])
     doc = json.loads(reply.body())
     assert doc["display"] == "standalone", doc
-    assert doc["name"] == "figaro" and doc["short_name"] == "figaro", "%s: the name under the home screen icon: %s" % (engine, doc)
+    assert doc["name"] and doc["short_name"], doc
     served = urlparse(d.url).path
     assert doc["start_url"] == served and doc["scope"] == served, "%s: start_url and scope are the absolute base the page is served at (%s): %s, %s" % (engine, served, doc["start_url"], doc["scope"])
     start, scope = urljoin(link["href"], doc["start_url"]), urljoin(link["href"], doc["scope"])
@@ -191,12 +143,8 @@ def home_screen(engine, ctx, pg, d):
         assert png_header(got.body())[:2] == (side, side), "%s: the %s icon is that size" % (engine, key)
         if key[1] == "maskable":
             rows = png_rows(got.body())
-            kept = {}
-            for y in range(side):
-                for x in range(side):
-                    if (x + 0.5 - side / 2) ** 2 + (y + 0.5 - side / 2) ** 2 > (0.4 * side) ** 2:
-                        kept[tuple(rows[y][x * 3 : x * 3 + 3])] = True
-            assert len(kept) <= 2, "%s: outside the maskable safe circle there is only the ground, flat or its two-colour dither: %s" % (engine, sorted(kept))
+            for x, y in ((2, 2), (side - 3, 2), (2, side - 3), (side - 3, side - 3), (side // 2, 6), (6, side // 2), (side - 7, side // 2), (side // 2, side - 7)):
+                near(list(rows[y][x * 3 : x * 3 + 3]), rgb(head["ground"]), "%s: the maskable icon is the composer's colour out to its edge at (%d, %d)" % (engine, x, y))
 
     touch = head["touch"]
     assert touch and touch["sizes"] == "180x180", "%s: an apple-touch-icon is declared: %s" % (engine, touch)
@@ -205,21 +153,6 @@ def home_screen(engine, ctx, pg, d):
     width, height, _, colour = png_header(got.body())
     assert (width, height) == (180, 180) and colour == 2, "%s: the touch icon is 180 px and opaque, iOS paints a transparent one black: %s" % (engine, (width, height, colour))
 
-    launch = {}
-    for item in head["launch"]:
-        found = re.fullmatch(r"\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\) and \(orientation: portrait\)", item["media"])
-        assert found, "%s: a launch image names its screen exactly, iOS shows it on no other: %s" % (engine, item)
-        launch[tuple(int(v) for v in found.groups())] = item
-    for screen in LAUNCH_SCREENS:
-        assert screen in launch, "%s: a launch image for the %dx%d @%dx iPhone: %s" % ((engine,) + screen + (sorted(launch),))
-        got = ctx.request.get(launch[screen]["href"])
-        assert got.status == 200 and got.headers["content-type"] == "image/png", "%s: the %s launch image is served: %s" % (engine, screen, got.status)
-        width, height, _, kind = png_header(got.body())
-        assert (width, height) == (screen[0] * screen[2], screen[1] * screen[2]), "%s: the launch image is the screen's size in pixels, or iOS shows none: %s for %s" % (engine, (width, height), screen)
-        assert kind == 3, "%s: the launch image is opaque" % engine
-        assert any(max(abs(a - b) for a, b in zip(c, rgb(head["ground"]))) <= 3 for c in png_colours(got.body())), "%s: the launch screen is the composer's colour, so the app does not flash another ground on opening" % engine
-    assert len(head["launch"]) == len(LAUNCH_SCREENS), "%s: one launch image per screen and no stray ones: %s" % (engine, len(head["launch"]))
-
     lock = head["lock"]
     assert lock["html"] == "none" and lock["body"] == "none", "%s: the page does not rubber-band to the browser chrome: %s" % (engine, lock)
     assert lock["htmlOverflow"] == "hidden" and lock["bodyPosition"] == "fixed", "%s: the document itself never scrolls, so there is nothing to drag past: %s" % (engine, lock)
@@ -227,27 +160,8 @@ def home_screen(engine, ctx, pg, d):
     moved = pg.evaluate("""() => { const s = document.querySelector('.zr-scroll'); const room = s.scrollHeight - s.clientHeight; s.scrollTop = 0; s.scrollTop = 40; return { room, top: s.scrollTop }; }""")
     assert moved["room"] > 40 and moved["top"] > 0, "%s: the transcript still scrolls: %s" % (engine, moved)
 
-    top_edge(engine, pg, ground, "at rest")
     assert not violations, "%s: nothing the home screen needs is refused by the page's policy: %s" % (engine, violations)
     return head
-
-
-def fresh_install(ctx, pg):
-    cdp = ctx.new_cdp_session(pg)
-    cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 0, "bottom": 34, "left": 0, "right": 0}})
-    pg.wait_for_timeout(300)
-    ground = hexed(pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-head')).backgroundColor"))
-    got = pg.evaluate("""() => { const s = document.querySelector('.fw-status').getBoundingClientRect(), sh = document.querySelector('.zr-shell').getBoundingClientRect(); return { top: s.top, bottom: s.bottom, shell: sh.bottom, view: innerHeight }; }""")
-    assert got["top"] == 0 and got["bottom"] <= 30, "a fresh install starts below the status bar, so the bar sits at the page's top with no inset above it: %s" % got
-    assert got["shell"] == got["view"], "the shell reaches the bottom of the viewport, no band under it: %s" % got
-    pg.locator(".zr-pit-knob").press("ArrowUp")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
-    pg.locator(".zr-pit-knob").press("ArrowUp")
-    pg.wait_for_selector(".zr-pit[data-snap='full']")
-    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
-    top_edge("chromium", pg, ground, "drawer full")
-    pg.keyboard.press("Escape")
-    pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
 
 
 def safe_areas(ctx, pg, d):
@@ -310,7 +224,6 @@ with sync_playwright() as p:
     seen = cdp.send("Page.getAppManifest")
     assert not seen.get("errors"), "chromium parses the manifest without complaint: %s" % seen.get("errors")
     assert json.loads(seen["data"])["display"] == "standalone"
-    fresh_install(ctx, pg)
     safe_areas(ctx, pg, d)
     ctx.close()
     chromium.close()
