@@ -1,4 +1,4 @@
-import { VALUE_COLUMNS, clip, stamp, type TreeNodeData, shortId } from "../../index";
+import { VALUE_COLUMNS, clip, shortId, stamp, type TreeNodeData } from "../../index";
 import type { TreeNode, TreeState } from "figaro-forms/aria";
 
 const EPOCH_MS_LOW = 1_000_000_000_000;
@@ -50,35 +50,24 @@ export function ariaRows(root: unknown): Map<string, Row> {
 export function topologyNodes(tree: TreeState, here: string | undefined, forms: TopologyForms): TreeNodeData[] {
   const rows = new Map<string, Row>();
   for (const root of Object.values(forms.arias)) for (const [id, row] of ariaRows(root)) rows.set(id, row);
-  const make = (n: TreeNode): TreeNodeData => {
-    const kids = n.children.flatMap((c) => {
-      const k = tree.nodes.get(c);
-      return k ? [make(k)] : [];
-    });
-    if (n.kind === "role") {
-      const name = n.roleName ?? n.label;
-      const holder = n.target ? tree.nodes.get(n.target) : undefined;
-      return {
-        id: n.id,
-        label: name.startsWith("@") ? name : "@" + name,
-        key: n.id,
-        count: keyCount(rows.get(n.id)) || kids.length,
-        peek: "",
-        role: n.target ? "\u2192 " + (holder?.handle ?? holder?.label ?? shortId(n.target)) : "vacant",
-        here: false,
-        hint: n.target ? "Enter attend the holder" : "",
-        row: rows.get(n.id),
-        childKey: FORKS,
-        children: kids,
-      };
-    }
+  const recency = (n: TreeNode): number => {
     const row = rows.get(n.id);
-    const synthParent = !!n.parent && !row?.parent && tree.nodes.get(n.parent)?.kind !== "role";
-    const own = keyCount(row) + (synthParent ? 1 : 0);
+    const at = row?.recency ?? row?.active_at;
+    return typeof at === "number" ? at : (n.activeAt ?? 0);
+  };
+  const figaros = (ids: readonly string[]): TreeNode[] =>
+    ids.flatMap((id) => {
+      const n = tree.nodes.get(id);
+      if (!n) return [];
+      return n.kind === "role" ? figaros(n.children) : [n];
+    });
+  const ordered = (ids: readonly string[]): TreeNode[] => figaros(ids).sort((a, b) => recency(b) - recency(a) || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  const make = (n: TreeNode): TreeNodeData => {
+    const kids = ordered(n.children).map(make);
     return {
       id: n.id,
       label: n.handle ?? n.label,
-      count: own || kids.length,
+      count: kids.length || null,
       peek: "",
       role: n.roles.join(" "),
       mantra: n.mantra ?? "",
@@ -91,16 +80,12 @@ export function topologyNodes(tree: TreeState, here: string | undefined, forms: 
   };
   const out: TreeNodeData[] = [];
   for (const d of tree.daemons) {
-    const arias = tree.roots.flatMap((id) => {
-      const n = tree.nodes.get(id);
-      return n && n.daemon === d.id ? [make(n)] : [];
-    });
+    const arias = ordered(tree.roots.filter((id) => tree.nodes.get(id)?.daemon === d.id)).map(make);
     if (arias.length === 0) {
       if (d.error) out.push({ id: "@node:" + d.id, label: d.id, count: 0, peek: "", mantra: REFUSED, here: d.self, children: [] });
       continue;
     }
-    const top = (forms.arias[d.id] as { arias?: unknown } | undefined)?.arias;
-    const group: TreeNodeData = { id: "@arias:" + d.id, label: "arias", count: keyCount(top) || arias.length, peek: "", children: arias };
+    const group: TreeNodeData = { id: "@arias:" + d.id, label: "arias", count: arias.length, peek: "", children: arias };
     const mine = (forms.troupe as Record<string, unknown> | undefined)?.[d.id];
     out.push({ id: "@node:" + d.id, label: d.id, count: keyCount(mine) || 1, peek: "", here: d.self, children: [group] });
   }
@@ -139,6 +124,12 @@ export function ancestorsOf(tree: TreeState, id: string | undefined): Set<string
     cur = tree.nodes.get(cur.parent);
   }
   return out;
+}
+
+export function topologyOpen(tree: TreeState | undefined, here: string | undefined): (id: string) => boolean {
+  const chain = tree ? ancestorsOf(tree, here) : new Set<string>();
+  if (here) chain.add(here);
+  return (id) => id.startsWith("@") || chain.has(id);
 }
 
 export function formNodes(root: unknown, prefix = ""): TreeNodeData[] {

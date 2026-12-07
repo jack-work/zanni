@@ -2,7 +2,7 @@ import { Tree, glyphs, type TreeNodeData } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OlderArias } from "./older";
-import { ancestorsOf, formNodes, killLine, topologyNodes } from "../lib/topology";
+import { formNodes, killLine, topologyNodes, topologyOpen } from "../lib/topology";
 import { pitSnapAtom, topologyFormsAtom, treeStateAtom } from "../state/pit";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
 
@@ -23,30 +23,19 @@ export function TopologyTree({ onVisit, autoFocus, className }: { onVisit?: () =
   const armed = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   useEffect(() => () => clearTimeout(armed.current?.timer), []);
   const roots = useMemo(() => (tree ? topologyNodes(tree, here, forms) : []), [tree, here, forms]);
-  const open = useMemo(() => {
-    const chain = tree ? ancestorsOf(tree, here) : new Set<string>();
-    if (here) chain.add(here);
-    return chain;
-  }, [tree, here]);
-  const defaultOpen = useMemo(() => (id: string) => id.startsWith("@") || open.has(id), [open]);
+  const defaultOpen = useMemo(() => topologyOpen(tree, here), [tree, here]);
   if (!tree) return <p className="fw-note">No such store.</p>;
 
   const attend = (id: string) => {
-    const role = tree.nodes.get(id);
-    const aria = role?.kind === "role" ? role.target : id.startsWith("@") ? undefined : id;
-    if (!aria) return;
+    if (id.startsWith("@")) return;
     onVisit?.();
-    go({ store, aria });
+    go({ store, aria: id });
   };
 
   const kill = (id: string, now: boolean) => {
     const node = tree.nodes.get(id);
     if (!node || !client) return;
     const name = killLine(tree, id);
-    if (node.kind === "role") {
-      setNote((node.handle ?? node.label) + " is a role; kill the aria it points at.");
-      return;
-    }
     if (now || armed.current?.id === id) {
       clearTimeout(armed.current?.timer);
       armed.current = null;

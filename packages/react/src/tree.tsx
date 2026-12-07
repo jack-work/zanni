@@ -6,7 +6,7 @@ export interface TreeNodeData {
   id: string;
   label: string;
   value?: string;
-  count?: number;
+  count?: number | null;
   peek?: string;
   role?: string;
   mantra?: string;
@@ -33,7 +33,7 @@ export interface TreeRowData {
   gap: string;
   value: string;
   inline: string;
-  count: number;
+  count: number | null;
   peek: string;
   role: string;
   mantra: string;
@@ -85,7 +85,7 @@ export function treeRows(roots: readonly TreeNodeData[], isOpen: (id: string, de
         gap: leaf ? " ".repeat(Math.max(own - width(n.label), 0)) : "",
         value: n.value ?? "",
         inline: !leaf && !open && n.peek === undefined ? inlineBranch(sub) : "",
-        count: n.count ?? sub.length,
+        count: n.count === undefined ? sub.length : n.count,
         peek: n.peek ?? (open ? "" : branchPeek(sub)),
         role: n.role ?? "",
         mantra: n.mantra ?? "",
@@ -326,7 +326,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
                 <span className="zr-tree-peek">{": " + r.inline}</span>
               ) : (
                 <>
-                  <span className="zr-tree-count">{" (" + r.count + ")"}</span>
+                  {r.count !== null && <span className="zr-tree-count">{" (" + r.count + ")"}</span>}
                   {r.peek && <span className="zr-tree-peek">{"  " + r.peek}</span>}
                 </>
               )}
