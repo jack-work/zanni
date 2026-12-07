@@ -179,6 +179,10 @@ describe("the composer", () => {
     await waitFor(() => expect(document.querySelector(".fw-pile")).toBeTruthy());
     act(() => (document.querySelector(".fw-pile-head") as HTMLElement).click());
     act(() => (document.querySelector(".fw-stop-all") as HTMLElement).click());
+    expect(document.querySelector(".fw-stop-all")!.textContent).toBe("Tap again to stop and drop 2 queued");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(core.interrupts ?? []).toEqual([]);
+    act(() => (document.querySelector(".fw-stop-all") as HTMLElement).click());
     await waitFor(() => expect(core.interrupts).toEqual(["clear"]));
   });
   it("forks at the end from the header and at a turn from its action bar, and opens the alternative", async () => {

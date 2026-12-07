@@ -5,8 +5,7 @@ import { OlderArias } from "./older";
 import { ancestorsOf, formNodes, topologyNodes } from "../lib/topology";
 import { pitSnapAtom, topologyFormsAtom, treeStateAtom } from "../state/pit";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
-
-const ARM_MS = 5000;
+import { ARM_MS } from "../lib/status";
 
 export function TopologyTree({ onVisit, autoFocus, className }: { onVisit?: () => void; autoFocus?: boolean; className?: string }) {
   const tree = useAtomValue(treeStateAtom);
