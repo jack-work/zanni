@@ -37,6 +37,12 @@ describe("frameOf", () => {
     expect(frameOf({ height: 508, offsetTop: 336, scale: 1 }, 844).keyboard).toBe(true);
   });
 
+  it("sees the keyboard of a home screen app whose window shrinks with it, but only while typing", () => {
+    expect(frameOf({ height: 516, offsetTop: 0, scale: 1 }, 516, 852, true)).toEqual({ height: 516, top: 0, inset: 0, keyboard: true });
+    expect(frameOf({ height: 516, offsetTop: 0, scale: 1 }, 516, 852, false).keyboard).toBe(false);
+    expect(frameOf({ height: 800, offsetTop: 0, scale: 1 }, 800, 852, true).keyboard).toBe(false);
+  });
+
   it("does not mistake a small shrink for a keyboard, or a pinch zoom for either", () => {
     expect(frameOf({ height: 844 - KEYBOARD_MIN + 1, offsetTop: 0, scale: 1 }, 844).keyboard).toBe(false);
     expect(frameOf({ height: 400, offsetTop: 0, scale: 2 }, 844)).toEqual({ height: 844, top: 0, inset: 0, keyboard: false });
@@ -87,6 +93,43 @@ describe("trackViewport", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     expect(varOf("--zr-vv-h")).toBe("508px");
     stop();
+  });
+
+  it("holds the keyboard open when the window shrinks with it, and gives the height back after", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const root = document.documentElement;
+    const input = document.createElement("textarea");
+    document.body.appendChild(input);
+    const stop = trackViewport(root);
+    input.focus();
+    Object.defineProperty(window, "innerHeight", { value: 508, configurable: true });
+    vv.move(508);
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    expect(varOf("--zr-vv-h")).toBe("508px");
+    expect(varOf("--zr-kb")).toBe("");
+    input.blur();
+    Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
+    vv.move(844);
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    expect(varOf("--zr-vv-h")).toBe("");
+    stop();
+    input.remove();
+  });
+
+  it("puts a page the keyboard scrolled back at the top before it pins the shell", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const to = vi.spyOn(window, "scrollTo").mockImplementation(() => {
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    });
+    const stop = trackViewport();
+    Object.defineProperty(window, "scrollY", { value: 336, configurable: true });
+    vv.move(508, 0);
+    expect(to).toHaveBeenCalledWith(0, 0);
+    expect(varOf("--zr-kb")).toBe("336px");
+    stop();
+    to.mockRestore();
   });
 
   it("does nothing where there is no visual viewport", () => {

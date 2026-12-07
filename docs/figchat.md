@@ -147,6 +147,15 @@ Doogiemuc/pwa-header-and-footer-iOS-2026). There the page's resting height,
 counts the status bar too (WebKit 316008). The body, the shell and the drawer
 size by it, and `viewportHeight()` reads it through a hidden probe.
 
+The keyboard: the shell follows the visual viewport (`--zr-vv-h`, `--zr-vv-top`)
+and pads its bottom by what the keyboard covers (`--zr-kb`). A home screen app
+may shrink the whole window with the keyboard instead, so the keyboard also
+counts as open while a field has focus and the visual viewport is at least
+`KEYBOARD_MIN` short of the height before the focus; the composer then drops the
+home indicator's padding. If iOS scrolled the document to reveal the field, it
+is put back at the top before the shell is pinned (a band the keyboard's height
+between composer and keyboard otherwise, MashellHan/mymausbot 1542).
+
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
 transcript's scroller scrolls by itself and keeps its pulls (`contain`).
@@ -155,7 +164,8 @@ transcript's scroller scrolls by itself and keeps its pulls (`contain`).
 and an app drawn under the status bar with Chromium's display-mode emulation;
 in both engines it runs the vendored top edge check and wants `.fw-status` in
 the composer's colour, reads the overscroll values, and checks the scroller
-still moves.
+still moves. `test/ios-composer.test.py` covers the keyboard, including a window
+that shrinks with it.
 
 ### Diagnostics
 

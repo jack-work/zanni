@@ -139,6 +139,24 @@ with sync_playwright() as p:
     assert not pg.errors, pg.errors
     pg.context.close()
 
+    pg = fresh()
+    attend(pg, fast)
+    pg.locator(".zr-input").tap()
+    pg.set_viewport_size({"width": 390, "height": 508})
+    pg.wait_for_timeout(300)
+    g = geometry(pg)
+    assert g["keyboard"], "a home screen app whose window shrinks with the keyboard (iOS standalone) still reads it as a keyboard, so the composer drops the home indicator's padding: %s" % g
+    near(g["composer"]["bottom"], 508, "the composer sits on the keyboard of a window that shrank with it")
+    near(g["shell"]["bottom"], 508, "and the shell ends there, no band between it and the keyboard")
+    pg.evaluate("document.activeElement.blur()")
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_timeout(300)
+    g = geometry(pg)
+    assert not g["keyboard"], "the keyboard is gone with the focus: %s" % g
+    near(g["composer"]["bottom"], 844, "the composer is back at the bottom of the grown window")
+    assert not pg.errors, pg.errors
+    pg.context.close()
+
     def same_colour(a, b, what):
         assert max(abs(x - y) for x, y in zip(a, b)) <= 3, "%s: %s against the composer's %s" % (what, a, b)
 

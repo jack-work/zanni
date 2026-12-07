@@ -18,12 +18,20 @@ interface VisualViewportLike {
   removeEventListener(type: "resize" | "scroll", fn: () => void): void;
 }
 
-export function frameOf(vv: Pick<VisualViewportLike, "height" | "offsetTop" | "scale">, layoutHeight: number): ViewportFrame {
+export function frameOf(vv: Pick<VisualViewportLike, "height" | "offsetTop" | "scale">, layoutHeight: number, restHeight: number = layoutHeight, editing = false): ViewportFrame {
   if (Math.abs(vv.scale - 1) > 0.01) return { height: layoutHeight, top: 0, inset: 0, keyboard: false };
   const top = Math.max(0, Math.round(vv.offsetTop));
   const height = Math.round(vv.height);
   const inset = Math.max(0, layoutHeight - top - height);
-  return { height, top, inset, keyboard: layoutHeight - height >= KEYBOARD_MIN };
+  const shrunkWithIt = editing && restHeight - top - height >= KEYBOARD_MIN;
+  return { height, top, inset, keyboard: layoutHeight - height >= KEYBOARD_MIN || shrunkWithIt };
+}
+
+const TYPABLE = "textarea, select, [contenteditable]:not([contenteditable='false']), input:not([type='button'], [type='checkbox'], [type='radio'], [type='submit'], [type='reset'], [type='range'], [type='color'], [type='file'])";
+
+function editing(): boolean {
+  const a = document.activeElement;
+  return !!a && a !== document.body && a.matches(TYPABLE);
 }
 
 type ViewportSource = { visualViewport?: VisualViewportLike | null };
@@ -64,12 +72,26 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   if (!vv) return () => {};
   let last = "";
   let open = false;
+  let rest = Math.round(window.innerHeight);
+  let width = Math.round(window.innerWidth);
+  const read = () => {
+    const typing = editing();
+    const w = Math.round(window.innerWidth);
+    if (Math.abs(w - width) > 80 || !typing) rest = Math.round(window.innerHeight);
+    width = w;
+    return frameOf(vv, window.innerHeight, rest, typing);
+  };
   const write = () => {
-    const f = frameOf(vv, window.innerHeight);
+    let f = read();
+    if (f.keyboard && (window.scrollY || document.documentElement.scrollTop)) {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      f = read();
+    }
     const key = f.height + ":" + f.top + ":" + f.inset + ":" + f.keyboard;
     if (key === last) return;
     last = key;
-    const full = f.height === Math.round(window.innerHeight) && f.top === 0;
+    const full = !f.keyboard && f.height === Math.round(window.innerHeight) && f.top === 0;
     rootVar("--zr-vv-h", full ? null : f.height + "px");
     rootVar("--zr-vv-top", full ? null : f.top + "px");
     rootVar("--zr-kb", f.inset ? f.inset + "px" : null);
@@ -90,7 +112,11 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   window.addEventListener("orientationchange", write);
   window.addEventListener("pageshow", wake);
   document.addEventListener("visibilitychange", wake);
+  document.addEventListener("focusin", write);
+  document.addEventListener("focusout", write);
   return () => {
+    document.removeEventListener("focusin", write);
+    document.removeEventListener("focusout", write);
     vv.removeEventListener("resize", write);
     vv.removeEventListener("scroll", write);
     window.removeEventListener("resize", write);
