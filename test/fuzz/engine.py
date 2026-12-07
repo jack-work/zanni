@@ -265,7 +265,8 @@ def check_quiescent(run):
     run.page.wait_for_timeout(300)
     check_always(run)
     got = run.composer_text()
-    if run.campaign.tracks_composer and got != run.typed:
+    home = got is None and not re.match(r"#/[^/]+/[0-9a-f]{32}", run.page.evaluate("location.hash"))
+    if run.campaign.tracks_composer and not home and got != run.typed:
         raise Failure("composer-text", "composer holds %s, typed %s" % (clip(got), clip(run.typed)))
     if not run.campaign.strict_sends:
         run.campaign.extra_quiescent(run)
