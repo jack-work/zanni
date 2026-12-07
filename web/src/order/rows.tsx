@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { duration } from "zanni-react";
-import { instant, leaseOf, safeHref, wantsAttention, type Branch, type Entry, type OrderRoute } from "./queue";
+import { instant } from "zanni-react/jotai/lib/json";
+import { leaseOf, safeHref, wantsAttention, type Branch, type Entry, type OrderRoute } from "./queue";
 
 export interface RowContext {
   readonly now: number;

@@ -1,3 +1,4 @@
+import { plural } from "./lib/format";
 import type { Item, ThinkingItem, ToolItem, TurnModel } from "./zanni";
 
 export type Work = ToolItem | ThinkingItem;
@@ -19,8 +20,6 @@ export function toolKind(name: string): ToolKind {
   if (SEARCH.test(bare)) return "search";
   return "other";
 }
-
-const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 export function stepsTitle(items: readonly Work[], live: boolean): string {
   let edits = 0;

@@ -2,18 +2,21 @@ import { useEffect, useMemo, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Button, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
-import { PHASE_WORDS } from "zanni-react/jotai/lib/roster";
-import type { Link } from "zanni-react/jotai/state/link";
+import { boardHash, boardOf, LinkMemo } from "./board";
+import { BoardPage } from "./board-page";
 import { EntrySheet } from "./entry-sheet";
 import { GraphPage } from "./graph-page";
+import { IssuesApp } from "./issues-app";
 import { useRoleQueue } from "./queue-detail";
 import { orderHash } from "./queue";
 import { namerOf } from "./roles";
 import { scoped, type PageContext } from "./rows";
-import { StandingNote } from "./standing";
+import { Status, StandingNote } from "./standing";
 import { queueFormsOf, sameId, type QueueForm } from "./charter";
 import type { MissingWhy, OrderView, Standing } from "./derive";
-import { carryCentralAtom, linkAtom, openAtom, orderClientAtom, orderRouteAtom, pageAtom, treeStateAtom, type Page } from "./state";
+import { issuesHash } from "./issues-route";
+import { issuesRouteAtom } from "./issues-state";
+import { boardRouteAtom, carryCentralAtom, linkAtom, openAtom, orderClientAtom, orderRouteAtom, pageAtom, readsAtom, treeStateAtom, type Page } from "./state";
 
 const LOADING = "Loading…";
 const ENTRY_GONE = "This entry has left the live queue.";
@@ -38,14 +41,6 @@ function Detail({ page, view, standing }: { page: PageContext; view: OrderView; 
   if (queue) return <QueueSheet page={page} queue={queue} standing={standing} />;
   const note = view.kind === "loading" ? LOADING : NOT_HERE;
   return <EntrySheet open entry={undefined} byId={new Map()} note={note} standing={standing} link={link} ctx={scoped(page, route.node ?? "")} onClose={() => open({ node: route.node })} />;
-}
-
-function Status({ link }: { link: Link }) {
-  return (
-    <span className="ord-status" data-field="link" data-link={link}>
-      {PHASE_WORDS[link] || link}
-    </span>
-  );
 }
 
 const MISSING: Record<MissingWhy, string> = {
@@ -100,7 +95,7 @@ function useLastComplete(now: Page, asked: string | undefined): Page {
   return { ...page, standing };
 }
 
-export function App() {
+function OrderApp() {
   const link = useAtomValue(linkAtom);
   const tree = useAtomValue(treeStateAtom);
   const route = useAtomValue(orderRouteAtom);
@@ -118,6 +113,10 @@ export function App() {
       <header className="ord-bar">
         <span className="ord-mark">order</span>
         <h1 className="ord-h1">Work orders</h1>
+        <AsksLink />
+        <a className="ord-link ord-nav" href={issuesHash()}>
+          Issues
+        </a>
         <Status link={link} />
       </header>
       <main className="ord-main" data-standing={shown.standing} tabIndex={-1}>
@@ -127,4 +126,21 @@ export function App() {
       {route.node && route.entry && route.node.startsWith("@") && <Detail page={page} view={shown.view} standing={shown.standing} />}
     </div>
   );
+}
+
+function AsksLink() {
+  const reads = useAtomValue(readsAtom);
+  const memo = useMemo(() => new LinkMemo(), []);
+  const count = useMemo(() => boardOf(reads, 0, [], memo).asks.length, [reads, memo]);
+  return (
+    <a className="ord-link ord-nav" href={boardHash()} data-field="asks-link" data-count={count}>
+      {"Asks" + (count > 0 ? " " + count : "")}
+    </a>
+  );
+}
+
+export function App() {
+  const board = useAtomValue(boardRouteAtom);
+  const issues = useAtomValue(issuesRouteAtom);
+  return issues ? <IssuesApp /> : board ? <BoardPage open={board.open} /> : <OrderApp />;
 }

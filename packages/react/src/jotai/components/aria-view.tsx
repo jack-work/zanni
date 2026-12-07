@@ -1,4 +1,4 @@
-import { Button, LatestPill, glyphs, scrollEdge, scrollRoot, useTranscriptScroll, watchScroll, Plain, TranscriptContext, TurnView } from "../../index";
+import { Button, LatestPill, glyphs, scrollEdge, scrollRoot, useTranscriptScroll, watchScroll, Plain, TranscriptContext, TurnView, shortId } from "../../index";
 import { useAtomValue, useSetAtom } from "jotai";
 import { ariaAtom } from "figaro-forms/aria/jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -55,7 +55,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const [baseline, setBaseline] = useState<number | null>(null);
   const live = snap.phase === "live";
   const olderAvailable = snap.olderAvailable === true;
-  const { spans, away, toEnd, latest, reveal, readerAt } = useTranscriptScroll(turns, paneRef, followed);
+  const { spans, away, toEnd, latest, reveal, readerAt, shifting } = useTranscriptScroll(turns, paneRef, followed);
   useFirstFrame(followed);
 
   const link = useAtomValue(linkAtom);
@@ -67,7 +67,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const speakingHere = speaking && speaking.aria === aria ? speaking : null;
   const forking = useAtomValue(composerAtom(keyOf(attended.store, aria))).forking;
   const row = roster.rows.find((r) => r.id === aria);
-  const heading = row ? labelOf(row) : aria.slice(0, 8);
+  const heading = row ? labelOf(row) : shortId(aria);
 
   useEffect(() => {
     if (!document.activeElement?.closest(".zr-pit-head")) headRef.current?.focus({ preventScroll: true });
@@ -150,16 +150,17 @@ export function AriaView({ attended }: { attended: Attended }) {
     const cut = cutOf(run, farCut(turns, windowTop));
     if (!cut) return;
     const displaced = releasesReader(run, readerAt());
+    shifting();
     releaseBefore(stream, cut);
     if (displaced) toEnd();
-  }, [turns, windowTop, followed, loadingOlder, client, aria, toEnd, readerAt]);
+  }, [turns, windowTop, followed, loadingOlder, client, aria, toEnd, readerAt, shifting]);
 
   const tree = useAtomValue(treeStateAtom);
   const transcript = useMemo(
     () => ({
       actions: (turn: number, playable: boolean, inquiry: boolean) => <TurnActions turn={turn} playable={playable} inquiry={inquiry} />,
       below: (kind: "input" | "prose", turn: number) => <InlineActions kind={kind} turn={turn} />,
-      nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? id.slice(0, 8),
+      nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
     }),
     [tree],
   );

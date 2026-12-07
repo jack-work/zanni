@@ -1,8 +1,9 @@
+import { shortId } from "../../index";
 import type { AriaRow } from "figaro-forms/aria";
 
 export function labelOf(row: AriaRow | undefined): string {
   if (!row) return "";
-  return row.mantra || row.handle || row.short || String(row.id).slice(0, 8);
+  return row.mantra || row.handle || row.short || shortId(String(row.id));
 }
 
 export function refusalText(kind: string | undefined): string {

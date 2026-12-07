@@ -1,3 +1,4 @@
+import { shortId } from "../../index";
 import { atom } from "jotai";
 import { ariaFactsAtom, boundFormAtom, queueAtom, recentAtom, treeAtom } from "figaro-forms/aria/jotai";
 import { troupeFormID, type AriaFacts } from "figaro-forms/aria";
@@ -76,5 +77,5 @@ export const forkOfAtom = atom((get) => {
   const id = valueAt(get(boundStateAtom)?.root, FORKED_FROM_KEY);
   if (!id) return undefined;
   const handle = get(treeStateAtom)?.nodes.get(id)?.handle;
-  return { id, name: handle || id.slice(0, 8) };
+  return { id, name: handle || shortId(id) };
 });

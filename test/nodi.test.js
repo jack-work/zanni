@@ -146,6 +146,40 @@ async function test(name, fn) {
     assert.deepEqual(nodi.reveal('a\u200bb\u200ec\u200fd\u202ee').map((p) => p.mark || p.plain), ['a', 'U+200B', 'b', 'U+200E', 'c', 'U+200F', 'd', 'U+202E', 'e'], 'the zero width space and direction marks are still shown');
   });
 
+  await test('no hostile reply of 100 KB costs a parse more than half a second of CPU', () => {
+    const n = 100000;
+    const hostile = {
+      'heading spaces': '# a' + ' '.repeat(n) + 'b',
+      'heading hashes': '# a' + ' #'.repeat(n / 2) + 'b',
+      'fence line': '``` ' + ' '.repeat(n) + '`',
+      'bold unclosed': '**a '.repeat(n / 4),
+      'link unclosed': '[a'.repeat(n / 2),
+      'href unclosed': '[a](b'.repeat(n / 5),
+      'bracket run': '['.repeat(n),
+      'image run': '!['.repeat(n / 2),
+      'backtick run': 'x' + '`'.repeat(n),
+      'backtick run then closer': '`'.repeat(n) + 'x`',
+      'delimiter row spaces': '|a|\n|-' + ' '.repeat(n) + 'x',
+      'item spaces then CR': '- ' + ' '.repeat(n) + 'a\rb',
+      'item spaces then line separator': '1. ' + ' '.repeat(n) + 'a\u2028b',
+      'a megabyte of bold openers': '**a '.repeat(n * 2.5)
+    };
+    const parse = (text) => nodi.blocks(text, false).forEach((b) => {
+      if (b.kind === 'table') b.head.concat(...b.rows).forEach((c) => nodi.spans(c));
+      else if (b.items) b.items.forEach((x) => nodi.spans(x));
+      else if (b.kind !== 'code' && b.kind !== 'hr' && b.text) nodi.spans(b.text);
+    });
+    const slow = [];
+    for (const [name, text] of Object.entries(hostile)) {
+      const t0 = process.cpuUsage();
+      parse(text);
+      const d = process.cpuUsage(t0);
+      const ms = (d.user + d.system) / 1000;
+      if (ms > 500) slow.push(name + ' ' + Math.round(ms) + ' ms');
+    }
+    assert.deepStrictEqual(slow, []);
+  });
+
   process.stdout.write(failed ? failed + ' failed\n' : 'nodi: all passed\n');
   process.exit(failed ? 1 : 0);
 })();

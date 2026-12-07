@@ -25,17 +25,24 @@
     return parts;
   }
 
-  var FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
-  var ITEM = /^\s{0,6}(?:([-*+])|(\d{1,9})[.)])\s+(.*)$/;
-  var INLINE = /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)|\*\*([^\s*](?:[\s\S]*?[^\s*])?)\*\*(?!\*)|\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
+  var FENCE = /^\s{0,3}(`{3,}|~{3,})[^`]*$/;
+  var LANG = /^\s*(\S*)/;
+  var HEADING = /^\s{0,3}(#{1,6})\s+/;
+  var BREAKS = /[\r\u2028\u2029]/;
+  var ITEM = /^\s{0,6}(?:([-*+])|(\d{1,9})[.)])\s+(?!\s)(.*)$/;
+  var INLINE = /(?<!`)(`+)([^`]|[^`][\s\S]{0,1998}?[^`])\1(?!`)|\*\*([^\s*](?:[\s\S]{0,1998}?[^\s*])?)\*\*(?!\*)|\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)|\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2000})\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
 
   function safeHref(raw) {
     var m = /^(https?:\/\/|mailto:)[^\s]+$/i.exec(raw);
     return m ? raw : '';
   }
 
+  var SPAN_CAP = 32768;
+
   function spans(text, depth) {
     var out = [], last = 0, m, re = new RegExp(INLINE.source, 'g');
+    var rest = '';
+    if (text.length > SPAN_CAP) { rest = text.slice(SPAN_CAP); text = text.slice(0, SPAN_CAP); }
     var plain = function (s) {
       if (!s) return;
       if (out.length && out[out.length - 1].kind === 'text') out[out.length - 1].text += s;
@@ -53,11 +60,11 @@
       } else if (safeHref(m[7])) out.push({ kind: 'a', text: m[7], href: m[7] });
       else plain(m[0]);
     }
-    plain(text.slice(last));
+    plain(text.slice(last) + rest);
     return out;
   }
 
-  var DELIM = /^\s{0,3}\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  var DELIM = /^\s{0,3}\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/;
 
   function cells(line) {
     var out = [], cur = '', tick = false, t = line.trim();
@@ -81,10 +88,18 @@
   }
 
   function tableAt(lines, i) {
-    if (i + 1 >= lines.length || lines[i].indexOf('|') < 0 || !DELIM.test(lines[i + 1]) || lines[i + 1].indexOf('-') < 0) return null;
+    if (i + 1 >= lines.length || lines[i].indexOf('|') < 0 || !DELIM.test(lines[i + 1].trimEnd()) || lines[i + 1].indexOf('-') < 0) return null;
     var head = cells(lines[i]), align = aligns(lines[i + 1]);
     if (head.length !== align.length || head.length < 1) return null;
     return { head: head, align: align };
+  }
+
+  function headText(rest) {
+    var end = rest.length;
+    while (end > 0 && /\s/.test(rest.charAt(end - 1))) end--;
+    while (end > 0 && rest.charAt(end - 1) === '#') end--;
+    while (end > 0 && /\s/.test(rest.charAt(end - 1))) end--;
+    return rest.slice(0, end);
   }
 
   function parse(lines, live) {
@@ -103,12 +118,12 @@
           if (lines[i].trim().indexOf(mark) === 0 && /^\s*[`~]+\s*$/.test(lines[i])) { closed = true; i++; break; }
           body.push(lines[i]);
         }
-        open({ kind: 'code', lang: m[2], text: body.join('\n'), open: !closed }, at);
+        open({ kind: 'code', lang: LANG.exec(line.slice(line.indexOf(mark) + mark.length))[1], text: body.join('\n'), open: !closed }, at);
         continue;
       }
       if (!line.trim()) { flush(); i++; continue; }
-      if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) {
-        open({ kind: 'h', level: m[1].length, text: m[2] }, at);
+      if ((m = HEADING.exec(line)) && !BREAKS.test(tb = headText(line.slice(m[0].length)))) {
+        open({ kind: 'h', level: m[1].length, text: tb }, at);
         i++;
         continue;
       }

@@ -25,7 +25,8 @@ export function transition(change: () => void): void {
     change();
     return;
   }
-  start.call(document, change);
+  const run = start.call(document, change) as { ready?: Promise<unknown> } | undefined;
+  run?.ready?.catch(() => {});
 }
 
 export const SWOOP_MS = 400;

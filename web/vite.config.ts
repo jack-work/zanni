@@ -1,24 +1,12 @@
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
-import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { webAppManifest } from "./vite.manifest";
+import { iconShapeMock, webAppManifest } from "./vite.manifest";
+import { zanniModules } from "./vite.zanni-modules";
 
 const assets = resolve(import.meta.dirname, "../assets");
 const pkg = resolve(import.meta.dirname, "../packages/react/src");
 const door = process.env.FIGCHAT_DOOR ?? "http://127.0.0.1:8099";
-
-function zanniModules(): Plugin {
-  const files = new Set(["nodi/nodi.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)));
-  return {
-    name: "zanni-modules",
-    enforce: "pre",
-    transform(code, id) {
-      if (!files.has(id.split("?")[0] ?? "")) return null;
-      return { code: `var module = { exports: {} };\n${code}\nexport default module.exports;\n`, map: null };
-    },
-  };
-}
 
 export default defineConfig({
   base: "./",
@@ -30,7 +18,7 @@ export default defineConfig({
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],
   },
-  plugins: [zanniModules(), react(), webAppManifest()],
+  plugins: [zanniModules(new Set(["nodi/nodi.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)))), react(), webAppManifest(), iconShapeMock()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

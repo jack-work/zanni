@@ -42,11 +42,15 @@ alone.
 dimmed layers. The design-system reference says *never add one*; `zanni-check`
 enforces it.
 
-**Reduced motion is JavaScript.** A blanket `@media (prefers-reduced-motion:
-reduce) { * { animation: none !important } }` does nothing to SMIL. `boil.js`
-removes the `<animate>` elements instead, which freezes each filter on its
-initial seed — still displaced, no longer moving. Ship `boil.css` without
-`boil.js` and reduced-motion readers get the full boil.
+**Reduced motion is JavaScript.** There is no CSS animation for a blanket
+`@media (prefers-reduced-motion: reduce) { * { animation: none !important } }`
+to stop, and it would do nothing to SMIL either. `boil.js` declines to start
+the seed driver under reduced motion, so each filter stays on its first seed:
+still displaced, no longer moving. Ship `boil.css` without `boil.js` and every
+reader gets that static boil, which is a sane floor rather than a bug. The
+driver also stops while the tab is hidden, and every variant of one register
+shares its clock, so a page mixing `.boil-text` and `.boil-text-squiggle`
+steps in unison instead of beating against itself.
 
 ## The five laws of wearing it
 
@@ -93,6 +97,10 @@ knob mechanisms and neither is a custom property.
 ```
 
 Also `-ui-` and `-stage-`. Each is a separate `<filter>` in the defs.
+`-fine` is for small type: the wavelength must be comparable to the glyph, and
+at `squiggle`'s ~20px wave 19px mono rides one slow swell and looks still while
+56px display type bends. `-erode` (short wave, big scale) chews edges: texture,
+not motion, at a cost in legibility, so keep it to display type and headings.
 
 ### 2. `--set` — set the house strength at build time
 

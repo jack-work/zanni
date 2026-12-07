@@ -3,7 +3,7 @@ import { createStore } from "jotai";
 import { AriaClient } from "figaro-forms/aria";
 import { entriesOf } from "../../src/order/queue";
 import { graphOf, type Graph } from "../../src/order/graph";
-import { ariaName } from "../../src/order/roles";
+import { namerOf } from "../../src/order/roles";
 import { orderClientAtom, readsAtom, treeStateAtom, viewAtom } from "../../src/order/state";
 import { mock } from "../mock";
 
@@ -40,7 +40,7 @@ export async function fixtureGraph(): Promise<Graph> {
   await until(() => (store.get(readsAtom).every((r) => r.form.ready || r.form.refusal || r.form.phase === "gone") ? true : undefined));
   const entries = new Map(store.get(readsAtom).flatMap((r) => (r.queue ? [[r.id.replace(/^@/, ""), entriesOf(r.form.root)] as const] : [])));
   const tree = store.get(treeStateAtom);
-  const graph = graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: (aria) => ariaName(tree, aria), now: NOW });
+  const graph = graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: (aria) => namerOf(tree)(aria), now: NOW });
   for (const stop of stops) stop();
   client.close();
   return graph;

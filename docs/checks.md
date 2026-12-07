@@ -18,6 +18,35 @@ Two defences came out of it. The structural one is that boil is applied through
 one-line classes, which a line-oriented sweep cannot half-eat. This file is the
 other.
 
+It began as the stylesheet block of the figaro-libretto QA agent, made to stand
+alone, and added one guard the original lacked: that some element wears the
+classes, because a library can also fail by being perfectly defined and never
+applied.
+
+## How it reads the page
+
+Assertions about what the document does read the page with its HTML and CSS
+comments stripped, because zanni documents itself in comments that name the
+very attributes being checked. The two old-bug guards (the dangling comma and
+the body witness) read the raw CSS, since a dangling comma is a fact about the
+file as written.
+
+A component whose markup is built at runtime (`constructed` in the manifest)
+has no class to find in the source, so "worn" is asked twice instead: the
+script must build the classes it promises, and some element must carry the
+component's `activator` attribute.
+
+## zanni-inline
+
+Each component replaces its marker wherever the author put it, conventionally
+just inside `<body>`. Files named `*.head.html` (a stylesheet link and its
+preconnects) go before `</head>` instead, since a warm-up that arrives after
+the request it warms does nothing. A `*.gen.js` file generates its block from
+the `--set` knobs: boil's filter defs depend on parameters, and SVG filter
+attributes are not CSS, so the build is the only place such a knob can live. A
+missing marker exits 2, and so does an unknown knob: a setting that quietly
+does nothing is worse than one that fails.
+
 ## Guard families
 
 | family | asks |

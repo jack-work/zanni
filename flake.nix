@@ -27,28 +27,6 @@
       version = (builtins.fromJSON (builtins.readFile ./assets/manifest.json)).version;
     in
     {
-      # One call, the way gluck-service-lib's mkPythonService is one call.
-      # A consumer says what its site is; the injection and the guard are
-      # not copy-pasted into every consumer's installPhase, because a guard
-      # that each site maintains separately is a guard that rots separately.
-      #
-      #   packages.default = zanni.lib.mkBoiledSite {
-      #     inherit pkgs;
-      #     pname = "jack-kelliher-info";
-      #     version = "0.5.0";
-      #     src = ./www;
-      #   };
-      #
-      # Each page named in `pages` must carry the component's marker
-      # (`<!-- zanni:boil -->`). A missing marker fails the build: a static
-      # site whose effect silently did not arrive is the exact failure this
-      # library was written against.
-      # Downsample first, pixelate second. `image-rendering: pixelated` on a
-      # full-size photograph does nothing visible — the browser's downscale
-      # path is not nearest-neighbour. figar.org's mark is a 26x26 PNG scaled
-      # UP to 38px; this reproduces that discipline reproducibly, so nobody
-      # has to remember an imagemagick incantation or check a binary into git
-      # by hand.
       lib.pixelate =
         {
           pkgs,
@@ -56,18 +34,9 @@
           size ? 96,
           colors ? 64,
           name ? "pixel.png",
-          # Bring the image into the page's palette. `saturation` below 100
-          # drains the original hues; `tint` then pulls what remains toward one
-          # colour by `tintAmount`. This is deliberately NOT a gradient map:
-          # mapping luminance straight onto an ink->gold ramp inverts a
-          # portrait — a bright background becomes gold and the face goes dark
-          # and muddy. Draining and tinting keeps the face a face while making
-          # it belong to the page. Set tint = null to leave colour alone.
           saturation ? 100,
           tint ? null,
           tintAmount ? 20,
-          # A little contrast, because quantising to few colours flattens the
-          # midtones that carry a face.
           levels ? "4%,96%",
         }:
         let
@@ -90,8 +59,6 @@
           version ? "0.1.0",
           components ? [ "boil" ],
           pages ? [ "index.html" ],
-          # Extra files to lay over the source tree, name -> derivation or
-          # path. For generated assets a site should not keep in git.
           files ? { },
         }:
         let
@@ -137,8 +104,6 @@
         '';
       in
       {
-        # The tools and the assets travel together: `zanni-inline` without
-        # the assets it inlines is not a useful thing to hand anyone.
         packages.default = pkgs.stdenv.mkDerivation {
           pname = "zanni";
           inherit version;
@@ -161,8 +126,6 @@
           '';
         };
 
-        # The raw component files, for a consumer that does its own bundling
-        # (an SSG, a JS build) and does not want the node tools.
         packages.assets = pkgs.runCommand "zanni-assets-${version}" { } ''
           mkdir -p $out
           cp -r ${./assets}/. $out/
@@ -234,10 +197,6 @@
           '';
         };
 
-        # The specimen page, built from source. Also the drift guard: the
-        # copy committed at examples/card.html must equal what the tools
-        # produce today, so the file the owner opens in a browser with no build
-        # step is never quietly stale.
         packages.example = pkgs.runCommand "zanni-example-card" {
           nativeBuildInputs = [ self.packages.${system}.default ];
         } ''
@@ -263,6 +222,19 @@
             echo "== $t"
             node $t
           done
+          touch $out
+        '';
+
+        checks.signin = pkgs.runCommand "zanni-signin-drift" {
+          nativeBuildInputs = [ pkgs.bash pkgs.diffutils ];
+        } ''
+          mkdir source
+          cp -r ${./assets} source/assets
+          cp -r ${./bin} source/bin
+          cp -r ${./pages} source/pages
+          chmod -R u+w source/pages
+          bash source/bin/zanni-signin
+          diff -r ${./pages/signin/z} source/pages/signin/z
           touch $out
         '';
 
@@ -381,6 +353,19 @@
           cp -r ${./assets} assets
           cp -r ${./examples} examples
           python3 ${./test/filo.test.py} examples/filo.html 2>&1 | tee $out
+        '';
+
+        checks.ordine-view = pkgs.runCommand "zanni-ordine-view-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          set -o pipefail
+          export HOME=$TMPDIR
+          cp -r ${./assets} assets
+          cp -r ${./examples} examples
+          python3 ${./test/ordine-view.test.py} examples/ordine.html 2>&1 | tee $out
         '';
 
         checks.proscenio = pkgs.runCommand "zanni-proscenio-test" {

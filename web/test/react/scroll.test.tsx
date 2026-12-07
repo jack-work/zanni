@@ -101,6 +101,34 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop, "a commit does not pull a reader who scrolled away back to the end").toBe(100);
   });
 
+  it("keeps a pinned reader at the end when an eviction above jumps the view up", () => {
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    expect(root.scrollTop).toBe(4200);
+    act(() => {
+      out.current!.shifting();
+      sizes.height = 3000;
+      root.scrollTop = 1000;
+      root.dispatchEvent(new Event("scroll"));
+    });
+    expect(root.scrollTop, "the jump is the eviction's, not the reader's").toBe(2200);
+    expect(out.current!.readerAt()).toBeUndefined();
+    sizes.height = 4000;
+    again(14);
+    expect(root.scrollTop).toBe(3200);
+  });
+
+  it("still lets go on the same jump when nothing was evicted", () => {
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    act(() => {
+      sizes.height = 3000;
+      root.scrollTop = 1000;
+      root.dispatchEvent(new Event("scroll"));
+    });
+    expect(out.current!.readerAt()).toBeDefined();
+  });
+
   it("toEnd pins again and scrolls to the end once the commit has measured", () => {
     const { root, out, again } = scene(12);
     again(13);

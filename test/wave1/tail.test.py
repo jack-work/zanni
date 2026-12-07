@@ -106,9 +106,13 @@ def main():
                     attend(pg, door)
                     door.get("/__bench/send?count=150")
                     s = idle(door)
-                    pg.wait_for_timeout(1500)
-                    held = pg.evaluate(HELD)
                     limit = KEEP_ABOVE + EVICT_BATCH + 12
+                    settled = "%s <= %d && %s.scrollHeight - %s.clientHeight - %s.scrollTop <= 2" % (HELD, limit, SC, SC, SC)
+                    try:
+                        until(pg, settled, 20000)
+                    except AssertionError:
+                        pass
+                    held = pg.evaluate(HELD)
                     rep.check(held <= limit, "%d stream: holds %d of %d turns, want at most %d" % (width, held, s["turns"], limit))
                     rep.check(numbers(pg)[-1] == s["turns"], "%d stream: the newest turn is on screen" % width)
                     rep.check(pg.evaluate("%s.scrollHeight - %s.clientHeight - %s.scrollTop" % (SC, SC, SC)) <= 2, "%d stream: still at the bottom" % width)

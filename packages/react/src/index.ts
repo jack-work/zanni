@@ -1,4 +1,4 @@
-export { bytes, clip, clock, duration, stamp, time } from "./lib/format";
+export { bytes, clip, clock, duration, plural, shortId, stamp, time } from "./lib/format";
 export { Button, ButtonGroup } from "./button";
 export type { ButtonGroupProps, ButtonProps, ButtonSize, ButtonVariant } from "./button";
 export { Shell } from "./shell";
@@ -32,7 +32,7 @@ export type { TrayItem, TrayProps } from "./tray";
 export { Hints } from "./hints";
 export type { Chip, HintsProps } from "./hints";
 export { Fold } from "./fold";
-export { FigaroSays, figaroHead, notHereLines } from "./figaro-says";
+export { FigaroSays, figaroHead } from "./figaro-says";
 export type { FigaroSaysProps } from "./figaro-says";
 export type { FoldProps } from "./fold";
 export { BlockView, Plain } from "./text";

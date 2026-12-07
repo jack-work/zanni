@@ -2,7 +2,8 @@ import type { BoundFormState, TreeState } from "figaro-forms/aria";
 import type { Freshness } from "figaro-forms";
 import { atlasOf, bare, canonOf, charterRoleOf, formId, overridesOf, pickCentral, queueFormOf, topologyOf, type Atlas, type Canon, type CharterRole, type QueueForm, type Topology } from "./charter";
 import { enumerateForms } from "./enumerate";
-import { rolesOf, shortId, type RoleRow } from "./roles";
+import { shortId } from "zanni-react";
+import { rolesOf, type RoleRow } from "./roles";
 
 export type FormRead = Pick<BoundFormState, "root" | "ready" | "refusal" | "phase" | "freshness">;
 
@@ -11,6 +12,7 @@ export interface Read {
   readonly form: FormRead;
   readonly role: CharterRole | undefined;
   readonly queue: QueueForm | undefined;
+  readonly listed: boolean;
 }
 
 export type MissingWhy = "unknown" | "closed" | "gone" | "unreadable" | "unchartered" | "queue";
@@ -47,7 +49,7 @@ export function readsOf(o: { tree: TreeState; canon: Canon; asked: string | unde
     const form = formOf(id);
     const row = rows.get(bare(id));
     const name = row?.name ?? shortId(id);
-    return { id, form, role: charterRoleOf(id, name, row?.holder?.id ?? "", form.root, canon), queue: queueFormOf(id, name, form.root, canon) };
+    return { id, form, role: charterRoleOf(id, name, row?.holder?.id ?? "", form.root, canon), queue: queueFormOf(id, name, form.root, canon), listed: row !== undefined };
   };
   const first = [...ids.values()].map(read);
   const extra = new Map<string, string>();

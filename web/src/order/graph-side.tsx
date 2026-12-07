@@ -7,7 +7,7 @@ import { KINDS, VIEWS } from "./graph-kinds";
 import { QueueDetail } from "./queue-detail";
 import { orderHash, type GraphView } from "./queue";
 import { Chip, type PageContext } from "./rows";
-import { shortId } from "./roles";
+import { shortId } from "zanni-react";
 
 function Fact({ name, tone, children }: { name: string; tone?: string; children: ReactNode }) {
   return (

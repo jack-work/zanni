@@ -1,4 +1,5 @@
 import type { TreeNode, TreeState } from "figaro-forms/aria";
+import { shortId } from "zanni-react";
 
 export interface Holder {
   readonly id: string;
@@ -12,15 +13,11 @@ export interface RoleRow {
   readonly holder: Holder | undefined;
 }
 
-export const shortId = (id: string): string => id.replace(/^@/, "").slice(0, 8);
-
 export function namerOf(tree: TreeState | null): (id: string) => string {
   const seat = new Map<string, string>();
   if (tree) for (const row of rolesOf(tree)) if (row.holder && !seat.has(row.holder.id)) seat.set(row.holder.id, row.name);
   return (id) => tree?.nodes.get(id)?.handle ?? seat.get(id) ?? shortId(id);
 }
-
-export const ariaName = (tree: TreeState | null, id: string): string => namerOf(tree)(id);
 
 function holderOf(tree: TreeState, target: string | undefined): Holder | undefined {
   if (!target) return undefined;

@@ -39,7 +39,11 @@ def settle_motion(pg):
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
 
 
+VT_IDLE = "!document.documentElement.dataset.vt && !document.getAnimations().some(a => a.effect && String(a.effect.pseudoElement || '').startsWith('::view-transition'))"
+
+
 def open_pit(pg):
+    until(pg, VT_IDLE)
     if not pg.locator(".zr-pit[role=dialog]").count():
         pg.locator(".zr-pit-knob").focus()
         pg.keyboard.press("Enter")
@@ -488,7 +492,7 @@ try:
             for sel, what in ((".zr-send", "send"), (".zr-attach", "attach"), (".zr-command", "command")):
                 assert_centred(pg.locator(sel), "the %s pill's glyph at %d %s" % (what, width, scheme), blank_ok=(what == "attach"))
             assert pg.locator(".zr-send").get_attribute("aria-label") == "Send"
-            send(pg, "please run the tests")
+            send(pg, "please run the tests [hold 15000]")
             pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool[data-status='running']")
             thinking = pg.locator(".nodi-turn[data-turn='27'] .nodi-thinking")
             assert thinking.evaluate("n => n.open") is True, "thinking is open while it streams"
@@ -747,6 +751,7 @@ try:
         pg.locator(".zr-input").fill("half a thought")
         pg.wait_for_timeout(600)
         pg.locator(".fw-back").click()
+        until(pg, "location.hash === '#/'")
         open_tree(pg)
         pg.locator(".zr-tree-row[data-id='%s']" % ("c0ffee04" * 4)).click()
         until(pg, "document.querySelector('.fw').dataset.link === 'live'")
@@ -947,11 +952,12 @@ try:
                 clock = 0.0
 
                 def stamp(self, advance=0.0):
-                    Finger.clock = max(Finger.clock, time.time()) + advance
+                    Finger.clock += advance
                     return Finger.clock
 
                 def down(self, x, y):
                     self.x, self.y = x, y
+                    Finger.clock = max(Finger.clock, time.time())
                     if phone:
                         cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}], "timestamp": self.stamp()})
                     else:
@@ -1141,8 +1147,8 @@ try:
                 pg.evaluate("document.querySelector('[data-zr-scroll]').scrollTop = 400")
                 pg.wait_for_timeout(100)
                 assert abs(bar.bounding_box()["y"]) <= 1, "the status bar stays while the transcript scrolls"
-                top = pg.locator(".fw-status").evaluate("n => getComputedStyle(n).position")
-                assert top == "relative", "the bar is outside the scroller, not stuck to the page"
+                inside = pg.locator(".fw-status").evaluate("n => !!n.closest('[data-zr-scroll]')")
+                assert not inside, "the bar is outside the scroller, not stuck to the page"
             open_pit(pg)
             assert pg.locator("[data-action='new']").is_visible() and pg.locator(".fw-voice").is_visible(), "every removed control is one tap from the pit"
             pg.locator("[data-action='state']").click()

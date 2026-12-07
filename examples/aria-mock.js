@@ -24,6 +24,7 @@
   }
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function holdFor(text) { var m = /\[hold(?: (\d+))?\]/.exec(text); return m ? Number(m[1] || 4000) : null; }
 
   var QUESTIONS = [
     'Where did the layered layout pass leave the crossing count?',
@@ -358,8 +359,10 @@
       if (stream && !/\[error\]/.test(text)) return benchPlan(a, t);
       var s = [], tool = /\[tool\]|run|test|check|build/i.test(text) && !/\[plain\]/.test(text);
       var think = !/\[plain\]/.test(text), n = 0, idx, md = /\[md\]/.test(text), long = /\[long\]/.test(text);
-      if (md || long) tool = false;
-      if (long || /\[quiet\]/.test(text)) think = false;
+      var forced = core.nextReply, forcedChunks = core.nextReplyChunks;
+      core.nextReply = null;
+      if (md || long || forced != null) tool = false;
+      if (long || forced != null || /\[quiet\]/.test(text)) think = false;
       var call = 'call_live' + t.id;
       var gap = function (fn, ms) { s.push({ fn: fn, wait: ms == null ? step : ms }); };
       var seq = function (list) { list.forEach(function (f) { gap(f); }); };
@@ -367,7 +370,7 @@
       if (think) { idx = n++; seq(streamText(a, t, idx, 'thinking', THOUGHTS[t.id % THOUGHTS.length] + ' Then I will answer plainly and name the file.')); }
       idx = n++;
       var said = attached.length ? 'I read ' + attached.map(function (h) { return h.name + (h.kind === 'pdf' ? ' (pdf, ' + h.pages + ' pages)' : ' (image)'); }).join(' and ') + '.' : '';
-      seq(streamText(a, t, idx, 'prose', said || (long ? LONG_REPLY : md ? MD_REPLY : tool ? 'Let me look.' : OPENERS[t.id % OPENERS.length] + BODIES[t.id % BODIES.length]), 2));
+      seq(streamText(a, t, idx, 'prose', said || (forced != null ? forced : long ? LONG_REPLY : md ? MD_REPLY : tool ? 'Let me look.' : OPENERS[t.id % OPENERS.length] + BODIES[t.id % BODIES.length]), forced != null && forcedChunks ? forcedChunks : 2));
       if (tool) {
         idx = n++;
         var args = { command: 'go test ./api/livedoc/... -run Settle' };
@@ -378,7 +381,7 @@
         gap(function () { emit(a, t, [{ id: idx, set: { input: raw } }]); });
         gap(function () { emit(a, t, [{ id: idx, set: { args: args, summary: 'command=' + args.command }, unset: ['input'] }]); });
         gap(function () { emit(a, t, [{ id: idx, set: { started_at: clock() } }]); });
-        gap(function () { emit(a, t, [{ id: idx, set: { output: 'ok  \tfigaro/api/livedoc\t0.213s', finished_at: clock() } }]); }, /\[hold\]/.test(text) ? 4000 : step * 3);
+        gap(function () { emit(a, t, [{ id: idx, set: { output: 'ok  \tfigaro/api/livedoc\t0.213s', finished_at: clock() } }]); }, holdFor(text) || step * 3);
         gap(function () { emit(a, t, [{ id: idx, set: { status: 'ok' } }]); });
         gap(function () {
           if (!a.queue.length) return;
@@ -482,19 +485,23 @@
           reply(c, id, { snapshot: clone(core.queues[p.figaro_id] || { epoch: 'e0', len: 0, order: [], items: {} }), version: 1, incarnation: formInc[p.figaro_id + '/queue'] || 1, origin: p.client || '' });
           return;
         }
+        if (core.denied[p.figaro_id]) { fail(c, id, -32020, core.denied[p.figaro_id]); return; }
         var root = formRoot(p.figaro_id);
         if (!root) { fail(c, id, -32000, 'figaro: form ' + p.figaro_id + ' not found'); return; }
         reply(c, id, { snapshot: root, version: formVer[p.figaro_id] || 1, incarnation: formInc[p.figaro_id] || 1, origin: p.client || '' });
       },
       'figaro.set': function (c, id, p) {
         var a = core.arias[p.figaro_id];
-        if (!a) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
+        var plain = Object.prototype.hasOwnProperty.call(core.forms, p.figaro_id);
+        if (o.writable && o.writable.indexOf(p.figaro_id) < 0) { core.refused = (core.refused || []).concat([p.figaro_id]); fail(c, id, -32020, 'figaro: set on ' + p.figaro_id + ' denied to this principal'); return; }
+        if (!a && !plain) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
         var keys = patchKeys(p.patch || {}, '');
         var reserved = keys.filter(function (k) { return /^(system|runtime)(\.|$)/.test(k) || k === 'name' || k === 'role-name'; });
         if (reserved.length) { fail(c, id, -32020, reserved[0] + ' is reserved: the gateway may not write it'); return; }
         var next = applyPatch(p.patch || {}, formRoot(p.figaro_id));
-        a.edited = next;
-        if (typeof next.mantra === 'string') a.row.mantra = next.mantra;
+        if (plain) core.forms[p.figaro_id] = next;
+        else a.edited = next;
+        if (a && typeof next.mantra === 'string') a.row.mantra = next.mantra;
         var v = (formVer[p.figaro_id] || 1) + 1;
         formVer[p.figaro_id] = v;
         core.sets = (core.sets || []).concat([{ id: p.figaro_id, keys: keys }]);
@@ -503,6 +510,7 @@
         core.conns.slice().forEach(function (k) { if (k.open && k.follows[p.figaro_id]) k.sink.text(text); });
       },
       'figaro.follow': function (c, id, p) {
+        if (core.denied[p.figaro_id]) { fail(c, id, -32020, core.denied[p.figaro_id]); return; }
         if (formRoot(p.figaro_id) && !core.arias[p.figaro_id]) { c.follows[p.figaro_id] = true; reply(c, id, { ok: true, figaro_id: p.figaro_id }); return; }
         if (!core.arias[p.figaro_id]) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
         c.follows[p.figaro_id] = true;
@@ -661,6 +669,7 @@
       if (id === '@topology') return clone(core.topology || {});
       if (id === ASKS_FORM) return clone(core.orders);
       if (core.roles[id]) return clone(core.roles[id].form);
+      if (Object.prototype.hasOwnProperty.call(core.forms, id)) return clone(core.forms[id]);
       var a = core.arias[id];
       if (!a) return null;
       if (a.edited) return clone(a.edited);
@@ -686,10 +695,21 @@
     core.setOrders = function (root) { core.orders = clone(root); pushForm(ASKS_FORM); };
     core.topology = clone(o.topology || {});
     core.setTopology = function (root) { core.topology = clone(root); pushForm('@topology'); };
+    core.forms = clone(o.forms || {});
+    core.setForm = function (id, root) { core.forms[id] = clone(root); pushForm(id); };
     core.roles = {};
     (o.roles || []).forEach(function (r) { core.roles[r.id] = clone(r); });
     core.setRole = function (rid, form) { core.roles[rid].form = clone(form); pushForm(rid); pushForm('@arias'); };
     core.addRole = function (r) { core.roles[r.id] = clone(r); pushForm('@arias'); };
+    core.forms = {};
+    Object.keys(o.forms || {}).forEach(function (id) { core.forms[id] = clone(o.forms[id]); });
+    core.setForm = function (id, root) { core.forms[id] = clone(root); pushForm(id); };
+    core.dropForm = function (id) {
+      delete core.forms[id];
+      var text = JSON.stringify({ jsonrpc: '2.0', method: 'figaro.closed', params: { figaro_id: id } });
+      core.conns.slice().forEach(function (c) { if (c.open && c.follows[id]) c.sink.text(text); });
+    };
+    core.denied = Object.assign({}, o.denied || {});
 
     core.attach = function (sink) {
       var conn = { sink: sink, follows: {}, open: true };

@@ -1,4 +1,5 @@
 import { duration } from "../../index";
+import { instant, text } from "./json";
 
 export const STAGES = ["filed", "lane", "ready", "cut", "live", "validated"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -37,16 +38,6 @@ export function ageOf(ask: Pick<Ask, "filedAt">, now: number): number | undefine
   return ask.filedAt === undefined ? undefined : Math.max(0, now - ask.filedAt);
 }
 
-function timeOf(v: unknown): number | undefined {
-  if (typeof v !== "string") return undefined;
-  const t = Date.parse(v);
-  return Number.isNaN(t) ? undefined : t;
-}
-
-function text(v: unknown): string {
-  return typeof v === "string" ? v : "";
-}
-
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -59,8 +50,8 @@ function stageNamed(v: unknown): number {
 
 export function foldAsk(id: string, order: Record<string, unknown>, now: number): Ask {
   const stages = isObject(order.stages) ? order.stages : {};
-  const at: (number | undefined)[] = STAGES.map((s) => timeOf(stages[s]));
-  if (at[0] === undefined) at[0] = timeOf(order.filed);
+  const at: (number | undefined)[] = STAGES.map((s) => instant(stages[s]));
+  if (at[0] === undefined) at[0] = instant(order.filed);
   let reached = -1;
   at.forEach((t, i) => {
     if (t !== undefined) reached = i;

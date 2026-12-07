@@ -2,13 +2,15 @@ import { atom } from "jotai";
 import type { AriaClient } from "figaro-forms/aria";
 import { boundFormAtom, treeAtom } from "figaro-forms/aria/jotai";
 import { connectionLinkAtom, type Link } from "zanni-react/jotai/state/link";
+import { boardHash, parseBoardRoute, type BoardRoute } from "./board";
+import { ANSWERS_FORM, type Local } from "./answers";
 import { TOPOLOGY_FORM } from "./charter";
 import { canonFor, completeOf, readsOf, standingOf, viewOf, type OrderView, type Read, type Standing } from "./derive";
 import { orderHash, parseOrderRoute, type GraphView, type OrderRoute } from "./queue";
 
 export const orderClientAtom = atom<AriaClient | null>(null);
 
-const hashAtom = atom(typeof window === "undefined" ? "" : window.location.hash);
+export const hashAtom = atom(typeof window === "undefined" ? "" : window.location.hash);
 hashAtom.onMount = (set) => {
   const read = () => set(window.location.hash);
   read();
@@ -17,6 +19,13 @@ hashAtom.onMount = (set) => {
 };
 
 export const orderRouteAtom = atom<OrderRoute>((get) => parseOrderRoute(get(hashAtom)));
+
+export const boardRouteAtom = atom<BoardRoute | undefined>((get) => parseBoardRoute(get(hashAtom)));
+
+export const openAskAtom = atom(null, (_get, set, id: string | undefined) => {
+  window.history.replaceState(null, "", boardHash(id));
+  set(hashAtom, window.location.hash);
+});
 
 const askedAtom = atom((get) => get(orderRouteAtom).central);
 
@@ -45,7 +54,19 @@ export const linkAtom = atom<Link>((get) => {
   return client ? get(connectionLinkAtom(client)) : "detached";
 });
 
+export const answersFormAtom = atom((get) => {
+  const client = get(orderClientAtom);
+  return client ? get(boundFormAtom(client, ANSWERS_FORM)) : null;
+});
+
+export const localAnswersAtom = atom<ReadonlyMap<string, Local>>(new Map());
+
 export const canonAtom = atom((get) => canonFor(get(treeStateAtom)));
+
+export const knownIdsAtom = atom<string[]>((get) => {
+  const tree = get(treeStateAtom);
+  return tree ? [...tree.nodes.values()].flatMap((n) => (n.target ? [n.id, n.target] : [n.id])) : [];
+});
 
 export const readsAtom = atom<Read[]>((get) => {
   const client = get(orderClientAtom);

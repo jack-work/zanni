@@ -41,3 +41,11 @@ export function clip(text: string, max = Infinity): string {
   if (chars.length <= max) return first;
   return chars.slice(0, Math.max(max - 1, 0)).join("") + "…";
 }
+
+export function plural(n: number, one: string, many: string): string {
+  return n + " " + (n === 1 ? one : many);
+}
+
+export function shortId(id: string): string {
+  return id.replace(/^@/, "").slice(0, 8);
+}

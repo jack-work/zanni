@@ -90,3 +90,11 @@ Less than the photo it replaces — an 80px indexed PNG is about 3KB against
 70KB of JPEG. The only cost is a build-time imagemagick, and the only trap is
 the one above: pixelated without a small source is a no-op that looks like a
 CSS bug.
+
+## The round variant
+
+`.glyphmark-round` keeps the grid and makes only its window a circle. Its ring
+is an outline of `--glyphmark-ring` (2px) at `--glyphmark-ring-gap` (5px):
+under boil an edge moves by about ±scale/2, so a 1px ring at scale 3 breaks
+into dashes instead of waving. The mark is sized in whole pixels
+(`--glyphmark-size`), since a pixel grid and a subpixel size are enemies.

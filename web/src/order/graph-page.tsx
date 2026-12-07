@@ -10,7 +10,7 @@ import { Detail, Overview } from "./graph-side";
 import { Stage } from "./graph-view";
 import { entriesOf, type GraphView } from "./queue";
 import type { PageContext } from "./rows";
-import { shortId } from "./roles";
+import { shortId } from "zanni-react";
 import { openAtom } from "./state";
 
 const WHY: Record<string, string> = { closed: "closed to you", gone: "gone", failed: "could not be read", incompatible: "cannot be read by this page" };

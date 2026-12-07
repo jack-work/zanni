@@ -1,5 +1,7 @@
 import { bare, drawnAncestors, sameId, standing, type Atlas, type CharterRole, type Mismatch, type QueueForm, type Seat, type Study, type Topology } from "./charter";
+import { BOSS } from "./board";
 import { leaseOf, wantsAttention, type Actor, type Entry } from "./queue";
+import { plural } from "zanni-react";
 
 export const EDGE_KINDS = ["under", "formunder", "target", "study", "lease", "flow"] as const;
 
@@ -72,8 +74,6 @@ export function edgeLabel(kind: EdgeKind, count: number, lapsed: number): string
   return "";
 }
 
-const plural = (n: number, one: string, many: string): string => n + " " + (n === 1 ? one : many);
-
 function fanoutOf(roles: readonly CharterRole[]): CharterRole["fanout"] | undefined {
   return roles.map((r) => r.fanout).find((f) => f.min !== undefined || f.max !== undefined || f.quota !== undefined);
 }
@@ -81,9 +81,10 @@ function fanoutOf(roles: readonly CharterRole[]): CharterRole["fanout"] | undefi
 function queueSub(queue: QueueForm, entries: readonly Entry[] | undefined): string {
   if (!entries) return "queue form";
   const open = entries.filter(isOpen);
-  const attention = open.filter(wantsAttention).length;
+  const asks = open.filter((e) => e.attention === BOSS).length;
+  const owner = open.filter(wantsAttention).length;
   if (open.length === 0) return "queue, empty";
-  return open.length + " open" + (attention > 0 ? ", " + attention + " need you" : "") + (queue.contract?.kinds.length ? ", " + queue.contract.kinds.join("/") : "");
+  return open.length + " open" + (asks > 0 ? ", " + asks + " ask you" : "") + (owner > 0 ? ", " + owner + " need owner" : "") + (queue.contract?.kinds.length ? ", " + queue.contract.kinds.join("/") : "");
 }
 
 export function graphOf(input: GraphInput): Graph {
