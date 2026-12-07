@@ -32,7 +32,7 @@ function roles(): Role[] {
   return out;
 }
 
-async function visit(page: import("@playwright/test").Page, hash: string, denied: Record<string, string> = {}) {
+async function visit(page: import("@playwright/test").Page, hash: string, denied: Record<string, string> = {}, header = true) {
   const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms: { [ANSWERS_FORM]: { name: "asks-answers" } }, writable: [ANSWERS_FORM], denied }) as AnswersCore;
   const errors: string[] = [];
   const requests: string[] = [];
@@ -40,6 +40,7 @@ async function visit(page: import("@playwright/test").Page, hash: string, denied
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("request", (r) => requests.push(r.url()));
   page.on("response", (r) => r.status() >= 400 && errors.push(r.status() + " " + r.url()));
+  await page.addInitScript(() => ((window as any).__native = window.WebSocket));
   await fakeRpc(page, core);
   await page.addInitScript(() => {
     (window as any).__csp = [];
@@ -53,10 +54,11 @@ async function visit(page: import("@playwright/test").Page, hash: string, denied
     };
     document.addEventListener("securitypolicyviolation", (e) => (window as any).__csp.push(e.violatedDirective + " " + e.blockedURI));
   });
-  await page.route(origin + "/asks/", async (route) => {
-    const res = await route.fetch();
-    await route.fulfill({ response: res, headers: { ...res.headers(), "content-security-policy": CSP } });
-  });
+  if (header)
+    await page.route(origin + "/asks/", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, headers: { ...res.headers(), "content-security-policy": CSP } });
+    });
   await page.goto(`${origin}/asks/${hash}`);
   const rpc = () => page.evaluate(() => [...new Set((window as any).__dials as string[])]);
   return { core, errors, requests, rpc };
@@ -82,6 +84,22 @@ test.describe("the asks board on its own page under /asks/", () => {
     expect(await page.evaluate(() => (window as any).__csp), "read before the screenshot, whose caret style WebKit reports as inline").toEqual([]);
     expect(errors).toEqual([]);
     await page.screenshot({ path: `test-results/asks-route-${info.project.name}.png`, fullPage: true });
+  });
+
+  test("the page's own policy holds without the edge's header: it dials /asks/rpc and nothing elsewhere", async ({ page }) => {
+    const { errors, rpc } = await visit(page, "", {}, false);
+    await page.locator(".ord-status[data-link='live']").waitFor();
+    await expect(page.locator(".ord-ask")).toHaveCount(2);
+    expect(await rpc()).toEqual([origin.replace(/^http/, "ws") + "/asks/rpc"]);
+    expect(await page.evaluate(() => (window as any).__csp)).toEqual([]);
+    expect(errors).toEqual([]);
+    await page.evaluate((own) => [own, own.replace("127.0.0.1", "127.0.0.2")].forEach((u) => {
+          try {
+            new (window as any).__native(u);
+          } catch {}
+        }), origin.replace(/^http/, "ws") + "/asks/probe");
+    await expect.poll(() => page.evaluate(() => (window as any).__csp.join("\n"))).toMatch(/connect-src.*127\.0\.0\.2/);
+    expect((await page.evaluate(() => (window as any).__csp as string[])).filter((v) => !v.includes("127.0.0.2")), "a socket on the page's own host passes connect-src 'self'").toEqual([]);
   });
 
   test("the bare /asks redirects to /asks/", async ({ page }) => {
