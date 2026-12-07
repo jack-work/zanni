@@ -476,7 +476,10 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
       const o = centre(other);
       const key = side === "top" || side === "bottom" ? o.x : o.y;
       const slot = id + "|" + side;
-      lanes.set(slot, [...(lanes.get(slot) ?? []), { index, key, rank: KIND_RANK[w.kind], end }]);
+      const item = { index, key, rank: KIND_RANK[w.kind], end };
+      const list = lanes.get(slot);
+      if (list) list.push(item);
+      else lanes.set(slot, [item]);
     };
     put(w.a, sides.sa, b, "a");
     put(w.b, sides.sb, a, "b");
