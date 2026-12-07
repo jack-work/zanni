@@ -318,16 +318,19 @@ async function test(name, fn) {
     assert.ok(rms(48000, 6000) > pass * 0.7, '6 kHz stays in the band');
   });
 
-  await test('vendored client: SOURCE.json names the figaro-forms revision and hash of the tarball, and the lockfile points at it with no integrity on any file: entry, which prefetch-npm-deps would look up in an npm cache', () => {
+  await test('vendored client: SOURCE.json names the figaro-forms revision and hash of the tarball, package.json points at it, and the lockfile entry carries no resolved and no integrity, which prefetch-npm-deps would try to fetch', () => {
     const web = path.join(__dirname, '..', 'web');
     const src = JSON.parse(fs.readFileSync(path.join(web, 'vendor', 'SOURCE.json'), 'utf8'));
     assert.ok(/^[0-9a-f]{40}$/.test(src.rev));
     const bytes = fs.readFileSync(path.join(web, 'vendor', src.file));
     assert.strictEqual('sha512-' + require('crypto').createHash('sha512').update(bytes).digest('base64'), src.integrity);
     const lock = JSON.parse(fs.readFileSync(path.join(web, 'package-lock.json'), 'utf8'));
-    assert.strictEqual(lock.packages['node_modules/figaro-forms'].resolved, 'file:vendor/' + src.file);
-    const pinned = Object.entries(lock.packages).filter(([, e]) => typeof e.resolved === 'string' && e.resolved.startsWith('file:') && 'integrity' in e).map(([k]) => k);
-    assert.deepStrictEqual(pinned, []);
+    const entry = lock.packages['node_modules/figaro-forms'];
+    assert.ok(entry && !('resolved' in entry) && !('integrity' in entry), JSON.stringify(entry));
+    const pkg = JSON.parse(fs.readFileSync(path.join(web, 'package.json'), 'utf8'));
+    assert.strictEqual(pkg.dependencies['figaro-forms'], 'file:vendor/' + src.file);
+    const fetched = Object.entries(lock.packages).filter(([, e]) => typeof e.resolved === 'string' && e.resolved.startsWith('file:')).map(([k]) => k);
+    assert.deepStrictEqual(fetched, []);
   });
 
   await test('vendor script: bin/figchat-vendor-forms parses and prints its usage', () => {
