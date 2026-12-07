@@ -1,0 +1,16 @@
+{
+ "campaign": "reflow",
+ "seed": 6000,
+ "profile": "phone",
+ "invariant": "resize-lost-bottom",
+ "message": "after a send has settled, a rotate and a resize back to 390x844 left the transcript about 1900 px above its bottom",
+ "owner": "transcript",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {"k": "send", "n": 18},
+  {"k": "wait", "ms": 4000},
+  {"k": "rotate", "settle": 400},
+  {"k": "resize", "w": 390, "h": 844, "settle": 400}
+ ]
+}
