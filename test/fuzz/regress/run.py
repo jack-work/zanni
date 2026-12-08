@@ -6,7 +6,8 @@ status "pass" must pass. status "xfail" records a real bug whose fix belongs to
 `owner`: it must still fail with the same invariant (three tries, timing
 varies), and when it starts passing the run fails so the marker gets removed.
 "flaky" true allows six tries and a pass is not an error.
-"allow" lists invariants filed elsewhere that a step may raise without ending the replay.
+"allow" lists invariants filed elsewhere that a step may raise without ending the replay;
+each must have its own xfail case in this directory, or the case is refused.
 "platform" names the sys.platform prefix a regression holds on; elsewhere it is skipped.
 """
 import argparse
@@ -33,7 +34,14 @@ def main():
     ap.add_argument("files", nargs="*")
     o = ap.parse_args()
     files = o.files or sorted(glob.glob(os.path.join(HERE, "*.json")))
+    filed = {d["invariant"] for d in (json.load(open(f)) for f in glob.glob(os.path.join(HERE, "*.json"))) if d["status"] == "xfail"}
     bad = 0
+    for path in list(files):
+        loose = [x for x in json.load(open(path)).get("allow", ()) if x not in filed]
+        if loose:
+            print("REFUSED %s: it allows %s, which no xfail case here files" % (os.path.basename(path), ", ".join(loose)))
+            files.remove(path)
+            bad += 1
     with sync_playwright() as p:
         browser = Browsers(p, ARGS)
         for path in files:

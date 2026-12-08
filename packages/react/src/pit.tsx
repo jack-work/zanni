@@ -324,9 +324,9 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     set(at >= 0 && at < snaps.length - 1 ? snaps[at + 1]! : "closed");
   };
   const onKnobKey = (ev: KeyboardEvent<HTMLButtonElement>) => {
-    if ((ev.key !== "ArrowUp" && ev.key !== "ArrowDown") || !onTopDialog(ev.currentTarget)) return;
+    if ((ev.key !== "ArrowUp" && ev.key !== "ArrowDown") || ev.altKey || ev.ctrlKey || ev.metaKey || !onTopDialog(ev.currentTarget)) return;
     ev.preventDefault();
-    set(pitStep(snap, ev.key === "ArrowUp" ? 1 : -1, snaps));
+    if (!ev.repeat) set(pitStep(snap, ev.key === "ArrowUp" ? 1 : -1, snaps));
   };
 
   const covers = !side || snap === "full";

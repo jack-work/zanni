@@ -779,7 +779,7 @@ try:
         pg.locator(".zr-input").fill("half a thought")
         pg.wait_for_timeout(600)
         pg.locator(".fw-back").click()
-        until(pg, "location.hash === '#/'")
+        until(pg, "location.hash === '#/' && document.querySelector('.fw').dataset.route === 'list'")
         open_tree(pg)
         pg.locator(".zr-tree-row[data-id='%s']" % ("c0ffee04" * 4)).click()
         until(pg, "document.querySelector('.fw').dataset.link === 'live'")

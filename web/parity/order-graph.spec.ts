@@ -97,7 +97,10 @@ async function shot(page: import("@playwright/test").Page, o: { path: string; fu
   shooting = true;
   try {
     await page.screenshot(o);
-    await page.evaluate((n) => (window as any).__csp?.splice(n), before);
+    await page.evaluate((n) => {
+      const seen: string[] | undefined = (window as any).__csp;
+      if (seen) seen.splice(n, seen.length - n, ...seen.slice(n).filter((r) => !/^style-src(-elem)? /.test(r)));
+    }, before);
   } finally {
     shooting = false;
   }

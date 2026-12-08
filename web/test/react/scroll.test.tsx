@@ -296,6 +296,25 @@ describe("useTranscriptScroll", () => {
     expect(out.current!.readerAt()).toBeUndefined();
   });
 
+  it("draws the turns a jump lands on before the frame paints, not the spacer above the window", async () => {
+    const { root, again } = scene(40);
+    again(41);
+    expect(root.scrollTop).toBe(4200);
+    expect(root.querySelector('.nodi-turn[data-turn="1"]'), "the window starts near the end").toBeNull();
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const acting = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      root.scrollTop = 0;
+      root.dispatchEvent(new Event("scroll"));
+      await Promise.resolve();
+      expect(root.querySelector('.nodi-turn[data-turn="1"]'), "the first turn is drawn by the microtask after the scroll, ahead of the frame's paint").not.toBeNull();
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = acting;
+      await act(async () => {});
+    }
+  });
+
   it("windows the turns around the end under one spacer", () => {
     const { out } = scene(40);
     const [near, far] = out.current!.spans;

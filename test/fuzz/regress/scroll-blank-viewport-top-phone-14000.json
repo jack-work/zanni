@@ -1,0 +1,15 @@
+{
+ "campaign": "scroll",
+ "seed": 14000,
+ "profile": "phone",
+ "invariant": "blank-viewport",
+ "message": "a jump to the top of a long transcript painted one frame of the spacer above the window before the window moved",
+ "owner": "frontend (scroll)",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "top"
+  }
+ ]
+}
