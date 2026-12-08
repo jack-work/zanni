@@ -16,7 +16,12 @@ function editable(t: EventTarget | null): boolean {
   return !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName));
 }
 
-const open: object[] = [];
+const open: { el: HTMLElement | null }[] = [];
+
+export function onTopDialog(node: Node): boolean {
+  const top = open[open.length - 1];
+  return !top?.el || top.el.contains(node);
+}
 
 export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => void, options: DialogOptions = {}): void {
   const { active = true, trap = true, bodySelector = ".zr-sheet-body", typing = true, root: focusRoot = false } = options;
@@ -33,12 +38,12 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
     const el = root.current;
     const target = focusRoot ? el : el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>(FOCUSABLE.split(", ").map((f) => bodySelector + " " + f).join(", ")) ?? el?.querySelector<HTMLElement>(FOCUSABLE);
     if (autofocus.current?.() ?? true) target?.focus({ preventScroll: true });
-    const self = {};
+    const self = { el };
     open.push(self);
     const onKey = (ev: KeyboardEvent) => {
       if (open[open.length - 1] !== self) return;
       if (ev.key === "Escape") {
-        if (ev.defaultPrevented || (!typing && editable(ev.target))) return;
+        if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || (!typing && editable(ev.target))) return;
         close.current();
         return;
       }

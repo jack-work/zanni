@@ -623,6 +623,7 @@
             "liveVerb",
             "nodi",
             "onKeyboard",
+            "onTopDialog",
             "pitDetents",
             "pitDim",
             "pitRubber",

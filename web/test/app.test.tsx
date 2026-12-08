@@ -2,17 +2,18 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { bootAtom } from "zanni-react/jotai";
+import { bootAtom, helpOpenAtom } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
 import { ForkedButUnsent, type AriaClient } from "figaro-forms/aria";
 
 let core: MockCore;
 let client: AriaClient;
+let store: ReturnType<typeof createStore>;
 
 function open(hash: string, step = 1) {
   ({ core, client } = mockDoor(step));
   window.location.hash = hash;
-  const store = createStore();
+  store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
   return render(
     <Provider store={store}>
@@ -75,6 +76,40 @@ describe("the pit's names", () => {
     await screen.findByRole("dialog", { name: "Controls" });
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+  });
+});
+
+describe("Escape in a pit view", () => {
+  const openRecent = async () => {
+    open("#/home/" + "c0ffee01".repeat(4));
+    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+    });
+    act(() => {
+      fireEvent.click(document.querySelector(".zr-pit-row[data-action='recent']")!);
+    });
+    return screen.findByRole("dialog", { name: "Recent" });
+  };
+
+  it("closes a sheet drawn over the pit first, and leaves the view where it was", async () => {
+    const pit = await openRecent();
+    act(() => store.set(helpOpenAtom, true));
+    await screen.findByRole("dialog", { name: "Commands" });
+    const back = within(pit).getByRole("button", { name: /^Back to / });
+    back.focus();
+    fireEvent.keyDown(back, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Commands" })).toBeNull());
+    expect(screen.getByRole("dialog", { name: "Recent" })).toBe(pit);
+  });
+
+  it("an Escape that ends an IME composition leaves the view open", async () => {
+    const pit = await openRecent();
+    const back = within(pit).getByRole("button", { name: /^Back to / });
+    fireEvent.keyDown(back, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(back, { key: "Escape", keyCode: 229 });
+    expect(screen.getByRole("dialog", { name: "Recent" })).toBe(pit);
+    expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).not.toBe("closed");
   });
 });
 

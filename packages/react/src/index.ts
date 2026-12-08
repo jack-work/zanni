@@ -6,6 +6,7 @@ export type { ShellHosts, ShellProps, ShellSlot, ShellSlots } from "./shell";
 export { useTheme } from "./theme";
 export type { Theme } from "./theme";
 export { Sheet } from "./sheet";
+export { onTopDialog } from "./dialog";
 export type { SheetProps } from "./sheet";
 export { Tree, VALUE_COLUMNS, branchPeek, inlineBranch, treeRows } from "./tree";
 export { useRowWindow } from "./row-window";
