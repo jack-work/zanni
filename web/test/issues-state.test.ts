@@ -76,6 +76,30 @@ describe("the issues read", () => {
     client.close();
   });
 
+  it("reads every roots form a queue form lists in issue_roots, one per repo", async () => {
+    window.history.replaceState(null, "", "/#/issues");
+    const OTHER = "@7e1a00000000000000000000000000fe";
+    const core = (mock as unknown as { create(o: object): any }).create({
+      step: 1,
+      roles: [{ id: "@c0de0101", name: "Widget Work", target: "", form: { name: "Widget Work", chartered: { kind: "queue-form", root: "@c0de0001", under: "@c0de0001" }, issue_roots: [ROOTS, OTHER, "junk"], queue: {} } }],
+      forms: {
+        [ROOTS]: { rows: [{ form: A, topic: "tessera", status: "claimed", updated_at: "" }] },
+        [OTHER]: { rows: [{ form: B, topic: "mosaic", status: "claimed", updated_at: "" }] },
+        [A]: issue({}),
+        [B]: issue({ topic: "mosaic" }),
+      },
+    });
+    const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+    const store = createStore();
+    store.set(orderClientAtom, client);
+    const stop = store.sub(issuesAtom, () => {});
+    const forest = await until(() => (store.get(issuesAtom).forest.roots.length === 2 ? store.get(issuesAtom).forest : undefined));
+    expect(forest.roots.map((r) => r.key).sort()).toEqual([A, B]);
+    expect(store.get(issuesAtom).roots.map((r) => r.form)).toEqual([ROOTS, OTHER]);
+    stop();
+    client.close();
+  });
+
   it("names a roots form it cannot read", async () => {
     const { store, close } = door();
     const read = await until(() => {
