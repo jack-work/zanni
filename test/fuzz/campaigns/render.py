@@ -1,4 +1,5 @@
 import json
+import time
 
 from engine import Campaign, Failure, clip
 
@@ -10,6 +11,13 @@ LONGTASK = """
       for (const e of list.getEntries()) { window.__rt.tasks.push(Math.round(e.duration)); if (e.duration > window.__rt.worst) window.__rt.worst = e.duration; }
     }).observe({ type: 'longtask', buffered: true });
   } catch (e) {}
+  const f = window.__rt.frames = { worst: 0, prev: 0 };
+  const tick = (t) => {
+    if (f.prev && t - f.prev > f.worst) f.worst = t - f.prev;
+    f.prev = t;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
   window.__pwn = 0;
 })();
 """
@@ -128,12 +136,20 @@ FACTS = """() => {
     }
   }
   return {
-    pwn: window.__pwn, worst: Math.round(window.__rt.worst), tasks: window.__rt.tasks.slice(),
+    pwn: window.__pwn, worst: Math.round(window.__rt.worst), tasks: window.__rt.tasks.slice(), gap: Math.round(window.__rt.frames.worst),
     sw: document.documentElement.scrollWidth, vw: innerWidth, scW: sc ? sc.scrollWidth : 0, scC: sc ? sc.clientWidth : 0,
     bad: bad.slice(0, 5), text: last ? last.textContent : '', turns: turns.length,
     escaping: escaping
   };
 }"""
+
+
+def busy(run):
+    cdp = run.state.get("cdp")
+    if not cdp:
+        return None
+    metrics = {m["name"]: m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
+    return metrics["TaskDuration"], time.monotonic()
 
 
 class Render(Campaign):
@@ -144,9 +160,14 @@ class Render(Campaign):
     tracks_composer = False
     strict_sends = False
     freeze_ms = 2500
+    busy_share = 0.5
+    busy_after_s = 2.0
 
     def start(self, run):
         run.state.update(replies=0)
+        if run.engine == "chromium":
+            run.state["cdp"] = run.ctx.new_cdp_session(run.page)
+            run.state["cdp"].send("Performance.enable")
 
     def gen(self, rng, i):
         parts = []
@@ -166,6 +187,8 @@ class Render(Campaign):
         text = a["sep"].join(build(a["parts"])) + END
         page = run.page
         run.stack.reply(text, a["chunks"])
+        page.evaluate("Object.assign(window.__rt.frames, { worst: 0, prev: 0 })")
+        busy0 = busy(run)
         page.locator(".zr-input").click()
         page.keyboard.insert_text("go")
         if run.profile == "desktop":
@@ -188,3 +211,8 @@ class Render(Campaign):
             raise Failure("content-lost", "the end of the reply never reached the page: %s" % clip(text, 120))
         if facts["worst"] > self.freeze_ms:
             raise Failure("main-thread-freeze", "a task held the main thread %d ms (tasks %s) for %s" % (facts["worst"], facts["tasks"][-4:], json.dumps(a["parts"])[:200]))
+        if facts["gap"] > self.freeze_ms:
+            raise Failure("main-thread-freeze", "no frame for %d ms for %s" % (facts["gap"], json.dumps(a["parts"])[:200]))
+        spent = busy(run)
+        if busy0 and spent and spent[1] - busy0[1] >= self.busy_after_s and (spent[0] - busy0[0]) / (spent[1] - busy0[1]) > self.busy_share:
+            raise Failure("main-thread-freeze", "the main thread was busy %d%% of %.1f s for %s" % (100 * (spent[0] - busy0[0]) / (spent[1] - busy0[1]), spent[1] - busy0[1], json.dumps(a["parts"])[:200]))
