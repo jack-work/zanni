@@ -31,7 +31,7 @@ const row = (page: Page, title: string) => page.locator(`.ord-row[data-entry="${
 async function visit(page: Page, hash = "", count = hash.includes("view=command") ? 5 : 20): Promise<{ core: ReturnType<typeof mock.create>; errors: string[] }> {
   const core = mock.create({ step: 120, pageBytes: 24000, roles: fixture.roles, topology: fixture.topology });
   const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && !(shooting && SHOT_STYLE.test(m.text())) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript(() => {
     (window as any).__csp = [];
@@ -89,6 +89,20 @@ async function edgesThroughNodes(page: Page): Promise<string[]> {
   });
 }
 
+const SHOT_STYLE = /^Refused to apply a stylesheet/;
+let shooting = false;
+
+async function shot(page: import("@playwright/test").Page, o: { path: string; fullPage?: boolean }): Promise<void> {
+  const before = await page.evaluate(() => ((window as any).__csp ?? []).length);
+  shooting = true;
+  try {
+    await page.screenshot(o);
+    await page.evaluate((n) => (window as any).__csp?.splice(n), before);
+  } finally {
+    shooting = false;
+  }
+}
+
 test.describe("the order page against the fake door", () => {
   test("draws the graph of one central command and fits the screen", async ({ page }, info) => {
     const { errors } = await visit(page);
@@ -103,7 +117,7 @@ test.describe("the order page against the fake door", () => {
     expect(await edgesThroughNodes(page)).toEqual([]);
     expect(await page.evaluate(() => (window as any).__csp)).toEqual([]);
     expect(errors).toEqual([]);
-    await page.screenshot({ path: `test-results/order-graph-${info.project.name}-full.png`, fullPage: true });
+    await shot(page, { path: `test-results/order-graph-${info.project.name}-full.png`, fullPage: true });
   });
 
   test("keeps the graph and its detail apart by screen: side by side wide, stacked narrow", async ({ page }) => {
@@ -127,7 +141,7 @@ test.describe("the order page against the fake door", () => {
     await expect(node(page, aria("01"))).not.toHaveClass(/og-dim/);
     await expect(page).toHaveURL(new RegExp(encodeURIComponent(aria("02")) + "$"));
     await expect(detail(page).locator("[data-field=outgoing] a")).not.toHaveCount(0);
-    await page.screenshot({ path: `test-results/order-graph-${info.project.name}-selected.png`, fullPage: true });
+    await shot(page, { path: `test-results/order-graph-${info.project.name}-selected.png`, fullPage: true });
     await page.locator(".og-svg").click({ position: { x: 4, y: 4 } });
     await expect(page.locator(".og-sel")).toHaveCount(0);
     await expect(page.locator("[data-field=overview]")).toBeVisible();
@@ -153,7 +167,7 @@ test.describe("the order page against the fake door", () => {
     await expect(page.locator("[data-node]")).toHaveCount(5);
     await expect(page).toHaveURL(/\?view=command$/);
     expect(await edgesThroughNodes(page)).toEqual([]);
-    await page.screenshot({ path: `test-results/order-graph-${info.project.name}-command.png`, fullPage: true });
+    await shot(page, { path: `test-results/order-graph-${info.project.name}-command.png`, fullPage: true });
     await page.getByRole("button", { name: "full graph" }).click();
     await expect(page.locator("[data-node]")).toHaveCount(20);
   });
@@ -240,7 +254,7 @@ test.describe("the order page against the fake door", () => {
     const body = sheet.locator("[data-field=body] a");
     await expect(body).toHaveAttribute("href", /^https:\/\/orders\.example\.test\/blob\//);
     await expect(body).toHaveAttribute("rel", "noopener noreferrer");
-    await page.screenshot({ path: `test-results/order-graph-${info.project.name}-entry.png` });
+    await shot(page, { path: `test-results/order-graph-${info.project.name}-entry.png` });
     await sheet.locator("[data-field=children] button").first().click();
     await expect(sheet.locator(".ord-detail-title")).toHaveText("Catalogue schema");
     await page.keyboard.press("Escape");
@@ -312,7 +326,7 @@ test.describe("the order page against the fake door", () => {
     await expect(page.locator("[data-node]")).toHaveCount(20);
     await expect(page.locator('[data-chip="lease"]')).toHaveAttribute("aria-pressed", "false");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `test-results/order-graph-${info.project.name}-stale.png`, fullPage: true });
+    await shot(page, { path: `test-results/order-graph-${info.project.name}-stale.png`, fullPage: true });
     down = false;
     await page.locator(".ord-status[data-link='live']").waitFor({ timeout: 15000 });
     await expect(note).toHaveCount(0, { timeout: 15000 });
