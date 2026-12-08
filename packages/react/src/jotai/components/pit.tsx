@@ -1,5 +1,4 @@
 import { Pit as ZPit, PitList, PitRow, glyphs, shortId, useCoarsePointer } from "../../index";
-import type { ReactNode } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { PIT_ROWS, EFFORT_KEY, byLastUsed, valueAt, type PitRowId, type PitView } from "../lib/pit-rows";
 import { MODEL_KEY } from "../lib/models";
@@ -13,11 +12,72 @@ import { openNewFigaroAtom } from "../state/new-figaro";
 import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom } from "../state/pit";
 import { attendedRowAtom } from "../state/roster";
 import { attendedAtom } from "../state/route";
-import { Suspense, lazy, useEffect } from "react";
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { focusViewStart } from "../lib/pit-focus";
 
 const loadViews = () => import("./pit-views");
-const PitViews = lazy(loadViews);
+let PitViews = lazy(loadViews);
+let viewsBroken = false;
+
+function freshViews() {
+  if (!viewsBroken) return;
+  viewsBroken = false;
+  PitViews = lazy(loadViews);
+}
+
+class PitViewsLoaded extends Component<{ view: PitView }, { failed: boolean }> {
+  override state = { failed: false };
+  constructor(props: { view: PitView }) {
+    super(props);
+    freshViews();
+  }
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    viewsBroken = true;
+  }
+  retry = () => {
+    freshViews();
+    this.setState({ failed: false });
+  };
+  override render() {
+    if (this.state.failed) return <ViewsMissing onRetry={this.retry} />;
+    return (
+      <Suspense fallback={null}>
+        <PitViews view={this.props.view} />
+      </Suspense>
+    );
+  }
+}
+
+function ViewsMissing({ onRetry }: { onRetry: () => void }) {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const back = () => {
+      setOnline(true);
+      onRetry();
+    };
+    const gone = () => setOnline(false);
+    window.addEventListener("online", back);
+    window.addEventListener("offline", gone);
+    return () => {
+      window.removeEventListener("online", back);
+      window.removeEventListener("offline", gone);
+    };
+  }, [onRetry]);
+  return (
+    <>
+      <p className="fw-note" role="alert">
+        {online ? "This view did not load. The app may have been updated." : "Offline. This view loads when you reconnect."}
+      </p>
+      <PitList>
+        <PitRow glyph={glyphs["pit.form"]} label="Try again" onClick={onRetry} />
+        {online && <PitRow glyph={glyphs["pit.form"]} label="Reload the app" onClick={() => location.reload()} />}
+      </PitList>
+    </>
+  );
+}
 
 const TITLES: Record<PitView, string> = {
   list: "",
@@ -52,7 +112,7 @@ export function Pit({ head }: { head?: ReactNode }) {
   const closed = snap === "closed";
   useEffect(() => {
     if (closed) setView("list");
-    else void loadViews();
+    else loadViews().catch(() => {});
   }, [closed, setView]);
   const coarse = useCoarsePointer();
   useEffect(() => {
@@ -81,9 +141,7 @@ export function Pit({ head }: { head?: ReactNode }) {
           <PitList>
             <PitRow glyph="‹" label={name} name={"Back to " + name} className="fw-pit-back" onClick={() => setView("list")} />
           </PitList>
-          <Suspense fallback={null}>
-            <PitViews view={view} />
-          </Suspense>
+          <PitViewsLoaded key={view} view={view} />
         </div>
       )}
     </ZPit>

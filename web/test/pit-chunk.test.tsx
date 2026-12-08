@@ -1,0 +1,110 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createStore, Provider } from "jotai";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockDoor } from "./mock";
+import type { AriaClient } from "figaro-forms/aria";
+
+const chunk = { fail: true };
+
+let client: AriaClient;
+
+async function open() {
+  vi.resetModules();
+  vi.doMock("../../packages/react/src/jotai/components/pit-views", async (original) => {
+    if (chunk.fail) throw new TypeError("Failed to fetch dynamically imported module");
+    return original();
+  });
+  const { App } = await import("../src/app");
+  const { bootAtom } = await import("zanni-react/jotai");
+  ({ client } = mockDoor(1));
+  window.location.hash = "#/";
+  const store = createStore();
+  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  return render(
+    <Provider store={store}>
+      <App />
+    </Provider>,
+  );
+}
+
+function setOnline(on: boolean) {
+  Object.defineProperty(navigator, "onLine", { configurable: true, get: () => on });
+}
+
+async function openTree() {
+  await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+  act(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+  });
+  act(() => {
+    fireEvent.click(document.querySelector(".zr-pit-row[data-action='tree']")!);
+  });
+  return screen.findByRole("dialog", { name: "Tree" });
+}
+
+afterEach(() => {
+  client?.close();
+  window.location.hash = "";
+  chunk.fail = true;
+  setOnline(true);
+});
+
+describe("a pit views chunk that will not load", () => {
+  it("keeps the app and the way back, says the app may have changed, and offers a retry and a reload", async () => {
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    await open();
+    const dialog = await openTree();
+    const note = await within(dialog).findByRole("alert");
+    expect(note.textContent).toMatch(/did not load/);
+    expect(document.querySelector(".fw")).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: /^Back to / })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Reload the app" })).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 0));
+    process.off("unhandledRejection", unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
+  it("loads the view on Try again once the chunk is there", async () => {
+    await open();
+    const dialog = await openTree();
+    await within(dialog).findByRole("alert");
+    chunk.fail = false;
+    act(() => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
+    });
+    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy());
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
+  it("says offline, offers no reload, and loads the view by itself when the connection comes back", async () => {
+    setOnline(false);
+    await open();
+    const dialog = await openTree();
+    const note = await within(dialog).findByRole("alert");
+    expect(note.textContent).toMatch(/^Offline/);
+    expect(within(dialog).queryByRole("button", { name: "Reload the app" })).toBeNull();
+    chunk.fail = false;
+    setOnline(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy());
+  });
+
+  it("tries the chunk again when the view is opened again after Back", async () => {
+    await open();
+    let dialog = await openTree();
+    await within(dialog).findByRole("alert");
+    chunk.fail = false;
+    act(() => {
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Back to / }));
+    });
+    act(() => {
+      fireEvent.click(document.querySelector(".zr-pit-row[data-action='tree']")!);
+    });
+    dialog = await screen.findByRole("dialog", { name: "Tree" });
+    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy());
+  });
+});
