@@ -3,6 +3,7 @@ import { ariaFactsAtom } from "figaro-forms/aria/jotai";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
 import { EFFORT_KEY, valueAt } from "../lib/pit-rows";
+import { PHASE_WORDS } from "../lib/roster";
 import { PAUSE_GLYPH, STATUS_SPINNER, ctxLine, stateGlyph } from "../lib/status";
 import { contextTokensAtom, endStateAtom, linkAtom, runningAtom, workAtom } from "../state/aria";
 import { composerAtom, interruptAtom, keyOf } from "../state/composer";
@@ -61,7 +62,7 @@ function Bar({ attended }: { attended: Attended }) {
         </span>
       )}
       <span className="fw-status-handle">{handle}</span>
-      {link === "signedout" && <span className="fw-status-word">Signed out</span>}
+      {(link === "signedout" || link === "reconnecting") && <span className="fw-status-word" data-link={link}>{PHASE_WORDS[link]}</span>}
       {line ? (
         <span className="fw-status-line" data-kind={note ? "note" : "running"} role="status">
           {line}
@@ -88,7 +89,7 @@ export function StatusBar() {
         <span className="fw-status-glyph" role="img" aria-label={link}>
           {stateGlyph({ link, running: false, failed: false, frame: 0 })}
         </span>
-        {link === "signedout" && <span className="fw-status-word">Signed out</span>}
+        {(link === "signedout" || link === "reconnecting") && <span className="fw-status-word" data-link={link}>{PHASE_WORDS[link]}</span>}
       </header>
     );
   return <Bar attended={attended} />;

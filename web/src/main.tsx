@@ -1,7 +1,7 @@
 import { createStore, Provider } from "jotai";
 import { createRoot } from "react-dom/client";
 import { webSocketDial } from "figaro-forms";
-import { endpointUrl, edgeSession } from "figaro-forms/auth";
+import { endpointUrl, edgeSession, sessionProbe } from "figaro-forms/auth";
 import head from "../../assets/parla/figaro-head.png";
 import "./styles/index.css";
 import { App } from "./app";
@@ -14,6 +14,7 @@ const endpoint = host.getAttribute("data-endpoint") || "rpc";
 const client = new TailClient({
   dial: traceDial(webSocketDial({ url: () => sessionUrl(endpointUrl(endpoint)), credential: edgeSession() })),
   pageBytes: 24000,
+  sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
 configureTraces(host.getAttribute("data-otel") ?? "otel");
 const jotai = createStore();

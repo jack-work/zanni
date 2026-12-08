@@ -38,7 +38,7 @@ function mount(o: { roles?: Role[]; topology?: Record<string, string>; denied?: 
       return socket;
     });
   };
-  const client = new AriaClient({ dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+  const client = new AriaClient({ dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40, sessionRefused: async () => gate.refusing });
   const store = createStore();
   store.set(orderClientAtom, client);
   render(

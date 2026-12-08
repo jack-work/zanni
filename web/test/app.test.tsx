@@ -3,8 +3,8 @@ import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom, helpOpenAtom } from "zanni-react/jotai";
-import { mockDoor, type MockCore } from "./mock";
-import { ForkedButUnsent, type AriaClient } from "figaro-forms/aria";
+import { mock, mockDoor, type MockCore } from "./mock";
+import { AriaClient, ForkedButUnsent } from "figaro-forms/aria";
 
 let core: MockCore;
 let client: AriaClient;
@@ -444,6 +444,50 @@ describe("attending an aria", () => {
   it("names a store that is not wired", async () => {
     open("#/nowhere/" + "c0ffee01".repeat(4));
     expect(document.querySelector(".fw-main")!.textContent).toContain("No such store: nowhere");
+  });
+});
+
+describe("a close storm", () => {
+  it("says Reconnecting, keeps the composer and its draft, and goes live again by itself while the session holds", async () => {
+    core = mock.create({ step: 1, pageBytes: 3000 });
+    let gate: Promise<void> | undefined;
+    let lift = () => {};
+    client = new AriaClient({
+      dial: async (events) => {
+        if (gate) await gate;
+        return core.dial(events);
+      },
+      pageBytes: 24000,
+      retryMinMs: 5,
+      retryMaxMs: 10,
+      sessionRefused: async () => false,
+    });
+    window.location.hash = "#/home/" + "c0ffee01".repeat(4);
+    const store = createStore();
+    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+    render(
+      <Provider store={store}>
+        <App />
+      </Provider>,
+    );
+    await waitFor(() => expect(app().dataset.link).toBe("live"));
+    const box = () => screen.getByLabelText("Message", { selector: "textarea" }) as HTMLTextAreaElement;
+    fireEvent.change(box(), { target: { value: "half a thought" } });
+    for (let i = 0; i < 5; i++) {
+      await waitFor(() => expect(client.connection.state).toBe("open"));
+      if (i === 4) gate = new Promise<void>((r) => (lift = r));
+      act(() => void core.drop());
+      await waitFor(() => expect(client.connection.state).not.toBe("open"));
+    }
+    await waitFor(() => expect(app().dataset.link).toBe("reconnecting"));
+    expect(document.querySelector(".fw-status-word")!.textContent).toBe("Reconnecting");
+    expect(document.querySelector(".fw-signedout")).toBeNull();
+    expect(box().value).toBe("half a thought");
+    gate = undefined;
+    lift();
+    await waitFor(() => expect(app().dataset.link).toBe("live"));
+    expect(document.querySelector(".fw-status-word")).toBeNull();
+    expect(box().value).toBe("half a thought");
   });
 });
 
