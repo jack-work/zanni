@@ -4,7 +4,7 @@
  "profile": "phone",
  "invariant": "turn-nodes",
  "message": "turn 33 draws 0 prose and 0 thinking, the door has 1 and 0",
- "owner": "zanni (fuzz harness: as network-lost-turn-after-drops-2712005, a signed-out page left turn 30 half drawn; Retry resyncs it)",
+ "owner": "zanni (as network-lost-turn-after-drops-2712005: a storm used to sign the page out and leave turn 30 half drawn; since auth-probe the page reconnects and reads it again)",
  "status": "pass",
  "strict": [],
  "actions": [

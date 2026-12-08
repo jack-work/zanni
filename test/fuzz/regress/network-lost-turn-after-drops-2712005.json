@@ -4,7 +4,7 @@
  "profile": "desktop",
  "invariant": "lost-turn",
  "message": "turn 32 (\"net17 [plain] short\") is on the door and not on the page",
- "owner": "zanni (fuzz harness: the close storm signs the page out by design, five sockets dead inside a minute; recovery now presses Retry as a reader would)",
+ "owner": "zanni (a close storm used to sign the page out, five sockets dead inside a minute, and the page stopped following; since auth-probe it reads Reconnecting while the session holds and recovers by itself)",
  "status": "pass",
  "strict": [],
  "actions": [
