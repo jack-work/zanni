@@ -1,0 +1,23 @@
+{
+ "campaign": "render",
+ "profile": "phone",
+ "invariant": "main-thread-freeze",
+ "status": "pass",
+ "strict": [],
+ "seed": 2612209,
+ "message": "a 4000-level quote streamed at the door's pace",
+ "owner": "frontend: quote-cascade",
+ "actions": [
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "deep-quote",
+     "n": 4000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  }
+ ]
+}
