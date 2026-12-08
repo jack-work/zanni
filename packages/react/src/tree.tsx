@@ -171,11 +171,13 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
 
   const win = useRowWindow(box, rows.length, ".zr-tree-row", ROW_GUESS);
   const bring = useRef<string | undefined>(undefined);
+  const placed = useRef<{ id: string; at: number } | undefined>(undefined);
   useEffect(() => {
     if (!cursor) return;
-    bring.current = cursor.id;
-    win.reveal(at);
-  }, [cursor?.id]);
+    const moved = placed.current?.id !== cursor.id || placed.current.at !== at;
+    placed.current = { id: cursor.id, at };
+    if (win.reveal(at) || moved) bring.current = cursor.id;
+  }, [cursor?.id, at, rows.length]);
   useEffect(() => {
     const id = bring.current;
     if (id === undefined) return;
