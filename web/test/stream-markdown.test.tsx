@@ -83,6 +83,19 @@ describe("streaming markdown", () => {
     expect(para()).toBe(words(520));
   });
 
+  it("holds a reply of many short paragraphs past 2000 characters in total, though no one paragraph is long", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const paras = (n: number) => Array.from({ length: n }, (_, i) => "line " + i).join("\n\n");
+    const count = () => document.querySelectorAll(".nodi-text p").length;
+    const { rerender } = render(view(paras(300), false));
+    expect(count()).toBe(300);
+    rerender(view(paras(301), false));
+    rerender(view(paras(302), false));
+    expect(count()).toBe(300);
+    act(() => vi.advanceTimersByTime(100));
+    expect(count()).toBe(302);
+  });
+
   it("draws every delta of a short paragraph at once", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     const { rerender } = render(view("one", false));
