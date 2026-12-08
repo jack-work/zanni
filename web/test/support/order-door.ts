@@ -50,6 +50,8 @@ export async function fixtureGraph(crowd = 0): Promise<Graph> {
     const p = store.get(pageAtom);
     return p.complete && p.view.kind === "ready" ? { view: p.view, reads: p.reads } : undefined;
   });
+  const failed = reads.filter((r) => r.form.phase !== "ready" || r.form.refusal !== undefined);
+  if (failed.length) throw new Error("the fixture door settled reads that are not ready: " + failed.map((r) => r.id + " " + (r.form.refusal ?? r.form.phase)).join(", "));
   const entries = new Map(reads.flatMap((r) => (r.queue ? [[r.id.replace(/^@/, ""), entriesOf(r.form.root)] as const] : [])));
   const tree = store.get(treeStateAtom);
   const graph = graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: (aria) => namerOf(tree)(aria), now: NOW });
