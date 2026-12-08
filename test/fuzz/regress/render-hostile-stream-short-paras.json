@@ -1,0 +1,23 @@
+{
+ "campaign": "render",
+ "profile": "phone",
+ "invariant": "main-thread-freeze",
+ "status": "pass",
+ "strict": [],
+ "seed": 2612209,
+ "message": "3000 short paragraphs streamed at the door's pace, each growing block far under the paragraph hold",
+ "owner": "frontend: quote-cascade",
+ "actions": [
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "short-paras",
+     "n": 3000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  }
+ ]
+}

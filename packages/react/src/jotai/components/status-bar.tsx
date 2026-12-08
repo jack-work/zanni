@@ -10,6 +10,16 @@ import { micAtom } from "../state/mic";
 import { boundStateAtom, forkOfAtom, pitSnapAtom, treeStateAtom } from "../state/pit";
 import { attendedAtom, type Attended } from "../state/route";
 
+function StateGlyph({ link, running, failed, interrupted }: { link: string; running: boolean; failed: boolean; interrupted: boolean }) {
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setFrame((f) => (f + 1) % STATUS_SPINNER.length), 80);
+    return () => clearInterval(id);
+  }, [running]);
+  return <>{stateGlyph({ link, running, failed, interrupted, frame })}</>;
+}
+
 function Bar({ attended }: { attended: Attended }) {
   const { client, aria, store } = attended;
   const link = useAtomValue(linkAtom);
@@ -26,12 +36,6 @@ function Bar({ attended }: { attended: Attended }) {
   const micNote = useAtomValue(micAtom).note;
   const note = composerNote || micNote;
   const interrupt = useSetAtom(interruptAtom);
-  const [frame, setFrame] = useState(0);
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setFrame((f) => (f + 1) % STATUS_SPINNER.length), 80);
-    return () => clearInterval(id);
-  }, [running]);
   const node = tree?.nodes.get(aria);
   const failed = endState === "failed";
   const interrupted = endState === "interrupted";
@@ -39,7 +43,6 @@ function Bar({ attended }: { attended: Attended }) {
   const handle = node?.handle && node.handle !== mantra ? node.handle : shortId(aria);
   const used = node?.ctx ?? context;
   const ctx = ctxLine(used, node?.ctxLimit);
-  const glyph = stateGlyph({ link, running, failed, interrupted, frame });
   const open = snap !== "closed";
   const line = note || (running ? work.verb : "");
   return (
@@ -50,7 +53,7 @@ function Bar({ attended }: { attended: Attended }) {
         </span>
       )}
       <span className="fw-status-glyph" role="img" aria-label={link === "live" ? (running ? "running" : "idle") : link}>
-        {glyph}
+        <StateGlyph link={link} running={running} failed={failed} interrupted={interrupted} />
       </span>
       {forkOf && (
         <span className="fw-status-fork" title={"Fork of " + forkOf.name}>

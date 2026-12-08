@@ -1,0 +1,30 @@
+{
+ "campaign": "render",
+ "profile": "phone",
+ "invariant": "main-thread-freeze",
+ "status": "pass",
+ "strict": [],
+ "seed": 2612209,
+ "message": "plain Hebrew with no bidi controls, 26k characters in two paragraphs, streamed at the door's pace",
+ "owner": "frontend: quote-cascade",
+ "actions": [
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "plain-hebrew",
+     "n": 4000
+    },
+    {
+     "s": 21
+    },
+    {
+     "g": "plain-hebrew",
+     "n": 1200
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 0
+  }
+ ]
+}

@@ -92,13 +92,20 @@ SNIPPETS = [
 END = "\n\nZZEND"
 
 
+# Shapes only regress cases name: kept out of GENERATORS so every seed's plan stays as it was.
+HELD_OUT = {
+    "plain-hebrew": lambda n: "\u05e9\u05dc\u05d5\u05dd abc " * min(n, 2000),
+    "short-paras": lambda n: "a short line\n\n" * min(n, 3000),
+}
+
+
 def build(parts):
     out = []
     for p in parts:
         if "s" in p:
             out.append(SNIPPETS[p["s"] % len(SNIPPETS)])
         else:
-            out.append(GENERATORS[p["g"]](p["n"]))
+            out.append((HELD_OUT.get(p["g"]) or GENERATORS[p["g"]])(p["n"]))
     return out
 
 
