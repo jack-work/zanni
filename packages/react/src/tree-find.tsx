@@ -1,6 +1,6 @@
 import type { ChangeEvent, KeyboardEvent } from "react";
 import { entryOf, keyMarks, parse, query, valueMarks, type Entry, type Hit, type Term } from "./lib/find-terms";
-import { SNIPPET_SEP, treeRows, type RowShown, type TreeNodeData, type TreeRowData } from "./tree";
+import { SNIPPET_SEP, treeRows, type RowShown, type TreeNodeData, type TreeRowData } from "./tree-rows";
 
 const SNIPPET_LEAD = 24;
 const SNIPPET_WORD = 16;

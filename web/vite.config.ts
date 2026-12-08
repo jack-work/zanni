@@ -26,6 +26,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     cssCodeSplit: false,
     modulePreload: { polyfill: false },
+    rollupOptions: { treeshake: { moduleSideEffects: (id) => !id.endsWith("/packages/react/src/tree.tsx") } },
   },
   server: {
     fs: { allow: [resolve(import.meta.dirname, "..")] },
