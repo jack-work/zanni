@@ -1308,6 +1308,10 @@ try:
         assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.zr-pit')).transitionDuration) * 1000") <= 1
         pg.keyboard.press("Escape")
         pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+        attend(pg, door(12), MAIN, 5)
+        until(pg, "document.querySelector('.nodi-turn[data-turn=\"5\"][data-flash]') !== null", 8000)
+        tint = pg.evaluate("getComputedStyle(document.querySelector('.nodi-turn[data-turn=\"5\"] .nodi-turn-head')).backgroundColor")
+        assert tint not in ("transparent", "rgba(0, 0, 0, 0)"), "with reduced motion the landed turn keeps a still tint instead of a 1 ms flash: %s" % tint
         assert not pg.errors, pg.errors
         ctx.close()
 

@@ -220,6 +220,7 @@ body.fw-page {
   .fw *, .fw *::before, .fw *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
   .fw-mic[aria-pressed="true"] .fw-mic-glyph { animation: none !important; opacity: 1; }
   .fw-mic-meter { transition: none; }
+  .fw .nodi-turn[data-flash] .nodi-turn-head { animation: none !important; background: color-mix(in srgb, var(--z-accent) 25%, transparent); }
 }
 
 .fw-fork, .fw-fork-here, .fw-play { flex: none; }
