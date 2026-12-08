@@ -1,7 +1,7 @@
 import { act, createEvent, fireEvent as rtlFireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, PIT_HALF_MIN, Pit, glyphs, pitDetents, pitDim, pitRubber, pitSettle, pitStep, pitStop, type PitFrame, type PitSnap } from "zanni-react";
+import { Button, PIT_HALF_MIN, Pit, Sheet, glyphs, pitDetents, pitDim, pitRubber, pitSettle, pitStep, pitStop, type PitFrame, type PitSnap } from "zanni-react";
 
 type StampedInit = PointerEventInit & { timeStamp?: number };
 
@@ -285,6 +285,23 @@ describe("Pit", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(drawer().getAttribute("data-snap")).toBe("closed");
     expect(knob.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("leaves the arrows to a sheet drawn over the pit, so a key behind the sheet steps nothing", () => {
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    render(
+      <>
+        <Harness />
+        <Sheet open onClose={() => {}} title="Commands" label="Commands">
+          <Button>Help row</Button>
+        </Sheet>
+      </>,
+    );
+    const knob = document.querySelector<HTMLElement>(".zr-pit-knob")!;
+    const up = createEvent.keyDown(knob, { key: "ArrowUp" });
+    rtlFireEvent(knob, up);
+    expect(drawer().getAttribute("data-snap")).toBe("closed");
+    expect(up.defaultPrevented, "the key is left for the sheet on top").toBe(false);
   });
 
   it("a docked pit at full covers the page, so it is modal and Tab stays in it; at half the page beside it stays reachable", () => {
