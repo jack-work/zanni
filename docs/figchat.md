@@ -78,9 +78,21 @@ iOS reads the style when the app is added. An app added while the page still set
 `black-translucent`, and some iOS 27 installs without it, run under the status
 bar: `env(safe-area-inset-top)` is the bar's height and the frost reaches about
 105 px down whatever the page paints. In a home screen app with a top inset the
-bar's padding adds `--fw-band` (44 px) to the inset, so its row sits below the
-frost on the bar's own colour, and the full drawer stops at the same line
-(`--zr-top`). Without an inset, and in a browser tab, there is no band.
+bar's padding adds `--top-clear` to the inset, and the full drawer stops at the
+same line (`--zr-top`); with a bottom inset the composer adds `--bottom-clear`
+to its padding over the home indicator. Without an inset, and in a browser tab,
+neither applies. Both are set on `.fw` in `web/src/styles/app.css`; one line
+each retunes them.
+
+The numbers (scootch-up, 12-08). The v0.45.0 look the boss was used to put the
+status row's text at the inset plus 6 px (59 + 6 = 65 on a 393x852 iPhone) and,
+with its launch one status bar short, the input 79 px above the screen's
+bottom. iphone-ui added 44 px above the row (the frost clearance) and 59 px
+below the input (the shell now reaches the bottom): the row's text at 109, the
+input 20 px above the bottom. `--top-clear: 15px` and `--bottom-clear: 38px` give
+back about 65% of each: the text at 80, the input 58 px above the bottom. The
+row now starts inside the frost's tail (about 105 px reach under
+black-translucent); raise `--top-clear` if the text blurs.
 
 ### Icon
 
