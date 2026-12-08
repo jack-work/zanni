@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { swoop } from "./motion";
 
 export const NEAR_BOTTOM = 24;
@@ -74,6 +74,30 @@ function indexAt(heights: Heights, all: readonly Held[], y: number): number {
 
 type Span = readonly [from: number, to: number, gap: boolean];
 
+interface Tick {
+  readonly get: () => number;
+  readonly on: (fn: () => void) => () => void;
+  readonly bump: () => void;
+}
+
+function newTick(): Tick {
+  let n = 0;
+  const subs = new Set<() => void>();
+  return {
+    get: () => n,
+    on: (fn) => {
+      subs.add(fn);
+      return () => {
+        subs.delete(fn);
+      };
+    },
+    bump: () => {
+      n++;
+      for (const fn of subs) fn();
+    },
+  };
+}
+
 export interface TranscriptScroll {
   readonly spans: readonly Span[];
   readonly away: boolean;
@@ -92,7 +116,10 @@ const editable = (t: EventTarget | null): boolean => t instanceof HTMLElement &&
 
 export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTMLElement | null>, active: boolean): TranscriptScroll {
   const heights = useRef<Heights>({});
-  const [anchor, setAnchor] = useState(-1);
+  const anchor = useRef(-1);
+  const [jump] = useState(newTick);
+  useSyncExternalStore(jump.on, jump.get);
+  const drawn = useRef<readonly [lo: number, hi: number, tail: number]>([0, 0, 0]);
   const [away, setAway] = useState(false);
   const [, commit] = useReducer((n: number) => n + 1, 0);
   const pinned = useRef(true);
@@ -112,7 +139,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   seen.current = scrollRoot().scrollTop;
 
   const n = turns.length;
-  const at = turns.findIndex((t) => t.turn === anchor);
+  const at = turns.findIndex((t) => t.turn === anchor.current);
   let lo = at < 0 ? n - 1 : at;
   let hi = lo + 1;
   for (let a = 0; lo > 0 && a < BEHIND; ) a += sizeIn(heights.current, turns, --lo);
@@ -187,7 +214,14 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
 
   const judge = (root: HTMLElement) => setAway(endOf(root) - root.scrollTop > AWAY_FROM_BOTTOM);
 
+  const shown = (root: HTMLElement): boolean => {
+    const [from, to, end] = drawn.current;
+    const i = indexAt(heights.current, held.current, root.scrollTop - originOf(root, listOf()));
+    return (i >= from && i < to) || i >= end;
+  };
+
   useLayoutEffect(() => {
+    drawn.current = [lo, hi, tail];
     const fit = () => {
       let top = 0;
       let mid = 0;
@@ -254,8 +288,12 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
 
     const onScroll = () => {
       const end = notice(root);
-      setAnchor(pinned.current ? -1 : mark(root));
+      const turn = pinned.current ? -1 : mark(root);
       setAway(end - root.scrollTop > AWAY_FROM_BOTTOM);
+      if (turn === anchor.current) return;
+      anchor.current = turn;
+      if (shown(root)) commit();
+      else jump.bump();
     };
     const stop = watchScroll(root, onScroll);
 
@@ -282,7 +320,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     notice(scrollRoot());
     pinned.current = true;
     aim.current = { end: true };
-    setAnchor(-1);
+    anchor.current = -1;
     setAway(false);
     commit();
   }, []);
@@ -299,7 +337,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const reveal = useCallback((turn: number) => {
     pinned.current = false;
     aim.current = { end: false, turn };
-    setAnchor(turn);
+    anchor.current = turn;
     commit();
   }, []);
 

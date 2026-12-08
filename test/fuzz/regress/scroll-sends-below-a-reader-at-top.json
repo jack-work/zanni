@@ -6,9 +6,6 @@
  "message": "with the reader at the top, the check scanned upward from there and never saw the sends drawn below the window",
  "owner": "zanni fuzz harness (dom_turns starts its scan at the bottom)",
  "status": "pass",
- "allow": [
-  "blank-viewport"
- ],
  "strict": [],
  "actions": [
   {

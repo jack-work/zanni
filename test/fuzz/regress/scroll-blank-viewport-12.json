@@ -5,7 +5,7 @@
  "invariant": "blank-viewport",
  "message": "1 frame(s) with no turn in view during top",
  "owner": "frontend (scroll)",
- "status": "xfail",
+ "status": "pass",
  "strict": [],
  "actions": [
   {
