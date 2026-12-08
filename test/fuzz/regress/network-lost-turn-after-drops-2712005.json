@@ -4,9 +4,8 @@
  "profile": "desktop",
  "invariant": "lost-turn",
  "message": "turn 32 (\"net17 [plain] short\") is on the door and not on the page",
- "owner": "zanni (transcript resync: a turn sent while figaro.aria frames are dropped and the socket storms never reaches the page)",
- "status": "xfail",
- "flaky": true,
+ "owner": "zanni (fuzz harness: the close storm signs the page out by design, five sockets dead inside a minute; recovery now presses Retry as a reader would)",
+ "status": "pass",
  "strict": [],
  "actions": [
   {

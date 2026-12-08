@@ -119,6 +119,9 @@ class Network(Campaign):
         run.stack.fault({"op": "clear"})
         run.stack.fault({"op": "door.bearer", "ms": None})
         run.ctx.set_offline(False)
+        retry = run.page.locator(".fw-signedout button", has_text="Retry")
+        if retry.count():
+            retry.first.click()
         end = time.time() + 30
         while time.time() < end and not self.recovered(run):
             run.page.wait_for_timeout(250)
