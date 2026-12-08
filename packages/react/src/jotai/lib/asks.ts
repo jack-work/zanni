@@ -109,6 +109,7 @@ export function foldAsks(root: unknown, now: number): Ask[] {
 export function dwellLabel(span: AskSpan, next: AskSpan | undefined): string {
   const ms = span.ms === undefined ? "" : " " + lapse(span.ms);
   if (span.stage === "filed") return span.current ? "waiting" + ms + " for a lane" : "waited" + ms + " for " + (next?.stage ?? "a lane");
+  if (span.stage === STAGES[STAGES.length - 1]) return "";
   return "in " + span.stage + ms;
 }
 

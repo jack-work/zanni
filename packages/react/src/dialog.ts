@@ -24,6 +24,8 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
   close.current = onClose;
   const autofocus = useRef(options.autofocus);
   autofocus.current = options.autofocus;
+  const trapping = useRef(trap);
+  trapping.current = trap;
 
   useEffect(() => {
     if (!active) return;
@@ -40,7 +42,7 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
         close.current();
         return;
       }
-      if (!trap || ev.key !== "Tab" || !el) return;
+      if (!trapping.current || ev.key !== "Tab" || !el) return;
       const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)];
       const first = items[0];
       const end = items[items.length - 1];
@@ -62,5 +64,5 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
       open.splice(open.indexOf(self), 1);
       before?.focus?.({ preventScroll: true });
     };
-  }, [active, trap, bodySelector, typing, focusRoot, root]);
+  }, [active, bodySelector, typing, focusRoot, root]);
 }

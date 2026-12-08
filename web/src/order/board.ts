@@ -1,3 +1,4 @@
+import { READ_WORD } from "./read-words";
 import { isObject, type JsonObject } from "figaro-forms";
 import { bare } from "./charter";
 import type { FormRead, Read } from "./derive";
@@ -49,12 +50,12 @@ export interface Unread {
   readonly why: string;
 }
 
-const UNREAD: Partial<Record<FormRead["phase"], string>> = { gone: "gone", failed: "could not be read", incompatible: "cannot be read by this page" };
+const UNREAD: Partial<Record<FormRead["phase"], string>> = { gone: READ_WORD.gone, failed: READ_WORD.failed, incompatible: READ_WORD.incompatible };
 
 export function unreadWhy(form: FormRead): string | undefined {
   if (form.refusal !== undefined) {
     const { kind, reason } = form.refusal;
-    return "closed to you" + (reason || kind ? ": " + (reason || kind) : "");
+    return READ_WORD.refused + (reason || kind ? ": " + (reason || kind) : "");
   }
   return UNREAD[form.phase];
 }

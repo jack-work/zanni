@@ -4,6 +4,7 @@ import { answerStateOf, answerValue, checkAnswer, pathOfAsk, refusalText, sha256
 import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk, type Unread } from "./board";
+import { READ_WORD } from "./read-words";
 import { orderHash } from "./queue";
 import { StandingNote } from "./standing";
 import { OrderBar } from "./bar";
@@ -257,7 +258,7 @@ function List({ board, open, now }: { board: Board; open: string | undefined; no
 }
 
 function unreadLine(unread: readonly Unread[]): string {
-  return "Could not read " + unread.map((u) => shortId(u.id) + " (" + u.why + ")").join(", ") + ", so any asks there are missing from this list.";
+  return "Could not read " + unread.map((u) => shortId(u.id) + (u.why === READ_WORD.failed ? "" : " (" + u.why + ")")).join(", ") + ", so any asks there are missing from this list.";
 }
 
 export function BoardPage({ open }: { open: string | undefined }) {

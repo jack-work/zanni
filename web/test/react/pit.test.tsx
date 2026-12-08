@@ -270,6 +270,7 @@ describe("Pit", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
     render(<Harness />);
     const knob = screen.getByRole("button", { name: "Open controls" });
+    expect(knob.getAttribute("aria-keyshortcuts")).toBe("ArrowUp ArrowDown");
     knob.focus();
     fireEvent.click(knob);
     const dialog = screen.getByRole("dialog", { name: "Controls" });
@@ -284,6 +285,28 @@ describe("Pit", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(drawer().getAttribute("data-snap")).toBe("closed");
     expect(knob.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("a docked pit at full covers the page, so it is modal and Tab stays in it; at half the page beside it stays reachable", () => {
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    render(
+      <>
+        <button type="button">Behind</button>
+        <Harness />
+      </>,
+    );
+    const knob = screen.getByRole("button", { name: "Open controls" });
+    fireEvent.click(knob);
+    expect(drawer().getAttribute("aria-modal")).toBe("false");
+    const last = () => [...drawer().querySelectorAll<HTMLElement>("button:not(:disabled), textarea")].pop()!;
+    last().focus();
+    expect(fireEvent.keyDown(document, { key: "Tab" })).toBe(true);
+    fireEvent.click(knob);
+    expect(drawer().getAttribute("data-snap")).toBe("full");
+    expect(drawer().getAttribute("aria-modal")).toBe("true");
+    last().focus();
+    expect(fireEvent.keyDown(document, { key: "Tab" })).toBe(false);
+    expect(drawer().contains(document.activeElement)).toBe(true);
   });
 
   it("cycles closed, half, full and closed again from taps on the knob, so full needs no drag", () => {

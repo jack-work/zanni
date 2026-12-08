@@ -329,7 +329,8 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     set(pitStep(snap, ev.key === "ArrowUp" ? 1 : -1, snaps));
   };
 
-  useDialog(drawer, close, { active: snap !== "closed", trap: !side, bodySelector: ".zr-pit-body", autofocus: () => !drawer.current?.querySelector(".zr-pit-head")?.contains(document.activeElement) });
+  const covers = !side || snap === "full";
+  useDialog(drawer, close, { active: snap !== "closed", trap: covers, bodySelector: ".zr-pit-body", autofocus: () => !drawer.current?.querySelector(".zr-pit-head")?.contains(document.activeElement) });
 
   const touch = useRef<{ id: number; x: number; y: number } | null>(null);
   const tapped = useRef(false);
@@ -345,7 +346,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
         ref={drawer}
         className={["zr-pit", className].filter(Boolean).join(" ")}
         role={open ? "dialog" : undefined}
-        aria-modal={open ? (side ? "false" : "true") : undefined}
+        aria-modal={open ? (covers ? "true" : "false") : undefined}
         aria-label={open ? label : undefined}
         data-snap={snap}
         data-open={snap !== "closed" ? "" : undefined}
@@ -362,6 +363,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
           aria-label={snap === "closed" ? knobLabel : snaps.indexOf(snap) < snaps.length - 1 ? expandLabel : closeLabel}
           aria-haspopup="dialog"
           aria-expanded={snap !== "closed"}
+          aria-keyshortcuts="ArrowUp ArrowDown"
           onKeyDown={onKnobKey}
           onPointerDown={(ev) => {
             keepTyping(ev);

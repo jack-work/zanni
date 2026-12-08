@@ -16,7 +16,7 @@ export function TurnActions({ turn, playable, inquiry }: { turn: number; playabl
   return (
     <ActionBar>
       {playable && (
-        <Button variant="ghost" size="compact" className={handsFree ? "fw-play fw-play-icon fw-play-big" : "fw-play fw-play-icon"} aria-label="Play inquiry and reply" title="Play inquiry and reply" data-action="play" onClick={() => (handsFree || !inquiry ? replay(turn) : playInquiry({ turn, then: true }))}>
+        <Button variant="ghost" size="compact" className={handsFree ? "fw-play fw-play-icon fw-play-big" : "fw-play fw-play-icon"} aria-label={inquiry ? "Play inquiry and reply" : "Play reply"} title={inquiry ? "Play inquiry and reply" : "Play reply"} data-action="play" onClick={() => (handsFree || !inquiry ? replay(turn) : playInquiry({ turn, then: true }))}>
           <Glyph glyph={glyphs["audio.play"]} />
         </Button>
       )}

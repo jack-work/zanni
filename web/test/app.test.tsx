@@ -66,6 +66,16 @@ describe("the pit's names", () => {
     const dialog = await screen.findByRole("dialog", { name: "Recent" });
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: /^Back to / }));
   });
+
+  it("goes back to the list on Escape in a view, and closes on Escape at the list", async () => {
+    open("#/");
+    await openTree();
+    const dialog = await screen.findByRole("dialog", { name: "Tree" });
+    fireEvent.keyDown(within(dialog).getByRole("button", { name: /^Back to / }), { key: "Escape" });
+    await screen.findByRole("dialog", { name: "Controls" });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+  });
 });
 
 describe("drafts in the pit's forms", () => {
@@ -74,6 +84,12 @@ describe("drafts in the pit's forms", () => {
     act(() => {
       fireEvent.click(document.querySelector(".zr-pit-row[data-action='" + action + "']")!);
     });
+  const backThenClose = async () => {
+    await waitFor(() => expect(document.querySelector(".fw-pit-back")).toBeNull());
+    expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).not.toBe("closed");
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+  };
 
   it("outlive an Escape in Fork at and in New figaro", async () => {
     open("#/home/" + "c0ffee01".repeat(4));
@@ -83,14 +99,16 @@ describe("drafts in the pit's forms", () => {
     });
     await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
     view("fork-at");
+    await screen.findByRole("textbox", { name: "First message" });
     const first = () => screen.getByRole("textbox", { name: "First message" }) as HTMLTextAreaElement;
     fireEvent.change(first(), { target: { value: "a fork draft" } });
     fireEvent.keyDown(first(), { key: "Escape" });
-    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    await backThenClose();
     act(() => {
       fireEvent.click(knob());
     });
     view("fork-at");
+    await screen.findByRole("textbox", { name: "First message" });
     expect(first().value).toBe("a fork draft");
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /^Back to / }));
@@ -118,6 +136,7 @@ describe("drafts in the pit's forms", () => {
     });
     await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
     view("fork-at");
+    await screen.findByRole("textbox", { name: "First message" });
   };
 
   it("keep Fork at's draft with the figaro it was typed for, never another's", async () => {
@@ -125,7 +144,7 @@ describe("drafts in the pit's forms", () => {
     await openForkAt();
     fireEvent.change(first(), { target: { value: "meant for the first" } });
     fireEvent.keyDown(first(), { key: "Escape" });
-    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    await backThenClose();
     act(() => {
       window.location.hash = "#/home/" + core.ids.lane;
       window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -134,7 +153,7 @@ describe("drafts in the pit's forms", () => {
     await openForkAt();
     expect(first().value).toBe("");
     fireEvent.keyDown(first(), { key: "Escape" });
-    await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
+    await backThenClose();
     act(() => {
       window.location.hash = "#/home/" + "c0ffee01".repeat(4);
       window.dispatchEvent(new HashChangeEvent("hashchange"));

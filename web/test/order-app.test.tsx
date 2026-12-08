@@ -271,6 +271,16 @@ describe("the order page: relations and queue forms", () => {
     expect(side.getAttribute("aria-label")).toBe("Details");
   });
 
+  it("announces a selection by its name alone, not the whole side panel", async () => {
+    mount();
+    await shown();
+    const side = document.querySelector<HTMLElement>("aside.og-side")!;
+    fireEvent.click(nodeNamed("Widget Work", "queue"));
+    await waitFor(() => expect(side.querySelector('[role="status"]')!.textContent).toBe("Widget Work"));
+    expect(side.hasAttribute("aria-live")).toBe(false);
+    expect(side.querySelectorAll('[aria-live], [role="status"]').length).toBe(1);
+  });
+
   it("zooms the graph in and out from its own controls, and fits it to the stage's width", async () => {
     const width = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth")!;
     Object.defineProperty(Element.prototype, "clientWidth", { configurable: true, get: () => 358 });
@@ -416,6 +426,8 @@ describe("the order page: relations and queue forms", () => {
     expect(within(sheet).getByText("Amendments (1)")).toBeTruthy();
     expect(within(sheet).getByText("Blocked on the schema review.")).toBeTruthy();
     expect(window.location.hash.startsWith(hash(CROWN, widgetWork.id) + "/")).toBe(true);
+    const id = decodeURIComponent(window.location.hash.split("/").pop()!);
+    expect(sheet.querySelector(".zr-sheet-title")!.textContent).toBe(id);
   });
 });
 

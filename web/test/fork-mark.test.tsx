@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TranscriptContext, TurnView } from "zanni-react";
 import type { TurnModel } from "zanni-react";
@@ -15,6 +15,7 @@ describe("a fork's first own turn", () => {
       </TranscriptContext>,
     );
     expect(container.querySelector(".nodi-turn-head .nodi-turn-fork")!.textContent).toBe("⑂ zanni");
+    expect(within(container).getByRole("img", { name: "Forked from" }).textContent).toBe("⑂");
   });
 
   it("falls back to the id's first eight characters, and is absent on an ordinary turn", () => {

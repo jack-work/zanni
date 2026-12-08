@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { findAtom, finder, findStepAtom, useFound } from "./find";
 import type { AriaClient } from "figaro-forms/aria";
+import { unreadWhy } from "./board";
 import { bare } from "./charter";
 import type { ReadyView, Read } from "./derive";
 import { EDGE_KINDS, collapse, graphOf, nodeAt, type EdgeKind, type Graph } from "./graph";
@@ -14,13 +15,11 @@ import type { PageContext } from "./rows";
 import { shortId } from "zanni-react";
 import { openAtom } from "./state";
 
-const WHY: Record<string, string> = { closed: "closed to you", gone: "gone", failed: "could not be read", incompatible: "cannot be read by this page" };
-
 export function unreadableOf(reads: readonly Read[]): { id: string; why: string }[] {
   return reads.flatMap((r) => {
     if (r.role || r.queue || r.form.ready) return [];
-    const why = r.form.refusal !== undefined ? "closed" : r.form.phase;
-    return WHY[why] ? [{ id: r.id, why: WHY[why]! }] : [];
+    const why = unreadWhy(r.form);
+    return why === undefined ? [] : [{ id: r.id, why }];
   });
 }
 
@@ -115,7 +114,10 @@ export function GraphPage({ client, view, reads, page, overrides }: { client: Ar
       )}
       <div className="og-wrap">
         <Stage graph={graph} layout={layout} selected={selected?.id} on={on} dir={dir} anim={anim} hits={hits} onSelect={select} />
-        <aside className="og-side" aria-live="polite" tabIndex={0} aria-label="Details">
+        <aside className="og-side" tabIndex={0} aria-label="Details">
+          <p className="og-said" role="status">
+            {selected ? selected.label : ""}
+          </p>
           {selected ? <Detail node={selected} graph={graph} on={on} client={client} page={page} central={view.central} /> : <Overview graph={graph} view={page.route.view} on={on} />}
         </aside>
       </div>

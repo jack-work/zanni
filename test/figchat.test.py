@@ -1036,6 +1036,9 @@ try:
             f.hold()
             f.up()
             pit_at(pg, "half", half, "dragged from the input bar to the middle")
+            if not phone:
+                gap = pg.evaluate("document.querySelector('.zr-pit').getBoundingClientRect().top - document.querySelector('[data-zr-scroll]').getBoundingClientRect().bottom")
+                assert gap >= -1, "a docked pit at half leaves the transcript above it, so nothing Tab reaches hides under it: %s" % gap
             assert pg.locator("#app [style]").count() == 0, "a drag leaves no style attribute behind under the CSP"
             snap(pg, "pit-half-%d" % width)
             sans_free(pg, "the pit at %d" % width)
@@ -1068,6 +1071,8 @@ try:
             f.up()
             pit_at(pg, "full", 0, "a slow release near the top goes full")
             snap(pg, "pit-full-%d" % width)
+            close_bg = pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-close')).backgroundColor")
+            assert close_bg not in ("transparent", "rgba(0, 0, 0, 0)"), "the sticky Close is opaque, so rows do not scroll visibly under it: %s" % close_bg
 
             y = grab()
             f.move(y + height * 0.55)
@@ -1303,6 +1308,10 @@ try:
         assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.zr-pit')).transitionDuration) * 1000") <= 1
         pg.keyboard.press("Escape")
         pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+        attend(pg, door(12), MAIN, 5)
+        until(pg, "document.querySelector('.nodi-turn[data-turn=\"5\"][data-flash]') !== null", 8000)
+        tint = pg.evaluate("getComputedStyle(document.querySelector('.nodi-turn[data-turn=\"5\"] .nodi-turn-head')).backgroundColor")
+        assert tint not in ("transparent", "rgba(0, 0, 0, 0)"), "with reduced motion the landed turn keeps a still tint instead of a 1 ms flash: %s" % tint
         assert not pg.errors, pg.errors
         ctx.close()
 

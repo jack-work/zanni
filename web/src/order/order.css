@@ -426,3 +426,4 @@ body.ord-page {
 @media (pointer: coarse) {
   .ord-nav, .ord-pointer, .ord-ask-links a, .og-list a { min-height: 44px; }
 }
+.og-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

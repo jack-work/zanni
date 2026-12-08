@@ -257,7 +257,7 @@ describe("the issues page: the tree", () => {
     await waitFor(() => expect(document.querySelector('[data-field="problems"]')?.textContent).toContain("(gone)"), { timeout: 3000 });
     expect(row(B).getAttribute("data-problem")).toBe("gone");
     expect(row(B).textContent).toContain("Survey");
-    await waitFor(() => expect(document.querySelector('[data-field="roots-note"]')?.textContent).toContain("@praxis-test-nowhere is not found"));
+    await waitFor(() => expect(document.querySelector('[data-field="roots-note"]')?.textContent).toContain("@praxis-test-nowhere: gone"));
   });
 
   it("names a roots row whose form the door refuses, and keeps the row's topic and status", async () => {
