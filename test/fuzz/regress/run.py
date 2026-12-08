@@ -6,6 +6,7 @@ status "pass" must pass. status "xfail" records a real bug whose fix belongs to
 `owner`: it must still fail with the same invariant (three tries, timing
 varies), and when it starts passing the run fails so the marker gets removed.
 "flaky" true allows six tries and a pass is not an error.
+"allow" lists invariants filed elsewhere that a step may raise without ending the replay.
 """
 import argparse
 import glob
@@ -44,7 +45,7 @@ def main():
             tries = 6 if doc.get("flaky") else 3 if doc["status"] == "xfail" else 1
             hit = None
             for _ in range(tries):
-                f = execute(browser, os.path.abspath(o.bundle), c, doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()), engine=doc.get("engine"))
+                f = execute(browser, os.path.abspath(o.bundle), c, doc["profile"], doc["actions"], o.gateway, strict=doc.get("strict", ()), engine=doc.get("engine"), tolerate=doc.get("allow", ()))
                 if f is not None and f.invariant == doc["invariant"]:
                     hit = f
                     break
