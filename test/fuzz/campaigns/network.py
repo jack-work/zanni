@@ -119,22 +119,15 @@ class Network(Campaign):
         run.stack.fault({"op": "clear"})
         run.stack.fault({"op": "door.bearer", "ms": None})
         run.ctx.set_offline(False)
-        retry = run.page.locator(".fw-signedout button", has_text="Retry")
-        if retry.count():
-            retry.first.click()
-        end = time.time() + 30
+        end = time.time() + 45
         while time.time() < end and not self.recovered(run):
             run.page.wait_for_timeout(250)
-
-    def sign_back_in(self, run):
-        if not run.page.locator(".fw-signedout").count():
-            return
-        run.page.locator(".fw-signedout").get_by_role("button", name="Retry").click(timeout=2000)
-        run.page.wait_for_selector(".zr-input", timeout=20000)
 
     def extra_quiescent(self, run):
         if run.stack.state()["upgrades"] < 1:
             raise Failure("never-connected", "the page never reached the door through the edge and the gateway, so nothing else here was tested")
+        if run.page.locator(".fw-signedout").count():
+            raise Failure("storm-signed-out", "the page says Signed out though the edge holds the session; only the session probe may sign out")
         big = run.state.get("big")
         if big:
             shown = run.page.evaluate("document.body.innerText")
@@ -144,7 +137,6 @@ class Network(Campaign):
             if sent_big:
                 raise Failure("limit-passed", "a prompt over the gateway limit reached the door")
         sent = [s["text"] for s in run.stack.state()["sent"]]
-        self.sign_back_in(run)
         here = run.composer_text() or ""
         for text in run.state["sends"]:
             n = sent.count(text)
