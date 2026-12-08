@@ -63,8 +63,6 @@ describe("the invented issue story the order tests replay", () => {
     expect(new Set(writes)).toEqual(new Set([STORY_ROOTS, formOf(100)]));
   });
 
-
-
   it("holds no real handles, ids or titles: every name is in the invented orchard", () => {
     const { door, forms } = fakeDoor();
     const run = new IssueStory(door);

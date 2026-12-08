@@ -91,7 +91,6 @@ class World {
 }
 
 interface Step {
-  readonly note: string;
   readonly run: (w: World) => void;
 }
 
@@ -103,7 +102,6 @@ const ORDER = "c0de00000005";
 const LABELS = "c0de00000006";
 
 const START: Step = {
-  note: "two trees to begin with",
   run: (w) => {
     w.add({ number: 200, topic: "cider", summary: "Press the autumn cider", delivers: "Forty bottles of cider, labelled", n: 3 });
     w.edit(200, { status: "split", kids: [{ id: "c0ffee000001", k: 1, number: 201, summary: "Sort the windfall apples" }, { id: "c0ffee000002", k: 2, number: 202, summary: "Mill the pressing run" }, { id: "c0ffee000003", k: 3, number: 203, summary: "Bottle and label" }] });
@@ -126,7 +124,6 @@ const START: Step = {
 
 const STEPS: readonly Step[] = [
   {
-    note: "100 splits into three pieces, none created yet",
     run: (w) =>
       w.split(100, [
         { id: SLOPE, k: 1, summary: "Survey the slope" },
@@ -134,9 +131,8 @@ const STEPS: readonly Step[] = [
         { id: ROWS, k: 3, summary: "Dig the rows" },
       ]),
   },
-  { note: "the first piece is created", run: (w) => w.mint(100, SLOPE, { number: 101, topic: "orchard", k: 1, n: 3, summary: "Survey the slope", delivers: "A map of wet and dry ground" }) },
+  { run: (w) => w.mint(100, SLOPE, { number: 101, topic: "orchard", k: 1, n: 3, summary: "Survey the slope", delivers: "A map of wet and dry ground" }) },
   {
-    note: "the other two are created",
     run: (w) => {
       w.mint(100, SAPLINGS, { number: 102, topic: "orchard", k: 2, n: 3, summary: "Order the saplings", delivers: "Saplings on order from one nursery" });
       w.mint(100, ROWS, {
@@ -150,9 +146,8 @@ const STEPS: readonly Step[] = [
       });
     },
   },
-  { note: "101 is picked up", run: (w) => w.edit(101, { status: "in-progress", assignee: "ant-7" }) },
+  { run: (w) => w.edit(101, { status: "in-progress", assignee: "ant-7" }) },
   {
-    note: "102 splits in two",
     run: (w) =>
       w.split(102, [
         { id: NURSERIES, k: 1, summary: "Compare the nurseries" },
@@ -160,33 +155,29 @@ const STEPS: readonly Step[] = [
       ]),
   },
   {
-    note: "the pieces of 102 are created",
     run: (w) => {
       w.mint(102, NURSERIES, { number: 104, topic: "orchard", parent: 102, k: 1, n: 2, summary: "Compare the nurseries", delivers: "A one-page comparison", assignee: "ant-9", status: "in-progress" });
       w.mint(102, ORDER, { number: 105, topic: "orchard", parent: 102, k: 2, n: 2, summary: "Place the order", delivers: "An order confirmation" });
     },
   },
   {
-    note: "203 is picked up and a label piece is listed whose form is not there",
     run: (w) => {
       w.edit(203, { status: "in-progress", assignee: "ant-5" });
       w.lose(200, { id: LABELS, k: 4, number: 204, summary: "Print the bottle labels", lost: formOf(299) });
     },
   },
-  { note: "202 merges", run: (w) => w.edit(202, { status: "done" }) },
-  { note: "104 opens a pull request", run: (w) => w.edit(104, { status: "pr-open", prs: [52] }) },
-  { note: "105 is closed without one", run: (w) => w.edit(105, { status: "resolved", reason: "wont-do" }) },
+  { run: (w) => w.edit(202, { status: "done" }) },
+  { run: (w) => w.edit(104, { status: "pr-open", prs: [52] }) },
+  { run: (w) => w.edit(105, { status: "resolved", reason: "wont-do" }) },
   {
-    note: "104 merges and 102 is done",
     run: (w) => {
       w.edit(104, { status: "done" });
       w.edit(102, { status: "done" });
     },
   },
-  { note: "101 hands off", run: (w) => w.edit(101, { status: "handoff" }) },
-  { note: "103 is picked up", run: (w) => w.edit(103, { status: "in-progress", assignee: "ant-2" }) },
+  { run: (w) => w.edit(101, { status: "handoff" }) },
+  { run: (w) => w.edit(103, { status: "in-progress", assignee: "ant-2" }) },
   {
-    note: "everything lands",
     run: (w) => {
       for (const n of [101, 103, 203, 100, 200]) w.edit(n, { status: "done" });
     },
@@ -199,7 +190,7 @@ export interface StoryDoor {
 
 export class IssueStory {
   readonly total = STEPS.length;
-  readonly world = new World();
+  private readonly world = new World();
   private readonly published = new Map<string, string>();
   index = 0;
 
