@@ -142,6 +142,9 @@ class Door:
     def shut(self, on=True):
         urllib.request.urlopen(self.base + "/__shut?on=" + ("1" if on else "0")).read()
 
+    def sign_out(self, gone=True):
+        urllib.request.urlopen(self.base + "/__session?gone=" + ("1" if gone else "0")).read()
+
     def stop(self):
         self.proc.terminate()
         self.proc.wait()
@@ -577,12 +580,15 @@ try:
         for width, height in ((390, 844), (1280, 800)):
             pg = fresh(width, height)
             shut_door = door(12)
+            attend(pg, shut_door, MAIN)
+            shut_door.sign_out()
             shut_door.shut()
-            pg.goto(shut_door.url + "#/gluck/" + MAIN)
-            until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'signedout'")
+            shut_door.drop()
+            until(pg, "document.querySelector('.fw').dataset.link === 'signedout'")
             pg.wait_for_timeout(2000)
             dialed = shut_door.state()["upgrades"]
-            assert dialed >= 5, "the shell dials at least five fresh sockets before it gives up: %d" % dialed
+            assert dialed >= 5, "the shell dials at least five fresh sockets before it asks the session: %d" % dialed
+            assert shut_door.state()["probes"] >= 1, "the session is asked, and the edge sends the probe to sign in, before it signs out"
             assert pg.locator(".fw-signedout .fw-signedout-line").inner_text() == "Signed out: sign in again"
             assert pg.locator(".fw-signedout button", has_text="Reload").count() == 1
             assert pg.locator(".fw-signedout button", has_text="Retry").count() == 1
@@ -592,9 +598,34 @@ try:
             pg.wait_for_timeout(6000)
             assert shut_door.state()["upgrades"] == dialed, "the shell stops dialing once signed out"
             shut_door.shut(False)
+            shut_door.sign_out(False)
             pg.locator(".fw-signedout button", has_text="Retry").click()
             until(pg, "document.querySelector('.fw').dataset.link === 'live'")
             assert pg.locator(".fw-signedout").count() == 0
+            assert not [e for e in pg.errors if "WebSocket" not in e and "websocket" not in e and "ERR_" not in e], pg.errors
+            pg.close()
+
+        for width, height in ((390, 844), (1280, 800)):
+            pg = fresh(width, height)
+            storm_door = door(12)
+            attend(pg, storm_door, MAIN)
+            draft(pg, "half a thought")
+            storm_door.shut()
+            storm_door.drop()
+            until(pg, "document.querySelector('.fw').dataset.link === 'reconnecting'")
+            assert storm_door.state()["probes"] >= 1, "a storm asks the session before it decides anything"
+            assert pg.locator(".fw-status-word").inner_text() == "Reconnecting"
+            assert pg.locator(".fw-signedout").count() == 0, "a storm on a good session is not a sign-out"
+            assert pg.locator(".zr-input").input_value() == "half a thought", "the composer and its draft stay through a storm"
+            no_sideways(pg, width, "the reconnecting line")
+            snap(pg, "reconnecting-%d" % width)
+            dialed = storm_door.state()["upgrades"]
+            pg.wait_for_timeout(8000)
+            assert storm_door.state()["upgrades"] > dialed, "it keeps dialing through the storm"
+            storm_door.shut(False)
+            until(pg, "document.querySelector('.fw').dataset.link === 'live'", 40000)
+            assert pg.locator(".fw-status-word").count() == 0
+            assert pg.locator(".zr-input").input_value() == "half a thought"
             assert not [e for e in pg.errors if "WebSocket" not in e and "websocket" not in e and "ERR_" not in e], pg.errors
             pg.close()
 

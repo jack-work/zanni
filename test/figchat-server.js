@@ -24,7 +24,8 @@ if (flags.history !== undefined) bench.history = flags.history;
 if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream = Object.fromEntries(['fps', 'bytes', 'chunk'].filter((k) => flags[k] !== undefined).map((k) => [k, flags[k]]));
 const core = mock.create(Object.assign({ step, fixture, orders }, bench));
 let shut = false;
-const seen = { otel: [], attach: [], upgrades: 0, refused: 0, audio: 0, stt: [], retranscribed: [], says: [], stream: [] };
+let signedOut = false;
+const seen = { otel: [], attach: [], upgrades: 0, refused: 0, probes: 0, audio: 0, stt: [], retranscribed: [], says: [], stream: [] };
 const expired = new Set([5, 6]);
 const sessions = [];
 const noteSession = (kind, req, url) => sessions.push({ kind, header: req.headers['x-figchat-session'] || '', query: url.searchParams.get('session') || '', traceparent: req.headers.traceparent || '' });
@@ -43,6 +44,8 @@ const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel)(\/|$)/.t
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
+  if (url.pathname === '/chat/' && req.headers['sec-fetch-mode'] !== 'navigate') seen.probes++;
+  if (url.pathname === '/chat/' && signedOut) { res.writeHead(302, { Location: '/auth/?rd=' + encodeURIComponent(req.url) }); res.end(); return; }
   if (url.pathname === '/chat/' && process.env.FIGCHAT_STORE) {
     const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/data-store="[^"]*"/, 'data-store="' + process.env.FIGCHAT_STORE.replace(/[^a-z0-9-]/g, '') + '"');
     res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' });
@@ -53,7 +56,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, audio: seen.audio, attach: seen.attach, stt: seen.stt, retranscribed: seen.retranscribed, sessions, stream: seen.stream, says: seen.says, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, probes: seen.probes, audio: seen.audio, attach: seen.attach, stt: seen.stt, retranscribed: seen.retranscribed, sessions, stream: seen.stream, says: seen.says, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {
@@ -100,6 +103,12 @@ const server = http.createServer((req, res) => {
     shut = url.searchParams.get('on') !== '0';
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ shut }));
+    return;
+  }
+  if (url.pathname === '/__session') {
+    signedOut = url.searchParams.get('gone') !== '0';
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ signedOut }));
     return;
   }
   if (url.pathname === '/__drop') {

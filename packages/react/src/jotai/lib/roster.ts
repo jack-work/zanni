@@ -22,6 +22,7 @@ export const PHASE_WORDS: Record<string, string> = {
   "catching-up": "Catching up",
   live: "Live",
   offline: "Offline",
+  reconnecting: "Reconnecting",
   refused: "Not allowed",
   gone: "Not found",
   closed: "Closed",

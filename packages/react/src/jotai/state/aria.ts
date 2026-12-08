@@ -110,7 +110,7 @@ export const linkAtom = atom<Link>((get) => {
   const client = a?.client ?? get(clientAtom);
   if (!client) return "detached";
   const connection = get(connectionLinkAtom(client));
-  if (connection === "signedout") return "signedout";
+  if (connection === "signedout" || connection === "reconnecting") return connection;
   return a ? get(ariaPhaseAtom(a.client, a.aria)) : connection;
 });
 

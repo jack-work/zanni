@@ -481,7 +481,7 @@ describe("a send the link drops while it is signed out", () => {
             return socket as never;
           })
         : core.dial(events);
-    client = new AriaClient({ dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+    client = new AriaClient({ dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40, sessionRefused: async () => gate.refusing });
     window.location.hash = "#/home/" + MAIN;
     const store = createStore();
     store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });

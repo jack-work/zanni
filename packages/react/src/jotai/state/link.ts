@@ -3,9 +3,9 @@ import { ariaConnectionAtom } from "figaro-forms/aria/jotai";
 import type { AriaClient, Phase } from "figaro-forms/aria";
 import type { ConnectionState } from "figaro-forms";
 
-export type Link = Phase | "signedout";
+export type Link = Phase | "signedout" | "reconnecting";
 
-const connectionPhase: Record<ConnectionState, Link> = { open: "live", connecting: "connecting", waiting: "offline", signedout: "signedout", closed: "closed" };
+const connectionPhase: Record<ConnectionState, Link> = { open: "live", connecting: "connecting", waiting: "offline", reconnecting: "reconnecting", signedout: "signedout", closed: "closed" };
 
 const families = new WeakMap<AriaClient, Atom<Link>>();
 
