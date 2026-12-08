@@ -1,0 +1,21 @@
+{
+ "campaign": "keyboard",
+ "seed": 13004,
+ "profile": "phone",
+ "invariant": "modal-stack",
+ "message": "run help from the composer, then ArrowUp on the pit knob behind the Commands sheet: the pit opened under the sheet and two modal dialogs were open at once",
+ "owner": "pit (the knob answers keys only when no other dialog is on top)",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "command",
+   "line": "help",
+   "run": true
+  },
+  {
+   "k": "knob-key",
+   "key": "ArrowUp"
+  }
+ ]
+}
