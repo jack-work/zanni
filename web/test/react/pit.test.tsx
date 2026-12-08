@@ -326,6 +326,26 @@ describe("Pit", () => {
     expect(drawer().contains(document.activeElement)).toBe(true);
   });
 
+  it("what a covering pit hides goes inert, and comes back when the pit stops covering it", () => {
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    render(
+      <>
+        <button type="button">Behind</button>
+        <Harness />
+      </>,
+    );
+    const behind = screen.getByRole("button", { name: "Behind" });
+    const knob = screen.getByRole("button", { name: "Open controls" });
+    fireEvent.click(knob);
+    expect(behind.hasAttribute("inert")).toBe(false);
+    fireEvent.click(knob);
+    expect(drawer().getAttribute("data-snap")).toBe("full");
+    expect(behind.hasAttribute("inert")).toBe(true);
+    fireEvent.click(knob);
+    expect(drawer().getAttribute("data-snap")).toBe("closed");
+    expect(behind.hasAttribute("inert")).toBe(false);
+  });
+
   it("cycles closed, half, full and closed again from taps on the knob, so full needs no drag", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
     render(<Harness />);
