@@ -619,7 +619,7 @@
       Object.keys(o.Update || {}).forEach(function (k) { base[k] = applyPatch(o.Update[k], base[k]); });
       return base;
     }
-    var ASKS_FORM = '@77074489e3ab40bc4277b7abd23bdd50';
+    var ASKS_FORM = o.asksForm || '@c0ffee00c0ffee00c0ffee00c0ffee00';
     var formLabel = function (row) { return row.handle || row.mantra || row.short; };
     function windowIds() { return o.window ? core.order.slice(0, o.window) : core.order; }
     function cut() { return Math.max(0, core.order.length - windowIds().length); }
