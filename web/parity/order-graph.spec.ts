@@ -131,6 +131,17 @@ test.describe("the order page against the fake door", () => {
     expect(await page.evaluate(() => document.querySelector(".og-stage")!.scrollWidth)).toBeGreaterThan(0);
   });
 
+  test("makes every link standing alone in the side panel a whole target, 44px on touch", async ({ page }, info) => {
+    await visit(page);
+    await page.locator("[data-node][data-kind=role]").first().click();
+    await expect(detail(page).locator("[data-field=study] a")).not.toHaveCount(0);
+    const floor = info.project.use.hasTouch ? 44 : 24;
+    const short = await detail(page)
+      .locator("a")
+      .evaluateAll((links, min) => links.map((a) => [a.textContent, Math.round(a.getBoundingClientRect().height)] as const).filter(([, h]) => h > 0 && h < min), floor);
+    expect(short).toEqual([]);
+  });
+
   test("selects a node, lights its edges and dims the rest, and says what it is", async ({ page }, info) => {
     await visit(page);
     await named(page, "Frontier Knight", "aria").click();
