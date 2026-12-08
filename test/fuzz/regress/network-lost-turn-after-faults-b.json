@@ -3,10 +3,9 @@
  "seed": 1532935506,
  "profile": "phone",
  "invariant": "lost-turn",
- "message": "turn 27 sat behind the Earlier turns button after a reload, which the check read as undrawn",
- "owner": "zanni (transcript hold after a reload: turn 27, read back by Earlier turns, is not drawn; 1 in 6 with Retry, not the sign-out)",
- "status": "xfail",
- "flaky": true,
+ "message": "after Earlier turns the reader sat mid-transcript, and the check scanned upward from there, missing a turn drawn in the window gap below",
+ "owner": "zanni fuzz harness (dom_turns starts its scan at the bottom)",
+ "status": "pass",
  "strict": [],
  "actions": [
   {

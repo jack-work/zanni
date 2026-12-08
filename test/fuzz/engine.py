@@ -151,6 +151,10 @@ class Run:
             }
           };
           const sc = document.querySelector('[data-zr-scroll]');
+          if (!peek && sc) {
+            sc.scrollTop = sc.scrollHeight;
+            await new Promise((r) => setTimeout(r, 300));
+          }
           grab();
           const reach = () => Math.ceil(sc.scrollHeight / (sc.clientHeight * 0.8)) + 20;
           for (let step = 0; !peek && sc && step < reach() && Math.min(...seen.keys()) > floor; step++) {

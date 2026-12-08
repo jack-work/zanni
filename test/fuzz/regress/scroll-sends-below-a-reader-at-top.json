@@ -1,0 +1,64 @@
+{
+ "campaign": "scroll",
+ "seed": 0,
+ "profile": "desktop",
+ "invariant": "lost-turn",
+ "message": "with the reader at the top, the check scanned upward from there and never saw the sends drawn below the window",
+ "owner": "zanni fuzz harness (dom_turns starts its scan at the bottom)",
+ "status": "pass",
+ "allow": [
+  "blank-viewport"
+ ],
+ "strict": [],
+ "actions": [
+  {
+   "k": "send",
+   "text": "harbours, twenty lines"
+  },
+  {
+   "k": "wait",
+   "ms": 3000
+  },
+  {
+   "k": "send",
+   "text": "a second prompt"
+  },
+  {
+   "k": "wait",
+   "ms": 3000
+  },
+  {
+   "k": "send",
+   "text": "harbours, twenty lines again"
+  },
+  {
+   "k": "wait",
+   "ms": 3000
+  },
+  {
+   "k": "send",
+   "text": "scroll check one"
+  },
+  {
+   "k": "wait",
+   "ms": 3000
+  },
+  {
+   "k": "send",
+   "text": "harbours, twenty lines once more"
+  },
+  {
+   "k": "wait",
+   "ms": 3000
+  },
+  {
+   "k": "key",
+   "key": "Home",
+   "n": 1
+  },
+  {
+   "k": "wait",
+   "ms": 3000
+  }
+ ]
+}
