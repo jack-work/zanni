@@ -1,0 +1,141 @@
+{
+ "campaign": "network",
+ "seed": 9004,
+ "profile": "phone",
+ "invariant": "turn-nodes",
+ "message": "turn 33 draws 0 prose and 0 thinking, the door has 1 and 0",
+ "owner": "zanni (fuzz harness: as network-lost-turn-after-drops-2712005, a signed-out page left turn 30 half drawn; Retry resyncs it)",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "wait",
+   "ms": 100
+  },
+  {
+   "k": "interrupt"
+  },
+  {
+   "k": "send",
+   "n": 24,
+   "kind": "[plain] short"
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "page.drop",
+    "method": "figaro.aria",
+    "count": 4
+   }
+  },
+  {
+   "k": "wait",
+   "ms": 800
+  },
+  {
+   "k": "storm",
+   "n": 2,
+   "gap": 400,
+   "code": 1011
+  },
+  {
+   "k": "storm",
+   "n": 5,
+   "gap": 30,
+   "code": 1001
+  },
+  {
+   "k": "interrupt"
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "door.drop",
+    "method": "figaro.aria",
+    "count": 4
+   }
+  },
+  {
+   "k": "storm",
+   "n": 5,
+   "gap": 0,
+   "code": 1006
+  },
+  {
+   "k": "wait",
+   "ms": 2000
+  },
+  {
+   "k": "storm",
+   "n": 4,
+   "gap": 30,
+   "code": 1001
+  },
+  {
+   "k": "wait",
+   "ms": 2000
+  },
+  {
+   "k": "send",
+   "n": 35,
+   "kind": "[plain] short"
+  },
+  {
+   "k": "send",
+   "n": 36,
+   "kind": "[plain]"
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "clear"
+   }
+  },
+  {
+   "k": "offline",
+   "ms": 300
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "page.delay",
+    "method": "figaro.aria",
+    "ms": 1500,
+    "count": 6
+   }
+  },
+  {
+   "k": "send",
+   "n": 40,
+   "kind": "[long]"
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "door.stall",
+    "ms": 2000,
+    "count": 1
+   }
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "door.drop",
+    "method": "figaro.aria",
+    "count": 3
+   }
+  },
+  {
+   "k": "storm",
+   "n": 2,
+   "gap": 30,
+   "code": 1001
+  },
+  {
+   "k": "fault",
+   "op": {
+    "op": "clear"
+   }
+  }
+ ]
+}
