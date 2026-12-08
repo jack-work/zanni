@@ -27,8 +27,8 @@ const aria = (hex: string): string => ("c0ffee" + hex).repeat(4);
 const CROWN = "@c0de0001c0de0001c0de0001c0de0001";
 const hash = (...parts: string[]): string => "#/" + parts.map(encodeURIComponent).join("/");
 
-function mount(o: { roles?: Role[]; topology?: Record<string, string>} = {}) {
-  const core = (mock as unknown as { create(o: object): any }).create({ step: 1, roles: o.roles ?? fixture.roles, topology: o.topology ?? fixture.topology });
+function mount(o: { roles?: Role[]; topology?: Record<string, string>; denied?: Record<string, string> } = {}) {
+  const core = (mock as unknown as { create(o: object): any }).create({ step: 1, roles: o.roles ?? fixture.roles, topology: o.topology ?? fixture.topology, denied: o.denied ?? {} });
   const gate = { down: false, refusing: false };
   const dial: Dial = (events) => {
     if (gate.down) return Promise.reject(new Error("the door is down"));
@@ -555,10 +555,16 @@ describe("the order page: the address and what is missing", () => {
     await screen.findByText("This form is not a chartered role.", undefined, { timeout: 3000 });
   });
 
-  it("says so when the address names a form nobody can read", async () => {
+  it("says so when the address names a form that is not there", async () => {
     window.location.hash = hash("@deadbeef");
     mount();
-    await waitFor(() => expect(document.querySelector('[data-field="missing"]')!.textContent).toBe("Could not read this central command."), { timeout: 3000 });
+    await waitFor(() => expect(document.querySelector('[data-field="missing"]')!.textContent).toBe("This central command is gone."), { timeout: 3000 });
+  });
+
+  it("says a central command the door will not read is closed, not unreadable", async () => {
+    window.location.hash = hash(CROWN);
+    mount({ denied: { [CROWN]: "figaro: form " + CROWN + " denied to this principal" } });
+    await waitFor(() => expect(document.querySelector('[data-field="missing"]')!.textContent).toBe("This central command is closed to you."), { timeout: 3000 });
   });
 
   it("says so when no form carries a chartered object", async () => {
