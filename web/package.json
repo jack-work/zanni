@@ -17,7 +17,7 @@
     "parity:sync": "sh parity/sync.sh"
   },
   "dependencies": {
-    "figaro-forms": "file:vendor/figaro-forms-0.26.3.tgz",
+    "figaro-forms": "file:vendor/figaro-forms-0.26.4.tgz",
     "jotai": "^3.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
