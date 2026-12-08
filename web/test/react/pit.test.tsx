@@ -304,6 +304,22 @@ describe("Pit", () => {
     expect(up.defaultPrevented, "the key is left for the sheet on top").toBe(false);
   });
 
+  it("steps once per press and leaves modified arrows to the browser", () => {
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    render(<Harness />);
+    const knob = document.querySelector<HTMLElement>(".zr-pit-knob")!;
+    for (const mod of ["altKey", "ctrlKey", "metaKey"] as const) {
+      const ev = createEvent.keyDown(knob, { key: "ArrowUp", [mod]: true });
+      rtlFireEvent(knob, ev);
+      expect(drawer().getAttribute("data-snap"), mod + " with ArrowUp").toBe("closed");
+      expect(ev.defaultPrevented, mod + " with ArrowUp stays the browser's").toBe(false);
+    }
+    fireEvent.keyDown(knob, { key: "ArrowUp" });
+    expect(drawer().getAttribute("data-snap")).toBe("half");
+    fireEvent.keyDown(knob, { key: "ArrowUp", repeat: true });
+    expect(drawer().getAttribute("data-snap"), "a held arrow does not race through the stops").toBe("half");
+  });
+
   it("a docked pit at full covers the page, so it is modal and Tab stays in it; at half the page beside it stays reachable", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
     render(
