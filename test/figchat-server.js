@@ -25,7 +25,7 @@ if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream 
 const core = mock.create(Object.assign({ step, fixture, orders }, bench));
 let shut = false;
 let signedOut = false;
-const seen = { otel: [], attach: [], upgrades: 0, refused: 0, probes: 0, audio: 0, stt: [], retranscribed: [], says: [], stream: [] };
+const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, stt: [], retranscribed: [], says: [], stream: [] };
 const expired = new Set([5, 6]);
 const sessions = [];
 const noteSession = (kind, req, url) => sessions.push({ kind, header: req.headers['x-figchat-session'] || '', query: url.searchParams.get('session') || '', traceparent: req.headers.traceparent || '' });
@@ -56,7 +56,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, probes: seen.probes, audio: seen.audio, attach: seen.attach, stt: seen.stt, retranscribed: seen.retranscribed, sessions, stream: seen.stream, says: seen.says, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, audio: seen.audio, attach: seen.attach, stt: seen.stt, retranscribed: seen.retranscribed, sessions, stream: seen.stream, says: seen.says, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {
@@ -320,6 +320,7 @@ server.on('upgrade', (req, socket) => {
   if (same && url.pathname === '/stt/stream' && /^gluck\/[0-9a-f]{32}$/.test(url.searchParams.get('aria') || '')) { noteSession('stt-ws', req, url); sttStream(req, socket, url); return; }
   if (same && am) { noteSession('audio-ws', req, url); audioSocket(req, socket, am[1]); return; }
   if (url.pathname !== '/rpc' || !same) { seen.refused++; socket.destroy(); return; }
+  if (signedOut) { seen.redirected++; socket.end('HTTP/1.1 302 Found\r\nLocation: /auth/\r\nContent-Length: 0\r\n\r\n'); return; }
   seen.upgrades++;
   noteSession('gateway-ws', req, url);
   sockets.add(socket);
