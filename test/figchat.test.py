@@ -1036,6 +1036,9 @@ try:
             f.hold()
             f.up()
             pit_at(pg, "half", half, "dragged from the input bar to the middle")
+            if not phone:
+                gap = pg.evaluate("document.querySelector('.zr-pit').getBoundingClientRect().top - document.querySelector('[data-zr-scroll]').getBoundingClientRect().bottom")
+                assert gap >= -1, "a docked pit at half leaves the transcript above it, so nothing Tab reaches hides under it: %s" % gap
             assert pg.locator("#app [style]").count() == 0, "a drag leaves no style attribute behind under the CSP"
             snap(pg, "pit-half-%d" % width)
             sans_free(pg, "the pit at %d" % width)
