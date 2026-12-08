@@ -7,6 +7,7 @@ status "pass" must pass. status "xfail" records a real bug whose fix belongs to
 varies), and when it starts passing the run fails so the marker gets removed.
 "flaky" true allows six tries and a pass is not an error.
 "allow" lists invariants filed elsewhere that a step may raise without ending the replay.
+"platform" names the sys.platform prefix a regression holds on; elsewhere it is skipped.
 """
 import argparse
 import glob
@@ -41,6 +42,9 @@ def main():
             name = os.path.basename(path)
             if c.needs_gateway and not o.gateway:
                 print("SKIP %s (no gateway)" % name)
+                continue
+            if not sys.platform.startswith(doc.get("platform", "")):
+                print("SKIP %s (holds on %s only)" % (name, doc["platform"]))
                 continue
             tries = 6 if doc.get("flaky") else 3 if doc["status"] == "xfail" else 1
             hit = None
