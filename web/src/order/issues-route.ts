@@ -1,4 +1,4 @@
-const ROOTS_FORMS: readonly string[] = [];
+import { isFormId } from "./issue-tree";
 
 export interface IssuesRoute {
   readonly node: string | undefined;
@@ -20,10 +20,5 @@ export const issuesHash = (node?: string): string => (node ? "#/issues/" + encod
 
 export function rootsFormsOf(search: string): string[] {
   const asked = new URLSearchParams(search).get("roots");
-  const forms = asked ? asked.split(",").map((f) => f.trim()).filter((f) => f.startsWith("@")) : [];
-  return forms.length > 0 ? forms : [...ROOTS_FORMS];
+  return asked ? asked.split(",").map((f) => f.trim()).filter(isFormId) : [];
 }
-
-export const demoOn = (search: string): boolean => new URLSearchParams(search).has("demo");
-
-export const demoPaused = (search: string): boolean => new URLSearchParams(search).get("demo") === "paused";

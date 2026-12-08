@@ -2,10 +2,11 @@ import { createStore } from "jotai";
 import { AriaClient } from "figaro-forms/aria";
 import { afterEach, describe, expect, it } from "vitest";
 import { issuesAtom, openIssueAtom } from "../src/order/issues-state";
+import { ROOTS_CAP } from "../src/order/issue-tree";
 import { orderClientAtom } from "../src/order/state";
 import { mock } from "./mock";
 
-const ROOTS = "@praxis-test-roots";
+const ROOTS = "@7e1a00000000000000000000000000ff";
 const A = "@7e1a0000000000000000000000000001";
 const B = "@7e1a0000000000000000000000000002";
 
@@ -72,6 +73,73 @@ describe("the issues read", () => {
     const root = await until(() => store.get(issuesAtom).forest.roots[0]);
     expect(root.key).toBe(A);
     expect(store.get(issuesAtom).roots.map((r) => r.form)).toEqual([ROOTS]);
+    stop();
+    client.close();
+  });
+
+  it("reads every roots form a queue form lists in issue_roots, one per repo", async () => {
+    window.history.replaceState(null, "", "/#/issues");
+    const OTHER = "@7e1a00000000000000000000000000fd";
+    const core = (mock as unknown as { create(o: object): any }).create({
+      step: 1,
+      roles: [{ id: "@c0de0101", name: "Widget Work", target: "", form: { name: "Widget Work", chartered: { kind: "queue-form", root: "@c0de0001", under: "@c0de0001" }, issue_roots: [ROOTS, OTHER, "junk"], queue: {} } }],
+      forms: {
+        [ROOTS]: { rows: [{ form: A, topic: "tessera", status: "claimed", updated_at: "" }] },
+        [OTHER]: { rows: [{ form: B, topic: "mosaic", status: "claimed", updated_at: "" }] },
+        [A]: issue({}),
+        [B]: issue({ topic: "mosaic" }),
+      },
+    });
+    const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+    const store = createStore();
+    store.set(orderClientAtom, client);
+    const stop = store.sub(issuesAtom, () => {});
+    const forest = await until(() => (store.get(issuesAtom).forest.roots.length === 2 ? store.get(issuesAtom).forest : undefined));
+    expect(forest.roots.map((r) => r.key).sort()).toEqual([A, B]);
+    expect(store.get(issuesAtom).roots.map((r) => r.form)).toEqual([ROOTS, OTHER]);
+    stop();
+    client.close();
+  });
+
+  it("reads at most ROOTS_CAP roots forms from 3000 named on a queue form and a link, and counts the rest", async () => {
+    const many = (from: number) => Array.from({ length: 1500 }, (_, i) => "@7e1a" + (from + i).toString(16).padStart(28, "0"));
+    const listed = many(0x10000);
+    const linked = many(0x20000);
+    window.history.replaceState(null, "", "/?roots=" + linked.join(",") + "#/issues");
+    const core = (mock as unknown as { create(o: object): any }).create({
+      step: 1,
+      roles: [{ id: "@c0de0101", name: "Widget Work", target: "", form: { name: "Widget Work", chartered: { kind: "queue-form", root: "@c0de0001", under: "@c0de0001" }, issue_roots: listed, queue: {} } }],
+    });
+    const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+    const store = createStore();
+    store.set(orderClientAtom, client);
+    const stop = store.sub(issuesAtom, () => {});
+    const started = performance.now();
+    const read = await until(() => (store.get(issuesAtom).unread === 3000 - ROOTS_CAP ? store.get(issuesAtom) : undefined));
+    expect(read.roots).toHaveLength(ROOTS_CAP);
+    expect(read.roots[0]!.form).toBe(linked[0]);
+    console.log("3000 roots named: first read with the cap in " + Math.round(performance.now() - started) + " ms");
+    stop();
+    client.close();
+  });
+
+  it("names a queue form whose issue_roots holds something that is not a form id", async () => {
+    window.history.replaceState(null, "", "/#/issues");
+    const core = (mock as unknown as { create(o: object): any }).create({
+      step: 1,
+      roles: [
+        { id: "@c0de0101", name: "Widget Work", target: "", form: { name: "Widget Work", chartered: { kind: "queue-form", root: "@c0de0001", under: "@c0de0001" }, issue_roots: [ROOTS, "@short", 7], queue: {} } },
+        { id: "@c0de0102", name: "Gadget Work", target: "", form: { name: "Gadget Work", chartered: { kind: "queue-form", root: "@c0de0001", under: "@c0de0001" }, issue_roots: "nothing", queue: {} } },
+      ],
+      forms: { [ROOTS]: { rows: [] } },
+    });
+    const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+    const store = createStore();
+    store.set(orderClientAtom, client);
+    const stop = store.sub(issuesAtom, () => {});
+    const read = await until(() => (store.get(issuesAtom).malformed.length === 2 ? store.get(issuesAtom) : undefined));
+    expect([...read.malformed].sort()).toEqual(["Gadget Work", "Widget Work"]);
+    expect(read.roots.map((r) => r.form)).toEqual([ROOTS]);
     stop();
     client.close();
   });

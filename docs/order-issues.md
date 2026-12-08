@@ -14,14 +14,14 @@ The tree grows and nodes change status while it is open; nothing polls.
   one issue can be opened before any roots form exists.
 - `#/issues/pending:<id>`: a split child that has no form yet. When its form
   appears the node is the real one and the address is rewritten to its form.
-- `?roots=@a,@b` names the roots forms and replaces the default list,
-  `ROOTS_FORMS` in `issues-route.ts` (empty today). ebac names a repo's roots form
-  `@ebac-gh-cache-<repo>-roots`, the repo name lower-cased with anything
-  outside `a-z0-9-` turned to `-`.
-- Every queue form the graph enumerates may name a roots form in its
-  `issue_roots` key (`@<form>`); those are read too, besides `?roots=` or
-  `ROOTS_FORMS`.
-- `?demo` and `?demo=paused`: see Demo.
+- Every queue form the graph enumerates may name its roots forms in its
+  `issue_roots` key: one form (`"@<form>"`) or a list (`["@a", "@b"]`), one per
+  repo it tracks. The page reads all of them. Nothing in this source names a
+  roots form: the queue forms carry them at run time, so a private root stays
+  off the public build.
+- `?roots=@a,@b` adds roots forms for one visit. ebac names a repo's roots form
+  `ebac-gh-cache-<repo>-roots`, the repo name lower-cased with anything outside
+  `a-z0-9-` turned to `-`; address it by its form id.
 
 ## What it reads
 
@@ -96,26 +96,15 @@ blocked by and blocks as links. A blocked row carries a dashed `⟵ n` tag; with
 a node selected, its blockers and the nodes it blocks are outlined. It sits beside the tree wider than 900px and in a sheet
 at 900px and below.
 
-## Demo
-
-`?demo` replaces the gateway with an in-browser fake door and a script
-(`issues-demo.ts`) that writes invented forms into it: two trees, a split into
-pending pieces, the pieces created, one split again, statuses moving to done,
-one piece listed whose form never exists. A strip names the step and offers
-pause, next and restart. `?demo=paused` waits for next. Nothing in it is copied
-from a store, and a test fails if a real handle or product name enters it.
-
 ## Conformance and scale
 
+`web/test/support/issue-story.ts` is an invented story (two trees, a split into
+pending pieces, the pieces created, one split again, statuses moving to done,
+one piece listed whose form never exists) that `parity/order-issues.spec.ts`
+replays into the fake door step by step; a test fails if a real handle or
+product name enters it.
 `web/test/fixtures/issue-trees/orchard.json` is written by the issue
 mirror's own code from an invented tree, and `issue-tree-ebac.test.ts` reads
 it. `parity/order-issues-scale.spec.ts`
 measures a 500 issue, 5 level, 40 root forest in desktop Chromium (first row,
 all rows, follow cost, heap); `bench/budgets.json` covers figchat only.
-
-## Waiting on
-
-- a gh-cache critic running where the order gateway reads, so the roots and
-  issue forms exist; then `ROOTS_FORMS` names its repos;
-- the mirror's shape (roots form, `praxis.parent_form`, `children[].form`)
-  and the read grant for the order gateways.

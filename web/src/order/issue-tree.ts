@@ -123,9 +123,11 @@ export const CHILDREN_CAP = 500;
 
 export const FOREST_CAP = 5000;
 
+export const ROOTS_CAP = 32;
+
 const FORM_ID = /^@[0-9a-f]{32}$/;
 
-const isFormId = (v: string): boolean => FORM_ID.test(v);
+export const isFormId = (v: unknown): v is string => typeof v === "string" && FORM_ID.test(v);
 
 function entriesOf(v: Json | undefined, room: number): { entries: Entry[]; dropped: number; unfunded: number; spent: number } {
   if (!Array.isArray(v)) return { entries: [], dropped: 0, unfunded: 0, spent: 0 };
