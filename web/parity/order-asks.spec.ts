@@ -103,7 +103,10 @@ test.describe("the asks board against the fake door", () => {
     const keys = askId("pending", CROWN, "widget-keys");
     const seam = askId("queue", WIDGET, "c0de-seam");
     await expect(rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-ask")))).resolves.toEqual([keys, seam, askId("pending", CROWN, "zanni-pick"), askId("pending", CROWN, "undated")]);
-    await expect(ask(page, keys).locator("[data-field=age]")).toHaveText("~7d");
+    await expect(ask(page, keys).locator("[data-field=age]")).toHaveText("about 7d");
+    await expect(ask(page, keys).locator("[data-field=age]")).toHaveAttribute("data-approx", "true");
+    await expect(ask(page, keys).locator("[data-field=age]")).toHaveCSS("border-top-style", "dashed");
+    await expect(ask(page, seam).locator("[data-field=age]")).not.toHaveAttribute("data-approx");
     await expect(ask(page, keys)).toHaveAttribute("data-tone", "weeks");
     await expect(ask(page, seam).locator("[data-field=age]")).toHaveText("2d");
     await expect(ask(page, askId("pending", CROWN, "undated")).locator("[data-field=age]")).toHaveText("?");

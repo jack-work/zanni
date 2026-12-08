@@ -817,6 +817,20 @@ describe("the order page: the asks board", () => {
     expect(document.querySelector('[data-field="found"]')!.textContent).toBe("");
   });
 
+  it("says an age read from the ask's text is approximate in words and a dashed box, not a tilde", async () => {
+    const roles = structuredClone(fixture.roles);
+    roles.find((r) => r.name === "Crown")!.form.comms = { pending: { "widget-keys": "Rotate the widget keys. Asked 11-18 09:xx.", undated: "Say yes or no." } };
+    window.location.hash = "#/asks";
+    mount({ roles });
+    await waitFor(() => expect(document.querySelectorAll(".ord-ask")).toHaveLength(2), { timeout: 3000 });
+    const age = (key: string) => document.querySelector(`.ord-ask[data-ask$=":${key}"] [data-field=age]`)!;
+    expect(age("widget-keys").getAttribute("data-approx")).toBe("true");
+    expect(age("widget-keys").textContent).toMatch(/^about \d+d$/);
+    expect(age("widget-keys").querySelector(".ord-vh")!.textContent).toBe("about ");
+    expect(age("undated").textContent).toBe("?");
+    expect(age("undated").hasAttribute("data-approx")).toBe(false);
+  });
+
   it("says a deep-linked ask is no longer open, and not before the forms are read", async () => {
     window.location.hash = "#/asks/" + encodeURIComponent("pending:c0de0001:long-closed");
     mount();
