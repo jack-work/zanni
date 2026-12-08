@@ -1,0 +1,130 @@
+{
+ "campaign": "scroll",
+ "seed": 8,
+ "profile": "phone",
+ "invariant": "scroll-reversal",
+ "message": "an up fling while a reply streams moves turn 402 down against the fling for 14 to 17 frames (3 of 3 on dev 2b59937 and with the window fix)",
+ "owner": "frontend (scroll)",
+ "status": "xfail",
+ "strict": [],
+ "actions": [
+  {
+   "k": "step",
+   "dy": 60,
+   "n": 1,
+   "smooth": true
+  },
+  {
+   "k": "wheel",
+   "dy": -240,
+   "n": 3,
+   "gap": 60
+  },
+  {
+   "k": "wheel",
+   "dy": -1400,
+   "n": 20,
+   "gap": 25
+  },
+  {
+   "k": "key",
+   "key": "Shift+Space",
+   "n": 3
+  },
+  {
+   "k": "wheel",
+   "dy": 700,
+   "n": 1,
+   "gap": 25
+  },
+  {
+   "k": "wheel",
+   "dy": -1400,
+   "n": 8,
+   "gap": 60
+  },
+  {
+   "k": "key",
+   "key": "Space",
+   "n": 3
+  },
+  {
+   "k": "wheel",
+   "dy": 60,
+   "n": 1,
+   "gap": 10
+  },
+  {
+   "k": "key",
+   "key": "Space",
+   "n": 1
+  },
+  {
+   "k": "past-newest",
+   "by": 400
+  },
+  {
+   "k": "wheel",
+   "dy": -700,
+   "n": 20,
+   "gap": 60
+  },
+  {
+   "k": "top"
+  },
+  {
+   "k": "wheel",
+   "dy": -240,
+   "n": 1,
+   "gap": 60
+  },
+  {
+   "k": "fling",
+   "dy": 3000,
+   "speed": 800
+  },
+  {
+   "k": "wheel",
+   "dy": 1400,
+   "n": 20,
+   "gap": 25
+  },
+  {
+   "k": "top"
+  },
+  {
+   "k": "send",
+   "text": "a second prompt"
+  },
+  {
+   "k": "wheel",
+   "dy": -700,
+   "n": 8,
+   "gap": 60
+  },
+  {
+   "k": "step",
+   "dy": 60,
+   "n": 12,
+   "smooth": true
+  },
+  {
+   "k": "step",
+   "dy": 60,
+   "n": 12,
+   "smooth": true
+  },
+  {
+   "k": "latest"
+  },
+  {
+   "k": "send",
+   "text": "harbours, twenty lines"
+  },
+  {
+   "k": "fling",
+   "dy": -900,
+   "speed": 2500
+  }
+ ]
+}
