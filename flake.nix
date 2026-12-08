@@ -97,6 +97,19 @@
         tier = name: members: pkgs.linkFarm "zanni-${name}"
           (pkgs.lib.mapAttrsToList (n: path: { name = n; inherit path; }) members);
         everyCheck = pkgs.lib.removeAttrs self.checks.${system} [ "quick" "release" ];
+        webSource = extra: pkgs.lib.cleanSourceWith {
+          name = "zanni-source";
+          src = ./.;
+          filter = path: type:
+            let
+              rel = pkgs.lib.removePrefix (toString ./.) (toString path);
+              top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
+              base = baseNameOf path;
+            in
+            rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel
+              || (builtins.elem top ([ "web" "packages" "assets" "bin" "examples" ] ++ extra) && !(builtins.elem base [ "node_modules" "dist" ]));
+        };
+        asksForm = builtins.head (builtins.match ".*export const ASKS_FORM = \"(@[0-9a-f]+)\".*" (builtins.readFile ./packages/react/src/jotai/state/asks.ts));
         speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
           mkdir $out
           cp ${figaro-forms-paced}/packages/bridge/test/fake-speech.ts $out/
@@ -134,18 +147,7 @@
         packages.figchat-shell = pkgs.buildNpmPackage {
           pname = "figchat-shell";
           inherit version;
-          src = pkgs.lib.cleanSourceWith {
-            name = "zanni-source";
-            src = ./.;
-            filter = path: type:
-              let
-                rel = pkgs.lib.removePrefix (toString ./.) (toString path);
-                top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
-                base = baseNameOf path;
-              in
-              rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel
-                || (builtins.elem top [ "web" "packages" "assets" "bin" "examples" ] && !(builtins.elem base [ "node_modules" "dist" ]));
-          };
+          src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
           npmDepsHash = "sha256-23N/VAnyo+HcI1Oblm030BJtesLY9w1WWVnRCNGRTq8=";
@@ -258,6 +260,7 @@
 
         checks.web-unit = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-web-unit";
+          src = webSource [ "docs" ];
           doCheck = true;
           checkPhase = ''
             runHook preCheck
@@ -470,6 +473,7 @@
         '';
 
         checks.figchat = pkgs.runCommand "zanni-figchat-test" {
+          FIGCHAT_ASKS_FORM = asksForm;
           nativeBuildInputs = [ pkgs.nodejs (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -497,6 +501,7 @@
         '';
 
         checks.figchat-wave1 = pkgs.runCommand "zanni-figchat-wave1-test" {
+          FIGCHAT_ASKS_FORM = asksForm;
           nativeBuildInputs = [ pkgs.nodejs (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -568,6 +573,7 @@
             export PYTHONDONTWRITEBYTECODE=1
             export PATH=${pkgs.nodejs}/bin:${benchPython}/bin:$PATH
             export BUNDLE=${self.packages.${system}.figchat-shell}
+            export FIGCHAT_ASKS_FORM=${asksForm}
             exec ${pkgs.flock}/bin/flock /tmp/zanni-perf.lock ${pkgs.writeShellScript "zanni-perf-run" ''
               set -u -o pipefail
               work=$(mktemp -d)
