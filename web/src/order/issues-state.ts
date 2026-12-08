@@ -3,20 +3,12 @@ import type { Read } from "./derive";
 import { orderHash } from "./queue";
 import { boundFormAtom } from "figaro-forms/aria/jotai";
 import { forestOf, lookOf, rootRowsOf, topOf, type FormLook, type Forest } from "./issue-tree";
-import type { DemoRunner } from "./issues-demo";
-import { demoOn, issuesHash, parseIssuesRoute, rootsFormsOf } from "./issues-route";
+import { issuesHash, parseIssuesRoute, rootsFormsOf } from "./issues-route";
 import { hashAtom, orderClientAtom, readsAtom, viewAtom } from "./state";
 
 export const issuesRouteAtom = atom((get) => parseIssuesRoute(get(hashAtom)));
 
-export const issuesSwitchesAtom = atom(() => {
-  const search = typeof window === "undefined" ? "" : window.location.search;
-  return { demo: demoOn(search), roots: rootsFormsOf(search) };
-});
-
-export const demoRootsAtom = atom<readonly string[]>([]);
-
-export const demoRunnerAtom = atom<DemoRunner | null>(null);
+export const askedRootsAtom = atom(() => rootsFormsOf(typeof window === "undefined" ? "" : window.location.search));
 
 export const openIssueAtom = atom(null, (_get, set, node: string | undefined) => {
   window.location.hash = issuesHash(node);
@@ -63,8 +55,7 @@ export const issuesAtom = atom<IssuesRead>((get) => {
   const client = get(orderClientAtom);
   const route = get(issuesRouteAtom);
   if (!client || !route) return NONE;
-  const { demo, roots } = get(issuesSwitchesAtom);
-  const rootForms = demo ? get(demoRootsAtom) : [...new Set([...roots, ...queueRootsOf(get(readsAtom))])];
+  const rootForms = [...new Set([...get(askedRootsAtom), ...queueRootsOf(get(readsAtom))])];
   const look = (form: string): FormLook => lookOf(get(boundFormAtom(client, form)));
   const reads = rootForms.map((form) => ({ form, look: look(form) }));
   const rows = reads.flatMap((r) => (r.look.look === "ready" ? rootRowsOf(r.look.root) : []));

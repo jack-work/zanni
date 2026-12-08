@@ -1,12 +1,6 @@
 import type { Json } from "figaro-forms";
 
-export const DEMO_ROOTS = "@praxis-demo-roots";
-const DEMO_EVERY_MS = 2800;
-
-export interface DemoDoor {
-  setForm(id: string, root: Record<string, Json>): void;
-  dropForm(id: string): void;
-}
+export const STORY_ROOTS = "@7e1a00000000000000000000000000ff";
 
 interface Kid {
   readonly id: string;
@@ -65,7 +59,7 @@ class World {
 
   forms(): Map<string, Record<string, Json>> {
     const out = new Map<string, Record<string, Json>>();
-    out.set(DEMO_ROOTS, {
+    out.set(STORY_ROOTS, {
       rows: this.roots.map((n): Json => {
         const d = this.drafts.get(n)!;
         return { form: formOf(n), topic: d.topic, status: d.status, updated_at: "2026-12-06T09:00:00Z" };
@@ -101,18 +95,18 @@ interface Step {
   readonly run: (w: World) => void;
 }
 
-const SLOPE = "d0d0d0d00001";
-const SAPLINGS = "d0d0d0d00002";
-const ROWS = "d0d0d0d00003";
-const NURSERIES = "d0d0d0d00004";
-const ORDER = "d0d0d0d00005";
-const LABELS = "d0d0d0d00006";
+const SLOPE = "c0de00000001";
+const SAPLINGS = "c0de00000002";
+const ROWS = "c0de00000003";
+const NURSERIES = "c0de00000004";
+const ORDER = "c0de00000005";
+const LABELS = "c0de00000006";
 
 const START: Step = {
   note: "two trees to begin with",
   run: (w) => {
     w.add({ number: 200, topic: "cider", summary: "Press the autumn cider", delivers: "Forty bottles of cider, labelled", n: 3 });
-    w.edit(200, { status: "split", kids: [{ id: "c1de00000001", k: 1, number: 201, summary: "Sort the windfall apples" }, { id: "c1de00000002", k: 2, number: 202, summary: "Mill the pressing run" }, { id: "c1de00000003", k: 3, number: 203, summary: "Bottle and label" }] });
+    w.edit(200, { status: "split", kids: [{ id: "c0ffee000001", k: 1, number: 201, summary: "Sort the windfall apples" }, { id: "c0ffee000002", k: 2, number: 202, summary: "Mill the pressing run" }, { id: "c0ffee000003", k: 3, number: 203, summary: "Bottle and label" }] });
     w.add({ number: 201, topic: "cider", parent: 200, k: 1, n: 3, summary: "Sort the windfall apples", status: "done", delivers: "Sound apples in one crate", assignee: "ant-1" });
     w.add({ number: 202, topic: "cider", parent: 200, k: 2, n: 3, summary: "Mill the pressing run", status: "pr-open", prs: [41], assignee: "ant-3", delivers: "One pressing run milled" });
     w.add({
@@ -123,7 +117,7 @@ const START: Step = {
       n: 3,
       summary: "Bottle and label",
       delivers: "Bottles filled and labelled",
-      leaf: { owner: "Cellar Keeper", queue: { form: "@praxis-demo-queue", entry: "c1de0000a203", state: "posted", priority: 2, attention: "owner", state_at: "2026-12-06T09:00:00Z" }, blocked_by: [formOf(202)] },
+      leaf: { owner: "Cellar Keeper", queue: { form: "@7e1a00000000000000000000000000f0", entry: "c0ffee00a203", state: "posted", priority: 2, attention: "owner", state_at: "2026-12-06T09:00:00Z" }, blocked_by: [formOf(202)] },
     });
     w.add({ number: 100, topic: "orchard", summary: "Plan the orchard planting", delivers: "A planting plan the whole row follows" });
     w.roots.push(100, 200);
@@ -199,87 +193,28 @@ const STEPS: readonly Step[] = [
   },
 ];
 
-export interface DemoState {
-  readonly index: number;
-  readonly total: number;
-  readonly playing: boolean;
-  readonly note: string;
+export interface StoryDoor {
+  setForm(id: string, root: Record<string, Json>): void;
 }
 
-export class DemoRunner {
+export class IssueStory {
   readonly total = STEPS.length;
-  private world = new World();
-  private published = new Map<string, string>();
-  private index = 0;
-  private timer: ReturnType<typeof setInterval> | undefined;
-  private readonly listeners = new Set<() => void>();
-  private state: DemoState;
+  readonly world = new World();
+  private readonly published = new Map<string, string>();
+  index = 0;
 
-  constructor(
-    private readonly door: DemoDoor,
-    private readonly everyMs: number = DEMO_EVERY_MS,
-  ) {
+  constructor(private readonly door: StoryDoor) {
     START.run(this.world);
     this.publish();
-    this.state = this.snapshotNow(false);
   }
-
-  readonly subscribe = (fn: () => void): (() => void) => {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  };
-
-  readonly snapshot = (): DemoState => this.state;
 
   next(): boolean {
     const step = STEPS[this.index];
-    if (!step) {
-      this.pause();
-      return false;
-    }
+    if (!step) return false;
     step.run(this.world);
     this.index++;
     this.publish();
-    if (this.index >= STEPS.length) this.stop();
-    this.emit(this.timer !== undefined);
     return true;
-  }
-
-  play(): void {
-    if (this.timer !== undefined || this.index >= STEPS.length) return;
-    this.timer = setInterval(() => this.next(), this.everyMs);
-    this.emit(true);
-  }
-
-  pause(): void {
-    this.stop();
-    this.emit(false);
-  }
-
-  restart(): void {
-    this.stop();
-    this.world = new World();
-    this.index = 0;
-    START.run(this.world);
-    const kept = this.world.forms();
-    for (const id of [...this.published.keys()]) {
-      if (kept.has(id)) continue;
-      this.published.delete(id);
-      this.door.dropForm(id);
-    }
-    this.publish();
-    this.emit(false);
-    this.play();
-  }
-
-  dispose(): void {
-    this.stop();
-    this.listeners.clear();
-  }
-
-  private stop(): void {
-    if (this.timer !== undefined) clearInterval(this.timer);
-    this.timer = undefined;
   }
 
   private publish(): void {
@@ -289,14 +224,5 @@ export class DemoRunner {
       this.published.set(id, text);
       this.door.setForm(id, root);
     }
-  }
-
-  private snapshotNow(playing: boolean): DemoState {
-    return { index: this.index, total: this.total, playing, note: this.index === 0 ? START.note : STEPS[this.index - 1]!.note };
-  }
-
-  private emit(playing: boolean): void {
-    this.state = this.snapshotNow(playing);
-    for (const fn of [...this.listeners]) fn();
   }
 }

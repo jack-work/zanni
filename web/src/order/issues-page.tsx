@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Sheet, useMedia } from "zanni-react";
 import { IssueDetail } from "./issue-detail";
@@ -6,9 +6,8 @@ import { IssueTree, Swatch } from "./issue-tree-view";
 import { CHILDREN_CAP, FOREST_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
 import { findAtom, finder, findStepAtom, useFound } from "./find";
-import type { DemoRunner } from "./issues-demo";
 import { READ_WORD } from "./read-words";
-import { demoRunnerAtom, issuesAtom, issuesRouteAtom, issuesSwitchesAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
+import { askedRootsAtom, issuesAtom, issuesRouteAtom, openIssueAtom, settleIssueAtom, type RootsRead } from "./issues-state";
 
 const NARROW = "(max-width: 900px)";
 
@@ -31,33 +30,6 @@ function Counts({ forest }: { forest: Forest }) {
   );
 }
 
-function DemoStrip({ runner }: { runner: DemoRunner }) {
-  const state = useSyncExternalStore(runner.subscribe, runner.snapshot);
-  const done = state.index >= state.total;
-  return (
-    <div className="oi-demo" data-field="demo" data-playing={state.playing} data-step={state.index}>
-      <span className="oi-demo-text">
-        Demo data, invented. {done ? "Finished" : "Step " + state.index + " of " + state.total}: {state.note}
-      </span>
-      <span className="oi-demo-keys">
-        {!done && (
-          <button type="button" className="og-chip og-plain" data-demo="toggle" onClick={() => (state.playing ? runner.pause() : runner.play())}>
-            {state.playing ? "pause" : "play"}
-          </button>
-        )}
-        {!done && (
-          <button type="button" className="og-chip og-plain" data-demo="next" onClick={() => runner.next()}>
-            next
-          </button>
-        )}
-        <button type="button" className="og-chip og-plain" data-demo="restart" onClick={() => runner.restart()}>
-          restart
-        </button>
-      </span>
-    </div>
-  );
-}
-
 function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly RootsRead[]; hasRoots: boolean }) {
   const bad = roots.filter((r) => ROOTS_WHY[r.look]);
   const capped = [...new Set(forest.byKey.values())].filter((n) => n.dropped > 0);
@@ -65,7 +37,7 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
     <>
       {!hasRoots && forest.roots.length === 0 && (
         <p className="og-note" data-field="no-roots">
-          No roots form is named. Open an issue by its form, #/issues/&lt;form&gt;, or name a roots form with ?roots=&lt;form&gt;.
+          No roots form is named. A queue form names its repos' roots forms in issue_roots; or open an issue by its form, #/issues/&lt;form&gt;, or name a roots form with ?roots=&lt;form&gt;.
         </p>
       )}
       {bad.map((r) => (
@@ -99,11 +71,10 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
 export function IssuesPage() {
   const { forest, roots } = useAtomValue(issuesAtom);
   const route = useAtomValue(issuesRouteAtom);
-  const { roots: named } = useAtomValue(issuesSwitchesAtom);
+  const named = useAtomValue(askedRootsAtom);
   const open = useSetAtom(openIssueAtom);
   const settle = useSetAtom(settleIssueAtom);
   const narrow = useMedia(NARROW);
-  const runner = useAtomValue(demoRunnerAtom);
   const [openness, setOpenness] = useState<ReadonlyMap<string, boolean>>(new Map());
   const selected = route?.node ? forest.byKey.get(route.node) : undefined;
   const query = useAtomValue(findAtom);
@@ -184,7 +155,6 @@ export function IssuesPage() {
           collapse all
         </button>
       </div>
-      {runner && <DemoStrip runner={runner} />}
       <Notes forest={forest} roots={roots} hasRoots={named.length > 0 || roots.length > 0} />
       <div className="og-wrap">
         <div className="oi-pane">

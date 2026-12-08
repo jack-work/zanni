@@ -1,7 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
-import { zanniModules } from "./vite.zanni-modules";
 
 const pkg = resolve(import.meta.dirname, "../packages/react/src");
 const door = process.env.ORDER_DOOR ?? "http://127.0.0.1:8099";
@@ -17,7 +16,7 @@ export default defineConfig({
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],
   },
-  plugins: [zanniModules(new Set([resolve(import.meta.dirname, "../examples/aria-mock.js")])), react()],
+  plugins: [react()],
   build: {
     outDir: resolve(import.meta.dirname, "dist-order"),
     emptyOutDir: true,

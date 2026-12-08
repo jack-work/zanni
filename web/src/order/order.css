@@ -412,9 +412,6 @@ body.ord-page {
   .oi-tags { max-width: 38%; }
 }
 
-.oi-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 8px 14px; border-bottom: 1px solid var(--og-line); background: color-mix(in srgb, var(--og-gold) 10%, transparent); font: 400 1.0625rem / 1.3 var(--ord-mono); letter-spacing: 0.04em; color: var(--og-gold); }
-.oi-demo-text { min-width: 0; flex: 1 1 18rem; overflow-wrap: anywhere; }
-.oi-demo-keys { display: flex; gap: 6px; }
 .oi-row[data-link] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--og-flow) 55%, transparent); }
 .oi-row[data-link="blocker"] .oi-label::before { content: "⟶ "; color: var(--og-flow); }
 .oi-tag[data-tone="edge"] { color: var(--og-flow); border-style: dashed; }
