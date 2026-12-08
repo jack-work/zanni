@@ -16,6 +16,20 @@ describe("Tree on a big form", () => {
     expect(Math.round(gapRows) + drawn()).toBe(5000);
   });
 
+  it("a windowed row says its place among its siblings, since the others are not in the page", async () => {
+    const view = render(<Tree roots={flat} mark="⌖" autoFocus />);
+    fireEvent.keyDown(view.container.querySelector<HTMLElement>("[role='tree']")!, { key: "End" });
+    const last = await waitFor(() => view.container.querySelector("[data-id='k4999']")!);
+    expect(last.getAttribute("aria-setsize")).toBe("5000");
+    expect(last.getAttribute("aria-posinset")).toBe("5000");
+    const pairs: TreeNodeData[] = Array.from({ length: 500 }, (_, i) => ({ id: "p" + i, label: "p" + i, children: [{ id: "p" + i + ".c", label: "c", value: '"x"' }] }));
+    view.rerender(<Tree roots={pairs} mark="⌖" current="p7" defaultOpen={() => true} autoFocus />);
+    const kid = await waitFor(() => view.container.querySelector("[data-id='p7.c']")!);
+    expect([kid.getAttribute("aria-setsize"), kid.getAttribute("aria-posinset")]).toEqual(["1", "1"]);
+    const p7 = view.container.querySelector("[data-id='p7']")!;
+    expect([p7.getAttribute("aria-setsize"), p7.getAttribute("aria-posinset")]).toEqual(["500", "8"]);
+  });
+
   it("End moves the cursor to the last key and draws it, so the active descendant exists", async () => {
     const view = render(<Tree roots={flat} mark="⌖" autoFocus />);
     const tree = view.container.querySelector<HTMLElement>("[role='tree']")!;

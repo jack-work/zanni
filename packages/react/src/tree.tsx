@@ -121,6 +121,16 @@ export interface TreeProps {
 
 const never = () => false;
 
+function siblingSets(rows: readonly TreeRowData[]): { pos: number[]; size: number[] } {
+  const count = new Map<string | undefined, number>();
+  const pos = rows.map((r) => {
+    const n = (count.get(r.parent) ?? 0) + 1;
+    count.set(r.parent, n);
+    return n;
+  });
+  return { pos, size: rows.map((r) => count.get(r.parent) as number) };
+}
+
 const ROW_GUESS = 28;
 
 interface Find {
@@ -154,6 +164,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
   const plain = useMemo(() => treeRows(roots, isOpen), [roots, chosen, defaultOpen]);
   const found = useMemo(() => (find?.query && kit ? kit.search(roots, find.query, find.flat) : undefined), [roots, kit, find?.query, find?.flat]);
   const rows = found?.rows ?? plain;
+  const sets = useMemo(() => siblingSets(rows), [rows]);
   const step = found && found.steps.length > 0 ? (find!.at < 0 ? found.best : Math.min(find!.at, found.steps.length - 1)) : -1;
   const there = found ? found.steps[step] : cursorId ?? current;
   const hit = rows.findIndex((r) => r.id === there);
@@ -315,6 +326,8 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
               className="zr-tree-row"
               role="treeitem"
               aria-level={r.depth + 1}
+              aria-setsize={sets.size[win.shown.from + j]}
+              aria-posinset={sets.pos[win.shown.from + j]}
               aria-expanded={r.expandable ? r.open : undefined}
               aria-selected={selected}
               data-id={r.id}
