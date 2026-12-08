@@ -65,4 +65,11 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
       before?.focus?.({ preventScroll: true });
     };
   }, [active, bodySelector, typing, focusRoot, root]);
+
+  useEffect(() => {
+    if (!active || !trap) return;
+    const el = root.current;
+    if (!el || el.contains(document.activeElement)) return;
+    el.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
+  }, [active, trap, root]);
 }

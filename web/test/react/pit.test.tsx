@@ -309,6 +309,23 @@ describe("Pit", () => {
     expect(drawer().contains(document.activeElement)).toBe(true);
   });
 
+  it("a docked pit that grows from half to full pulls focus in from the page it now covers", () => {
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    render(
+      <>
+        <button type="button">Behind</button>
+        <Harness />
+      </>,
+    );
+    const knob = screen.getByRole("button", { name: "Open controls" });
+    fireEvent.click(knob);
+    expect(drawer().getAttribute("data-snap")).toBe("half");
+    screen.getByRole("button", { name: "Behind" }).focus();
+    fireEvent.click(knob);
+    expect(drawer().getAttribute("data-snap")).toBe("full");
+    expect(drawer().contains(document.activeElement)).toBe(true);
+  });
+
   it("cycles closed, half, full and closed again from taps on the knob, so full needs no drag", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
     render(<Harness />);
