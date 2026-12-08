@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
-import { iconShapeMock, webAppManifest } from "./vite.manifest";
+import { webAppManifest } from "./vite.manifest";
 import { zanniModules } from "./vite.zanni-modules";
 
 const assets = resolve(import.meta.dirname, "../assets");
@@ -18,7 +18,7 @@ export default defineConfig({
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],
   },
-  plugins: [zanniModules(new Set(["nodi/nodi.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)))), react(), webAppManifest(), iconShapeMock()],
+  plugins: [zanniModules(new Set(["nodi/nodi.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)))), react(), webAppManifest()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
