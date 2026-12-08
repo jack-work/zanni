@@ -28,7 +28,9 @@ describe("the issues address", () => {
 
 describe("the roots forms a link names", () => {
   it("takes roots forms from ?roots and drops what is not a form id", () => {
-    expect(rootsFormsOf("?roots=@a-roots,%20@b-roots,junk")).toEqual(["@a-roots", "@b-roots"]);
+    const a = "@7e1a" + "0".repeat(27) + "a";
+    const b = "@7e1a" + "0".repeat(27) + "b";
+    expect(rootsFormsOf(`?roots=${a},%20${b},junk,@a-roots,@${"0".repeat(31)}`)).toEqual([a, b]);
     expect(rootsFormsOf("?roots=junk")).toEqual([]);
     expect(rootsFormsOf("")).toEqual([]);
   });

@@ -6,7 +6,7 @@ import { App } from "../src/order/app";
 import { orderClientAtom } from "../src/order/state";
 import { mock } from "./mock";
 
-const ROOTS = "@praxis-test-roots";
+const ROOTS = "@7e1a00000000000000000000000000ff";
 const A = "@7e1a0000000000000000000000000001";
 const B = "@7e1a0000000000000000000000000002";
 const C = "@7e1a0000000000000000000000000003";
@@ -253,11 +253,11 @@ describe("the issues page: the tree", () => {
   it("names a form that is not there and a roots form that is not there", async () => {
     const forms = tree();
     delete (forms as Record<string, unknown>)[B];
-    mount("?roots=" + ROOTS + ",@praxis-test-nowhere", "#/issues", forms);
+    mount("?roots=" + ROOTS + ",@7e1a00000000000000000000000000fe", "#/issues", forms);
     await waitFor(() => expect(document.querySelector('[data-field="problems"]')?.textContent).toContain("(gone)"), { timeout: 3000 });
     expect(row(B).getAttribute("data-problem")).toBe("gone");
     expect(row(B).textContent).toContain("Survey");
-    await waitFor(() => expect(document.querySelector('[data-field="roots-note"]')?.textContent).toContain("@praxis-test-nowhere: gone"));
+    await waitFor(() => expect(document.querySelector('[data-field="roots-note"]')?.textContent).toContain("@7e1a00000000000000000000000000fe: gone"));
   });
 
   it("names a roots row whose form the door refuses, and keeps the row's topic and status", async () => {

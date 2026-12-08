@@ -3,7 +3,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { Sheet, useMedia } from "zanni-react";
 import { IssueDetail } from "./issue-detail";
 import { IssueTree, Swatch } from "./issue-tree-view";
-import { CHILDREN_CAP, FOREST_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
+import { CHILDREN_CAP, FOREST_CAP, ROOTS_CAP, blocksOf, countsOf, isOpen, rowsOf, trailOf, type Forest } from "./issue-tree";
 import { labelOf } from "./issue-words";
 import { findAtom, finder, findStepAtom, useFound } from "./find";
 import { READ_WORD } from "./read-words";
@@ -30,7 +30,7 @@ function Counts({ forest }: { forest: Forest }) {
   );
 }
 
-function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly RootsRead[]; hasRoots: boolean }) {
+function Notes({ forest, roots, unread, malformed, hasRoots }: { forest: Forest; roots: readonly RootsRead[]; unread: number; malformed: readonly string[]; hasRoots: boolean }) {
   const bad = roots.filter((r) => ROOTS_WHY[r.look]);
   const capped = [...new Set(forest.byKey.values())].filter((n) => n.dropped > 0);
   return (
@@ -45,6 +45,16 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
           Roots form {r.form}: {ROOTS_WHY[r.look]}.
         </p>
       ))}
+      {unread > 0 && (
+        <p className="og-note" data-field="roots-cap-note">
+          {"The page reads at most " + ROOTS_CAP + " roots forms; " + unread + " more " + (unread === 1 ? "is" : "are") + " named and not read."}
+        </p>
+      )}
+      {malformed.length > 0 && (
+        <p className="og-note" data-field="issue-roots-note">
+          {"issue_roots on " + malformed.slice(0, NAMED).join(", ") + (malformed.length > NAMED ? " and " + (malformed.length - NAMED) + " more" : "") + " names something that is not a form id; it is left out."}
+        </p>
+      )}
       {capped.map((n) => (
         <p key={n.key} className="og-note" data-field="dropped-note">
           {(n.form ?? labelOf(n)) + " lists " + n.dropped + " pieces past the first " + CHILDREN_CAP + "; they are not shown or followed."}
@@ -69,7 +79,7 @@ function Notes({ forest, roots, hasRoots }: { forest: Forest; roots: readonly Ro
 }
 
 export function IssuesPage() {
-  const { forest, roots } = useAtomValue(issuesAtom);
+  const { forest, roots, unread, malformed } = useAtomValue(issuesAtom);
   const route = useAtomValue(issuesRouteAtom);
   const named = useAtomValue(askedRootsAtom);
   const open = useSetAtom(openIssueAtom);
@@ -155,7 +165,7 @@ export function IssuesPage() {
           collapse all
         </button>
       </div>
-      <Notes forest={forest} roots={roots} hasRoots={named.length > 0 || roots.length > 0} />
+      <Notes forest={forest} roots={roots} unread={unread} malformed={malformed} hasRoots={named.length > 0 || roots.length > 0} />
       <div className="og-wrap">
         <div className="oi-pane">
           {rows.length > 0 ? <IssueTree rows={rows} openness={openness} selected={selected?.key} linked={linked} onSelect={open} onToggle={toggle} /> : <p className="og-hint oi-none" data-field="empty">No issues to show.</p>}
