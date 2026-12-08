@@ -4,8 +4,9 @@ import { atlasOf, bare, canonOf, charterRoleOf, formId, overridesOf, pickCentral
 import { enumerateForms } from "./enumerate";
 import { shortId } from "zanni-react";
 import { rolesOf, type RoleRow } from "./roles";
+import { failureOf, type ReadFailure } from "./read-words";
 
-export type FormRead = Pick<BoundFormState, "root" | "ready" | "refusal" | "phase" | "freshness">;
+export type FormRead = Pick<BoundFormState, "root" | "ready" | "refusal" | "phase" | "freshness"> & Partial<Pick<BoundFormState, "error">>;
 
 export interface Read {
   readonly id: string;
@@ -25,6 +26,8 @@ export type OrderView =
   | { readonly kind: "ready"; readonly central: string; readonly topology: Topology; readonly atlas: Atlas; readonly overrides: "applied" | "unreadable" };
 
 export type ReadyView = Extract<OrderView, { readonly kind: "ready" }>;
+
+const failedAs = (form: FormRead): ReadFailure | undefined => (form.phase === "failed" ? failureOf(form.error ?? "") : undefined);
 
 export const settled = (form: FormRead): boolean => form.refusal !== undefined || form.phase !== "loading";
 
@@ -72,7 +75,7 @@ export function viewOf(o: { tree: TreeState; canon: Canon; reads: readonly Read[
     if (waiting) return { kind: "loading", central: undefined };
     if (!askedId) return { kind: "none", central: undefined };
     const read = reads.find((r) => r.id === askedId);
-    const why: MissingWhy = !read ? "unknown" : read.queue ? "queue" : read.form.refusal ? "closed" : read.form.phase === "gone" ? "gone" : read.form.phase === "ready" ? "unchartered" : "unreadable";
+    const why: MissingWhy = !read ? "unknown" : read.queue ? "queue" : read.form.refusal || failedAs(read.form) === "refused" ? "closed" : read.form.phase === "gone" || failedAs(read.form) === "gone" ? "gone" : read.form.phase === "ready" ? "unchartered" : "unreadable";
     return { kind: "missing", central: askedId, why };
   }
   if (!chosen.chartered.central) return { kind: "elsewhere", central: chosen.id, role: chosen };

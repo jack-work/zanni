@@ -310,6 +310,7 @@ body.ord-page {
 .ord-ask-head { all: unset; box-sizing: border-box; display: flex; gap: var(--z-space-4, 12px); align-items: flex-start; width: 100%; min-height: var(--z-control-hit, 44px); padding: var(--z-space-3, 8px) var(--z-space-4, 12px); cursor: pointer; }
 .ord-ask-head:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 .ord-ask-age { flex: none; width: 4.6ch; padding: 0 6px; border: 2px solid currentColor; font: 400 2rem / 1.1 var(--ord-mono); text-align: center; color: var(--z-muted); }
+.ord-ask-age[data-approx] { border-style: dashed; }
 .ord-ask-age[data-tone="fresh"] { color: var(--z-ok); }
 .ord-ask-age[data-tone="day"] { color: var(--z-warn); }
 .ord-ask-age[data-tone="days"] { color: var(--z-hot); }
@@ -422,8 +423,8 @@ body.ord-page {
 .oi-sw[data-status="blocked"] { --c: var(--og-target); border-radius: 2px; }
 .oi-sw[data-status="cancelled"] { --c: var(--og-dim); background: linear-gradient(45deg, transparent 45%, var(--c) 45% 55%, transparent 55%); }
 
-.ord-nav, .ord-pointer, .ord-ask-links a, .og-list a { display: inline-flex; align-items: center; min-height: 24px; }
+.ord-nav, .ord-pointer, .ord-ask-links a, .og-list a, .og-fact dd > a { display: inline-flex; align-items: center; min-height: 24px; }
 @media (pointer: coarse) {
-  .ord-nav, .ord-pointer, .ord-ask-links a, .og-list a { min-height: 44px; }
+  .ord-nav, .ord-pointer, .ord-ask-links a, .og-list a, .og-fact dd > a { min-height: 44px; }
 }
-.og-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ord-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

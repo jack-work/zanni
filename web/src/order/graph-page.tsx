@@ -115,7 +115,7 @@ export function GraphPage({ client, view, reads, page, overrides }: { client: Ar
       <div className="og-wrap">
         <Stage graph={graph} layout={layout} selected={selected?.id} on={on} dir={dir} anim={anim} hits={hits} onSelect={select} />
         <aside className="og-side" tabIndex={0} aria-label="Details">
-          <p className="og-said" role="status">
+          <p className="ord-vh" role="status">
             {selected ? selected.label : ""}
           </p>
           {selected ? <Detail node={selected} graph={graph} on={on} client={client} page={page} central={view.central} /> : <Overview graph={graph} view={page.route.view} on={on} />}

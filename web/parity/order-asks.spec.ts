@@ -62,7 +62,7 @@ async function visit(page: import("@playwright/test").Page, hash: string, o: { w
   const forms = { [ANSWERS_FORM]: { name: "asks-answers", ...(o.answers ? { answers: o.answers } : {}) } };
   const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms, writable: o.writable ?? [ANSWERS_FORM] }) as AnswersCore;
   const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && !(shooting && SHOT_STYLE.test(m.text())) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript(() => {
     (window as any).__csp = [];
@@ -81,6 +81,20 @@ async function visit(page: import("@playwright/test").Page, hash: string, o: { w
 
 const ask = (page: import("@playwright/test").Page, id: string) => page.locator(`.ord-ask[data-ask="${id}"]`);
 
+const SHOT_STYLE = /^Refused to apply a stylesheet/;
+let shooting = false;
+
+async function shot(page: import("@playwright/test").Page, o: { path: string; fullPage?: boolean }): Promise<void> {
+  const before = await page.evaluate(() => ((window as any).__csp ?? []).length);
+  shooting = true;
+  try {
+    await page.screenshot(o);
+    await page.evaluate((n) => (window as any).__csp?.splice(n), before);
+  } finally {
+    shooting = false;
+  }
+}
+
 test.describe("the asks board against the fake door", () => {
   test("lists every ask for the boss oldest first, age loud, and opens one on a tap", async ({ page }, info) => {
     const { errors } = await visit(page, "#/asks");
@@ -89,7 +103,10 @@ test.describe("the asks board against the fake door", () => {
     const keys = askId("pending", CROWN, "widget-keys");
     const seam = askId("queue", WIDGET, "c0de-seam");
     await expect(rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-ask")))).resolves.toEqual([keys, seam, askId("pending", CROWN, "zanni-pick"), askId("pending", CROWN, "undated")]);
-    await expect(ask(page, keys).locator("[data-field=age]")).toHaveText("~7d");
+    await expect(ask(page, keys).locator("[data-field=age]")).toHaveText("about 7d");
+    await expect(ask(page, keys).locator("[data-field=age]")).toHaveAttribute("data-approx", "true");
+    await expect(ask(page, keys).locator("[data-field=age]")).toHaveCSS("border-top-style", "dashed");
+    await expect(ask(page, seam).locator("[data-field=age]")).not.toHaveAttribute("data-approx");
     await expect(ask(page, keys)).toHaveAttribute("data-tone", "weeks");
     await expect(ask(page, seam).locator("[data-field=age]")).toHaveText("2d");
     await expect(ask(page, askId("pending", CROWN, "undated")).locator("[data-field=age]")).toHaveText("?");
@@ -98,7 +115,7 @@ test.describe("the asks board against the fake door", () => {
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `test-results/order-asks-${info.project.name}-list.png`, fullPage: true });
+    await shot(page, { path: `test-results/order-asks-${info.project.name}-list.png`, fullPage: true });
 
     await ask(page, seam).locator(".ord-ask-head").click();
     await expect(page).toHaveURL(new RegExp("#/asks/" + encodeURIComponent(seam).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
@@ -108,7 +125,7 @@ test.describe("the asks board against the fake door", () => {
     await expect(body.locator("[data-field=answer] button")).toHaveCount(4);
     for (const c of ["yes", "no", "later"]) await expect(body.locator(`[data-choice=${c}]`)).toBeEnabled();
     await expect(body.locator("[data-choice=other]")).toBeDisabled();
-    await page.screenshot({ path: `test-results/order-asks-${info.project.name}-open.png`, fullPage: true });
+    await shot(page, { path: `test-results/order-asks-${info.project.name}-open.png`, fullPage: true });
 
     await ask(page, keys).locator(".ord-ask-head").click();
     await expect(page.locator(".ord-ask-body")).toHaveCount(1);

@@ -192,7 +192,7 @@ export function IssuesPage() {
         </div>
         {!narrow && (
           <aside className="og-side" tabIndex={0} aria-label="Details">
-            <p className="og-said" role="status">
+            <p className="ord-vh" role="status">
               {selected ? labelOf(selected) : ""}
             </p>
             {detail}

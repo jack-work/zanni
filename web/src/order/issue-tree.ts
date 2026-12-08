@@ -1,6 +1,7 @@
 import { isObject, type Json, type JsonObject } from "figaro-forms";
 import type { BoundFormState } from "figaro-forms/aria";
 import { text } from "zanni-react/jotai/lib/json";
+import { failureOf } from "./read-words";
 
 const STATUSES = ["posted", "claimed", "split", "in-progress", "review", "blocked", "handoff", "pr-open", "done", "resolved", "cancelled"] as const;
 
@@ -11,15 +12,10 @@ export interface FormLook {
   readonly root: JsonObject;
 }
 
-const NOT_FOUND = /\b(form|aria) \S+ not found/;
-const REFUSED = /\b(grant|role|denied|refus|door|policy|not allowed)/i;
-
-const failedLook = (error: string): Look => (NOT_FOUND.test(error) ? "gone" : REFUSED.test(error) ? "refused" : "failed");
-
 export const lookOf = (form: Pick<BoundFormState, "ready" | "phase" | "refusal" | "root" | "error">): FormLook => {
   if (form.refusal !== undefined) return { look: "refused", root: {} };
   if (form.phase === "gone") return { look: "gone", root: {} };
-  if (form.phase === "failed") return { look: failedLook(form.error ?? ""), root: {} };
+  if (form.phase === "failed") return { look: failureOf(form.error ?? ""), root: {} };
   if (form.phase === "incompatible") return { look: "unreadable", root: {} };
   return form.ready ? { look: "ready", root: form.root } : { look: "loading", root: {} };
 };

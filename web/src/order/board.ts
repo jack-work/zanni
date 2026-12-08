@@ -1,4 +1,4 @@
-import { READ_WORD } from "./read-words";
+import { failureOf, READ_WORD } from "./read-words";
 import { isObject, type JsonObject } from "figaro-forms";
 import { bare } from "./charter";
 import type { FormRead, Read } from "./derive";
@@ -56,6 +56,11 @@ export function unreadWhy(form: FormRead): string | undefined {
   if (form.refusal !== undefined) {
     const { kind, reason } = form.refusal;
     return READ_WORD.refused + (reason || kind ? ": " + (reason || kind) : "");
+  }
+  if (form.phase === "failed" && form.error) {
+    const failure = failureOf(form.error);
+    if (failure === "refused") return READ_WORD.refused + ": " + form.error;
+    if (failure === "gone") return READ_WORD.gone;
   }
   return UNREAD[form.phase];
 }

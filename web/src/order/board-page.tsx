@@ -135,8 +135,9 @@ function Age({ ask, now }: { ask: BoardAsk; now: number }) {
   const tone = ageTone(ask.since, now);
   const title = ask.since === undefined ? "No date in the ask" : (ask.approx ? "From a date in its text: " : "Since ") + stamp(ask.since);
   return (
-    <span className="ord-ask-age" data-field="age" data-tone={tone} title={title}>
-      {(ask.approx ? "~" : "") + ageLabel(ask.since, now)}
+    <span className="ord-ask-age" data-field="age" data-tone={tone} data-approx={ask.approx || undefined} title={title}>
+      {ask.approx && <span className="ord-vh">about </span>}
+      {ageLabel(ask.since, now)}
     </span>
   );
 }
