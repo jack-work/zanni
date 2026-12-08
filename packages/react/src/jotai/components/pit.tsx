@@ -1,4 +1,4 @@
-import { Pit as ZPit, PitList, PitRow, glyphs, shortId, useCoarsePointer } from "../../index";
+import { Pit as ZPit, PitList, PitRow, glyphs, onTopDialog, shortId, useCoarsePointer } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { PIT_ROWS, EFFORT_KEY, byLastUsed, valueAt, type PitRowId, type PitView } from "../lib/pit-rows";
 import { MODEL_KEY } from "../lib/models";
@@ -132,7 +132,7 @@ export function Pit({ head }: { head?: ReactNode }) {
         <div
           className="fw-pit-view"
           onKeyDown={(ev) => {
-            if (ev.key !== "Escape" || ev.defaultPrevented) return;
+            if (ev.key !== "Escape" || ev.defaultPrevented || ev.nativeEvent.isComposing || ev.keyCode === 229 || !onTopDialog(ev.currentTarget)) return;
             ev.preventDefault();
             ev.stopPropagation();
             setView("list");
