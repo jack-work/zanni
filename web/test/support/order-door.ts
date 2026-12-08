@@ -4,7 +4,7 @@ import { AriaClient } from "figaro-forms/aria";
 import { entriesOf } from "../../src/order/queue";
 import { graphOf, type Graph } from "../../src/order/graph";
 import { namerOf } from "../../src/order/roles";
-import { orderClientAtom, readsAtom, treeStateAtom, viewAtom } from "../../src/order/state";
+import { orderClientAtom, pageAtom, treeStateAtom } from "../../src/order/state";
 import { mock } from "../mock";
 
 export interface Role {
@@ -45,13 +45,12 @@ export async function fixtureGraph(crowd = 0): Promise<Graph> {
   const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   const store = createStore();
   store.set(orderClientAtom, client);
-  const stops = [store.sub(viewAtom, () => {}), store.sub(readsAtom, () => {})];
-  const view = await until(() => {
-    const v = store.get(viewAtom);
-    return v.kind === "ready" ? v : undefined;
+  const stops = [store.sub(pageAtom, () => {})];
+  const { view, reads } = await until(() => {
+    const p = store.get(pageAtom);
+    return p.complete && p.view.kind === "ready" ? { view: p.view, reads: p.reads } : undefined;
   });
-  await until(() => (store.get(readsAtom).every((r) => r.form.ready || r.form.refusal || r.form.phase === "gone") ? true : undefined));
-  const entries = new Map(store.get(readsAtom).flatMap((r) => (r.queue ? [[r.id.replace(/^@/, ""), entriesOf(r.form.root)] as const] : [])));
+  const entries = new Map(reads.flatMap((r) => (r.queue ? [[r.id.replace(/^@/, ""), entriesOf(r.form.root)] as const] : [])));
   const tree = store.get(treeStateAtom);
   const graph = graphOf({ topology: view.topology, atlas: view.atlas, entries, nameOf: (aria) => namerOf(tree)(aria), now: NOW });
   for (const stop of stops) stop();
