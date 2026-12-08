@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nodi, ProseView } from "zanni-react";
 
@@ -8,7 +8,10 @@ const item = (text: string, settled: boolean) => ({ key: "t", kind: "prose" as c
 const view = (text: string, settled: boolean) => <ProseView item={item(text, settled)} turn={1} speaking={false} spokenChars={undefined} />;
 const blockEls = () => [...document.querySelectorAll(".nodi-text > *")];
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe("streaming markdown", () => {
   it("draws the heading, list, code and table progressively, the table once its header and delimiter are in", () => {
@@ -64,5 +67,26 @@ describe("streaming markdown", () => {
     const streamed = container.querySelector(".nodi-text")!.innerHTML;
     const { container: fresh } = render(view(reply, true));
     expect(fresh.querySelector(".nodi-text")!.innerHTML).toBe(streamed);
+  });
+  it("redraws a paragraph growing past 2000 characters at most once per hold, so a flood of small deltas does not relay it out on every one", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const words = (n: number) => "word ".repeat(n).trimEnd();
+    const para = () => document.querySelector(".nodi-text p")!.textContent;
+    const { rerender } = render(view(words(500), false));
+    expect(para()).toBe(words(500));
+    rerender(view(words(505), false));
+    rerender(view(words(510), false));
+    expect(para()).toBe(words(500));
+    act(() => vi.advanceTimersByTime(60));
+    expect(para()).toBe(words(510));
+    rerender(view(words(520), true));
+    expect(para()).toBe(words(520));
+  });
+
+  it("draws every delta of a short paragraph at once", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const { rerender } = render(view("one", false));
+    rerender(view("one two", false));
+    expect(document.querySelector(".nodi-text p")!.textContent).toBe("one two");
   });
 });
