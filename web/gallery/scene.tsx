@@ -56,6 +56,7 @@ function frozenDial(): AriaClient {
     }),
     retryMinMs: 5,
     retryMaxMs: 10,
+    sessionRefused: async () => true,
   });
 }
 
