@@ -97,6 +97,18 @@
         tier = name: members: pkgs.linkFarm "zanni-${name}"
           (pkgs.lib.mapAttrsToList (n: path: { name = n; inherit path; }) members);
         everyCheck = pkgs.lib.removeAttrs self.checks.${system} [ "quick" "release" ];
+        webSource = extra: pkgs.lib.cleanSourceWith {
+          name = "zanni-source";
+          src = ./.;
+          filter = path: type:
+            let
+              rel = pkgs.lib.removePrefix (toString ./.) (toString path);
+              top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
+              base = baseNameOf path;
+            in
+            rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel
+              || (builtins.elem top ([ "web" "packages" "assets" "bin" "examples" ] ++ extra) && !(builtins.elem base [ "node_modules" "dist" ]));
+        };
         asksForm = builtins.head (builtins.match ".*export const ASKS_FORM = \"(@[0-9a-f]+)\".*" (builtins.readFile ./packages/react/src/jotai/state/asks.ts));
         speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
           mkdir $out
@@ -135,18 +147,7 @@
         packages.figchat-shell = pkgs.buildNpmPackage {
           pname = "figchat-shell";
           inherit version;
-          src = pkgs.lib.cleanSourceWith {
-            name = "zanni-source";
-            src = ./.;
-            filter = path: type:
-              let
-                rel = pkgs.lib.removePrefix (toString ./.) (toString path);
-                top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
-                base = baseNameOf path;
-              in
-              rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel
-                || (builtins.elem top [ "web" "packages" "assets" "bin" "examples" ] && !(builtins.elem base [ "node_modules" "dist" ]));
-          };
+          src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
           npmDepsHash = "sha256-yNkAGhmaR048pqMtBSM7vh7XnRshLpz1bMm9rC94MGk=";
@@ -258,6 +259,7 @@
 
         checks.web-unit = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-web-unit";
+          src = webSource [ "docs" ];
           doCheck = true;
           checkPhase = ''
             runHook preCheck
