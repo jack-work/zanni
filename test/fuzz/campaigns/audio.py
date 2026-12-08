@@ -228,6 +228,7 @@ class Audio(Network):
     needs_speech = True
     init_script = INSTRUMENT
     profiles = ("desktop", "phone")
+    engines = ("chromium",)
 
     def expected_error(self, text):
         return super().expected_error(text) or "getUserMedia" in text or "audio" in text.lower() and "failed" in text.lower()
