@@ -291,12 +291,13 @@ not in atoms.
   reader whose place lay above them is taken to the end, since that place is gone.
 - Storms: five sockets dying young, or five dials in a row that never open (a
   lapsed session's upgrade is redirected to sign in), make figaro-forms ask the
-  session once per page, a credentialed GET of the page itself with the
-  redirect kept (figaro-forms `sessionProbe`). The edge's sign-in redirect, a 401 or a 403 is the only
-  thing that shows Signed out, which swaps the composer for Retry and Reload.
-  Anything else reads Reconnecting: a quiet word in the status bar, the
-  composer and its draft untouched, and the open turn read again when a socket
-  holds.
+  session once per storm, and again after every five more failed dials: a
+  credentialed GET of the page itself with the redirect kept (figaro-forms
+  `sessionProbe`). Any redirect, a 401 or a 403 shows Signed out, which swaps
+  the composer for Retry and Reload, so the page's URL must answer a signed-in
+  session without a redirect. Anything else reads Reconnecting: a quiet word in
+  the status bar, the composer and its draft untouched, and the open turn read
+  again when a socket holds.
 - Composer: Enter sends, Shift+Enter breaks the line, never during IME
   composition, never on a coarse pointer. While a turn runs the composer gains
   one 40px line (glyph, what is running, elapsed time, Stop, Stop all) and the
