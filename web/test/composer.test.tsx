@@ -1,11 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom, micAtom } from "zanni-react/jotai";
 import { dictatedAtom, draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
-import type { AriaClient } from "figaro-forms/aria";
+import type { Dial } from "figaro-forms";
+import { AriaClient } from "figaro-forms/aria";
 import { glyphs } from "figaro-forms/glyphs";
 
 const MAIN = "c0ffee01".repeat(4);
@@ -466,5 +467,43 @@ describe("a missing aria", () => {
     expect(document.querySelector(".zr-composer")).toBeNull();
     expect(document.querySelector(".fw-hands")).toBeNull();
     expect(document.querySelector(".fw-back")).toBeTruthy();
+  });
+});
+
+describe("a send the link drops while it is signed out", () => {
+  it("keeps the text behind the sign-in block, and Retry shows it again", async () => {
+    ({ core } = mockDoor(1));
+    const gate = { refusing: false };
+    const dial: Dial = (events) =>
+      gate.refusing
+        ? core.dial(events).then((socket: unknown) => {
+            setTimeout(() => events.closed("the session was refused"), 0);
+            return socket as never;
+          })
+        : core.dial(events);
+    client = new AriaClient({ dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+    window.location.hash = "#/home/" + MAIN;
+    const store = createStore();
+    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+    render(
+      <Provider store={store}>
+        <App />
+      </Provider>,
+    );
+    await live();
+    let lose: (err: Error) => void = () => {};
+    vi.spyOn(client.peek(MAIN), "qua").mockImplementationOnce(() => new Promise((_, no) => (lose = no)));
+    fireEvent.change(input(), { target: { value: "a long thought, typed once" } });
+    act(() => screen.getByRole("button", { name: "Send" }).click());
+    await waitFor(() => expect(input().value).toBe(""));
+    gate.refusing = true;
+    await act(async () => core.drop());
+    await act(async () => lose(new Error("the session was refused")));
+    const alert = await screen.findByRole("alert", undefined, { timeout: 3000 });
+    expect(alert.className).toBe("fw-signedout");
+    gate.refusing = false;
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    await live();
+    await waitFor(() => expect(input().value).toBe("a long thought, typed once"));
   });
 });
