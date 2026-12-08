@@ -1,0 +1,23 @@
+{
+ "campaign": "render",
+ "seed": 2612209,
+ "profile": "phone",
+ "invariant": "main-thread-freeze",
+ "message": "a 26k character right-to-left paragraph streamed in small deltas relaid the whole paragraph out on every delta: the main thread was busy 77% of the stream, with no task over 50 ms",
+ "owner": "fixed: a growing paragraph past 2000 characters redraws at most once per hold",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "reply",
+   "parts": [
+    {
+     "g": "rtl-flood",
+     "n": 4000
+    }
+   ],
+   "sep": "\n\n",
+   "chunks": 40
+  }
+ ]
+}

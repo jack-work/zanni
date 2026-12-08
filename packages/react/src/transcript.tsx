@@ -1,13 +1,13 @@
 import { groupWork, stepsTitle, type Work } from "./work";
 import { duration, shortId, time } from "./lib/format";
-import { createContext, memo, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Fold } from "./fold";
 import { Spinner } from "./spinner";
 import { glyphs } from "./glyphs";
 import { nodi, type InputModel, type Item, type ProseItem, type SteeringItem, type ThinkingItem, type ToolItem, type TurnModel, type UnknownItem } from "./zanni";
 import { BlockView, Plain } from "./text";
 import { cellLine, keyColumns, rowFull, valueLines } from "./deltas";
-import type { DeltaCell, DeltaRow } from "./nodi-types";
+import type { BlockStream, DeltaCell, DeltaRow } from "./nodi-types";
 
 export type TapKind = "input" | "prose";
 
@@ -57,10 +57,36 @@ export interface ProseProps {
   spokenChars: number | undefined;
 }
 
+const HOLD_FROM = 2000;
+const HOLD_MAX_MS = 400;
+
+const holdFor = (growing: number): number => (growing < HOLD_FROM ? 0 : Math.min(HOLD_MAX_MS, growing / 50));
+
+const growingTail = (st: BlockStream, text: string): number => (st.blocks.length && text.startsWith(st.text) ? text.length - st.offsets[st.blocks.length - 1]! : text.length);
+
+function useHeldText(text: string, hold: number): string {
+  const shown = useRef(text);
+  const [born] = useState(() => performance.now());
+  const at = useRef(born);
+  const [woken, wake] = useReducer((n: number) => n + 1, 0);
+  const now = performance.now();
+  if (shown.current !== text && (hold === 0 || now - at.current >= hold)) {
+    shown.current = text;
+    at.current = now;
+  }
+  useEffect(() => {
+    if (shown.current === text) return;
+    const id = setTimeout(wake, Math.max(0, at.current + hold - performance.now()));
+    return () => clearTimeout(id);
+  }, [text, hold, woken]);
+  return shown.current;
+}
+
 export const ProseView = memo(
   function ProseView({ item, turn, speaking, spokenChars }: ProseProps) {
     const state = useRef(nodi.streamState());
-    const blocks = useMemo(() => nodi.stream(state.current, item.text, !item.settled), [item.text, item.settled]);
+    const text = useHeldText(item.text, item.settled ? 0 : holdFor(growingTail(state.current, item.text)));
+    const blocks = useMemo(() => nodi.stream(state.current, text, !item.settled), [text, item.settled]);
     return (
       <div className="nodi-prose" {...settled(item)} {...(speaking ? { "data-speaking": "" } : {})} {...(speaking && spokenChars !== undefined ? { "data-spoken-chars": String(spokenChars) } : {})}>
         <div className="nodi-text">
@@ -76,10 +102,11 @@ export const ProseView = memo(
 );
 
 export function ThinkingView({ item }: { item: ThinkingItem }) {
+  const text = useHeldText(item.text, item.settled ? 0 : holdFor(item.text.length));
   return (
     <Fold open className="nodi-thinking" summary={<span className="nodi-sum-label">Thinking</span>} {...settled(item)}>
       <div className="nodi-thought">
-        <Plain text={item.text} />
+        <Plain text={text} />
       </div>
     </Fold>
   );
