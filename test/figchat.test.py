@@ -1311,6 +1311,12 @@ try:
         attend(pg, door(12), MAIN, 5)
         tint = until(pg, "(() => { const h = document.querySelector('.nodi-turn[data-turn=\"5\"][data-flash] .nodi-turn-head'); return h && getComputedStyle(h).backgroundColor; })()")
         assert tint not in ("transparent", "rgba(0, 0, 0, 0)"), "with reduced motion the landed turn keeps a still tint instead of a 1 ms flash: %s" % tint
+        pg.locator(".fw-back").focus()
+        pg.locator(".zr-pit-knob").dispatch_event("click")
+        pg.wait_for_selector(".zr-pit[role=dialog]")
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+        assert until(pg, "!!document.activeElement && document.activeElement.classList.contains('fw-back')", 5000), "closing the pit gives focus back to the control that had it, after what it hid is no longer inert"
         assert not pg.errors, pg.errors
         ctx.close()
 

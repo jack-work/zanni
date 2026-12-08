@@ -330,7 +330,6 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
   };
 
   const covers = !side || snap === "full";
-  useDialog(drawer, close, { active: snap !== "closed", trap: covers, bodySelector: ".zr-pit-body", autofocus: () => !drawer.current?.querySelector(".zr-pit-head")?.contains(document.activeElement) });
   const hiding = covers && snap !== "closed";
   useEffect(() => {
     const el = drawer.current;
@@ -345,6 +344,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
       for (const s of behind) s.removeAttribute("inert");
     };
   }, [hiding]);
+  useDialog(drawer, close, { active: snap !== "closed", trap: covers, bodySelector: ".zr-pit-body", autofocus: () => !drawer.current?.querySelector(".zr-pit-head")?.contains(document.activeElement) });
 
   const touch = useRef<{ id: number; x: number; y: number } | null>(null);
   const tapped = useRef(false);
