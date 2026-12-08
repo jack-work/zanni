@@ -44,7 +44,7 @@ describe("QueueBoard", () => {
     const prod = data.commits.find((c) => c.ref === "dev" && c.repo === "zanni")!;
     const cell = document.querySelector<HTMLElement>(`[data-trace="${prod.trace}"]`)!.querySelectorAll<HTMLElement>(".zr-qb-cell")[5]!;
     expect(cell.title).toContain("prod_deploy activate ok");
-    for (const want of ["site fig.kelliher.info", "unit figchat", "actor el-barquero", "cand c-0612", "box spain"]) expect(cell.title).toContain(want);
+    for (const want of ["site fig.example.org", "unit figchat", "actor el-barquero", "cand c-0612", "box spain"]) expect(cell.title).toContain(want);
   });
 
   it("folds several spans of one step into one cell: worst outcome, last duration, a count", () => {
