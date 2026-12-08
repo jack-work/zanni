@@ -47,6 +47,7 @@ def main():
     seed = random.SystemRandom().randrange(1, 2 ** 31) if o.seed == "random" else int(o.seed)
     names = list(ALL) if o.campaign == "all" else o.campaign.split(",")
     found = []
+    skipped = []
     strict = tuple(x for x in o.strict.split(",") if x)
     allowed = {x for x in o.allow.split(",") if x}
     with sync_playwright() as p:
@@ -64,9 +65,11 @@ def main():
             c = ALL[name]
             if c.needs_gateway and not o.gateway:
                 print("%s: skipped, no --gateway or FIGFUZZ_GATEWAY" % name)
+                skipped.append(name)
                 continue
             if o.engine and o.engine not in c.engines:
                 print("%s: skipped, it drives %s only" % (name, ", ".join(c.engines)))
+                skipped.append(name)
                 continue
             start = time.time()
             n = 0
@@ -98,7 +101,7 @@ def main():
                 if not o.keep_going and not o.minutes:
                     break
         browser.close()
-    print("%d failure(s)" % len(found))
+    print("%d failure(s)" % len(found) + (", %d campaign(s) skipped: %s" % (len(skipped), ", ".join(skipped)) if skipped else ""))
     return 1 if found else 0
 
 
