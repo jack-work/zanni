@@ -1,5 +1,5 @@
 {
- "from": "2026-11-21-bf617a2.json, bundle sizes and session.* and attach.1.app_mark from the finish run; composer_row.* from the composer row run on 2026-11-27",
+ "from": "2026-11-21-bf617a2.json, bundle sizes and session.* and attach.1.app_mark from the finish run; composer_row.* from the composer row run on 2026-11-27; bundle.lazy.pit-views.* from a build of dev d5a79a2 on 2026-12-07",
  "margin": 0.5,
  "metrics": {
   "attach.1.app_mark.p50": {
@@ -38,6 +38,14 @@
   },
   "bundle.lazy.pcm-worklet.gzip": {
    "budget": 1142,
+   "margin": 0.1
+  },
+  "bundle.lazy.pit-views.brotli": {
+   "budget": 4531,
+   "margin": 0.1
+  },
+  "bundle.lazy.pit-views.gzip": {
+   "budget": 5019,
    "margin": 0.1
   },
   "bundle.lazy.voice-hub.brotli": {
