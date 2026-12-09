@@ -21,20 +21,21 @@ execFileSync(path.join(__dirname, "..", "bin/z2-build"), ["--check"]);
 // ...and the check is not a no-op: a failing token must make it exit non-zero (negative control on a temp copy)
 const fs = require("fs"), os = require("os");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "z2-"));
-fs.mkdirSync(path.join(tmp, "assets/v2"), { recursive: true }); fs.mkdirSync(path.join(tmp, "bin"));
-const tok = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "assets/v2/tokens.json"), "utf8"));
-tok.themes.band.colors["--z-muted"] = ["#B9A090", "#A5887B"]; // light muted far below 4.5:1
-fs.writeFileSync(path.join(tmp, "assets/v2/tokens.json"), JSON.stringify(tok));
+fs.mkdirSync(path.join(tmp, "bin")); fs.mkdirSync(path.join(tmp, "assets/v2"), { recursive: true });
+fs.cpSync(path.join(__dirname, "..", "assets/v2/tokens"), path.join(tmp, "assets/v2/tokens"), { recursive: true });
 fs.copyFileSync(path.join(__dirname, "..", "bin/z2-build"), path.join(tmp, "bin/z2-build"));
-let failed = false;
-try { execFileSync("python3", [path.join(tmp, "bin/z2-build")], { stdio: "pipe" }); } catch (e) { failed = /CONTRAST FAIL band light --z-muted/.test(String(e.stderr)); }
-assert.ok(failed, "z2-build must refuse a token under AA, naming it");
-tok.themes.band.colors["--z-muted"] = ["#694B3F", "#A5887B"];
-tok.shared.control.hit = 40;
-fs.writeFileSync(path.join(tmp, "assets/v2/tokens.json"), JSON.stringify(tok));
-let smallHit = false;
-try { execFileSync("python3", [path.join(tmp, "bin/z2-build")], { stdio: "pipe" }); } catch (e) { smallHit = /control hit/.test(String(e.stderr)); }
-assert.ok(smallHit, "z2-build must refuse a touch target under 44px, naming it");
+const tokFile = (f) => path.join(tmp, "assets/v2/tokens", f);
+const edit = (f, fn) => { const t = JSON.parse(fs.readFileSync(tokFile(f), "utf8")); fn(t); fs.writeFileSync(tokFile(f), JSON.stringify(t)); };
+const build = (re) => { try { execFileSync("python3", [path.join(tmp, "bin/z2-build")], { stdio: "pipe" }); } catch (e) { return re.test(String(e.stderr)); } return false; };
+const hex = (h) => ({ colorSpace: "srgb", components: [1, 2, 3].map((i) => parseInt(h.slice(2 * i - 1, 2 * i + 1), 16) / 255), hex: h });
+edit("theme/band.tokens.json", (t) => { t.palette.light.muted.$value = hex("#B9A090"); }); // light muted far below 4.5:1
+assert.ok(build(/CONTRAST FAIL band light muted/), "z2-build must refuse a token under AA, naming it");
+edit("theme/band.tokens.json", (t) => { t.palette.light.muted.$value = hex("#694B3F"); });
+edit("base.tokens.json", (t) => { t.control.hit.$value.value = 40; });
+assert.ok(build(/control hit/), "z2-build must refuse a touch target under 44px, naming it");
+edit("base.tokens.json", (t) => { t.control.hit.$value.value = 44; });
+edit("scheme/dark.tokens.json", (t) => { t.color.ink.$value = "{palette.dark.nothing}"; });
+assert.ok(build(/TOKEN ERROR alias to a missing token palette\.dark\.nothing/), "an alias to a missing token fails the build, naming it");
 const control = fs.readFileSync(path.join(__dirname, "..", "assets/v2/z2-control.css"), "utf8");
 assert.match(control, /@media \(pointer: coarse\)\s*\{\s*\.z2-control::after/, "the hit area is a coarse-pointer pseudo-element");
 assert.doesNotMatch(control, /min-height:\s*44px/, "the visual size never carries the 44px");

@@ -1,0 +1,123 @@
+{
+ "$description": "zanni2 tokens, part 1 of 3 (with theme/<name>.tokens.json and scheme/<light|dark>.tokens.json): what every theme shares. Read through zanni.resolver.json; bin/z2-build writes z2-tokens.css and z2-vega-theme.json and checks the contrast law.",
+ "palette": {
+  "$type": "color",
+  "light": {
+   "series": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.4941, 0.1216, 0.1333], "hex": "#7E1F22"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.4784, 0.3529, 0.1176], "hex": "#7A5A1E"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.2275, 0.4196, 0.1804], "hex": "#3A6B2E"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.2471, 0.3294, 0.502], "hex": "#3F5480"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.4196, 0.2275, 0.4314], "hex": "#6B3A6E"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.1216, 0.4, 0.4471], "hex": "#1F6672"}},
+    "7": {"$value": {"colorSpace": "srgb", "components": [0.3686, 0.2902, 0.2588], "hex": "#5E4A42"}},
+    "8": {"$value": {"colorSpace": "srgb", "components": [0.6588, 0.2706, 0.1647], "hex": "#A8452A"}}
+   },
+   "seq": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.8784, 0.7765, 0.6745], "hex": "#E0C6AC"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.7922, 0.6588, 0.5725], "hex": "#CAA892"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.7059, 0.5412, 0.4706], "hex": "#B48A78"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.6157, 0.4275, 0.3765], "hex": "#9D6D60"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.5294, 0.3176, 0.2824], "hex": "#875148"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.4431, 0.2118, 0.1922], "hex": "#713631"}},
+    "7": {"$value": {"colorSpace": "srgb", "components": [0.3529, 0.102, 0.1098], "hex": "#5A1A1C"}}
+   },
+   "div": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.1216, 0.4, 0.4471], "hex": "#1F6672"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.3333, 0.4902, 0.5098], "hex": "#557D82"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.5059, 0.5843, 0.5686], "hex": "#819591"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.6784, 0.6745, 0.6275], "hex": "#ADACA0"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.7686, 0.6863], "hex": "#D9C4AF"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.8, 0.6235, 0.5412], "hex": "#CC9F8A"}},
+    "7": {"$value": {"colorSpace": "srgb", "components": [0.7373, 0.4784, 0.4], "hex": "#BC7A66"}},
+    "8": {"$value": {"colorSpace": "srgb", "components": [0.6706, 0.3333, 0.2588], "hex": "#AB5542"}},
+    "9": {"$value": {"colorSpace": "srgb", "components": [0.5922, 0.1725, 0.1137], "hex": "#972C1D"}}
+   },
+   "tint": {"$value": {"colorSpace": "srgb", "components": [0.4941, 0.1216, 0.1333], "alpha": 0.06, "hex": "#7E1F22"}},
+   "shadow": {"$value": {"colorSpace": "srgb", "components": [0.4784, 0.3451, 0.2902], "alpha": 0.25, "hex": "#7A584A"}}
+  },
+  "dark": {
+   "series": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.4706, 0.4784], "hex": "#D9787A"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.7882, 0.6353, 0.3725], "hex": "#C9A25F"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.5608, 0.7608, 0.4784], "hex": "#8FC27A"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.5765, 0.651, 0.8471], "hex": "#93A6D8"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.7529, 0.5412, 0.7686], "hex": "#C08AC4"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.4353, 0.7216, 0.7608], "hex": "#6FB8C2"}},
+    "7": {"$value": {"colorSpace": "srgb", "components": [0.7176, 0.6392, 0.5922], "hex": "#B7A397"}},
+    "8": {"$value": {"colorSpace": "srgb", "components": [0.898, 0.5412, 0.3529], "hex": "#E58A5A"}}
+   },
+   "seq": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.2392, 0.1529, 0.1333], "hex": "#3D2722"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.3451, 0.2431, 0.1882], "hex": "#583E30"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.4588, 0.3412, 0.2431], "hex": "#75573E"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.5725, 0.4431, 0.302], "hex": "#92714D"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.6941, 0.5451, 0.3647], "hex": "#B18B5D"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.8196, 0.6549, 0.4235], "hex": "#D1A76C"}},
+    "7": {"$value": {"colorSpace": "srgb", "components": [0.949, 0.7686, 0.4863], "hex": "#F2C47C"}}
+   },
+   "div": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.4353, 0.7216, 0.7608], "hex": "#6FB8C2"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.4039, 0.5725, 0.5922], "hex": "#679297"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.3608, 0.4314, 0.4353], "hex": "#5C6E6F"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.3059, 0.2941, 0.2863], "hex": "#4E4B49"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.2431, 0.1647, 0.1451], "hex": "#3E2A25"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.3961, 0.2471, 0.2078], "hex": "#653F35"}},
+    "7": {"$value": {"colorSpace": "srgb", "components": [0.5569, 0.3294, 0.2745], "hex": "#8E5446"}},
+    "8": {"$value": {"colorSpace": "srgb", "components": [0.7294, 0.4196, 0.3451], "hex": "#BA6B58"}},
+    "9": {"$value": {"colorSpace": "srgb", "components": [0.9098, 0.5098, 0.4157], "hex": "#E8826A"}}
+   },
+   "tint": {"$value": {"colorSpace": "srgb", "components": [0.7608, 0.6039, 0.3569], "alpha": 0.08, "hex": "#C29A5B"}},
+   "shadow": {"$value": {"colorSpace": "srgb", "components": [0.0392, 0.0157, 0.0196], "alpha": 0.7, "hex": "#0A0405"}}
+  }
+ },
+ "color": {
+  "$type": "color",
+  "$description": "colour roles: what components read. The scheme files point each role at palette.light or palette.dark; theme files fill the palette.",
+  "$extensions": {
+   "info.kelliher.zanni": {
+    "contrast": [{"tokens": ["ink", "muted", "accent-ink", "focus", "ok", "warn", "fail", "hot"], "against": ["ground", "ground-2"], "min": 4.5}, {"tokens": ["on-accent"], "against": ["accent"], "min": 4.5}, {"tokens": ["series.*", "gen.*"], "against": ["ground", "ground-2"], "min": 3.0}],
+    "distinct": [{"tokens": ["series.*"], "min": 0.07}]
+   }
+  }
+ },
+ "measure": {
+  "$description": "the reading measure; DTCG dimensions are px or rem only, so the ch value is an extension",
+  "$extensions": {
+   "info.kelliher.zanni": {
+    "css": {
+     "--z-measure": "68ch"
+    }
+   }
+  }
+ },
+ "control": {
+  "$description": "one control-size scale: the visual box of a button, chip or toggle. hit is the touch target, kept at 44 on coarse pointers by an invisible ::after in z2-control.css, never by the visual size.",
+  "$type": "dimension",
+  "h": {
+   "compact": {"$value": {"value": 26, "unit": "px"}},
+   "default": {"$value": {"value": 32, "unit": "px"}}
+  },
+  "px": {
+   "compact": {"$value": {"value": 8, "unit": "px"}},
+   "default": {"$value": {"value": 12, "unit": "px"}}
+  },
+  "fs": {
+   "compact": {"$value": {"value": 16, "unit": "px"}},
+   "default": {"$value": {"value": 18, "unit": "px"}}
+  },
+  "hit": {"$value": {"value": 44, "unit": "px"}}
+ },
+ "leading": {
+  "$type": "number",
+  "tight": {"$value": 1.2},
+  "body": {"$value": 1.5}
+ },
+ "radius": {
+  "$type": "dimension",
+  "1": {"$value": {"value": 2, "unit": "px"}},
+  "2": {"$value": {"value": 5, "unit": "px"}}
+ },
+ "font": {"$value": ["Grenze", "Source Serif 4", "Georgia", "serif"], "$type": "fontFamily"},
+ "mono": {"$value": ["ui-monospace", "SF Mono", "Consolas", "monospace"], "$type": "fontFamily"}
+}
