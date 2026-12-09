@@ -297,29 +297,31 @@ def check_quiescent(run):
         run.campaign.extra_quiescent(run)
 
 
-def fling(run, x, y, dy, speed):
-    """Scroll the transcript by dy (negative reads older) at speed px/s.
-
-    Chromium's Input.synthesizeScrollGesture with a touch source never moves the page headless (no
-    touchmove, no scroll), so on a touch profile a finger drags the scroller instead."""
-    if not run.touch:
-        run.cdp.send("Input.synthesizeScrollGesture", {"x": x, "y": y, "yDistance": -dy, "speed": speed, "gestureSourceType": "mouse"})
-        return
-    top, bottom = run.page.evaluate("(() => { const r = document.querySelector('[data-zr-scroll]').getBoundingClientRect(); return [r.top, r.bottom]; })()")
+def drag(page, cdp, x, dy, speed):
+    """A finger drags the transcript by dy (negative reads older) at speed px/s, up to 80 percent of its height."""
+    top, bottom = page.evaluate("(() => { const r = document.querySelector('[data-zr-scroll]').getBoundingClientRect(); return [r.top, r.bottom]; })()")
     room = (bottom - top) * 0.8
     finger = max(-room, min(room, -dy))
     y0 = top + (bottom - top) * (0.1 if finger > 0 else 0.9)
     span = abs(finger) / speed
     point = lambda y: {"type": "touchMove", "touchPoints": [{"x": x, "y": y, "id": 1}]}
-    run.cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y0, "id": 1}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y0, "id": 1}]})
     t0 = time.monotonic()
     while True:
         k = min(1.0, (time.monotonic() - t0) / span) if span > 0 else 1.0
-        run.cdp.send("Input.dispatchTouchEvent", point(y0 + finger * k))
+        cdp.send("Input.dispatchTouchEvent", point(y0 + finger * k))
         if k >= 1.0:
             break
-        run.page.wait_for_timeout(16)
-    run.cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.wait_for_timeout(16)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+
+def fling(run, x, y, dy, speed):
+    """Scroll the transcript by dy (negative reads older) at speed px/s; on a touch profile a finger drags it."""
+    if run.touch:
+        drag(run.page, run.cdp, x, dy, speed)
+    else:
+        run.cdp.send("Input.synthesizeScrollGesture", {"x": x, "y": y, "yDistance": -dy, "speed": speed, "gestureSourceType": "mouse"})
 
 
 def clip(s, n=80):

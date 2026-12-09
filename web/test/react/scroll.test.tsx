@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { createRef, useEffect, type RefObject } from "react";
+import { createRef, useEffect, useRef, type RefObject } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchScroll, useTranscriptScroll, type TranscriptScroll } from "zanni-react";
 
@@ -116,6 +116,127 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop).toBe(6200);
   });
 
+  it("ends a hold on touchcancel the way a lift does", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchcancel", { bubbles: true }));
+    });
+    expect(root.scrollTop).toBe(5200);
+  });
+
+  it("holds until the last finger lifts", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    const finger = (n: number) => Array.from({ length: n }, () => ({}) as Touch);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: finger(2) }));
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: finger(1) }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop, "one finger still rests after the other lifted").toBe(4200);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+    expect(root.scrollTop).toBe(5200);
+  });
+
+  it("leaves a reader who read up where they are when the finger lifts", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+      root.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, touches: [{ clientY: 40 } as Touch] }));
+      root.scrollTop = 3900;
+      root.dispatchEvent(new Event("scroll"));
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(3900);
+  });
+
+  it("drops a hold when the transcript stops being followed", () => {
+    const sizes = { height: 5000, client: 800, width: 0 };
+    const out: { current: TranscriptScroll | null } = { current: null };
+    const Live = ({ on, n }: { on: boolean; n: number }) => {
+      const pane = useRef<HTMLElement | null>(null);
+      const scroll = useTranscriptScroll(turnsOf(n), pane, on);
+      out.current = scroll;
+      useEffect(() => geometry(document.querySelector<HTMLElement>("[data-zr-scroll]")!, sizes));
+      return (
+        <div data-zr-scroll="">
+          <main ref={pane}>
+            <ol className="nodi-turns" />
+          </main>
+        </div>
+      );
+    };
+    const view = render(<Live on n={12} />);
+    const root = view.container.querySelector<HTMLElement>("[data-zr-scroll]")!;
+    geometry(root, sizes);
+    view.rerender(<Live on n={13} />);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    view.rerender(<Live on={false} n={13} />);
+    view.rerender(<Live on n={13} />);
+    sizes.height = 6000;
+    view.rerender(<Live on n={14} />);
+    expect(root.scrollTop).toBe(5200);
+  });
+
+  it("lets a Latest tap reach the end under a hold whose touchend never came", () => {
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(4200);
+    act(() => out.current!.toEnd());
+    expect(root.scrollTop, "Latest goes to the end though the finger's end was lost").toBe(5200);
+    sizes.height = 7000;
+    again(15);
+    expect(root.scrollTop, "and the end is followed after it").toBe(6200);
+  });
+
+  it("drops a lost hold at the next touch that starts outside the transcript", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+      document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(5200);
+  });
+
+  it("drops a hold when the page is hidden", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    const state = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    state.mockReturnValue("visible");
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(5200);
+  });
+
   it("keeps following while a finger rests outside the transcript, on the composer or the pit", () => {
     const { root, sizes, again } = scene(12);
     again(13);
@@ -172,6 +293,26 @@ describe("useTranscriptScroll", () => {
       root.scrollTop = to;
       root.dispatchEvent(new Event("scroll"));
     });
+
+  it("keeps the view still under a resting finger through an eviction, still following once it lifts", () => {
+    const { root, sizes, out, again } = evicted();
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(4200);
+    out.current!.shifting();
+    sizes.height = 4000;
+    again.from(6, 9);
+    jump(root, 2200);
+    expect(root.scrollTop, "the eviction's jump is not carried on to the end under the finger").toBe(2200);
+    expect(out.current!.readerAt(), "and the reader still follows the end").toBeUndefined();
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+    expect(root.scrollTop).toBe(3200);
+  });
 
   it("keeps a pinned reader at the end when an eviction above jumps the view up by no more than it shed", () => {
     const { root, sizes, out, again, shed } = evicted();
