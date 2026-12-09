@@ -123,6 +123,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   const [away, setAway] = useState(false);
   const [, commit] = useReducer((n: number) => n + 1, 0);
   const pinned = useRef(true);
+  const touched = useRef(false);
   const aim = useRef<Aim | null>(null);
   const last = useRef(0);
   const turned = useRef(-Infinity);
@@ -257,7 +258,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
       put(root, root.scrollTop + target.getBoundingClientRect().top - scrollEdge(root));
     } else if (pinned.current) {
       aim.current = null;
-      put(root, endOf(root));
+      if (!touched.current) put(root, endOf(root));
     } else {
       const shift = kept && keptAt >= 0 ? originOf(root, listOf()) + offsetIn(heights.current, turns, keptAt) - kept.at : 0;
       put(root, last.current + shift);
@@ -267,7 +268,10 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
   });
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      touched.current = false;
+      return;
+    }
     const root = scrollRoot();
     last.current = root.scrollTop;
     let touchY = 0;
@@ -276,14 +280,23 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
       jumped.current = -Infinity;
       if (e.type === "touchstart" || e.type === "touchmove") {
         const y = (e as TouchEvent).touches[0]?.clientY ?? 0;
-        if (e.type === "touchstart") touchY = y;
-        else if (y > touchY + 2 && root.contains(t)) release();
+        if (e.type === "touchstart") {
+          touchY = y;
+          if (root.contains(t)) touched.current = true;
+        } else if (y > touchY + 2 && root.contains(t)) release();
+        return;
+      }
+      if (e.type === "touchend" || e.type === "touchcancel") {
+        if (!touched.current || (e as TouchEvent).touches.length > 0) return;
+        touched.current = false;
+        if (pinned.current) put(root, endOf(root));
+        judge(root);
         return;
       }
       const up = e instanceof WheelEvent ? e.deltaY < 0 : e instanceof KeyboardEvent ? (UP_KEYS.includes(e.key) || (e.key === " " && e.shiftKey)) && !editable(t) : t === root;
       if (up) release();
     };
-    const intents = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown"];
+    const intents = ["wheel", "keydown", "touchstart", "touchmove", "touchend", "touchcancel", "pointerdown"];
     for (const t of intents) window.addEventListener(t, intent, { passive: true, capture: true });
 
     const onScroll = () => {
@@ -302,8 +315,8 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     if (el && typeof ResizeObserver !== "undefined") {
       watch = new ResizeObserver(() => {
         notice(root);
-        if (pinned.current) put(root, endOf(root));
-        else keep(root);
+        if (!pinned.current) keep(root);
+        else if (!touched.current) put(root, endOf(root));
         judge(root);
       });
       watch.observe(el);

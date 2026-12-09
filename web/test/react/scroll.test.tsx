@@ -97,6 +97,39 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop, "after a wheel up the view stays where the reader left it").toBe(5200);
   });
 
+  it("holds the view still under a finger on the transcript while the content grows, and follows again when it lifts", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    expect(root.scrollTop).toBe(4200);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop, "the reply does not slide the text under a finger that has not moved yet").toBe(4200);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+    expect(root.scrollTop, "a finger that lifts without reading up leaves the end followed").toBe(5200);
+    sizes.height = 7000;
+    again(15);
+    expect(root.scrollTop).toBe(6200);
+  });
+
+  it("keeps following while a finger rests outside the transcript, on the composer or the pit", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(5200);
+    act(() => {
+      document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+  });
+
   it("lets go on Shift+Space, the page-up key, before its scroll lands", () => {
     const { root, sizes, again } = scene(12);
     again(13);

@@ -3,9 +3,9 @@
  "seed": 8,
  "profile": "phone",
  "invariant": "scroll-reversal",
- "message": "an up fling while a reply streams moves turn 402 down against the fling for 14 to 17 frames (3 of 3 on dev 2b59937 and with the window fix)",
+ "message": "an up fling while a reply streams: the reply slid the turns up under the finger before its first move",
  "owner": "frontend (scroll)",
- "status": "xfail",
+ "status": "pass",
  "strict": [],
  "actions": [
   {

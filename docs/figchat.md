@@ -281,7 +281,9 @@ not in atoms.
   captains-log (figchat-deltas-spec.md).
 - Attend: the stream reads backward from the end in byte-budget pages and
   follows live. Following lets go when the reader scrolls up and a Latest pill
-  says new content landed below. Earlier turns page in above without moving
+  says new content landed below. A finger resting on the transcript holds the
+  view still while a reply grows; if it lifts without reading up, the view
+  catches up with the end. Earlier turns page in above without moving
   what is on screen. A reconnect that missed more than four pages reads the
   tail instead of the pages between (`TailClient`), and the view releases the
   turns more than 24 above the mounted window, 24 at a time; what was released
