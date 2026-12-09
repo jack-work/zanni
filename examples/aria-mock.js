@@ -619,7 +619,8 @@
       Object.keys(o.Update || {}).forEach(function (k) { base[k] = applyPatch(o.Update[k], base[k]); });
       return base;
     }
-    var ASKS_FORM = o.asksForm || '@c0ffee00c0ffee00c0ffee00c0ffee00';
+    var ASKS_FORM = '@c0ffee00c0ffee00c0ffee00c0ffee00';
+    var ORDERS_NAME = 'figchat-orders';
     var formLabel = function (row) { return row.handle || row.mantra || row.short; };
     function windowIds() { return o.window ? core.order.slice(0, o.window) : core.order; }
     function cut() { return Math.max(0, core.order.length - windowIds().length); }
@@ -711,6 +712,16 @@
     };
     core.denied = Object.assign({}, o.denied || {});
 
+    function named(ref) {
+      if (typeof ref !== 'string' || ref.charAt(0) !== '@' || core.denied[ref] || formRoot(ref)) return { id: ref };
+      var name = ref.slice(1);
+      var held = Object.keys(core.forms).filter(function (id) { return core.forms[id] && core.forms[id].name === name; });
+      if (name === ORDERS_NAME) held.push(ASKS_FORM);
+      if (held.length > 1) return { error: ref + ' names ' + held.length + ' forms: ' + held.join(', ') + '; name one by its id' };
+      return { id: held.length ? held[0] : ref };
+    }
+    core.named = named;
+
     core.attach = function (sink) {
       var conn = { sink: sink, follows: {}, open: true };
       core.conns.push(conn);
@@ -721,7 +732,11 @@
           core.calls.push({ method: f.method, params: f.params });
           var fn = methods[f.method];
           if (!fn) { fail(conn, f.id, -32601, 'method not found: ' + f.method); return; }
-          fn(conn, f.id, f.params || {});
+          var p = f.params || {};
+          var ref = named(p.figaro_id);
+          if (ref.error) { fail(conn, f.id, -32000, ref.error); return; }
+          if (ref.id !== p.figaro_id) p = Object.assign({}, p, { figaro_id: ref.id });
+          fn(conn, f.id, p);
         },
         close: function () {
           conn.open = false;
