@@ -26,6 +26,11 @@ SCHEMES = ("light", "dark")
 GENERIC = {"serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif",
            "ui-sans-serif", "ui-monospace", "ui-rounded", "math", "emoji", "fangsong"}
 ALIAS = re.compile(r"^\{([^{}]+)\}$")
+NAME = re.compile(r"^[A-Za-z0-9_-]+$")
+HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+FAMILY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]*$")
+CSS_NAME = re.compile(r"^--[A-Za-z0-9-]+$")
+CSS_LENGTH = re.compile(r"^[0-9]+(\.[0-9]+)?(ch|em|rem|px|%)$")
 
 
 class TokenError(Exception):
@@ -89,8 +94,8 @@ def merge(docs):
         for k, v in node.items():
             if k.startswith("$"):
                 continue
-            if any(c in k for c in "{}."):
-                raise TokenError(f"{origin}: bad name {k!r}")
+            if not NAME.match(k):
+                raise TokenError(f"{origin}: bad name {k!r} (letters, digits, - and _ only)")
             p = path + (k,)
             if not isinstance(v, dict):
                 raise TokenError(f"{origin}: {'.'.join(p)} is not a token or group")
@@ -128,12 +133,57 @@ def resolve(tokens):
             if tokens[q]["$type"] != t["$type"]:
                 raise TokenError(f"{'.'.join(p)} ({t['$type']}) aliases {'.'.join(q)} ({tokens[q]['$type']})")
             v, tags = target["value"], tags | target["tags"]
-        done[p] = {"value": v, "type": t["$type"], "tags": tags, "ext": t.get("$extensions", {}).get(NS, {})}
+        ext = t.get("$extensions", {}).get(NS, {})
+        if "css" in ext and not (isinstance(ext["css"], str) and CSS_NAME.match(ext["css"])):
+            raise TokenError(f"{'.'.join(p)}: css name {ext['css']!r} is not a custom property")
+        done[p] = {"value": check_value(p, t["$type"], v), "type": t["$type"], "tags": tags, "ext": ext}
         return done[p]
 
     for p in tokens:
         get(p, frozenset())
     return done
+
+
+def nested(v):
+    if isinstance(v, str):
+        return "{" in v or "}" in v
+    if isinstance(v, dict):
+        return "$ref" in v or any(nested(x) for x in v.values())
+    if isinstance(v, list):
+        return any(nested(x) for x in v)
+    return False
+
+
+def number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def check_value(p, typ, v):
+    where = ".".join(p)
+    if nested(v):
+        raise TokenError(f"{where}: an alias inside a value ({v!r}); only a whole-value alias resolves")
+    if typ == "color":
+        ok = (isinstance(v, dict) and set(v) <= {"colorSpace", "components", "alpha", "hex"}
+              and v.get("colorSpace") == "srgb" and isinstance(v.get("hex"), str) and HEX.match(v["hex"])
+              and isinstance(v.get("components"), list) and len(v["components"]) == 3
+              and all(number(c) and 0 <= c <= 1 for c in v["components"])
+              and (number(v.get("alpha", 1)) and 0 <= v.get("alpha", 1) <= 1))
+        if ok:
+            ok = all(abs(c * 255 - b) <= 1 for c, b in zip(v["components"], (int(v["hex"][i:i + 2], 16) for i in (1, 3, 5))))
+            if not ok:
+                raise TokenError(f"{where}: components {v['components']} disagree with hex {v['hex']}")
+    elif typ == "dimension":
+        ok = isinstance(v, dict) and set(v) == {"value", "unit"} and number(v["value"]) and v["unit"] in ("px", "rem")
+    elif typ == "number":
+        ok = number(v)
+    elif typ == "fontFamily":
+        names = [v] if isinstance(v, str) else v
+        ok = isinstance(names, list) and bool(names) and all(isinstance(n, str) and FAMILY.match(n) for n in names)
+    else:
+        raise TokenError(f"{where}: $type {typ!r} is not one z2-build writes")
+    if not ok:
+        raise TokenError(f"{where}: {v!r} is not a valid {typ}")
+    return v
 
 
 def hexof(c):
@@ -195,6 +245,8 @@ def css(resolver, themes, res, groups, only=None):
     out = [":root {"]
     for path, data in groups.items():
         for name, value in data.get("$extensions", {}).get(NS, {}).get("css", {}).items():
+            if not (CSS_NAME.match(name) and isinstance(value, str) and CSS_LENGTH.match(value)):
+                raise TokenError(f"{'.'.join(path)}: css {name!r}: {value!r} is not a custom property and a length")
             out.append(f"  {name}: {value};")
     for p, t in base["light"].items():
         if emitted(p) and "theme" not in t["tags"]:
@@ -312,12 +364,12 @@ def main():
     try:
         resolver = json.loads(RESOLVER.read_text())
         themes, res, groups = build(resolver)
+        want = {CSS: css(resolver, themes, res, groups), VEGA: vega(themes, res)}
+        for th in themes:
+            want[CSS.parent / f"z2-theme-{th}.css"] = css(resolver, themes, res, groups, only=th)
     except TokenError as e:
         print(f"z2-build: TOKEN ERROR {e}", file=sys.stderr)
         sys.exit(1)
-    want = {CSS: css(resolver, themes, res, groups), VEGA: vega(themes, res)}
-    for th in themes:
-        want[CSS.parent / f"z2-theme-{th}.css"] = css(resolver, themes, res, groups, only=th)
     rows, fails = audit(themes, res, groups)
     if "--report" in sys.argv:
         for th, sc, k, v, r, need in rows:
