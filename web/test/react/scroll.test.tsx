@@ -97,6 +97,39 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop, "after a wheel up the view stays where the reader left it").toBe(5200);
   });
 
+  it("holds the view still under a finger on the transcript while the content grows, and follows again when it lifts", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    expect(root.scrollTop).toBe(4200);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop, "the reply does not slide the text under a finger that has not moved yet").toBe(4200);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+    expect(root.scrollTop, "a finger that lifts without reading up leaves the end followed").toBe(5200);
+    sizes.height = 7000;
+    again(15);
+    expect(root.scrollTop).toBe(6200);
+  });
+
+  it("keeps following while a finger rests outside the transcript, on the composer or the pit", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(5200);
+    act(() => {
+      document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+  });
+
   it("lets go on Shift+Space, the page-up key, before its scroll lands", () => {
     const { root, sizes, again } = scene(12);
     again(13);
@@ -309,6 +342,38 @@ describe("useTranscriptScroll", () => {
       root.dispatchEvent(new Event("scroll"));
       await Promise.resolve();
       expect(root.querySelector('.nodi-turn[data-turn="1"]'), "the first turn is drawn by the microtask after the scroll, ahead of the frame's paint").not.toBeNull();
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = acting;
+      await act(async () => {});
+    }
+  });
+
+  it("draws the turns under the bottom of the view before the frame paints when only the top row is in the window", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(376);
+    const { root, sizes, again } = scene(40);
+    sizes.height = 16000;
+    const list = () => root.querySelector<HTMLElement>(".nodi-turns")!;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = this === list() ? -root.scrollTop : 0;
+      return { top, bottom: top, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+    again(40);
+    act(() => {
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, bubbles: true }));
+      root.scrollTop = 4000;
+      root.dispatchEvent(new Event("scroll"));
+    });
+    await act(async () => {});
+    const drawn = () => [...root.querySelectorAll<HTMLElement>(".nodi-turn")].map((t) => Number(t.dataset.turn));
+    const last = Math.max(...drawn().filter((t) => t < 30));
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const acting = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      root.scrollTop = (last - 1) * 400 + 100;
+      root.dispatchEvent(new Event("scroll"));
+      await Promise.resolve();
+      expect(drawn(), "the turn at the bottom of the view is drawn by the microtask after the scroll").toContain(last + 2);
     } finally {
       env.IS_REACT_ACT_ENVIRONMENT = acting;
       await act(async () => {});

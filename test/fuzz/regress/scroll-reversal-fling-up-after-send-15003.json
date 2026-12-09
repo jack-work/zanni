@@ -1,0 +1,21 @@
+{
+ "campaign": "scroll",
+ "seed": 15003,
+ "profile": "phone",
+ "invariant": "scroll-reversal",
+ "message": "an up fling right after a send: the reply slid the turns up under the finger before its first move (2 frames, -59 and -76 px)",
+ "owner": "frontend (scroll)",
+ "status": "pass",
+ "strict": [],
+ "actions": [
+  {
+   "k": "send",
+   "text": "scroll check one"
+  },
+  {
+   "k": "fling",
+   "dy": -900,
+   "speed": 800
+  }
+ ]
+}

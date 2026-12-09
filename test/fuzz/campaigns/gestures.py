@@ -1,4 +1,4 @@
-from engine import Campaign, Failure
+from engine import Campaign, Failure, fling
 
 TARGETS = ["grip", "send", "input", "scroll", "turn-head", "fold", "pit-body", "scrim", "older", "status"]
 SELECTORS = {
@@ -88,7 +88,7 @@ class Gestures(Campaign):
             self.swipe(run, a)
         elif k == "fling":
             x, y = self.box(run, {"t": "scroll", "x": 0.5, "y": 0.5})
-            run.cdp.send("Input.synthesizeScrollGesture", {"x": x, "y": y, "yDistance": -a["dy"], "speed": a["speed"], "gestureSourceType": "touch" if phone else "mouse"})
+            fling(run, x, y, a["dy"], a["speed"])
         elif k == "pit":
             self.pit(run, a["how"])
         elif k == "send":
