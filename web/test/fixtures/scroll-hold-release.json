@@ -1,12 +1,54 @@
 {
   "cases": [
-    { "release": "hidden", "readerScrolledUp": false, "scrollTop": 5200 },
-    { "release": "pagehide", "readerScrolledUp": false, "scrollTop": 5200 },
-    { "release": "touch outside", "readerScrolledUp": false, "scrollTop": 5200 },
-    { "release": "touchend", "readerScrolledUp": false, "scrollTop": 5200 },
-    { "release": "hidden", "readerScrolledUp": true, "scrollTop": 4200 },
-    { "release": "pagehide", "readerScrolledUp": true, "scrollTop": 4200 },
-    { "release": "touch outside", "readerScrolledUp": true, "scrollTop": 4200 },
-    { "release": "touchend", "readerScrolledUp": true, "scrollTop": 4200 }
+    {
+      "release": "hidden",
+      "readerScrolledUp": false,
+      "scrollTop": 5200
+    },
+    {
+      "release": "pagehide",
+      "readerScrolledUp": false,
+      "scrollTop": 5200
+    },
+    {
+      "release": "touch outside",
+      "readerScrolledUp": false,
+      "scrollTop": 5200
+    },
+    {
+      "release": "touchend",
+      "readerScrolledUp": false,
+      "scrollTop": 5200
+    },
+    {
+      "release": "hidden",
+      "readerScrolledUp": true,
+      "scrollTop": 4200
+    },
+    {
+      "release": "pagehide",
+      "readerScrolledUp": true,
+      "scrollTop": 4200
+    },
+    {
+      "release": "touch outside",
+      "readerScrolledUp": true,
+      "scrollTop": 4200
+    },
+    {
+      "release": "touchend",
+      "readerScrolledUp": true,
+      "scrollTop": 4200
+    },
+    {
+      "release": "second finger outside",
+      "readerScrolledUp": false,
+      "scrollTop": 4200
+    },
+    {
+      "release": "second finger outside",
+      "readerScrolledUp": true,
+      "scrollTop": 4200
+    }
   ]
 }

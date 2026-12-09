@@ -545,6 +545,11 @@ describe("a finger hold that ends without its touchend", () => {
     "touch outside": () => {
       document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
     },
+    "second finger outside": () => {
+      const down = new TouchEvent("touchstart", { bubbles: true });
+      Object.defineProperty(down, "touches", { value: [{ clientY: 0 }, { clientY: 0 }] });
+      document.body.dispatchEvent(down);
+    },
     touchend: (root) => {
       root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
     },
@@ -561,5 +566,21 @@ describe("a finger hold that ends without its touchend", () => {
     expect(root.scrollTop, "held: the reply does not slide the text").toBe(4200);
     act(() => ends[release]!(root));
     expect(root.scrollTop).toBe(scrollTop);
+  });
+});
+
+describe("the listeners a hold adds", () => {
+  it("leave nothing behind on the page or the window once the transcript unmounts", () => {
+    const net = (spy: { mock: { calls: unknown[][] } }, type: string): number => spy.mock.calls.filter((c) => c[0] === type).length;
+    const docAdd = vi.spyOn(document, "addEventListener");
+    const docRemove = vi.spyOn(document, "removeEventListener");
+    const winAdd = vi.spyOn(window, "addEventListener");
+    const winRemove = vi.spyOn(window, "removeEventListener");
+    const { unmount } = render(<Harness turns={turnsOf(3)} sizes={{ height: 5000, client: 800, width: 0 }} out={{ current: null }} />);
+    expect(net(docAdd, "visibilitychange")).toBeGreaterThan(0);
+    expect(net(winAdd, "pagehide")).toBeGreaterThan(0);
+    unmount();
+    expect(net(docRemove, "visibilitychange")).toBe(net(docAdd, "visibilitychange"));
+    expect(net(winRemove, "pagehide")).toBe(net(winAdd, "pagehide"));
   });
 });

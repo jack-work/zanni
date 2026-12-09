@@ -1,17 +1,94 @@
 {
   "cases": [
-    { "key": "ArrowDown", "onStage": true, "reader": true },
-    { "key": "ArrowUp", "onStage": true, "reader": true },
-    { "key": "ArrowLeft", "onStage": true, "reader": true },
-    { "key": "ArrowRight", "onStage": true, "reader": true },
-    { "key": "PageDown", "onStage": true, "reader": true },
-    { "key": "PageUp", "onStage": true, "reader": true },
-    { "key": "Home", "onStage": true, "reader": true },
-    { "key": "End", "onStage": true, "reader": true },
-    { "key": " ", "onStage": true, "reader": true },
-    { "key": "ArrowDown", "onStage": false, "reader": false },
-    { "key": "Enter", "onStage": true, "reader": false },
-    { "key": "a", "onStage": true, "reader": false },
-    { "key": "Tab", "onStage": true, "reader": false }
+    {
+      "key": "ArrowDown",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "ArrowUp",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "ArrowLeft",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "ArrowRight",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "PageDown",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "PageUp",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "Home",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "End",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": " ",
+      "reader": true,
+      "origin": "stage"
+    },
+    {
+      "key": "ArrowDown",
+      "reader": false,
+      "origin": "other"
+    },
+    {
+      "key": "Enter",
+      "reader": false,
+      "origin": "stage"
+    },
+    {
+      "key": "a",
+      "reader": false,
+      "origin": "stage"
+    },
+    {
+      "key": "Tab",
+      "reader": false,
+      "origin": "stage"
+    },
+    {
+      "key": "PageDown",
+      "origin": "node",
+      "reader": true
+    },
+    {
+      "key": "ArrowRight",
+      "origin": "node",
+      "reader": true
+    },
+    {
+      "key": "Home",
+      "origin": "node",
+      "reader": true
+    },
+    {
+      "key": " ",
+      "origin": "node",
+      "reader": false
+    },
+    {
+      "key": "Enter",
+      "origin": "node",
+      "reader": false
+    }
   ]
 }

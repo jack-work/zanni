@@ -20,7 +20,11 @@ const shortfall = (from: number, to: number, low: number, high: number): number 
 
 const STAGE_SCROLL_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", " "];
 
-export const readerKey = (key: string, onStage: boolean): boolean => onStage && STAGE_SCROLL_KEYS.includes(key);
+export type KeyOrigin = "stage" | "node" | "other";
+
+export const readerKey = (key: string, origin: KeyOrigin): boolean => STAGE_SCROLL_KEYS.includes(key) && (origin === "stage" || (origin === "node" && key !== " "));
+
+const originOf = (ev: React.KeyboardEvent<HTMLElement>): KeyOrigin => (ev.target === ev.currentTarget ? "stage" : (ev.target as Element).closest?.("[data-node]") ? "node" : "other");
 
 export function revealNode(box: HTMLElement, node: Element, scrollPage: boolean): void {
   const at = node.getBoundingClientRect();
@@ -181,7 +185,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
         {pct + "%"}
       </span>
     </div>
-    <div ref={stage} className="og-stage" data-field="stage" data-scale={scale} tabIndex={-1} onWheel={() => (reader.current = true)} onPointerDown={() => (reader.current = true)} onTouchStart={() => (reader.current = true)} onKeyDown={(ev) => { if (readerKey(ev.key, ev.target === ev.currentTarget)) reader.current = true; }}>
+    <div ref={stage} className="og-stage" data-field="stage" data-scale={scale} tabIndex={-1} onWheel={() => (reader.current = true)} onPointerDown={() => (reader.current = true)} onTouchStart={() => (reader.current = true)} onKeyDown={(ev) => { if (readerKey(ev.key, originOf(ev))) reader.current = true; }}>
       <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={Math.round(width * scale)} height={Math.round(height * scale)} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
         <defs>
           {EDGE_KINDS.map((k) => (
