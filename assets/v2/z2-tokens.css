@@ -15,19 +15,6 @@
   --z-graph-node: #17231A;
   --z-graph-group: #211314;
   --z-graph-focus: #FFFFFF;
-  --z-control-h-compact: 26px;
-  --z-control-h-default: 32px;
-  --z-control-px-compact: 8px;
-  --z-control-px-default: 12px;
-  --z-control-fs-compact: 16px;
-  --z-control-fs-default: 18px;
-  --z-control-hit: 44px;
-  --z-leading-tight: 1.2;
-  --z-leading-body: 1.5;
-  --z-radius-1: 2px;
-  --z-radius-2: 5px;
-  --z-font: "Grenze", "Source Serif 4", "Georgia", serif;
-  --z-mono: ui-monospace, "SF Mono", "Consolas", monospace;
   --z-series-1: light-dark(#7E1F22, #D9787A);
   --z-series-2: light-dark(#7A5A1E, #C9A25F);
   --z-series-3: light-dark(#3A6B2E, #8FC27A);
@@ -60,6 +47,19 @@
   --z-gen-4: light-dark(#72441A, #DA9E6E);
   --z-gen-5: light-dark(#7E541A, #E5B67A);
   --z-gen-6: light-dark(#8A6418, #F0CF86);
+  --z-control-h-compact: 26px;
+  --z-control-h-default: 32px;
+  --z-control-px-compact: 8px;
+  --z-control-px-default: 12px;
+  --z-control-fs-compact: 16px;
+  --z-control-fs-default: 18px;
+  --z-control-hit: 44px;
+  --z-leading-tight: 1.2;
+  --z-leading-body: 1.5;
+  --z-radius-1: 2px;
+  --z-radius-2: 5px;
+  --z-font: "Grenze", "Source Serif 4", "Georgia", serif;
+  --z-mono: ui-monospace, "SF Mono", "Consolas", monospace;
 }
 :root, [data-theme="band"] {
   --z-ground: light-dark(#E7D4C4, #1A0D0F);

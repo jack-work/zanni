@@ -239,30 +239,43 @@ def ld(a, b):
     return a if a == b else f"light-dark({a}, {b})"
 
 
-def css(resolver, themes, res, groups, only=None):
-    default = resolver["modifiers"]["theme"].get("default", themes[0])
-    base = res[default]
-    out = [":root {"]
+def group_css(groups):
+    out = []
     for path, data in groups.items():
         for name, value in data.get("$extensions", {}).get(NS, {}).get("css", {}).items():
             if not (CSS_NAME.match(name) and isinstance(value, str) and CSS_LENGTH.match(value)):
                 raise TokenError(f"{'.'.join(path)}: css {name!r}: {value!r} is not a custom property and a length")
-            out.append(f"  {name}: {value};")
-    for p, t in base["light"].items():
-        if emitted(p) and "theme" not in t["tags"]:
-            out.append(f"  {css_name(p, t)}: {ld(css_value(t), css_value(base['dark'][p]))};")
-    out.append("}")
-    for th in [only] if only else themes:
-        sel = f':root, [data-theme="{th}"]' if th in (default, only) else f'[data-theme="{th}"]'
-        out.append(f"{sel} {{")
-        light, dark = res[th]["light"], res[th]["dark"]
-        for p, t in sorted(light.items(), key=lambda kv: kv[0][0] != "color"):
-            if emitted(p) and "theme" in t["tags"]:
-                out.append(f"  {css_name(p, t)}: {ld(css_value(t), css_value(dark[p]))};")
-        out.append("}")
-    out.append(':root[data-scheme="light"] { color-scheme: light; }')
-    out.append(':root[data-scheme="dark"] { color-scheme: dark; }')
-    return "\n".join(out) + "\n"
+            out.append((name, value))
+    return out
+
+
+def declarations(res, th, themed):
+    light, dark = res[th]["light"], res[th]["dark"]
+    return [(css_name(p, t), ld(css_value(t), css_value(dark[p])))
+            for p, t in sorted(light.items(), key=lambda kv: kv[0][0] != "color")
+            if emitted(p) and ("theme" in t["tags"]) == themed]
+
+
+def block(sel, decls):
+    return [f"{sel} {{"] + [f"  {n}: {v};" for n, v in decls] + ["}"]
+
+
+SCHEME_PINS = [':root[data-scheme="light"] { color-scheme: light; }', ':root[data-scheme="dark"] { color-scheme: dark; }']
+
+
+def css_all(resolver, themes, res, groups):
+    default = resolver["modifiers"]["theme"].get("default", themes[0])
+    out = block(":root", group_css(groups) + declarations(res, default, False))
+    for th in themes:
+        sel = f':root, [data-theme="{th}"]' if th == default else f'[data-theme="{th}"]'
+        out += block(sel, declarations(res, th, True))
+    return "\n".join(out + SCHEME_PINS) + "\n"
+
+
+def css_one(th, res, groups):
+    decls = dict(group_css(groups) + declarations(res, th, False))
+    decls.update(declarations(res, th, True))
+    return "\n".join(block(f':root, [data-theme="{th}"]', decls.items()) + SCHEME_PINS) + "\n"
 
 
 def ramp(tok, name):
@@ -370,9 +383,9 @@ def main():
     try:
         resolver = json.loads(RESOLVER.read_text())
         themes, res, groups = build(resolver)
-        want = {CSS: css(resolver, themes, res, groups), VEGA: vega(themes, res)}
+        want = {CSS: css_all(resolver, themes, res, groups), VEGA: vega(themes, res)}
         for th in themes:
-            want[CSS.parent / f"z2-theme-{th}.css"] = css(resolver, themes, res, groups, only=th)
+            want[CSS.parent / f"z2-theme-{th}.css"] = css_one(th, res, groups)
     except TokenError as e:
         print(f"z2-build: TOKEN ERROR {e}", file=sys.stderr)
         sys.exit(1)
