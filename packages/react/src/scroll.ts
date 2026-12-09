@@ -217,8 +217,12 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
 
   const shown = (root: HTMLElement): boolean => {
     const [from, to, end] = drawn.current;
-    const i = indexAt(heights.current, held.current, root.scrollTop - originOf(root, listOf()));
-    return (i >= from && i < to) || i >= end;
+    const base = originOf(root, listOf());
+    const has = (y: number) => {
+      const i = indexAt(heights.current, held.current, y - base);
+      return (i >= from && i < to) || i >= end;
+    };
+    return has(root.scrollTop) && has(root.scrollTop + root.clientHeight - 1);
   };
 
   useLayoutEffect(() => {
