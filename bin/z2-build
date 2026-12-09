@@ -5,7 +5,9 @@ The source is assets/v2/tokens/zanni.resolver.json (Resolver Module): a base set
 shares, a theme modifier (one context per site look, chosen by data-theme on <html>) and a
 scheme modifier (light, dark). Token files follow the Format and Color Modules.
 
-  z2-build            write assets/v2/z2-tokens.css and assets/v2/z2-vega-theme.json
+  z2-build            write assets/v2/z2-tokens.css (every theme, picked by data-theme), one
+                      assets/v2/z2-theme-<name>.css per theme (that theme alone, for a site
+                      that wears one look) and assets/v2/z2-vega-theme.json
   z2-build --check    write nothing; exit 1 if a generated file is stale OR any contrast rule fails
   z2-build --report   print every ratio (the audit table)
 
@@ -187,7 +189,7 @@ def ld(a, b):
     return a if a == b else f"light-dark({a}, {b})"
 
 
-def css(resolver, themes, res, groups):
+def css(resolver, themes, res, groups, only=None):
     default = resolver["modifiers"]["theme"].get("default", themes[0])
     base = res[default]
     out = [":root {"]
@@ -198,8 +200,8 @@ def css(resolver, themes, res, groups):
         if emitted(p) and "theme" not in t["tags"]:
             out.append(f"  {css_name(p, t)}: {ld(css_value(t), css_value(base['dark'][p]))};")
     out.append("}")
-    for th in themes:
-        sel = f':root, [data-theme="{th}"]' if th == default else f'[data-theme="{th}"]'
+    for th in [only] if only else themes:
+        sel = f':root, [data-theme="{th}"]' if th in (default, only) else f'[data-theme="{th}"]'
         out.append(f"{sel} {{")
         light, dark = res[th]["light"], res[th]["dark"]
         for p, t in sorted(light.items(), key=lambda kv: kv[0][0] != "color"):
@@ -314,6 +316,8 @@ def main():
         print(f"z2-build: TOKEN ERROR {e}", file=sys.stderr)
         sys.exit(1)
     want = {CSS: css(resolver, themes, res, groups), VEGA: vega(themes, res)}
+    for th in themes:
+        want[CSS.parent / f"z2-theme-{th}.css"] = css(resolver, themes, res, groups, only=th)
     rows, fails = audit(themes, res, groups)
     if "--report" in sys.argv:
         for th, sc, k, v, r, need in rows:
@@ -329,7 +333,8 @@ def main():
         sys.exit(1)
     for p, s in want.items():
         p.write_text(s)
-    print(f"z2-build: {CSS.name} {len(want[CSS])} B, {VEGA.name} {len(want[VEGA])} B; {len(rows)} contrast rules pass")
+    sizes = ", ".join(f"{p.name} {len(t)} B" for p, t in want.items())
+    print(f"z2-build: {sizes}; {len(rows)} contrast rules pass")
 
 
 if __name__ == "__main__":
