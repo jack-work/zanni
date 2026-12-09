@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { fakeRpc, test, expect, type MockCore } from "./fixtures";
 
 const require = createRequire(import.meta.url);
@@ -24,6 +24,22 @@ const aria = (hex: string): string => ("c0ffee" + hex).repeat(4);
 const node = (page: Page, id: string) => page.locator(`[data-node="${id}"]`);
 const named = (page: Page, label: string, kind: string) => page.locator(`[data-node][data-kind=${kind}]`, { has: page.locator(".og-label", { hasText: new RegExp(`^${label}$`) }) });
 const labels = (page: Page, kind: string) => page.locator(`[data-node][data-kind=${kind}] .og-label`);
+const pick = async (target: Locator): Promise<void> => {
+  const reachable = await target.evaluate((el) => {
+    const box = el.closest(".og-stage");
+    if (box) {
+      const at = el.getBoundingClientRect();
+      const view = box.getBoundingClientRect();
+      box.scrollLeft += at.left + at.width / 2 - (view.left + view.width / 2);
+      box.scrollTop += at.top + at.height / 2 - (view.top + view.height / 2);
+    }
+    const now = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(now.left + now.width / 2, now.top + now.height / 2);
+    return !!hit && el.contains(hit);
+  });
+  expect(reachable).toBe(true);
+  await target.dispatchEvent("click");
+};
 const detail = (page: Page) => page.locator('[data-field="detail"]');
 const entryId = (title: string): string => Object.values(widget.form.queue!).find((e) => e.title === title)!.id as string;
 const row = (page: Page, title: string) => page.locator(`.ord-row[data-entry="${entryId(title)}"]`);
@@ -147,7 +163,7 @@ test.describe("the order page against the fake door", () => {
 
   test("selects a node, lights its edges and dims the rest, and says what it is", async ({ page }, info) => {
     await visit(page);
-    await named(page, "Frontier Knight", "aria").click();
+    await pick(named(page, "Frontier Knight", "aria"));
     await expect(node(page, aria("02"))).toHaveClass(/og-sel/);
     await expect(detail(page).locator(".og-title")).toHaveText("Frontier Knight");
     await expect(detail(page).locator("[data-field=fanout] dd")).toHaveText("2 children · min 1 · max 2 · quota 4");
@@ -163,7 +179,7 @@ test.describe("the order page against the fake door", () => {
 
   test("follows a relation link to the node it names", async ({ page }) => {
     await visit(page);
-    await named(page, "Crown", "aria").click();
+    await pick(named(page, "Crown", "aria"));
     await detail(page).locator("[data-field=incoming] a", { hasText: "Review Queue" }).click();
     await expect(node(page, "@c0de0103")).toHaveClass(/og-sel/);
     await expect(detail(page).locator("[data-field=priority_map]")).toHaveText("by priority");
@@ -186,6 +202,19 @@ test.describe("the order page against the fake door", () => {
     await expect(page.locator("[data-node]")).toHaveCount(20);
   });
 
+  test("scrolls a node named in the address into the stage's view", async ({ page }) => {
+    await visit(page, `#/${encodeURIComponent(CROWN)}/${encodeURIComponent("@c0de0003")}`);
+    await expect
+      .poll(() =>
+        node(page, "@c0de0003").evaluate((el) => {
+          const at = el.getBoundingClientRect();
+          const view = el.closest(".og-stage")!.getBoundingClientRect();
+          return at.left >= view.left && at.right <= view.right && at.top >= view.top && at.bottom <= view.bottom;
+        }),
+      )
+      .toBe(true);
+  });
+
   test("opens in the command view and on a node straight from the address", async ({ page }) => {
     await visit(page, `#/${encodeURIComponent(CROWN)}?view=command`);
     await expect(page.locator('[data-field="graph"]')).toHaveAttribute("data-view", "command");
@@ -196,11 +225,11 @@ test.describe("the order page against the fake door", () => {
 
   test("flags a seat drawn where its charter does not report, and only that seat", async ({ page }) => {
     await visit(page);
-    await named(page, "@Widget Engineer", "role").click();
+    await pick(named(page, "@Widget Engineer", "role"));
     await expect(detail(page).locator("[data-field=mismatch] dd")).toHaveText("drawn under Frontier Knight, charter says Frontier Strategist");
-    await named(page, "@Bridge Knight", "role").click();
+    await pick(named(page, "@Bridge Knight", "role"));
     await expect(detail(page).locator("[data-field=mismatch] dd")).toHaveText("drawn outside the command, charter says Crown");
-    await named(page, "@Frontier Knight", "role").click();
+    await pick(named(page, "@Frontier Knight", "role"));
     await expect(detail(page).locator("[data-field=mismatch]")).toHaveCount(0);
   });
 
@@ -214,7 +243,7 @@ test.describe("the order page against the fake door", () => {
     await expect(under(aria("06"), aria("05"))).toHaveCount(1);
     core.setTopology({ ...fixture.topology, [aria("09")]: aria("02"), [aria("0b")]: aria("02") });
     await expect(named(page, "forks", "group")).toHaveClass(/og-tone-over/);
-    await named(page, "@Frontier Knight", "role").click();
+    await pick(named(page, "@Frontier Knight", "role"));
     await expect(detail(page).locator("[data-field=fanout] dd")).toHaveText("4 children · min 1 · max 2 · quota 4");
     await expect(detail(page).locator("[data-field=fanout]")).toHaveAttribute("data-tone", "lapsed");
   });
@@ -232,7 +261,7 @@ test.describe("the order page against the fake door", () => {
 
   test("draws a queue form's entries as a tree with state, owner, claim, lease, priority, attention and links", async ({ page }) => {
     await visit(page);
-    await named(page, "Widget Work", "queue").click();
+    await pick(named(page, "Widget Work", "queue"));
     const top = row(page, "Ship the widget catalogue");
     await expect(top).toHaveAttribute("data-state", "claimed");
     await expect(top).toHaveAttribute("data-attention", "owner");
@@ -253,7 +282,7 @@ test.describe("the order page against the fake door", () => {
 
   test("opens an entry with every field, its amendments and the body as a link", async ({ page }, info) => {
     await visit(page);
-    await named(page, "Widget Work", "queue").click();
+    await pick(named(page, "Widget Work", "queue"));
     await row(page, "Ship the widget catalogue").click();
     const sheet = page.getByRole("dialog", { name: "Work order" });
     await expect(sheet).toBeVisible();
@@ -286,7 +315,7 @@ test.describe("the order page against the fake door", () => {
 
   test("follows a queue form live: a changed state, a new entry and a retired one", async ({ page }) => {
     const { core } = await visit(page);
-    await named(page, "Widget Work", "queue").click();
+    await pick(named(page, "Widget Work", "queue"));
     const queue = { ...widget.form.queue! };
     const loader = Object.values(queue).find((e) => e.title === "Catalogue loader")!;
     await expect(row(page, "Catalogue loader").locator("[data-field=state]")).toContainText("blocked");
@@ -303,7 +332,7 @@ test.describe("the order page against the fake door", () => {
 
   test("shows hostile text as text and links only http and https", async ({ page }) => {
     const { core, errors } = await visit(page);
-    await named(page, "Widget Work", "queue").click();
+    await pick(named(page, "Widget Work", "queue"));
     const queue = { ...widget.form.queue! };
     const first = Object.values(queue)[0]!;
     queue[first.id as string] = { ...first, title: "<img src=x onerror=\"window.__pwned=1\">", links: ["javascript:window.__pwned=1", "https://keel.example.test/ok"], body: { uri: "garage://orders/abc", sha256: "c".repeat(64), bytes: 10 }, source: "github:javascript:alert(1)", detail: "<script>window.__pwned=1</script>" };
