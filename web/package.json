@@ -9,6 +9,7 @@
     "build:order": "vite build -c vite.order.config.ts",
     "build:asks": "vite build -c vite.asks.config.ts",
     "build:tree": "vite build -c vite.tree.config.ts",
+    "build:tree-demo": "vite build -c vite.tree.config.ts && node ../bin/tree-site.mjs --template dist-tree --data tree/fixture.json --as-of 2026",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "gallery": "vite --open /gallery/index.html",
