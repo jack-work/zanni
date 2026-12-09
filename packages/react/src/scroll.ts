@@ -286,7 +286,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
         const y = (e as TouchEvent).touches[0]?.clientY ?? 0;
         if (e.type === "touchstart") {
           touchY = y;
-          if (root.contains(t)) touched.current = true;
+          if ((e as TouchEvent).touches.length <= 1) touched.current = root.contains(t);
         } else if (y > touchY + 2 && root.contains(t)) release();
         return;
       }
@@ -302,6 +302,11 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     };
     const intents = ["wheel", "keydown", "touchstart", "touchmove", "touchend", "touchcancel", "pointerdown"];
     for (const t of intents) window.addEventListener(t, intent, { passive: true, capture: true });
+    const unheld = (e: Event) => {
+      if (e.type === "pagehide" || document.visibilityState === "hidden") touched.current = false;
+    };
+    document.addEventListener("visibilitychange", unheld);
+    window.addEventListener("pagehide", unheld);
 
     const onScroll = () => {
       const end = notice(root);
@@ -329,12 +334,15 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     return () => {
       stop();
       for (const t of intents) window.removeEventListener(t, intent, { capture: true });
+      document.removeEventListener("visibilitychange", unheld);
+      window.removeEventListener("pagehide", unheld);
       watch?.disconnect();
     };
   }, [active, pane]);
 
   const toEnd = useCallback(() => {
     notice(scrollRoot());
+    touched.current = false;
     pinned.current = true;
     aim.current = { end: true };
     anchor.current = -1;

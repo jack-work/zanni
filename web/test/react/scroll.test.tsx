@@ -116,6 +116,50 @@ describe("useTranscriptScroll", () => {
     expect(root.scrollTop).toBe(6200);
   });
 
+  it("lets a Latest tap reach the end under a hold whose touchend never came", () => {
+    const { root, sizes, out, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(4200);
+    act(() => out.current!.toEnd());
+    expect(root.scrollTop, "Latest goes to the end though the finger's end was lost").toBe(5200);
+    sizes.height = 7000;
+    again(15);
+    expect(root.scrollTop, "and the end is followed after it").toBe(6200);
+  });
+
+  it("drops a lost hold at the next touch that starts outside the transcript", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+      document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(5200);
+  });
+
+  it("drops a hold when the page is hidden", () => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    const state = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    state.mockReturnValue("visible");
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(5200);
+  });
+
   it("keeps following while a finger rests outside the transcript, on the composer or the pit", () => {
     const { root, sizes, again } = scene(12);
     again(13);
