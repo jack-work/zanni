@@ -13,6 +13,7 @@ function shell(extra: Partial<ShellProps> = {}) {
 beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.scheme;
 });
 
 describe("Shell", () => {
@@ -30,20 +31,28 @@ describe("Shell", () => {
   it("renders the stable control ids and the slots in the agreed order", () => {
     shell();
     const ids = [...document.querySelectorAll("#bar button, #bar a, #bar span[id]")].map((n) => n.id);
-    expect(ids).toEqual(["b-repo", "b-crumbs", "b-history", "b-theme", ""]);
+    expect(ids).toEqual(["b-repo", "b-crumbs", "b-history", "b-scheme", ""]);
   });
 
-  it("owns html[data-theme]: a pick that differs from the system is stored, the system's own scheme forgets it", () => {
-    const onTheme = vi.fn();
-    shell({ onTheme });
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(localStorage.getItem("paperd.theme")).toBeNull();
-    fireEvent.click(document.getElementById("b-theme")!);
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(localStorage.getItem("paperd.theme")).toBe("dark");
-    expect(onTheme).toHaveBeenLastCalledWith("dark");
-    fireEvent.click(document.getElementById("b-theme")!);
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(localStorage.getItem("paperd.theme")).toBeNull();
+  it("owns html[data-scheme]: a pick that differs from the system is stored, the system's own scheme forgets it", () => {
+    const onScheme = vi.fn();
+    shell({ onScheme });
+    expect(document.documentElement.dataset.scheme).toBe("light");
+    expect(localStorage.getItem("paperd.scheme")).toBeNull();
+    fireEvent.click(document.getElementById("b-scheme")!);
+    expect(document.documentElement.dataset.scheme).toBe("dark");
+    expect(localStorage.getItem("paperd.scheme")).toBe("dark");
+    expect(onScheme).toHaveBeenLastCalledWith("dark");
+    fireEvent.click(document.getElementById("b-scheme")!);
+    expect(document.documentElement.dataset.scheme).toBe("light");
+    expect(localStorage.getItem("paperd.scheme")).toBeNull();
+  });
+
+  it("leaves the site's html[data-theme] alone when the scheme flips", () => {
+    document.documentElement.dataset.theme = "tree";
+    shell();
+    fireEvent.click(document.getElementById("b-scheme")!);
+    expect(document.documentElement.dataset.theme).toBe("tree");
+    expect(document.documentElement.dataset.scheme).toBe("dark");
   });
 });
