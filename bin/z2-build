@@ -202,7 +202,7 @@ def css(resolver, themes, res, groups):
         sel = f':root, [data-theme="{th}"]' if th == default else f'[data-theme="{th}"]'
         out.append(f"{sel} {{")
         light, dark = res[th]["light"], res[th]["dark"]
-        for p, t in light.items():
+        for p, t in sorted(light.items(), key=lambda kv: kv[0][0] != "color"):
             if emitted(p) and "theme" in t["tags"]:
                 out.append(f"  {css_name(p, t)}: {ld(css_value(t), css_value(dark[p]))};")
         out.append("}")
