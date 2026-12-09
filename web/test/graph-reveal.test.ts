@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { readerKey, revealNode } from "../src/order/graph-view";
+import { readerKey, revealNode, type KeyOrigin } from "../src/order/graph-view";
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect => ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
 
@@ -66,8 +66,8 @@ describe("revealing a graph node in its stage", () => {
 });
 
 describe("which keys make a keyboard reader of the stage", () => {
-  const { cases } = JSON.parse(readFileSync("test/fixtures/graph-reader-keys.json", "utf8")) as { cases: { key: string; onStage: boolean; reader: boolean }[] };
-  it.each(cases)("$key with the stage focused: $onStage reads as the reader: $reader", ({ key, onStage, reader }) => {
-    expect(readerKey(key, onStage)).toBe(reader);
+  const { cases } = JSON.parse(readFileSync("test/fixtures/graph-reader-keys.json", "utf8")) as { cases: { key: string; origin: KeyOrigin; reader: boolean }[] };
+  it.each(cases)("$key from $origin reads as the reader: $reader", ({ key, origin, reader }) => {
+    expect(readerKey(key, origin)).toBe(reader);
   });
 });
