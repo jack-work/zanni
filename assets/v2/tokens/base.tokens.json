@@ -92,7 +92,7 @@
   "$description": "colour roles: what components read. The scheme files point each role at palette.light or palette.dark; theme files fill the palette. gen.1..6 is a sequential ramp for depth or lineage (generation 1 deepest).",
   "$extensions": {
    "info.kelliher.zanni": {
-    "contrast": [{"tokens": ["ink", "muted", "accent-ink", "focus", "ok", "warn", "fail", "hot"], "against": ["ground", "ground-2"], "min": 4.5}, {"tokens": ["on-accent"], "against": ["accent"], "min": 4.5}, {"tokens": ["series.*", "gen.*"], "against": ["ground", "ground-2"], "min": 3.0}],
+    "contrast": [{"tokens": ["ink", "muted", "accent-ink", "focus", "ok", "warn", "fail", "hot"], "against": ["ground", "ground-2"], "min": 4.5}, {"tokens": ["on-accent"], "against": ["accent"], "min": 4.5}, {"tokens": ["series.*", "gen.*"], "against": ["ground", "ground-2"], "min": 3.0}, {"tokens": ["graph.ink", "graph.muted", "graph.accent", "graph.under", "graph.formunder", "graph.target", "graph.study", "graph.lease", "graph.flow"], "against": ["graph.ground", "graph.ground-2", "graph.node", "graph.group"], "min": 4.5}, {"tokens": ["graph.focus"], "against": ["graph.ground", "graph.ground-2", "graph.node", "graph.group"], "min": 3.0}],
     "distinct": [{"tokens": ["series.*"], "min": 0.07}, {"tokens": ["gen.*"], "min": 0.04}]
    }
   },

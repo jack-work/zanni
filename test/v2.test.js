@@ -45,7 +45,10 @@ edit("base.tokens.json", (t) => { t.font.$value = ["Grenze", "Source Serif 4", "
 assert.ok(tokenError(/radius\.1: /), "a dimension unit outside px and rem fails the build");
 edit("base.tokens.json", (t) => { t.radius["1"].$value.unit = "px"; t.radius["2"].$value.value = "{radius.1}"; });
 assert.ok(tokenError(/radius\.2: an alias inside a value/), "an alias nested in a value fails instead of printing literally");
-edit("base.tokens.json", (t) => { t.radius["2"].$value.value = 5; });
+edit("base.tokens.json", (t) => { t.radius["2"].$value.value = 5; t.color.$extensions["info.kelliher.zanni"].contrast.push({ tokens: ["inkk"], against: ["ground"], min: 4.5 }); });
+assert.ok(build(/CONTRAST FAIL band light inkk \(no such colour role\)/), "a contrast rule that names no colour role fails, naming it");
+edit("base.tokens.json", (t) => { t.color.$extensions["info.kelliher.zanni"].contrast.pop(); t.color.graph.ink.$value = hex("#150A0A"); });
+assert.ok(build(/CONTRAST FAIL band light graph\.ink/), "the order graph's colours are held to the contrast law");
 const control = fs.readFileSync(path.join(__dirname, "..", "assets/v2/z2-control.css"), "utf8");
 assert.match(control, /@media \(pointer: coarse\)\s*\{\s*\.z2-control::after/, "the hit area is a coarse-pointer pseudo-element");
 assert.doesNotMatch(control, /min-height:\s*44px/, "the visual size never carries the 44px");

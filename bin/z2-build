@@ -345,11 +345,17 @@ def audit(themes, res, groups):
         for sc in SCHEMES:
             tok = res[th][sc]
             for rule in rules.get("contrast", []):
+                for pat in rule["tokens"] + rule["against"]:
+                    if not pick(tok, [pat]):
+                        rows.append((th, sc, f"{pat} (no such colour role)", "", 0, rule["min"]))
                 against = [v for _, v in pick(tok, rule["against"])]
                 for name, v in pick(tok, rule["tokens"]):
-                    rows.append((th, sc, name, v, min(ratio(v, g) for g in against), rule["min"]))
+                    rows.append((th, sc, name, v, min((ratio(v, g) for g in against), default=0), rule["min"]))
             for rule in rules.get("distinct", []):
                 cols = [v for _, v in pick(tok, rule["tokens"])]
+                if len(cols) < 2:
+                    rows.append((th, sc, f"{'+'.join(rule['tokens'])} (fewer than two colour roles)", "", 0, rule["min"]))
+                    continue
                 d = min(math.dist(oklab(a), oklab(b)) for j, a in enumerate(cols) for b in cols[j + 1:])
                 rows.append((th, sc, f"{'+'.join(rule['tokens'])} min OKLab distance", "", d, rule["min"]))
     tok = res[themes[0]]["light"]
