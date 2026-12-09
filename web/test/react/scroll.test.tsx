@@ -217,6 +217,26 @@ describe("useTranscriptScroll", () => {
       root.dispatchEvent(new Event("scroll"));
     });
 
+  it("keeps the view still under a resting finger through an eviction, still following once it lifts", () => {
+    const { root, sizes, out, again } = evicted();
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop).toBe(4200);
+    out.current!.shifting();
+    sizes.height = 4000;
+    again.from(6, 9);
+    jump(root, 2200);
+    expect(root.scrollTop, "the eviction's jump is not carried on to the end under the finger").toBe(2200);
+    expect(out.current!.readerAt(), "and the reader still follows the end").toBeUndefined();
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    });
+    expect(root.scrollTop).toBe(3200);
+  });
+
   it("keeps a pinned reader at the end when an eviction above jumps the view up by no more than it shed", () => {
     const { root, sizes, out, again, shed } = evicted();
     shed(6, 8);

@@ -182,12 +182,12 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
       shed.current = null;
       if (pinned.current && lost && now - lost.at < COAST_MS && last.current - y <= lost.px + AT_END) {
         last.current = y;
-        put(root, end);
+        if (!touched.current) put(root, end);
         return end;
       }
       if (gone > AT_END && now - jumped.current < COAST_MS && gone <= root.clientHeight) {
         last.current = y;
-        put(root, end);
+        if (!touched.current) put(root, end);
         return end;
       }
       if (gone > AT_END && (now - turned.current > ROTATION_MS || !relaid)) release();
