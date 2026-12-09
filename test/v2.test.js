@@ -38,13 +38,14 @@ edit("scheme/dark.tokens.json", (t) => { t.color.ink.$value = "{palette.dark.not
 assert.ok(build(/TOKEN ERROR alias to a missing token palette\.dark\.nothing/), "an alias to a missing token fails the build, naming it");
 edit("scheme/dark.tokens.json", (t) => { t.color.ink.$value = "{palette.dark.ink}"; });
 assert.ok(!build(/./), "the restored copy builds clean");
-const tokenError = (re) => build(new RegExp("TOKEN ERROR .*" + re.source));
-edit("base.tokens.json", (t) => { t.font.$value = ["Grenze", 'x"; } body { display: none } :root { --a: "']; });
-assert.ok(tokenError(/font: /), "a font name that could close the rule fails the build");
-edit("base.tokens.json", (t) => { t.font.$value = ["Grenze", "Source Serif 4", "Georgia", "serif"]; t.radius["1"].$value.unit = "px; } body { display: none"; });
-assert.ok(tokenError(/radius\.1: /), "a dimension unit outside px and rem fails the build");
-edit("base.tokens.json", (t) => { t.radius["1"].$value.unit = "px"; t.radius["2"].$value.value = "{radius.1}"; });
-assert.ok(tokenError(/radius\.2: an alias inside a value/), "an alias nested in a value fails instead of printing literally");
+const pristine = path.join(__dirname, "fixtures/z2-token-values.json");
+const cases = JSON.parse(fs.readFileSync(pristine, "utf8")).cases;
+for (const c of cases) {
+  fs.cpSync(path.join(__dirname, "..", "assets/v2/tokens"), path.join(tmp, "assets/v2/tokens"), { recursive: true });
+  edit(c.file, (t) => { let o = t; for (const k of c.path.slice(0, -1)) o = o[k]; o[c.path[c.path.length - 1]] = c.value; });
+  assert.ok(build(new RegExp("TOKEN ERROR .*" + c.error)), c.name);
+}
+fs.cpSync(path.join(__dirname, "..", "assets/v2/tokens"), path.join(tmp, "assets/v2/tokens"), { recursive: true });
 edit("base.tokens.json", (t) => { t.radius["2"].$value.value = 5; t.color.$extensions["info.kelliher.zanni"].contrast.push({ tokens: ["inkk"], against: ["ground"], min: 4.5 }); });
 assert.ok(build(/CONTRAST FAIL band light inkk \(no such colour role\)/), "a contrast rule that names no colour role fails, naming it");
 edit("base.tokens.json", (t) => { t.color.$extensions["info.kelliher.zanni"].contrast.pop(); t.color.graph.ink.$value = hex("#150A0A"); });

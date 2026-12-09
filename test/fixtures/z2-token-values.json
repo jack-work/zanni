@@ -1,0 +1,70 @@
+{
+ "cases": [
+  {
+   "name": "a font name that could close the rule fails the build",
+   "file": "base.tokens.json",
+   "path": [
+    "font",
+    "$value"
+   ],
+   "value": [
+    "Grenze",
+    "x\"; } body { display: none } :root { --a: \""
+   ],
+   "error": "font: "
+  },
+  {
+   "name": "a dimension unit outside px and rem fails the build",
+   "file": "base.tokens.json",
+   "path": [
+    "radius",
+    "1",
+    "$value",
+    "unit"
+   ],
+   "value": "px; } body { display: none",
+   "error": "radius\\.1: "
+  },
+  {
+   "name": "an alias nested in a value fails instead of printing literally",
+   "file": "base.tokens.json",
+   "path": [
+    "radius",
+    "2",
+    "$value",
+    "value"
+   ],
+   "value": "{radius.1}",
+   "error": "radius\\.2: an alias inside a value"
+  },
+  {
+   "name": "a boolean is not a dimension value",
+   "file": "base.tokens.json",
+   "path": [
+    "radius",
+    "1",
+    "$value",
+    "value"
+   ],
+   "value": true,
+   "error": "radius\\.1: .*is not a valid dimension"
+  },
+  {
+   "name": "a boolean is not a colour component",
+   "file": "theme/band.tokens.json",
+   "path": [
+    "palette",
+    "light",
+    "muted",
+    "$value",
+    "components"
+   ],
+   "value": [
+    true,
+    0,
+    0
+   ],
+   "error": "palette\\.light\\.muted: .*is not a valid color"
+  }
+ ]
+}
