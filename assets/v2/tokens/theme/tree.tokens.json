@@ -1,0 +1,75 @@
+{
+ "$description": "the family tree (tree.kelliher.info): a forest-green ground with registro's yellow accent; gen.1..6 runs from the green toward the gold",
+ "palette": {
+  "$type": "color",
+  "light": {
+   "ground": {"$value": {"colorSpace": "srgb", "components": [0.9333, 0.9451, 0.8902], "hex": "#EEF1E3"}},
+   "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.8863, 0.9098, 0.8235], "hex": "#E2E8D2"}},
+   "ink": {"$value": {"colorSpace": "srgb", "components": [0.0784, 0.1412, 0.0902], "hex": "#142417"}},
+   "muted": {"$value": {"colorSpace": "srgb", "components": [0.2902, 0.3686, 0.2706], "hex": "#4A5E45"}},
+   "rule": {"$value": {"colorSpace": "srgb", "components": [0.7882, 0.8275, 0.7216], "hex": "#C9D3B8"}},
+   "line": {"$value": {"colorSpace": "srgb", "components": [0.6627, 0.7216, 0.5922], "hex": "#A9B897"}},
+   "accent": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "accent-ink": {"$value": {"colorSpace": "srgb", "components": [0.4627, 0.3333, 0.0627], "hex": "#765510"}},
+   "on-accent": {"$value": {"colorSpace": "srgb", "components": [0.0784, 0.1412, 0.0902], "hex": "#142417"}},
+   "focus": {"$value": {"colorSpace": "srgb", "components": [0.4627, 0.3333, 0.0627], "hex": "#765510"}},
+   "ok": {"$value": {"colorSpace": "srgb", "components": [0.1804, 0.3529, 0.1216], "hex": "#2E5A1F"}},
+   "warn": {"$value": {"colorSpace": "srgb", "components": [0.4784, 0.302, 0.0392], "hex": "#7A4D0A"}},
+   "fail": {"$value": {"colorSpace": "srgb", "components": [0.6039, 0.1686, 0.1333], "hex": "#9A2B22"}},
+   "hot": {"$value": {"colorSpace": "srgb", "components": [0.6039, 0.1686, 0.1333], "hex": "#9A2B22"}},
+   "gen": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.0784, 0.2275, 0.1412], "hex": "#143A24"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.1961, 0.2784, 0.1451], "hex": "#324725"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.302, 0.3294, 0.1451], "hex": "#4D5425"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.4039, 0.3765, 0.1373], "hex": "#676023"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.5059, 0.4275, 0.1137], "hex": "#816D1D"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.6118, 0.4784, 0.0706], "hex": "#9C7A12"}}
+   }
+  },
+  "dark": {
+   "ground": {"$value": {"colorSpace": "srgb", "components": [0.0588, 0.102, 0.0706], "hex": "#0F1A12"}},
+   "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.0902, 0.1529, 0.098], "hex": "#172719"}},
+   "ink": {"$value": {"colorSpace": "srgb", "components": [0.9098, 0.9216, 0.8392], "hex": "#E8EBD6"}},
+   "muted": {"$value": {"colorSpace": "srgb", "components": [0.6392, 0.6902, 0.5882], "hex": "#A3B096"}},
+   "rule": {"$value": {"colorSpace": "srgb", "components": [0.1647, 0.2392, 0.1725], "hex": "#2A3D2C"}},
+   "line": {"$value": {"colorSpace": "srgb", "components": [0.2471, 0.3529, 0.251], "hex": "#3F5A40"}},
+   "accent": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "accent-ink": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "on-accent": {"$value": {"colorSpace": "srgb", "components": [0.0588, 0.102, 0.0706], "hex": "#0F1A12"}},
+   "focus": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "ok": {"$value": {"colorSpace": "srgb", "components": [0.6588, 0.8314, 0.5255], "hex": "#A8D486"}},
+   "warn": {"$value": {"colorSpace": "srgb", "components": [0.8863, 0.698, 0.3608], "hex": "#E2B25C"}},
+   "fail": {"$value": {"colorSpace": "srgb", "components": [0.9255, 0.4784, 0.3922], "hex": "#EC7A64"}},
+   "hot": {"$value": {"colorSpace": "srgb", "components": [0.9255, 0.4784, 0.3922], "hex": "#EC7A64"}},
+   "gen": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.2275, 0.5412, 0.3059], "hex": "#3A8A4E"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.3961, 0.6, 0.3333], "hex": "#659955"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.5412, 0.6549, 0.3647], "hex": "#8AA75D"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.6784, 0.7137, 0.3922], "hex": "#ADB664"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.8157, 0.7686, 0.4196], "hex": "#D0C46B"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.949, 0.8235, 0.4471], "hex": "#F2D272"}}
+   }
+  }
+ },
+ "fs": {
+  "$type": "dimension",
+  "xs": {"$value": {"value": 13, "unit": "px"}},
+  "sm": {"$value": {"value": 14, "unit": "px"}},
+  "base": {"$value": {"value": 15, "unit": "px"}},
+  "md": {"$value": {"value": 17, "unit": "px"}},
+  "lg": {"$value": {"value": 19, "unit": "px"}},
+  "xl": {"$value": {"value": 22, "unit": "px"}},
+  "2xl": {"$value": {"value": 26, "unit": "px"}},
+  "3xl": {"$value": {"value": 32, "unit": "px"}}
+ },
+ "space": {
+  "$type": "dimension",
+  "1": {"$value": {"value": 2, "unit": "px"}},
+  "2": {"$value": {"value": 4, "unit": "px"}},
+  "3": {"$value": {"value": 8, "unit": "px"}},
+  "4": {"$value": {"value": 12, "unit": "px"}},
+  "5": {"$value": {"value": 16, "unit": "px"}},
+  "6": {"$value": {"value": 24, "unit": "px"}},
+  "7": {"$value": {"value": 32, "unit": "px"}}
+ }
+}

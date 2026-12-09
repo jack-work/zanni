@@ -30,6 +30,11 @@
      {
       "$ref": "theme/registro.tokens.json"
      }
+    ],
+    "tree": [
+     {
+      "$ref": "theme/tree.tokens.json"
+     }
     ]
    },
    "default": "band"

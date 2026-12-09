@@ -426,6 +426,7 @@
         "v2/tokens/theme/band.tokens.json",
         "v2/tokens/theme/figaro.tokens.json",
         "v2/tokens/theme/registro.tokens.json",
+        "v2/tokens/theme/tree.tokens.json",
         "v2/tokens/scheme/light.tokens.json",
         "v2/tokens/scheme/dark.tokens.json",
         "v2/z2-tokens.css",

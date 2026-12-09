@@ -47,6 +47,14 @@
    "9": {"$value": "{palette.dark.div.9}"}
   },
   "tint": {"$value": "{palette.dark.tint}"},
-  "shadow": {"$value": "{palette.dark.shadow}"}
+  "shadow": {"$value": "{palette.dark.shadow}"},
+  "gen": {
+   "1": {"$value": "{palette.dark.gen.1}"},
+   "2": {"$value": "{palette.dark.gen.2}"},
+   "3": {"$value": "{palette.dark.gen.3}"},
+   "4": {"$value": "{palette.dark.gen.4}"},
+   "5": {"$value": "{palette.dark.gen.5}"},
+   "6": {"$value": "{palette.dark.gen.6}"}
+  }
  }
 }

@@ -34,7 +34,15 @@
     "9": {"$value": {"colorSpace": "srgb", "components": [0.5922, 0.1725, 0.1137], "hex": "#972C1D"}}
    },
    "tint": {"$value": {"colorSpace": "srgb", "components": [0.4941, 0.1216, 0.1333], "alpha": 0.06, "hex": "#7E1F22"}},
-   "shadow": {"$value": {"colorSpace": "srgb", "components": [0.4784, 0.3451, 0.2902], "alpha": 0.25, "hex": "#7A584A"}}
+   "shadow": {"$value": {"colorSpace": "srgb", "components": [0.4784, 0.3451, 0.2902], "alpha": 0.25, "hex": "#7A584A"}},
+   "gen": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.3059, 0.0784, 0.0863], "hex": "#4E1416"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.3529, 0.1451, 0.0941], "hex": "#5A2518"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.4, 0.2039, 0.102], "hex": "#66341A"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.4471, 0.2667, 0.102], "hex": "#72441A"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.4941, 0.3294, 0.102], "hex": "#7E541A"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.5412, 0.3922, 0.0941], "hex": "#8A6418"}}
+   }
   },
   "dark": {
    "series": {
@@ -68,16 +76,24 @@
     "9": {"$value": {"colorSpace": "srgb", "components": [0.9098, 0.5098, 0.4157], "hex": "#E8826A"}}
    },
    "tint": {"$value": {"colorSpace": "srgb", "components": [0.7608, 0.6039, 0.3569], "alpha": 0.08, "hex": "#C29A5B"}},
-   "shadow": {"$value": {"colorSpace": "srgb", "components": [0.0392, 0.0157, 0.0196], "alpha": 0.7, "hex": "#0A0405"}}
+   "shadow": {"$value": {"colorSpace": "srgb", "components": [0.0392, 0.0157, 0.0196], "alpha": 0.7, "hex": "#0A0405"}},
+   "gen": {
+    "1": {"$value": {"colorSpace": "srgb", "components": [0.7098, 0.3294, 0.2941], "hex": "#B5544B"}},
+    "2": {"$value": {"colorSpace": "srgb", "components": [0.7608, 0.4275, 0.3373], "hex": "#C26D56"}},
+    "3": {"$value": {"colorSpace": "srgb", "components": [0.8118, 0.5216, 0.3843], "hex": "#CF8562"}},
+    "4": {"$value": {"colorSpace": "srgb", "components": [0.8549, 0.6196, 0.4314], "hex": "#DA9E6E"}},
+    "5": {"$value": {"colorSpace": "srgb", "components": [0.898, 0.7137, 0.4784], "hex": "#E5B67A"}},
+    "6": {"$value": {"colorSpace": "srgb", "components": [0.9412, 0.8118, 0.5255], "hex": "#F0CF86"}}
+   }
   }
  },
  "color": {
   "$type": "color",
-  "$description": "colour roles: what components read. The scheme files point each role at palette.light or palette.dark; theme files fill the palette.",
+  "$description": "colour roles: what components read. The scheme files point each role at palette.light or palette.dark; theme files fill the palette. gen.1..6 is a sequential ramp for depth or lineage (generation 1 deepest).",
   "$extensions": {
    "info.kelliher.zanni": {
     "contrast": [{"tokens": ["ink", "muted", "accent-ink", "focus", "ok", "warn", "fail", "hot"], "against": ["ground", "ground-2"], "min": 4.5}, {"tokens": ["on-accent"], "against": ["accent"], "min": 4.5}, {"tokens": ["series.*", "gen.*"], "against": ["ground", "ground-2"], "min": 3.0}],
-    "distinct": [{"tokens": ["series.*"], "min": 0.07}]
+    "distinct": [{"tokens": ["series.*"], "min": 0.07}, {"tokens": ["gen.*"], "min": 0.04}]
    }
   },
   "graph": {

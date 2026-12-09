@@ -54,6 +54,12 @@
   --z-div-9: light-dark(#972C1D, #E8826A);
   --z-tint: light-dark(rgba(126, 31, 34, 0.06), rgba(194, 154, 91, 0.08));
   --z-shadow: light-dark(rgba(122, 88, 74, 0.25), rgba(10, 4, 5, 0.7));
+  --z-gen-1: light-dark(#4E1416, #B5544B);
+  --z-gen-2: light-dark(#5A2518, #C26D56);
+  --z-gen-3: light-dark(#66341A, #CF8562);
+  --z-gen-4: light-dark(#72441A, #DA9E6E);
+  --z-gen-5: light-dark(#7E541A, #E5B67A);
+  --z-gen-6: light-dark(#8A6418, #F0CF86);
 }
 :root, [data-theme="band"] {
   --z-ground: light-dark(#E7D4C4, #1A0D0F);
@@ -132,6 +138,43 @@
   --z-warn: light-dark(#87580F, #E2B25C);
   --z-fail: light-dark(#A8322A, #EC7A64);
   --z-hot: light-dark(#7D2E2E, #E8826A);
+  --z-fs-xs: 13px;
+  --z-fs-sm: 14px;
+  --z-fs-base: 15px;
+  --z-fs-md: 17px;
+  --z-fs-lg: 19px;
+  --z-fs-xl: 22px;
+  --z-fs-2xl: 26px;
+  --z-fs-3xl: 32px;
+  --z-space-1: 2px;
+  --z-space-2: 4px;
+  --z-space-3: 8px;
+  --z-space-4: 12px;
+  --z-space-5: 16px;
+  --z-space-6: 24px;
+  --z-space-7: 32px;
+}
+[data-theme="tree"] {
+  --z-ground: light-dark(#EEF1E3, #0F1A12);
+  --z-ground-2: light-dark(#E2E8D2, #172719);
+  --z-ink: light-dark(#142417, #E8EBD6);
+  --z-muted: light-dark(#4A5E45, #A3B096);
+  --z-rule: light-dark(#C9D3B8, #2A3D2C);
+  --z-line: light-dark(#A9B897, #3F5A40);
+  --z-accent: #D9A94E;
+  --accent-ink: light-dark(#765510, #D9A94E);
+  --z-on-accent: light-dark(#142417, #0F1A12);
+  --z-focus: light-dark(#765510, #D9A94E);
+  --z-ok: light-dark(#2E5A1F, #A8D486);
+  --z-warn: light-dark(#7A4D0A, #E2B25C);
+  --z-fail: light-dark(#9A2B22, #EC7A64);
+  --z-hot: light-dark(#9A2B22, #EC7A64);
+  --z-gen-1: light-dark(#143A24, #3A8A4E);
+  --z-gen-2: light-dark(#324725, #659955);
+  --z-gen-3: light-dark(#4D5425, #8AA75D);
+  --z-gen-4: light-dark(#676023, #ADB664);
+  --z-gen-5: light-dark(#816D1D, #D0C46B);
+  --z-gen-6: light-dark(#9C7A12, #F2D272);
   --z-fs-xs: 13px;
   --z-fs-sm: 14px;
   --z-fs-base: 15px;

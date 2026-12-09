@@ -430,5 +430,149 @@
   "mark": {
    "color": "#D9787A"
   }
+ },
+ "tree-light": {
+  "background": "#EEF1E3",
+  "font": "\"Grenze\", \"Source Serif 4\", \"Georgia\", serif",
+  "title": {
+   "color": "#142417",
+   "fontSize": 19,
+   "font": "\"Grenze\", \"Source Serif 4\", \"Georgia\", serif",
+   "fontWeight": 700
+  },
+  "axis": {
+   "domainColor": "#A9B897",
+   "gridColor": "#C9D3B8",
+   "tickColor": "#A9B897",
+   "labelColor": "#4A5E45",
+   "titleColor": "#142417",
+   "labelFontSize": 13,
+   "titleFontSize": 14
+  },
+  "legend": {
+   "labelColor": "#4A5E45",
+   "titleColor": "#142417",
+   "labelFontSize": 13,
+   "titleFontSize": 14
+  },
+  "view": {
+   "stroke": "#C9D3B8"
+  },
+  "range": {
+   "category": [
+    "#7E1F22",
+    "#7A5A1E",
+    "#3A6B2E",
+    "#3F5480",
+    "#6B3A6E",
+    "#1F6672",
+    "#5E4A42",
+    "#A8452A"
+   ],
+   "ramp": [
+    "#E0C6AC",
+    "#CAA892",
+    "#B48A78",
+    "#9D6D60",
+    "#875148",
+    "#713631",
+    "#5A1A1C"
+   ],
+   "diverging": [
+    "#1F6672",
+    "#557D82",
+    "#819591",
+    "#ADACA0",
+    "#D9C4AF",
+    "#CC9F8A",
+    "#BC7A66",
+    "#AB5542",
+    "#972C1D"
+   ],
+   "heatmap": [
+    "#E0C6AC",
+    "#CAA892",
+    "#B48A78",
+    "#9D6D60",
+    "#875148",
+    "#713631",
+    "#5A1A1C"
+   ]
+  },
+  "mark": {
+   "color": "#7E1F22"
+  }
+ },
+ "tree-dark": {
+  "background": "#0F1A12",
+  "font": "\"Grenze\", \"Source Serif 4\", \"Georgia\", serif",
+  "title": {
+   "color": "#E8EBD6",
+   "fontSize": 19,
+   "font": "\"Grenze\", \"Source Serif 4\", \"Georgia\", serif",
+   "fontWeight": 700
+  },
+  "axis": {
+   "domainColor": "#3F5A40",
+   "gridColor": "#2A3D2C",
+   "tickColor": "#3F5A40",
+   "labelColor": "#A3B096",
+   "titleColor": "#E8EBD6",
+   "labelFontSize": 13,
+   "titleFontSize": 14
+  },
+  "legend": {
+   "labelColor": "#A3B096",
+   "titleColor": "#E8EBD6",
+   "labelFontSize": 13,
+   "titleFontSize": 14
+  },
+  "view": {
+   "stroke": "#2A3D2C"
+  },
+  "range": {
+   "category": [
+    "#D9787A",
+    "#C9A25F",
+    "#8FC27A",
+    "#93A6D8",
+    "#C08AC4",
+    "#6FB8C2",
+    "#B7A397",
+    "#E58A5A"
+   ],
+   "ramp": [
+    "#3D2722",
+    "#583E30",
+    "#75573E",
+    "#92714D",
+    "#B18B5D",
+    "#D1A76C",
+    "#F2C47C"
+   ],
+   "diverging": [
+    "#6FB8C2",
+    "#679297",
+    "#5C6E6F",
+    "#4E4B49",
+    "#3E2A25",
+    "#653F35",
+    "#8E5446",
+    "#BA6B58",
+    "#E8826A"
+   ],
+   "heatmap": [
+    "#3D2722",
+    "#583E30",
+    "#75573E",
+    "#92714D",
+    "#B18B5D",
+    "#D1A76C",
+    "#F2C47C"
+   ]
+  },
+  "mark": {
+   "color": "#D9787A"
+  }
  }
 }
