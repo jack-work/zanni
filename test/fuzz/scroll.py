@@ -18,6 +18,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
+from engine import drag
 from stack import MAIN, Stack
 
 SAMPLER = """
@@ -397,7 +398,7 @@ def anchor(p):
 def touch_fling(p, dy, speed):
     cdp = p.page.context.new_cdp_session(p.page)
     box = p.js("(() => { const r = document.querySelector('[data-zr-scroll]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
-    cdp.send("Input.synthesizeScrollGesture", {"x": box[0], "y": box[1], "yDistance": -dy, "speed": speed, "gestureSourceType": "touch"})
+    drag(p.page, cdp, box[0], -dy, speed)
     cdp.detach()
 
 
