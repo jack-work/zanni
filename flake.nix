@@ -51,6 +51,27 @@
             -colors ${toString colors} -strip PNG8:$out
         '';
 
+      lib.mkTreeSite =
+        {
+          pkgs,
+          data,
+          asOf,
+          livingDetail ? false,
+          noindex ? true,
+          title ? null,
+          name ? "tree-site",
+        }:
+        pkgs.runCommand name { nativeBuildInputs = [ pkgs.nodejs ]; } ''
+          node ${./bin/tree-site.mjs} \
+            --template ${self.packages.${pkgs.system}.tree-page} \
+            --data ${data} \
+            --out $out \
+            --as-of ${toString asOf} \
+            --living-detail ${if livingDetail then "keep" else "drop"} \
+            --noindex ${if noindex then "on" else "off"} \
+            ${pkgs.lib.optionalString (title != null) "--title ${pkgs.lib.escapeShellArg title}"}
+        '';
+
       lib.mkBoiledSite =
         {
           pkgs,
@@ -179,6 +200,36 @@
             runHook postInstall
           '';
         });
+
+        packages.tree-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
+          pname = "zanni-tree-page";
+          npmBuildScript = "build:tree";
+          installPhase = ''
+            runHook preInstall
+            cp -r dist-tree $out
+            runHook postInstall
+          '';
+        });
+
+        packages.tree-demo = self.lib.mkTreeSite { inherit pkgs; data = ./web/tree/fixture.json; asOf = 2026; name = "tree-demo"; };
+
+        checks.tree-site =
+          let
+            site = self.packages.${system}.tree-demo;
+          in
+          pkgs.runCommand "zanni-tree-site-test" {
+            nativeBuildInputs = [ pkgs.nodejs (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+            PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+            PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+            FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+          } ''
+            set -o pipefail
+            export HOME=$TMPDIR
+            node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} 2>&1 | tee $TMPDIR/node.log
+            env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+              timeout 600 python3 -u ${./test/tree.test.py} ${site} 2>&1 | tee $TMPDIR/browser.log
+            cat $TMPDIR/node.log $TMPDIR/browser.log > $out
+          '';
 
         checks.asks-page = pkgs.runCommand "zanni-asks-page-check" {
           nativeBuildInputs = [ pkgs.nodejs ];
