@@ -88,16 +88,12 @@ describe("examples name no real home or address", () => {
 
 const publicSources = ["src", "gallery", "../packages/react/src", "../docs", "../examples"];
 const formIdLike = /(?<![0-9A-Za-z])((?:%40|@)[0-9a-f]{8,40}|[0-9a-f]{32})(?![0-9A-Za-z])/g;
-const liveForms: Record<string, RegExp> = {
-  "../packages/react/src/jotai/state/asks.ts": /^export const ASKS_FORM = "@[0-9a-f]{32}";$/m,
-  "src/order/answers.ts": /^export const ANSWERS_FORM = "@[0-9a-f]{32}";$/m,
-};
 
 function realLookingFormIds(text: string): string[] {
   return [...text.matchAll(formIdLike)].map((m) => m[1]!).filter((id) => !inventedPrefixes.some((p) => id.replace(/^(%40|@)/, "").startsWith(p)));
 }
 
-describe("public source names no real form, but for the two the pages read", () => {
+describe("public source names no real form", () => {
   it("the check tells a form id from an invented one and from a commit", () => {
     expect(realLookingFormIds('"@c0ffee00c0ffee00c0ffee00c0ffee00" d6056cd41c54c988a1277665f6e8149c23b736a5 #1f2335')).toEqual([]);
     expect(realLookingFormIds("@4f6f2a1b and 0721c22bfa86d935d17748d782523ba3 and %4096447a61")).toEqual(["@4f6f2a1b", "0721c22bfa86d935d17748d782523ba3", "%4096447a61"]);
@@ -106,18 +102,7 @@ describe("public source names no real form, but for the two the pages read", () 
   for (const path of publicSources.flatMap(files)) {
     if (!/\.(json|js|ts|tsx|md|html|css)$/.test(path)) continue;
     it(path, () => {
-      const text = readFileSync(path, "utf8");
-      const allowed = liveForms[path];
-      const ids = realLookingFormIds(allowed ? text.replace(allowed, "") : text);
-      expect(ids, path + " carries a real-looking form id").toEqual([]);
+      expect(realLookingFormIds(readFileSync(path, "utf8")), path + " carries a real-looking form id").toEqual([]);
     });
   }
-
-  it("the two live forms are still where the allow list says, one constant each", () => {
-    for (const [path, line] of Object.entries(liveForms)) {
-      const text = readFileSync(path, "utf8");
-      expect(line.test(text), path).toBe(true);
-      expect(realLookingFormIds(text), path).toHaveLength(1);
-    }
-  });
 });

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fakeRpc, test, expect, type MockCore } from "./fixtures";
 
-const ANSWERS_FORM = /export const ANSWERS_FORM = "(@[0-9a-f]+)"/.exec(readFileSync(new URL("../src/order/answers.ts", import.meta.url), "utf8"))![1]!;
+const ANSWERS_ID = "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a";
 const BOSS = /export const BOSS = "([a-z]+)"/.exec(readFileSync(new URL("../src/order/board.ts", import.meta.url), "utf8"))![1]!;
 
 interface AnswersCore extends MockCore {
@@ -33,7 +33,7 @@ function roles(): Role[] {
 }
 
 async function visit(page: import("@playwright/test").Page, hash: string, denied: Record<string, string> = {}, header = true) {
-  const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms: { [ANSWERS_FORM]: { name: "asks-answers" } }, writable: [ANSWERS_FORM], denied }) as AnswersCore;
+  const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms: { [ANSWERS_ID]: { name: "asks-answers" } }, writable: [ANSWERS_ID], denied }) as AnswersCore;
   const errors: string[] = [];
   const requests: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -79,7 +79,7 @@ test.describe("the asks board on its own page under /asks/", () => {
     const box = page.locator(`.ord-ask[data-ask="${PICK}"] [data-field=answer]`);
     await box.locator("[data-choice=yes]").click();
     await expect(box).toHaveAttribute("data-state", "written");
-    expect(core.forms[ANSWERS_FORM].answers[CROWN.slice(1)].pending["zanni-pick"]).toMatchObject({ choice: "yes", by: "boss" });
+    expect(core.forms[ANSWERS_ID].answers[CROWN.slice(1)].pending["zanni-pick"]).toMatchObject({ choice: "yes", by: "boss" });
     await expect(page.locator(`.ord-ask[data-ask^="queue:"] [data-field=who]`)).toBeVisible();
     expect(await page.evaluate(() => (window as any).__csp), "read before the screenshot, whose caret style WebKit reports as inline").toEqual([]);
     expect(errors).toEqual([]);

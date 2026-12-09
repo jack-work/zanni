@@ -130,7 +130,6 @@
             rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel
               || (builtins.elem top ([ "web" "packages" "assets" "bin" "examples" ] ++ extra) && !(builtins.elem base [ "node_modules" "dist" ]));
         };
-        asksForm = builtins.head (builtins.match ".*export const ASKS_FORM = \"(@[0-9a-f]+)\".*" (builtins.readFile ./packages/react/src/jotai/state/asks.ts));
         speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
           mkdir $out
           cp ${figaro-forms-paced}/packages/bridge/test/fake-speech.ts $out/
@@ -171,7 +170,7 @@
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-23N/VAnyo+HcI1Oblm030BJtesLY9w1WWVnRCNGRTq8=";
+          npmDepsHash = "sha256-Y4fTottFn43v0b1K4/rBDfAKYaBU2eXPkhF0iJRe6No=";
           makeCacheWritable = true;
           doCheck = false;
           installPhase = ''
@@ -254,7 +253,7 @@
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-23N/VAnyo+HcI1Oblm030BJtesLY9w1WWVnRCNGRTq8=";
+          npmDepsHash = "sha256-Y4fTottFn43v0b1K4/rBDfAKYaBU2eXPkhF0iJRe6No=";
           makeCacheWritable = true;
           dontNpmBuild = true;
           dontBuild = true;
@@ -524,7 +523,6 @@
         '';
 
         checks.figchat = pkgs.runCommand "zanni-figchat-test" {
-          FIGCHAT_ASKS_FORM = asksForm;
           nativeBuildInputs = [ pkgs.nodejs (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -552,7 +550,6 @@
         '';
 
         checks.figchat-wave1 = pkgs.runCommand "zanni-figchat-wave1-test" {
-          FIGCHAT_ASKS_FORM = asksForm;
           nativeBuildInputs = [ pkgs.nodejs (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -624,7 +621,6 @@
             export PYTHONDONTWRITEBYTECODE=1
             export PATH=${pkgs.nodejs}/bin:${benchPython}/bin:$PATH
             export BUNDLE=${self.packages.${system}.figchat-shell}
-            export FIGCHAT_ASKS_FORM=${asksForm}
             exec ${pkgs.flock}/bin/flock /tmp/zanni-perf.lock ${pkgs.writeShellScript "zanni-perf-run" ''
               set -u -o pipefail
               work=$(mktemp -d)

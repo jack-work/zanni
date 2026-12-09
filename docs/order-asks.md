@@ -27,7 +27,7 @@ Only the first 8192 characters of an ask's text are read for links, dates and th
 
 ## Answers
 
-An opened ask has a note field and four buttons: Yes, No, Later, Other (Other needs a note). A tap writes one key on one form, `@asks-answers` (its id is `ANSWERS_FORM` in `web/src/order/answers.ts`), through the figaro-forms `FormsClient`: retain the form, wait for it to load, set the path, release. Nothing else is written, and no other form is touched.
+An opened ask has a note field and four buttons: Yes, No, Later, Other (Other needs a note). A tap writes one key on one form, retained by its name `@asks-answers` (`ANSWERS_FORM` in `web/src/order/answers.ts`; the daemon resolves the name to the form's id), through the figaro-forms `FormsClient`: retain the form, wait for it to load, set the path, release. Nothing else is written, and no other form is touched.
 
 - Path: `answers.<form>.<kind>.<key>`, kind `pending` or `queue`. `<form>` is the asking form's id without `@`; `<form>` and `<key>` are encoded so no segment holds a dot or any other path syntax: `A-Z a-z 0-9 _ -` stay as they are, every other character becomes `~` and two upper-case hex digits per UTF-8 byte (`zanni.pick` is `zanni~2Epick`, `~` is `~7E`).
 - Value: `{choice: "yes" | "no" | "later" | "other", note, at, ask_sha256, by: "boss"}`; `at` is RFC 3339 UTC. `ask_sha256` pins the answer to the ask's text as stored, below.

@@ -1,0 +1,15 @@
+{
+  "note": "How the fake door resolves @<name> the way the daemon does: a name held by one form answers with that form's id; by two, the follow is refused; by none, it falls through to not found. The orders form answers to figchat-orders.",
+  "forms": {
+    "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a": { "name": "asks-answers" },
+    "@c0ffee0bc0ffee0bc0ffee0bc0ffee0b": { "name": "twice" },
+    "@c0ffee0cc0ffee0cc0ffee0cc0ffee0c": { "name": "twice" }
+  },
+  "cases": [
+    { "ref": "@asks-answers", "reply": { "ok": true, "figaro_id": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a" } },
+    { "ref": "@figchat-orders", "reply": { "ok": true, "figaro_id": "@c0ffee00c0ffee00c0ffee00c0ffee00" } },
+    { "ref": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a", "reply": { "ok": true, "figaro_id": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a" } },
+    { "ref": "@twice", "error": "@twice names 2 forms" },
+    { "ref": "@nobody", "error": "not found" }
+  ]
+}

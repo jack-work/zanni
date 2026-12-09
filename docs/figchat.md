@@ -242,8 +242,9 @@ not in atoms.
   second `x` asks the door, which the delegated gateway refuses, and the
   refusal is shown; `X` kills at once, as the pager's does. A bare root creates an aria and attends it with the pit on the Tree.
 - Asks: the pit's Asks view lists the boss's orders, read from the orders form
-  (`ASKS_FORM` in `packages/react/src/jotai/state/asks.ts`) through
-  `boundFormAtom`. Each `orders.<id>` is an object with `text`, `owner`,
+  by its name, `@figchat-orders` (`ASKS_FORM` in
+  `packages/react/src/jotai/state/asks.ts`), through `boundFormAtom`; the
+  daemon resolves the name and figaro-forms binds to the id it answers with. Each `orders.<id>` is an object with `text`, `owner`,
   `from`, `lane`, `tag`, `box`, `note`, `state` and `stages`, a map from
   stage to an ISO time. The stages run filed, lane, ready, cut, live,
   validated; the old states `new`, `taken` and `shipped` read as filed, lane

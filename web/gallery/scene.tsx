@@ -2,7 +2,6 @@ import { createStore, Provider } from "jotai";
 import { createRoot } from "react-dom/client";
 import { AriaClient } from "figaro-forms/aria";
 import { bootAtom, configureTraces } from "zanni-react/jotai";
-import { ASKS_FORM } from "zanni-react/jotai/state/asks";
 import ariaMock from "../../examples/aria-mock.js";
 import head from "../../assets/parla/figaro-head.png";
 import "../src/styles/index.css";
@@ -91,7 +90,6 @@ async function boot(): Promise<void> {
     step: scene.mock?.step ?? 60,
     history: scene.mock?.history,
     pageBytes: 6000,
-    asksForm: ASKS_FORM,
     timers: scene.mock?.steps === undefined ? undefined : steppedTimers(scene.mock.steps),
   }) as MockCore;
   const client = scene.signedOut ? frozenDial() : new AriaClient({ dial: core.dial, pageBytes: 24000 });
