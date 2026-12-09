@@ -296,11 +296,12 @@ not in atoms.
   session, and ask again after every five more young deaths or failed dials: a
   credentialed GET of the page itself with the redirect kept (figaro-forms
   `sessionProbe`). The page's connections share one probe, so a question asked
-  in a storm and its answer serve every connection for five seconds. Any redirect, a 401 or a 403 shows Signed out, which swaps
-  the composer for Retry and Reload, so the page's URL must answer a signed-in
-  session without a redirect. Anything else reads Reconnecting: a quiet word in
-  the status bar, the composer and its draft untouched, and the open turn read
-  again when a socket holds.
+  in a storm and its answer serve every connection for five seconds. Any
+  redirect, a 401 or a 403 shows Signed out, which swaps the composer for Retry
+  and Reload, so the page's URL must answer a signed-in session without a
+  redirect. Anything else reads Reconnecting: a quiet word in the status bar,
+  the composer and its draft untouched, and the open turn read again when a
+  socket holds.
 - Composer: Enter sends, Shift+Enter breaks the line, never during IME
   composition, never on a coarse pointer. While a turn runs the composer gains
   one 40px line (glyph, what is running, elapsed time, Stop, Stop all) and the
