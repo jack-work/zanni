@@ -18,13 +18,14 @@ const shortfall = (from: number, to: number, low: number, high: number): number 
   return gap < 0 ? Math.floor(gap) : Math.ceil(gap);
 };
 
-export function revealNode(box: HTMLElement, node: Element): void {
+export function revealNode(box: HTMLElement, node: Element, scrollPage: boolean): void {
   const at = node.getBoundingClientRect();
   const view = box.getBoundingClientRect();
   const left = view.left + box.clientLeft;
   const top = view.top + box.clientTop;
   box.scrollLeft += shortfall(at.left, at.right, left, left + box.clientWidth);
   box.scrollTop += shortfall(at.top, at.bottom, top, top + box.clientHeight);
+  if (!scrollPage) return;
   const now = node.getBoundingClientRect();
   window.scrollBy(0, shortfall(now.top, now.bottom, 0, window.innerHeight));
 }
@@ -118,6 +119,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
   const scale = mode === "fit" ? fit : mode;
   const kept = useRef<{ x: number; y: number } | undefined>(undefined);
   const rescale = (next: number | "fit"): void => {
+    reader.current = true;
     const box = stage.current;
     if (box) kept.current = { x: (box.scrollLeft + box.clientWidth / 2) / scale, y: (box.scrollTop + box.clientHeight / 2) / scale };
     setZoom(next === "fit" ? "fit" : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next)));
@@ -142,11 +144,22 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
     box.scrollTop = (at.y + at.h / 2 - (b.y - MARGIN)) * scale - box.clientHeight / 2;
   }, [room, scale]);
   const placed = selected !== undefined && layout.boxes.has(selected);
+  const sized = room > 0;
+  const revealed = useRef<string | undefined>(undefined);
+  const reader = useRef(false);
   useEffect(() => {
     const box = stage.current;
-    if (!box || !placed || room === 0) return;
-    for (const el of box.querySelectorAll<SVGGElement>("[data-node]")) if (el.getAttribute("data-node") === selected) revealNode(box, el);
-  }, [selected, placed, room, scale, b.x, b.y, b.w, b.h]);
+    if (!placed) {
+      revealed.current = undefined;
+      return;
+    }
+    if (!box || !sized) return;
+    const first = revealed.current !== selected;
+    if (!first && reader.current) return;
+    revealed.current = selected;
+    reader.current = false;
+    for (const el of box.querySelectorAll<SVGGElement>("[data-node]")) if (el.getAttribute("data-node") === selected) revealNode(box, el, first);
+  }, [selected, placed, sized, scale, b.x, b.y, b.w, b.h]);
   const pct = Math.round(scale * 100);
   return (
     <div className="og-stage-wrap">
@@ -164,7 +177,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
         {pct + "%"}
       </span>
     </div>
-    <div ref={stage} className="og-stage" data-field="stage" data-scale={scale} tabIndex={-1}>
+    <div ref={stage} className="og-stage" data-field="stage" data-scale={scale} tabIndex={-1} onWheel={() => (reader.current = true)} onPointerDown={() => (reader.current = true)} onTouchStart={() => (reader.current = true)}>
       <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={Math.round(width * scale)} height={Math.round(height * scale)} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
         <defs>
           {EDGE_KINDS.map((k) => (
