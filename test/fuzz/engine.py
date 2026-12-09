@@ -297,6 +297,31 @@ def check_quiescent(run):
         run.campaign.extra_quiescent(run)
 
 
+def fling(run, x, y, dy, speed):
+    """Scroll the transcript by dy (negative reads older) at speed px/s.
+
+    Chromium's Input.synthesizeScrollGesture with a touch source never moves the page headless (no
+    touchmove, no scroll), so on a touch profile a finger drags the scroller instead."""
+    if not run.touch:
+        run.cdp.send("Input.synthesizeScrollGesture", {"x": x, "y": y, "yDistance": -dy, "speed": speed, "gestureSourceType": "mouse"})
+        return
+    top, bottom = run.page.evaluate("(() => { const r = document.querySelector('[data-zr-scroll]').getBoundingClientRect(); return [r.top, r.bottom]; })()")
+    room = (bottom - top) * 0.8
+    finger = max(-room, min(room, -dy))
+    y0 = top + (bottom - top) * (0.1 if finger > 0 else 0.9)
+    span = abs(finger) / speed
+    point = lambda y: {"type": "touchMove", "touchPoints": [{"x": x, "y": y, "id": 1}]}
+    run.cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y0, "id": 1}]})
+    t0 = time.monotonic()
+    while True:
+        k = min(1.0, (time.monotonic() - t0) / span) if span > 0 else 1.0
+        run.cdp.send("Input.dispatchTouchEvent", point(y0 + finger * k))
+        if k >= 1.0:
+            break
+        run.page.wait_for_timeout(16)
+    run.cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+
 def clip(s, n=80):
     s = "" if s is None else str(s)
     return json.dumps(s if len(s) <= n else s[:n] + "...(%d chars)" % len(s), ensure_ascii=False)

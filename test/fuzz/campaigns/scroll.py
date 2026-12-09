@@ -1,4 +1,4 @@
-from engine import Campaign, Failure
+from engine import Campaign, Failure, fling
 
 SAMPLER = """
 (() => {
@@ -172,7 +172,7 @@ class Scroll(Campaign):
             if run.cdp is None:
                 return
             x, y = self.centre(run)
-            run.cdp.send("Input.synthesizeScrollGesture", {"x": x, "y": y, "yDistance": -a["dy"], "speed": a["speed"], "gestureSourceType": "touch" if run.touch else "mouse"})
+            fling(run, x, y, a["dy"], a["speed"])
             direction = "up" if a["dy"] < 0 else "down"
         elif k == "wait":
             page.wait_for_timeout(a["ms"])
