@@ -293,9 +293,10 @@ not in atoms.
   reader whose place lay above them is taken to the end, since that place is gone.
 - Storms: five sockets dying young, or five dials in a row that never open (a
   lapsed session's upgrade is redirected to sign in), make figaro-forms ask the
-  session once per storm, and again after every five more failed dials: a
+  session, and ask again after every five more young deaths or failed dials: a
   credentialed GET of the page itself with the redirect kept (figaro-forms
-  `sessionProbe`). Any redirect, a 401 or a 403 shows Signed out, which swaps
+  `sessionProbe`). The page's connections share one probe, so a question asked
+  in a storm and its answer serve every connection for five seconds. Any redirect, a 401 or a 403 shows Signed out, which swaps
   the composer for Retry and Reload, so the page's URL must answer a signed-in
   session without a redirect. Anything else reads Reconnecting: a quiet word in
   the status bar, the composer and its draft untouched, and the open turn read
