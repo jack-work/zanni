@@ -279,6 +279,11 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     const root = scrollRoot();
     last.current = root.scrollTop;
     let touchY = 0;
+    const letGo = () => {
+      touched.current = false;
+      if (pinned.current) put(root, endOf(root));
+      judge(root);
+    };
     const intent = (e: Event) => {
       const t = e.target as Node;
       jumped.current = -Infinity;
@@ -286,15 +291,17 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
         const y = (e as TouchEvent).touches[0]?.clientY ?? 0;
         if (e.type === "touchstart") {
           touchY = y;
-          if ((e as TouchEvent).touches.length <= 1) touched.current = root.contains(t);
+          if ((e as TouchEvent).touches.length <= 1) {
+            const held = touched.current;
+            touched.current = root.contains(t);
+            if (held && !touched.current) letGo();
+          }
         } else if (y > touchY + 2 && root.contains(t)) release();
         return;
       }
       if (e.type === "touchend" || e.type === "touchcancel") {
         if (!touched.current || (e as TouchEvent).touches.length > 0) return;
-        touched.current = false;
-        if (pinned.current) put(root, endOf(root));
-        judge(root);
+        letGo();
         return;
       }
       const up = e instanceof WheelEvent ? e.deltaY < 0 : e instanceof KeyboardEvent ? (UP_KEYS.includes(e.key) || (e.key === " " && e.shiftKey)) && !editable(t) : t === root;
@@ -303,7 +310,7 @@ export function useTranscriptScroll(turns: readonly Held[], pane: RefObject<HTML
     const intents = ["wheel", "keydown", "touchstart", "touchmove", "touchend", "touchcancel", "pointerdown"];
     for (const t of intents) window.addEventListener(t, intent, { passive: true, capture: true });
     const unheld = (e: Event) => {
-      if (e.type === "pagehide" || document.visibilityState === "hidden") touched.current = false;
+      if (touched.current && (e.type === "pagehide" || document.visibilityState === "hidden")) letGo();
     };
     document.addEventListener("visibilitychange", unheld);
     window.addEventListener("pagehide", unheld);

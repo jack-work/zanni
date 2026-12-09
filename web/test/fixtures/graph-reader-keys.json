@@ -1,0 +1,17 @@
+{
+  "cases": [
+    { "key": "ArrowDown", "onStage": true, "reader": true },
+    { "key": "ArrowUp", "onStage": true, "reader": true },
+    { "key": "ArrowLeft", "onStage": true, "reader": true },
+    { "key": "ArrowRight", "onStage": true, "reader": true },
+    { "key": "PageDown", "onStage": true, "reader": true },
+    { "key": "PageUp", "onStage": true, "reader": true },
+    { "key": "Home", "onStage": true, "reader": true },
+    { "key": "End", "onStage": true, "reader": true },
+    { "key": " ", "onStage": true, "reader": true },
+    { "key": "ArrowDown", "onStage": false, "reader": false },
+    { "key": "Enter", "onStage": true, "reader": false },
+    { "key": "a", "onStage": true, "reader": false },
+    { "key": "Tab", "onStage": true, "reader": false }
+  ]
+}

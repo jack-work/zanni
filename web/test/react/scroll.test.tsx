@@ -1,4 +1,5 @@
 import { act, render } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { createRef, useEffect, useRef, type RefObject } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchScroll, useTranscriptScroll, type TranscriptScroll } from "zanni-react";
@@ -528,5 +529,37 @@ describe("useTranscriptScroll", () => {
     expect(near![0], "and starts well after the first").toBeGreaterThan(30);
     expect(near![2], "turns above the window are one spacer").toBe(true);
     expect(far![0], "nothing is left between the window and the tail").toBe(far![1]);
+  });
+});
+
+describe("a finger hold that ends without its touchend", () => {
+  const { cases } = JSON.parse(readFileSync("test/fixtures/scroll-hold-release.json", "utf8")) as { cases: { release: string; readerScrolledUp: boolean; scrollTop: number }[] };
+  const ends: Record<string, (root: HTMLElement) => void> = {
+    hidden: () => {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+    },
+    pagehide: () => {
+      window.dispatchEvent(new Event("pagehide"));
+    },
+    "touch outside": () => {
+      document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    },
+    touchend: (root) => {
+      root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+    },
+  };
+  it.each(cases)("$release, reader scrolled up: $readerScrolledUp, leaves the view at $scrollTop", ({ release, readerScrolledUp, scrollTop }) => {
+    const { root, sizes, again } = scene(12);
+    again(13);
+    act(() => {
+      root.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+      if (readerScrolledUp) window.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, bubbles: true }));
+    });
+    sizes.height = 6000;
+    again(14);
+    expect(root.scrollTop, "held: the reply does not slide the text").toBe(4200);
+    act(() => ends[release]!(root));
+    expect(root.scrollTop).toBe(scrollTop);
   });
 });
