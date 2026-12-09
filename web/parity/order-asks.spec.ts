@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fakeRpc, test, expect, type MockCore } from "./fixtures";
 
-const ANSWERS_FORM = /export const ANSWERS_FORM = "(@[0-9a-f]+)"/.exec(readFileSync(new URL("../src/order/answers.ts", import.meta.url), "utf8"))![1]!;
+const ANSWERS_ID = "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a";
 
 interface AnswersCore extends MockCore {
   forms: Record<string, any>;
@@ -59,8 +59,8 @@ function roles(): Role[] {
 }
 
 async function visit(page: import("@playwright/test").Page, hash: string, o: { writable?: string[]; answers?: Record<string, unknown> } = {}): Promise<{ errors: string[]; core: AnswersCore }> {
-  const forms = { [ANSWERS_FORM]: { name: "asks-answers", ...(o.answers ? { answers: o.answers } : {}) } };
-  const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms, writable: o.writable ?? [ANSWERS_FORM] }) as AnswersCore;
+  const forms = { [ANSWERS_ID]: { name: "asks-answers", ...(o.answers ? { answers: o.answers } : {}) } };
+  const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms, writable: o.writable ?? [ANSWERS_ID] }) as AnswersCore;
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && !(shooting && SHOT_STYLE.test(m.text())) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -152,7 +152,7 @@ test.describe("the asks board against the fake door", () => {
 const SEAM_TEXT = JSON.stringify([WIDGET, "queue", "c0de-seam", ["Go on lanes L1-L3.", "Design closed. Build on zanni lane/c0de-seam deadbeef7."]]);
 const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
 const SEAM_PATH = ["answers", WIDGET.slice(1), "queue", "c0de-seam"];
-const seamAnswer = (core: AnswersCore) => SEAM_PATH.reduce((v: any, k) => v?.[k], core.forms[ANSWERS_FORM]);
+const seamAnswer = (core: AnswersCore) => SEAM_PATH.reduce((v: any, k) => v?.[k], core.forms[ANSWERS_ID]);
 const sets = (core: AnswersCore) => core.calls.filter((c) => c.method === "figaro.set");
 
 test.describe("answering an ask against the fake door", () => {
@@ -169,9 +169,10 @@ test.describe("answering an ask against the fake door", () => {
     const stored = seamAnswer(core);
     expect(stored).toMatchObject({ choice: "other", note: "Start with L1.", ask_sha256: sha(SEAM_TEXT), by: "boss" });
     expect(new Date(stored.at).toISOString()).toBe(stored.at);
-    expect(sets(core).map((c) => c.params.figaro_id)).toEqual([ANSWERS_FORM]);
+    expect(sets(core).map((c) => c.params.figaro_id)).toEqual([ANSWERS_ID]);
+    expect(core.calls.filter((c) => c.method === "figaro.follow").map((c) => c.params.figaro_id)).toContain("@asks-answers");
     expect(core.sets!.flatMap((s) => s.keys).every((k) => k.startsWith("answers."))).toBe(true);
-    expect(core.forms[ANSWERS_FORM].name).toBe("asks-answers");
+    expect(core.forms[ANSWERS_ID].name).toBe("asks-answers");
     expect(errors).toEqual([]);
   });
 
@@ -184,7 +185,7 @@ test.describe("answering an ask against the fake door", () => {
     await expect(box.locator("[data-choice=yes]")).toBeEnabled();
     await page.waitForTimeout(1500);
     expect(sets(core)).toHaveLength(1);
-    expect(core.refused).toEqual([ANSWERS_FORM]);
+    expect(core.refused).toEqual([ANSWERS_ID]);
     await ask(page, askId("pending", CROWN, "undated")).locator(".ord-ask-head").click();
     await expect(ask(page, askId("pending", CROWN, "undated")).locator("[data-field=answer]")).toHaveAttribute("data-state", "none");
     expect(errors.filter((e) => !/denied/.test(e))).toEqual([]);

@@ -28,7 +28,6 @@ export interface MockOptions {
   step?: number;
   history?: number;
   pageBytes?: number;
-  asksForm?: string;
   timers?: { set(fn: () => void, ms: number): unknown; clear(handle: unknown): void };
 }
 

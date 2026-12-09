@@ -2,7 +2,7 @@ import { isObject, type EditResult, type FormsClient, type Json, type JsonObject
 import { bare } from "./charter";
 import type { AskKind, BoardAsk } from "./board";
 
-export const ANSWERS_FORM = "@b8a995b44477924b5486e2ccc53ae286";
+export const ANSWERS_FORM = "@asks-answers";
 const ANSWERS_KEY = "answers";
 const BY = "boss";
 const READY_MS = 15_000;
