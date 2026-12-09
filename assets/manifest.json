@@ -899,7 +899,7 @@
       "standalone": true,
       "dir": "v2",
       "files": [
-        "z2-tokens.css",
+        "z2-theme-registro.css",
         "z2-control.css",
         "z2.css",
         "z2-registro.css",
