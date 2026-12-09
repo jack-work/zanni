@@ -1,0 +1,59 @@
+{
+ "$description": "the v1 look (gesso's parchment and velvet stage), for personal sites",
+ "palette": {
+  "$type": "color",
+  "light": {
+   "ground": {"$value": {"colorSpace": "srgb", "components": [0.9059, 0.8314, 0.7686], "hex": "#E7D4C4"}},
+   "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.8627, 0.7686, 0.6902], "hex": "#DCC4B0"}},
+   "ink": {"$value": {"colorSpace": "srgb", "components": [0.1686, 0.102, 0.0824], "hex": "#2B1A15"}},
+   "muted": {"$value": {"colorSpace": "srgb", "components": [0.4196, 0.2902, 0.2392], "hex": "#6B4A3D"}},
+   "rule": {"$value": {"colorSpace": "srgb", "components": [0.8039, 0.702, 0.6235], "hex": "#CDB39F"}},
+   "line": {"$value": {"colorSpace": "srgb", "components": [0.7608, 0.651, 0.5647], "hex": "#C2A690"}},
+   "accent": {"$value": {"colorSpace": "srgb", "components": [0.4902, 0.1804, 0.1804], "hex": "#7D2E2E"}},
+   "accent-ink": {"$value": {"colorSpace": "srgb", "components": [0.4902, 0.1804, 0.1804], "hex": "#7D2E2E"}},
+   "on-accent": {"$value": {"colorSpace": "srgb", "components": [0.9647, 0.9294, 0.8863], "hex": "#F6EDE2"}},
+   "focus": {"$value": {"colorSpace": "srgb", "components": [0.3961, 0.2863, 0.0745], "hex": "#654913"}},
+   "ok": {"$value": {"colorSpace": "srgb", "components": [0.1882, 0.3373, 0.1216], "hex": "#30561F"}},
+   "warn": {"$value": {"colorSpace": "srgb", "components": [0.451, 0.2902, 0.0471], "hex": "#734A0C"}},
+   "fail": {"$value": {"colorSpace": "srgb", "components": [0.5843, 0.1647, 0.1333], "hex": "#952A22"}},
+   "hot": {"$value": {"colorSpace": "srgb", "components": [0.5843, 0.1647, 0.1333], "hex": "#952A22"}}
+  },
+  "dark": {
+   "ground": {"$value": {"colorSpace": "srgb", "components": [0.102, 0.051, 0.0588], "hex": "#1A0D0F"}},
+   "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.1529, 0.0706, 0.0824], "hex": "#271215"}},
+   "ink": {"$value": {"colorSpace": "srgb", "components": [0.9412, 0.8745, 0.7843], "hex": "#F0DFC8"}},
+   "muted": {"$value": {"colorSpace": "srgb", "components": [0.6471, 0.5333, 0.4824], "hex": "#A5887B"}},
+   "rule": {"$value": {"colorSpace": "srgb", "components": [0.2314, 0.149, 0.1255], "hex": "#3B2620"}},
+   "line": {"$value": {"colorSpace": "srgb", "components": [0.2902, 0.1686, 0.1725], "hex": "#4A2B2C"}},
+   "accent": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "accent-ink": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "on-accent": {"$value": {"colorSpace": "srgb", "components": [0.102, 0.051, 0.0588], "hex": "#1A0D0F"}},
+   "focus": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "ok": {"$value": {"colorSpace": "srgb", "components": [0.6118, 0.7686, 0.4784], "hex": "#9CC47A"}},
+   "warn": {"$value": {"colorSpace": "srgb", "components": [0.8863, 0.698, 0.3608], "hex": "#E2B25C"}},
+   "fail": {"$value": {"colorSpace": "srgb", "components": [0.9255, 0.4784, 0.3922], "hex": "#EC7A64"}},
+   "hot": {"$value": {"colorSpace": "srgb", "components": [0.9255, 0.4784, 0.3922], "hex": "#EC7A64"}}
+  }
+ },
+ "fs": {
+  "$type": "dimension",
+  "xs": {"$value": {"value": 13, "unit": "px"}},
+  "sm": {"$value": {"value": 14, "unit": "px"}},
+  "base": {"$value": {"value": 16, "unit": "px"}},
+  "md": {"$value": {"value": 18, "unit": "px"}},
+  "lg": {"$value": {"value": 21, "unit": "px"}},
+  "xl": {"$value": {"value": 24, "unit": "px"}},
+  "2xl": {"$value": {"value": 29, "unit": "px"}},
+  "3xl": {"$value": {"value": 36, "unit": "px"}}
+ },
+ "space": {
+  "$type": "dimension",
+  "1": {"$value": {"value": 3, "unit": "px"}},
+  "2": {"$value": {"value": 5, "unit": "px"}},
+  "3": {"$value": {"value": 10, "unit": "px"}},
+  "4": {"$value": {"value": 15, "unit": "px"}},
+  "5": {"$value": {"value": 20, "unit": "px"}},
+  "6": {"$value": {"value": 30, "unit": "px"}},
+  "7": {"$value": {"value": 40, "unit": "px"}}
+ }
+}

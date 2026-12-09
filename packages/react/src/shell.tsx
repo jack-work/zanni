@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useBar } from "./bar";
 import { useMedia } from "./lib/media";
-import { useTheme, type Theme } from "./theme";
+import { useScheme, type Scheme } from "./scheme";
 
 export type ShellSlot = "mark" | "identity" | "nav" | "status" | "tools" | "actions";
 export type ShellSlots = Partial<Record<ShellSlot, ReactNode>>;
@@ -15,7 +15,7 @@ export interface ShellProps {
   readonly fold?: readonly ShellSlot[];
   readonly breakpoint?: number;
   readonly storage: string;
-  readonly onTheme?: (theme: Theme) => void;
+  readonly onScheme?: (scheme: Scheme) => void;
   readonly hosts: (hosts: ShellHosts) => void;
 }
 
@@ -23,8 +23,8 @@ const ORDER: readonly ShellSlot[] = ["mark", "identity", "nav", "status", "tools
 const FOLDED: readonly ShellSlot[] = ["nav", "status", "tools"];
 const BRAND: readonly ShellSlot[] = ["mark", "identity"];
 
-export function Shell({ header, fold = FOLDED, breakpoint = 900, storage, onTheme, hosts }: ShellProps) {
-  const [theme, toggleTheme] = useTheme(storage, onTheme);
+export function Shell({ header, fold = FOLDED, breakpoint = 900, storage, onScheme, hosts }: ShellProps) {
+  const [scheme, toggleScheme] = useScheme(storage, onScheme);
   const narrow = useMedia("(max-width: " + (breakpoint - 1) + "px)");
   const [menu, setMenu] = useState(false);
   const bar = useRef<HTMLElement | null>(null);
@@ -75,7 +75,7 @@ export function Shell({ header, fold = FOLDED, breakpoint = 900, storage, onThem
       {header[slot]}
     </div>
   );
-  const nextTheme = theme === "dark" ? "light" : "dark";
+  const nextScheme = scheme === "dark" ? "light" : "dark";
   const folded = ORDER.filter((s) => present(s) && inFold(s));
 
   return (
@@ -84,9 +84,9 @@ export function Shell({ header, fold = FOLDED, breakpoint = 900, storage, onThem
         <div className="zr-bar-brand">{BRAND.filter((s) => present(s) && !inFold(s)).map(slotNode)}</div>
         <div id={foldId} className="zr-bar-fold" data-open={menu ? "" : undefined} onClick={(e) => narrow && (e.target as Element).closest("a, button") && setMenu(false)} onChange={() => narrow && setMenu(false)}>
           {folded.map(slotNode)}
-          <button id="b-theme" className="zr-bar-toggle" data-slot="tool" title={"switch to " + nextTheme} onClick={toggleTheme}>
-            {theme === "dark" ? "☀" : "☾"}
-            <span className="zr-bar-label"> {nextTheme}</span>
+          <button id="b-scheme" className="zr-bar-toggle" data-slot="tool" title={"switch to " + nextScheme} onClick={toggleScheme}>
+            {scheme === "dark" ? "☀" : "☾"}
+            <span className="zr-bar-label"> {nextScheme}</span>
           </button>
         </div>
         {present("actions") && !inFold("actions") && slotNode("actions")}

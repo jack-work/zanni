@@ -29,7 +29,7 @@ function link(id, text, href) {
 
 function Page() {
   const [crumb] = useState("src/long.go");
-  const onTheme = useCallback((t) => note("theme", t), []);
+  const onScheme = useCallback((t) => note("scheme", t), []);
   const hosts = useCallback(mount, []);
   return h(Shell, {
     header: {
@@ -42,7 +42,7 @@ function Page() {
     },
     fold: ["mark", "nav", "status", "tools"],
     storage: "paperd",
-    onTheme,
+    onScheme,
     hosts,
   });
 }
