@@ -21,13 +21,13 @@ function pair(page: string, key: string, name: string, width: number, height: nu
   text.textContent = note;
   const row = document.createElement("div");
   row.className = "gi-pair";
-  for (const theme of ["light", "dark"]) {
+  for (const scheme of ["light", "dark"]) {
     const frame = document.createElement("iframe");
     frame.loading = "lazy";
     frame.width = String(width);
     frame.height = String(height);
-    frame.title = `${name} (${theme})`;
-    frame.src = `./${page}.html?${key}=${name}&theme=${theme}`;
+    frame.title = `${name} (${scheme})`;
+    frame.src = `./${page}.html?${key}=${name}&scheme=${scheme}`;
     row.append(frame);
   }
   item.append(title, text, row);
