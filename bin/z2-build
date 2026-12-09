@@ -1,22 +1,306 @@
 #!/usr/bin/env python3
-"""z2-build: zanni2 tokens from ONE source (assets/v2/tokens.json).
-
-  z2-build            write assets/v2/z2-tokens.css and assets/v2/z2-vega-theme.json
-  z2-build --check    write nothing; exit 1 if a generated file is stale OR any contrast rule fails:
-                        every text token >= 4.5:1 (WCAG AA) on --z-ground AND --z-ground-2,
-                        --z-on-accent >= 4.5:1 on --z-accent,
-                        every series colour >= 3:1 on both grounds (graphics, WCAG 1.4.11),
-                        any two series colours >= 0.07 apart in OKLab (distinguishable),
-                      in BOTH schemes (light, dark) and BOTH themes (band, figaro).
-  z2-build --report   print every ratio (the audit table)
-"""
-import json, math, pathlib, sys
+import copy, json, math, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets/v2/tokens.json"
+TOKENS = ROOT / "assets/v2/tokens"
+RESOLVER = TOKENS / "zanni.resolver.json"
 CSS = ROOT / "assets/v2/z2-tokens.css"
 VEGA = ROOT / "assets/v2/z2-vega-theme.json"
+NS = "info.kelliher.zanni"
 SCHEMES = ("light", "dark")
+GENERIC = {"serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif",
+           "ui-sans-serif", "ui-monospace", "ui-rounded", "math", "emoji", "fangsong"}
+ALIAS = re.compile(r"^\{([^{}]+)\}$")
+NAME = re.compile(r"^[A-Za-z0-9_-]+$")
+HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+FAMILY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]*$")
+CSS_NAME = re.compile(r"^--[A-Za-z0-9-]+$")
+CSS_LENGTH = re.compile(r"^[0-9]+(\.[0-9]+)?(ch|em|rem|px|%)$")
+USAGE = """z2-build: zanni2 tokens from ONE source, W3C Design Tokens (DTCG) 2025.10.
+
+The source is assets/v2/tokens/zanni.resolver.json (Resolver Module): a base set every theme
+shares, a theme modifier (one context per site look, chosen by data-theme on <html>) and a
+scheme modifier (light, dark). Token files follow the Format and Color Modules.
+
+  z2-build            write assets/v2/z2-tokens.css (every theme, picked by data-theme), one
+                      assets/v2/z2-theme-<name>.css per theme (that theme alone, for a site
+                      that wears one look) and assets/v2/z2-vega-theme.json
+  z2-build --check    write nothing; exit 1 if a generated file is stale OR any contrast rule fails
+  z2-build --report   print every ratio (the audit table)
+
+The contrast law lives in the tokens (color group, $extensions info.kelliher.zanni): every rule
+is checked in every theme and both schemes. The control rules (44px hit) are checked here.
+"""
+
+
+class TokenError(Exception):
+    pass
+
+
+def pointer(doc, ref):
+    node = doc
+    for part in ref.lstrip("#/").split("/"):
+        node = node[part]
+    return node
+
+
+def sources(resolver, inputs):
+    out = []
+
+    def load(src, tag):
+        if "$ref" in src:
+            ref = src["$ref"]
+            if ref.startswith("#/"):
+                return expand(pointer(resolver, ref), tag)
+            return [(json.loads((TOKENS / ref).read_text()), tag, ref)]
+        return [(src, tag, "inline")]
+
+    def expand(entry, tag):
+        docs = []
+        for s in entry["sources"]:
+            docs += load(s, tag)
+        return docs
+
+    for step in resolver["resolutionOrder"]:
+        ref = step["$ref"]
+        kind, name = ref.lstrip("#/").split("/")
+        node = pointer(resolver, ref)
+        if kind == "sets":
+            out += expand(node, name)
+        else:
+            ctx = inputs.get(name, node.get("default"))
+            if ctx not in node["contexts"]:
+                raise TokenError(f"modifier {name}: no context {ctx!r}")
+            for s in node["contexts"][ctx]:
+                out += load(s, name)
+    return out
+
+
+def merge(docs):
+    tokens, groups = {}, {}
+
+    def walk(node, path, inherited, tag, origin):
+        group = groups.setdefault(path, {})
+        for k, v in node.items():
+            if k.startswith("$") and k != "$value":
+                if k == "$extensions":
+                    for ns, data in v.items():
+                        group.setdefault("$extensions", {}).setdefault(ns, {}).update(data)
+                else:
+                    group[k] = v
+        typ = node.get("$type", inherited)
+        for k, v in node.items():
+            if k.startswith("$"):
+                continue
+            if not NAME.match(k):
+                raise TokenError(f"{origin}: bad name {k!r} (letters, digits, - and _ only)")
+            p = path + (k,)
+            if not isinstance(v, dict):
+                raise TokenError(f"{origin}: {'.'.join(p)} is not a token or group")
+            if "$value" in v:
+                t = copy.deepcopy(v)
+                t.setdefault("$type", typ)
+                t["_from"] = tag
+                tokens.pop(p, None)
+                tokens[p] = t
+            else:
+                walk(v, p, typ, tag, origin)
+
+    for doc, tag, origin in docs:
+        walk(doc, (), None, tag, origin)
+    return tokens, groups
+
+
+def resolve(tokens):
+    done = {}
+
+    def get(p, seen):
+        if p in done:
+            return done[p]
+        if p in seen:
+            raise TokenError(f"alias loop at {'.'.join(p)}")
+        if p not in tokens:
+            raise TokenError(f"alias to a missing token {'.'.join(p)}")
+        t = tokens[p]
+        v, tags = t["$value"], {t["_from"]}
+        m = ALIAS.match(v) if isinstance(v, str) else None
+        if m:
+            q = tuple(m.group(1).split("."))
+            target = get(q, seen | {p})
+            if tokens[q]["$type"] != t["$type"]:
+                raise TokenError(f"{'.'.join(p)} ({t['$type']}) aliases {'.'.join(q)} ({tokens[q]['$type']})")
+            v, tags = target["value"], tags | target["tags"]
+        ext = t.get("$extensions", {}).get(NS, {})
+        if "css" in ext and not (isinstance(ext["css"], str) and CSS_NAME.match(ext["css"])):
+            raise TokenError(f"{'.'.join(p)}: css name {ext['css']!r} is not a custom property")
+        done[p] = {"value": check_value(p, t["$type"], v), "type": t["$type"], "tags": tags, "ext": ext}
+        return done[p]
+
+    for p in tokens:
+        get(p, frozenset())
+    return done
+
+
+def nested(v):
+    if isinstance(v, str):
+        return "{" in v or "}" in v
+    if isinstance(v, dict):
+        return "$ref" in v or any(nested(x) for x in v.values())
+    if isinstance(v, list):
+        return any(nested(x) for x in v)
+    return False
+
+
+def number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def check_value(p, typ, v):
+    where = ".".join(p)
+    if nested(v):
+        raise TokenError(f"{where}: an alias inside a value ({v!r}); only a whole-value alias resolves")
+    if typ == "color":
+        ok = (isinstance(v, dict) and set(v) <= {"colorSpace", "components", "alpha", "hex"}
+              and v.get("colorSpace") == "srgb" and isinstance(v.get("hex"), str) and HEX.match(v["hex"])
+              and isinstance(v.get("components"), list) and len(v["components"]) == 3
+              and all(number(c) and 0 <= c <= 1 for c in v["components"])
+              and (number(v.get("alpha", 1)) and 0 <= v.get("alpha", 1) <= 1))
+        if ok:
+            ok = all(abs(c * 255 - b) <= 1 for c, b in zip(v["components"], (int(v["hex"][i:i + 2], 16) for i in (1, 3, 5))))
+            if not ok:
+                raise TokenError(f"{where}: components {v['components']} disagree with hex {v['hex']}")
+    elif typ == "dimension":
+        ok = isinstance(v, dict) and set(v) == {"value", "unit"} and number(v["value"]) and v["unit"] in ("px", "rem")
+    elif typ == "number":
+        ok = number(v)
+    elif typ == "fontFamily":
+        names = [v] if isinstance(v, str) else v
+        ok = isinstance(names, list) and bool(names) and all(isinstance(n, str) and FAMILY.match(n) for n in names)
+    else:
+        raise TokenError(f"{where}: $type {typ!r} is not one z2-build writes")
+    if not ok:
+        raise TokenError(f"{where}: {v!r} is not a valid {typ}")
+    return v
+
+
+def hexof(c):
+    return c["hex"]
+
+
+def css_value(t):
+    v, typ = t["value"], t["type"]
+    if typ == "color":
+        if v.get("colorSpace") != "srgb" or "hex" not in v:
+            raise TokenError(f"colour {v} needs colorSpace srgb and a hex")
+        a = v.get("alpha", 1)
+        if a == 1:
+            return v["hex"]
+        h = v["hex"].lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        return f"rgba({r}, {g}, {b}, {a})"
+    if typ == "dimension":
+        return f"{v['value']}{v['unit']}"
+    if typ == "number":
+        return str(v)
+    if typ == "fontFamily":
+        names = [v] if isinstance(v, str) else v
+        return ", ".join(n if n in GENERIC else f'"{n}"' for n in names)
+    raise TokenError(f"no CSS for $type {typ}")
+
+
+def css_name(p, t):
+    if "css" in t["ext"]:
+        return t["ext"]["css"]
+    rest = p[1:] if p[0] == "color" else p
+    return "--z-" + "-".join(rest)
+
+
+def emitted(p):
+    return p[0] != "palette"
+
+
+def build(resolver):
+    themes = list(resolver["modifiers"]["theme"]["contexts"])
+    out, groups = {}, None
+    for th in themes:
+        out[th] = {}
+        for sc in SCHEMES:
+            tokens, g = merge(sources(resolver, {"theme": th, "scheme": sc}))
+            out[th][sc] = resolve(tokens)
+            groups = groups or g
+    return themes, out, groups
+
+
+def ld(a, b):
+    return a if a == b else f"light-dark({a}, {b})"
+
+
+def group_css(groups):
+    out = []
+    for path, data in groups.items():
+        for name, value in data.get("$extensions", {}).get(NS, {}).get("css", {}).items():
+            if not (CSS_NAME.match(name) and isinstance(value, str) and CSS_LENGTH.match(value)):
+                raise TokenError(f"{'.'.join(path)}: css {name!r}: {value!r} is not a custom property and a length")
+            out.append((name, value))
+    return out
+
+
+def declarations(res, th, themed):
+    light, dark = res[th]["light"], res[th]["dark"]
+    return [(css_name(p, t), ld(css_value(t), css_value(dark[p])))
+            for p, t in sorted(light.items(), key=lambda kv: kv[0][0] != "color")
+            if emitted(p) and ("theme" in t["tags"]) == themed]
+
+
+def block(sel, decls):
+    return [f"{sel} {{"] + [f"  {n}: {v};" for n, v in decls] + ["}"]
+
+
+SCHEME_PINS = [':root[data-scheme="light"] { color-scheme: light; }', ':root[data-scheme="dark"] { color-scheme: dark; }']
+
+
+def css_all(resolver, themes, res, groups):
+    default = resolver["modifiers"]["theme"].get("default", themes[0])
+    out = block(":root", group_css(groups) + declarations(res, default, False))
+    for th in themes:
+        sel = f':root, [data-theme="{th}"]' if th == default else f'[data-theme="{th}"]'
+        out += block(sel, declarations(res, th, True))
+    return "\n".join(out + SCHEME_PINS) + "\n"
+
+
+def css_one(th, res, groups):
+    decls = dict(group_css(groups) + declarations(res, th, False))
+    decls.update(declarations(res, th, True))
+    return "\n".join(block(f':root, [data-theme="{th}"]', decls.items()) + SCHEME_PINS) + "\n"
+
+
+def ramp(tok, name):
+    return [hexof(tok[p]["value"]) for p in tok if p[:2] == ("color", name)]
+
+
+def vega(themes, res):
+    out = {}
+    for th in themes:
+        for sc in SCHEMES:
+            tok = res[th][sc]
+            c = lambda r: hexof(tok[("color", r)]["value"])
+            fs = lambda k: tok[("fs", k)]["value"]["value"]
+            font = css_value(tok[("font",)])
+            out[f"{th}-{sc}"] = {
+                "background": c("ground"),
+                "font": font,
+                "title": {"color": c("ink"), "fontSize": fs("lg"), "font": font, "fontWeight": 700},
+                "axis": {"domainColor": c("line"), "gridColor": c("rule"), "tickColor": c("line"),
+                         "labelColor": c("muted"), "titleColor": c("ink"),
+                         "labelFontSize": fs("xs"), "titleFontSize": fs("sm")},
+                "legend": {"labelColor": c("muted"), "titleColor": c("ink"),
+                           "labelFontSize": fs("xs"), "titleFontSize": fs("sm")},
+                "view": {"stroke": c("rule")},
+                "range": {"category": ramp(tok, "series"), "ramp": ramp(tok, "seq"),
+                          "diverging": ramp(tok, "div"), "heatmap": ramp(tok, "seq")},
+                "mark": {"color": ramp(tok, "series")[0]},
+            }
+    return json.dumps(out, indent=1) + "\n"
 
 
 def rgb(h):
@@ -48,122 +332,77 @@ def oklab(h):
             0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
 
 
-def ld(pair):
-    a, b = pair
-    return a if a == b else f"light-dark({a}, {b})"
+def pick(tok, patterns):
+    got = []
+    for pat in patterns:
+        parts = tuple(pat.split("."))
+        for p in tok:
+            if p[0] != "color" or tok[p]["type"] != "color":
+                continue
+            rest = p[1:]
+            if rest == parts or (parts[-1] == "*" and len(rest) == len(parts) and rest[:-1] == parts[:-1]):
+                got.append((".".join(rest), hexof(tok[p]["value"])))
+    return got
 
 
-def css(t):
-    sh = t["shared"]
-    out = []
-    for name, th in t["themes"].items():
-        sel = ":root, [data-theme=\"band\"]" if name == "band" else f"[data-theme=\"{name}\"]"
-        out.append(f"{sel} {{")
-        for k, v in th["colors"].items():
-            out.append(f"  {k}: {ld(v)};")
-        for k, v in th["type"].items():
-            out.append(f"  --z-fs-{k}: {v}px;")
-        for i, v in enumerate(th["space"], 1):
-            out.append(f"  --z-space-{i}: {v}px;")
-        out.append("}")
-    out.append(":root {")
-    for i, p in enumerate(sh["series"], 1):
-        out.append(f"  --z-series-{i}: {ld(p)};")
-    for i, p in enumerate(sh["seq"], 1):
-        out.append(f"  --z-seq-{i}: {ld(p)};")
-    for i, p in enumerate(sh["div"], 1):
-        out.append(f"  --z-div-{i}: {ld(p)};")
-    out.append(f"  --z-tint: {ld(sh['tint'])};")
-    out.append(f"  --z-shadow: {ld(sh['shadow'])};")
-    out.append(f"  --z-measure: {sh['measure']};")
-    for size in ("compact", "default"):
-        for k, v in sh["control"][size].items():
-            out.append(f"  --z-control-{k}-{size}: {v}px;")
-    out.append(f"  --z-control-hit: {sh['control']['hit']}px;")
-    for k, v in sh["leading"].items():
-        out.append(f"  --z-leading-{k}: {v};")
-    for i, v in enumerate(sh["radius"], 1):
-        out.append(f"  --z-radius-{i}: {v}px;")
-    out.append(f"  --z-font: {sh['font']};")
-    out.append(f"  --z-mono: {sh['mono']};")
-    out.append("}")
-    out.append(":root[data-scheme=\"light\"] { color-scheme: light; }")
-    out.append(":root[data-scheme=\"dark\"] { color-scheme: dark; }")
-    return "\n".join(out) + "\n"
-
-
-def vega(t):
-    """A Vega-Lite config per theme x scheme, so figaro-written charts inherit the look (vega-embed {config: ...})."""
-    sh = t["shared"]
-    out = {}
-    for name, th in t["themes"].items():
-        for i, sc in enumerate(SCHEMES):
-            c = {k: v[i] for k, v in th["colors"].items()}
-            out[f"{name}-{sc}"] = {
-                "background": c["--z-ground"],
-                "font": sh["font"],
-                "title": {"color": c["--z-ink"], "fontSize": th["type"]["lg"], "font": sh["font"], "fontWeight": 700},
-                "axis": {"domainColor": c["--z-line"], "gridColor": c["--z-rule"], "tickColor": c["--z-line"],
-                         "labelColor": c["--z-muted"], "titleColor": c["--z-ink"],
-                         "labelFontSize": th["type"]["xs"], "titleFontSize": th["type"]["sm"]},
-                "legend": {"labelColor": c["--z-muted"], "titleColor": c["--z-ink"],
-                           "labelFontSize": th["type"]["xs"], "titleFontSize": th["type"]["sm"]},
-                "view": {"stroke": c["--z-rule"]},
-                "range": {"category": [p[i] for p in sh["series"]], "ramp": [p[i] for p in sh["seq"]],
-                          "diverging": [p[i] for p in sh["div"]], "heatmap": [p[i] for p in sh["seq"]]},
-                "mark": {"color": sh["series"][0][i]},
-            }
-    return json.dumps(out, indent=1) + "\n"
-
-
-def audit(t):
-    rows, fails = [], []
-    sh = t["shared"]
-    for name, th in t["themes"].items():
-        for i, sc in enumerate(SCHEMES):
-            c = {k: v[i] for k, v in th["colors"].items()}
-            grounds = (c["--z-ground"], c["--z-ground-2"])
-            for k in t["text_tokens"]:
-                r = min(ratio(c[k], g) for g in grounds)
-                rows.append((name, sc, k, c[k], r, 4.5))
-            rows.append((name, sc, "--z-on-accent/accent", c["--z-on-accent"], ratio(c["--z-on-accent"], c["--z-accent"]), 4.5))
-            for n, p in enumerate(sh["series"], 1):
-                rows.append((name, sc, f"--z-series-{n}", p[i], min(ratio(p[i], g) for g in grounds), 3.0))
-    for i, sc in enumerate(SCHEMES):
-        cols = [p[i] for p in sh["series"]]
-        d = min(math.dist(oklab(a), oklab(b)) for j, a in enumerate(cols) for b in cols[j + 1:])
-        rows.append(("all", sc, "series min OKLab distance", "", d, 0.07))
-    c = sh["control"]
-    rows.append(("all", "-", "control hit", "", c["hit"], 44))
-    rows.append(("all", "-", "control default h under hit", "", c["hit"] - c["default"]["h"], 0))
-    rows.append(("all", "-", "control compact under default", "", c["default"]["h"] - c["compact"]["h"], 1))
-    for r in rows:
-        if r[4] < r[5]:
-            fails.append(r)
-    return rows, fails
+def audit(themes, res, groups):
+    rules = groups[("color",)].get("$extensions", {}).get(NS, {})
+    rows = []
+    for th in themes:
+        for sc in SCHEMES:
+            tok = res[th][sc]
+            for rule in rules.get("contrast", []):
+                for pat in rule["tokens"] + rule["against"]:
+                    if not pick(tok, [pat]):
+                        rows.append((th, sc, f"{pat} (no such colour role)", "", 0, rule["min"]))
+                against = [v for _, v in pick(tok, rule["against"])]
+                for name, v in pick(tok, rule["tokens"]):
+                    rows.append((th, sc, name, v, min((ratio(v, g) for g in against), default=0), rule["min"]))
+            for rule in rules.get("distinct", []):
+                cols = [v for _, v in pick(tok, rule["tokens"])]
+                if len(cols) < 2:
+                    rows.append((th, sc, f"{'+'.join(rule['tokens'])} (fewer than two colour roles)", "", 0, rule["min"]))
+                    continue
+                d = min(math.dist(oklab(a), oklab(b)) for j, a in enumerate(cols) for b in cols[j + 1:])
+                rows.append((th, sc, f"{'+'.join(rule['tokens'])} min OKLab distance", "", d, rule["min"]))
+    tok = res[themes[0]]["light"]
+    px = lambda *p: tok[("control",) + p]["value"]["value"]
+    rows.append(("all", "-", "control hit", "", px("hit"), 44))
+    rows.append(("all", "-", "control default h under hit", "", px("hit") - px("h", "default"), 0))
+    rows.append(("all", "-", "control compact under default", "", px("h", "default") - px("h", "compact"), 1))
+    return rows, [r for r in rows if r[4] < r[5]]
 
 
 def main():
-    t = json.loads(SRC.read_text())
-    want = {CSS: css(t), VEGA: vega(t)}
-    rows, fails = audit(t)
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(USAGE, end="")
+        return
+    try:
+        resolver = json.loads(RESOLVER.read_text())
+        themes, res, groups = build(resolver)
+        want = {CSS: css_all(resolver, themes, res, groups), VEGA: vega(themes, res)}
+        for th in themes:
+            want[CSS.parent / f"z2-theme-{th}.css"] = css_one(th, res, groups)
+        rows, fails = audit(themes, res, groups)
+    except TokenError as e:
+        print(f"z2-build: TOKEN ERROR {e}", file=sys.stderr)
+        sys.exit(1)
     if "--report" in sys.argv:
-        for name, sc, k, v, r, need in rows:
-            print(f"{name:6} {sc:5} {k:28} {v:8} {r:5.2f} {'ok' if r >= need else 'FAIL'} (>= {need})")
+        for th, sc, k, v, r, need in rows:
+            print(f"{th:8} {sc:5} {k:28} {v:8} {r:5.2f} {'ok' if r >= need else 'FAIL'} (>= {need})")
+    for f in fails:
+        print(f"z2-build: CONTRAST FAIL {f[0]} {f[1]} {f[2]} {f[3]} {f[4]:.2f} < {f[5]}", file=sys.stderr)
     if "--check" in sys.argv:
         stale = [p.name for p, s in want.items() if not p.exists() or p.read_text() != s]
-        for f in fails:
-            print(f"z2-build: CONTRAST FAIL {f[0]} {f[1]} {f[2]} {f[3]} {f[4]:.2f} < {f[5]}", file=sys.stderr)
         if stale:
             print(f"z2-build: STALE {', '.join(stale)} (run bin/z2-build)", file=sys.stderr)
         sys.exit(1 if fails or stale else 0)
     if fails:
-        for f in fails:
-            print(f"z2-build: CONTRAST FAIL {f[0]} {f[1]} {f[2]} {f[3]} {f[4]:.2f} < {f[5]}", file=sys.stderr)
         sys.exit(1)
     for p, s in want.items():
         p.write_text(s)
-    print(f"z2-build: {CSS.name} {len(want[CSS])} B, {VEGA.name} {len(want[VEGA])} B; {len(rows)} contrast rules pass")
+    sizes = ", ".join(f"{p.name} {len(t)} B" for p, t in want.items())
+    print(f"z2-build: {sizes}; {len(rows)} contrast rules pass")
 
 
 if __name__ == "__main__":

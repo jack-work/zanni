@@ -6,7 +6,7 @@ import { createServer } from "vite";
 const FIXED = new Date("2026-11-25T12:00:00-05:00");
 const out = process.env.GALLERY_OUT ?? "/var/tmp/zanni-gallery";
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const themes = process.argv.includes("--light") ? ["light"] : process.argv.includes("--dark") ? ["dark"] : ["light", "dark"];
+const schemes = process.argv.includes("--light") ? ["light"] : process.argv.includes("--dark") ? ["dark"] : ["light", "dark"];
 
 const server = await createServer({ configFile: new URL("../vite.config.ts", import.meta.url).pathname, server: { port: 0, host: "127.0.0.1" }, logLevel: "error" });
 await server.listen();
@@ -19,7 +19,7 @@ async function listOf(page, global) {
   return page.evaluate((g) => window[g][g === "gallery" ? "scenes" : "parts"], global);
 }
 
-async function shoot(item, kind, theme) {
+async function shoot(item, kind, scheme) {
   const phone = kind === "scene" && item.frame === "phone";
   const context = await browser.newContext({
     viewport: { width: item.width, height: item.height },
@@ -27,15 +27,15 @@ async function shoot(item, kind, theme) {
     isMobile: phone,
     hasTouch: phone,
     reducedMotion: "reduce",
-    colorScheme: theme,
+    colorScheme: scheme,
   });
   const page = await context.newPage();
   await page.clock.setFixedTime(FIXED);
-  await page.goto(`${origin}${kind}.html?${kind}=${item.name}&theme=${theme}`);
+  await page.goto(`${origin}${kind}.html?${kind}=${item.name}&scheme=${scheme}`);
   const global = kind === "scene" ? "gallery" : "partsGallery";
   await page.waitForFunction((g) => window[g].ready, global, { timeout: 20000 });
   const errors = await page.evaluate((g) => window[g].errors, global);
-  const file = join(out, `${kind === "part" ? "part-" : ""}${item.name}.${theme}.png`);
+  const file = join(out, `${kind === "part" ? "part-" : ""}${item.name}.${scheme}.png`);
   await page.screenshot({ path: file });
   console.log(file + (errors.length ? `  ERRORS: ${errors.join(" | ")}` : ""));
   if (errors.length) failed++;
@@ -55,7 +55,7 @@ try {
   const pick = (list) => (only.length ? list.filter((i) => only.includes(i.name)) : list);
   mkdirSync(out, { recursive: true });
   for (const [list, kind] of [[scenes, "scene"], [parts, "part"]]) {
-    for (const item of pick(list)) for (const theme of themes) await shoot(item, kind, theme);
+    for (const item of pick(list)) for (const scheme of schemes) await shoot(item, kind, scheme);
   }
 } finally {
   await browser.close();

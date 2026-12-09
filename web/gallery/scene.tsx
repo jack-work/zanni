@@ -73,8 +73,8 @@ function settled(): Promise<void> {
 
 async function boot(): Promise<void> {
   const scene = pick();
-  const theme = new URLSearchParams(window.location.search).get("theme");
-  if (theme === "dark" || theme === "light") document.documentElement.style.colorScheme = theme;
+  const scheme = new URLSearchParams(window.location.search).get("scheme");
+  if (scheme === "dark" || scheme === "light") document.documentElement.style.colorScheme = scheme;
   const host = document.getElementById("app");
   if (!host) throw new Error("the gallery needs #app");
   if (!scene) {
@@ -84,7 +84,7 @@ async function boot(): Promise<void> {
     return;
   }
   gallery.current = scene.name;
-  window.history.replaceState(null, "", `?scene=${scene.name}${theme ? "&theme=" + theme : ""}#`);
+  window.history.replaceState(null, "", `?scene=${scene.name}${scheme ? "&scheme=" + scheme : ""}#`);
   configureTraces("");
   const core = (ariaMock as AriaMock).create({
     now: () => Date.now(),

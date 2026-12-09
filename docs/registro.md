@@ -2,7 +2,7 @@
 
 The shared dashboard skin: band's data layout, figaro's gold and pixel mark in
 chrome. Wear `data-theme="registro"` on html and `z2-shell` on body. Link, in
-order, fontpack/fonts.css, v2/z2-tokens.css, v2/z2.css, proscenio/proscenio.css,
+order, fontpack/fonts.css, v2/z2-theme-registro.css, v2/z2.css, proscenio/proscenio.css,
 rotolo/rotolo.css and v2/z2-registro.css. All files are same-origin.
 
 The scheme follows the reader's system unless the site supplies color-scheme
@@ -171,7 +171,7 @@ runs it in Chromium. test/v2-usage.test.js covers the two rules in node.
 ## Marker pages
 
 A page built with `zanni-inline` wears the same sheets through the `registro`
-component: `<!-- zanni:registro -->` inlines `z2-tokens.css`, `z2.css`,
+component: `<!-- zanni:registro -->` inlines `z2-theme-registro.css`, `z2.css`,
 `z2-registro.css` and `z2-scope.js` (for `z2.tips`) from `assets/v2`, the files
 a linked page loads itself. `examples/order-site/index.html` is the first
 wearer. A component that wants other faces than registro's sets `--z-font`,

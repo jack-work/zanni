@@ -1,0 +1,60 @@
+{
+ "$description": "the dark scheme: every colour role points at palette.dark",
+ "color": {
+  "$type": "color",
+  "ground": {"$value": "{palette.dark.ground}"},
+  "ground-2": {"$value": "{palette.dark.ground-2}"},
+  "ink": {"$value": "{palette.dark.ink}"},
+  "muted": {"$value": "{palette.dark.muted}"},
+  "rule": {"$value": "{palette.dark.rule}"},
+  "line": {"$value": "{palette.dark.line}"},
+  "accent": {"$value": "{palette.dark.accent}"},
+  "accent-ink": {"$value": "{palette.dark.accent-ink}", "$extensions": {"info.kelliher.zanni": {"css": "--accent-ink"}}},
+  "on-accent": {"$value": "{palette.dark.on-accent}"},
+  "focus": {"$value": "{palette.dark.focus}"},
+  "ok": {"$value": "{palette.dark.ok}"},
+  "warn": {"$value": "{palette.dark.warn}"},
+  "fail": {"$value": "{palette.dark.fail}"},
+  "hot": {"$value": "{palette.dark.hot}"},
+  "series": {
+   "1": {"$value": "{palette.dark.series.1}"},
+   "2": {"$value": "{palette.dark.series.2}"},
+   "3": {"$value": "{palette.dark.series.3}"},
+   "4": {"$value": "{palette.dark.series.4}"},
+   "5": {"$value": "{palette.dark.series.5}"},
+   "6": {"$value": "{palette.dark.series.6}"},
+   "7": {"$value": "{palette.dark.series.7}"},
+   "8": {"$value": "{palette.dark.series.8}"}
+  },
+  "seq": {
+   "1": {"$value": "{palette.dark.seq.1}"},
+   "2": {"$value": "{palette.dark.seq.2}"},
+   "3": {"$value": "{palette.dark.seq.3}"},
+   "4": {"$value": "{palette.dark.seq.4}"},
+   "5": {"$value": "{palette.dark.seq.5}"},
+   "6": {"$value": "{palette.dark.seq.6}"},
+   "7": {"$value": "{palette.dark.seq.7}"}
+  },
+  "div": {
+   "1": {"$value": "{palette.dark.div.1}"},
+   "2": {"$value": "{palette.dark.div.2}"},
+   "3": {"$value": "{palette.dark.div.3}"},
+   "4": {"$value": "{palette.dark.div.4}"},
+   "5": {"$value": "{palette.dark.div.5}"},
+   "6": {"$value": "{palette.dark.div.6}"},
+   "7": {"$value": "{palette.dark.div.7}"},
+   "8": {"$value": "{palette.dark.div.8}"},
+   "9": {"$value": "{palette.dark.div.9}"}
+  },
+  "tint": {"$value": "{palette.dark.tint}"},
+  "shadow": {"$value": "{palette.dark.shadow}"},
+  "gen": {
+   "1": {"$value": "{palette.dark.gen.1}"},
+   "2": {"$value": "{palette.dark.gen.2}"},
+   "3": {"$value": "{palette.dark.gen.3}"},
+   "4": {"$value": "{palette.dark.gen.4}"},
+   "5": {"$value": "{palette.dark.gen.5}"},
+   "6": {"$value": "{palette.dark.gen.6}"}
+  }
+ }
+}

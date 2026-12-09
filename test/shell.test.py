@@ -1,5 +1,5 @@
 """Shell in a real browser, from the served package, row by row against keel's viewer tests
-(theme-toggle.py, compact-bar.py): the theme follows the system until a pick that
+(theme-toggle.py, compact-bar.py): the scheme follows the system until a pick that
 differs from it, the pick survives a reload and the system's own scheme forgets it; the
 phone bar is one row that fits, folds the rest into a menu that closes, leaves on scroll down,
 returns on scroll up or a short tap at the top, and a long press, a sideways drag or a tap
@@ -136,34 +136,34 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox"])
 
     c, pg, errors = load(b, 1280, 800, color_scheme="dark")
-    state = lambda: pg.evaluate("() => ({ theme: document.documentElement.dataset.theme, scheme: getComputedStyle(document.documentElement).colorScheme, bg: getComputedStyle(document.body).backgroundColor })")
+    state = lambda: pg.evaluate("() => ({ pick: document.documentElement.dataset.scheme, look: document.documentElement.dataset.theme, scheme: getComputedStyle(document.documentElement).colorScheme, bg: getComputedStyle(document.body).backgroundColor })")
     s = state()
-    check("a dark system starts dark, with nothing stored", s["theme"] == "dark" and stored(pg, "paperd.theme") is None and s["scheme"] == "dark", s)
+    check("a dark system starts dark, with nothing stored", s["pick"] == "dark" and stored(pg, "paperd.scheme") is None and s["scheme"] == "dark", s)
     dark_bg = s["bg"]
-    pg.click("#b-theme")
+    pg.click("#b-scheme")
     pg.wait_for_timeout(200)
     s = state()
-    check("the toggle switches the page", s["theme"] == "light" and s["bg"] != dark_bg and s["scheme"] == "light", s)
-    check("the pick is stored", stored(pg, "paperd.theme") == "light")
-    check("onTheme hears each theme", pg.evaluate("shellLog.filter(e => e[0] === 'theme').map(e => e[1])") == ["dark", "light"])
+    check("the toggle switches the page and leaves data-theme to the page", s["look"] is None and s["pick"] == "light" and s["bg"] != dark_bg and s["scheme"] == "light", s)
+    check("the pick is stored", stored(pg, "paperd.scheme") == "light")
+    check("onScheme hears each scheme", pg.evaluate("shellLog.filter(e => e[0] === 'scheme').map(e => e[1])") == ["dark", "light"])
     pg.reload()
     pg.wait_for_selector("#main .doc")
-    check("the pick survives a reload", state()["theme"] == "light")
-    pg.click("#b-theme")
+    check("the pick survives a reload", state()["pick"] == "light")
+    pg.click("#b-scheme")
     pg.wait_for_timeout(200)
-    check("picking the system scheme forgets the override", state()["theme"] == "dark" and stored(pg, "paperd.theme") is None)
+    check("picking the system scheme forgets the override", state()["pick"] == "dark" and stored(pg, "paperd.scheme") is None)
     pg.emulate_media(color_scheme="light")
     pg.wait_for_timeout(250)
-    check("with no pick, a system change is followed live", state()["theme"] == "light")
+    check("with no pick, a system change is followed live", state()["pick"] == "light")
     pg.emulate_media(color_scheme="dark")
     pg.wait_for_timeout(200)
-    check("and a pick that differs from the system outlasts a system change", state()["theme"] == "dark")
+    check("and a pick that differs from the system outlasts a system change", state()["pick"] == "dark")
     c.close()
 
     c, pg, errors = load(b, 1280, 800)
     check("hosts fired once, naming main", pg.evaluate("shellLog.filter(e => e[0] === 'hosts').map(e => e[1])") == [{"main": "main"}], pg.evaluate("shellLog"))
-    check("the stable control ids exist", all(pg.locator(s).count() == 1 for s in ["#b-theme", "#b-repo", "#b-crumbs"]))
-    order = ["#b-repo", "#b-crumbs", "#b-nav", "#b-live", "#b-zoom", "#b-theme"]
+    check("the stable control ids exist", all(pg.locator(s).count() == 1 for s in ["#b-scheme", "#b-repo", "#b-crumbs"]))
+    order = ["#b-repo", "#b-crumbs", "#b-nav", "#b-live", "#b-zoom", "#b-scheme"]
     xs = pg.evaluate("(sels) => sels.map(s => document.querySelector(s).getBoundingClientRect().left)", order)
     check("the wide bar keeps keel's order", xs == sorted(xs), list(zip(order, xs)))
     check("no menu button on a wide bar", not pg.locator(".zr-bar-menu").is_visible())
@@ -196,17 +196,17 @@ with sync_playwright() as p:
           .filter(e => e.getBoundingClientRect().width).map(e => { const r = e.getBoundingClientRect();
             return { t: (e.textContent || e.id).trim().slice(0, 20), inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; })""")
         got = " ".join(i["t"] for i in items)
-        check("%d: the menu holds repo, History, Diff, live, zoom and the theme" % w, all(x in got for x in ["fx", "History", "Diff", "live", "zoom", "dark"]), got)
+        check("%d: the menu holds repo, History, Diff, live, zoom and the scheme toggle" % w, all(x in got for x in ["fx", "History", "Diff", "live", "zoom", "dark"]), got)
         check("%d: every menu item is on screen" % w, all(i["inside"] for i in items), [i for i in items if not i["inside"]])
         if w == 390:
             shot(pg, "menu-390")
         touch(cdp, pg, 180, 600)
         check("%d: a tap outside closes the menu" % w, not pg.evaluate(MENU))
         pg.tap(".zr-bar-menu")
-        before = pg.evaluate("document.documentElement.dataset.theme")
-        pg.tap("#b-theme")
+        before = pg.evaluate("document.documentElement.dataset.scheme")
+        pg.tap("#b-scheme")
         pg.wait_for_timeout(200)
-        check("%d: the theme toggle works from the menu and closes it" % w, before != pg.evaluate("document.documentElement.dataset.theme") and not pg.evaluate(MENU))
+        check("%d: the scheme toggle works from the menu and closes it" % w, before != pg.evaluate("document.documentElement.dataset.scheme") and not pg.evaluate(MENU))
         pg.tap(".zr-bar-menu")
         pg.tap("#b-history")
         check("%d: choosing a link closes the menu" % w, not pg.evaluate(MENU))

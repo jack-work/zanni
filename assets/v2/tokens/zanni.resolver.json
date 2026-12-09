@@ -1,0 +1,70 @@
+{
+ "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+ "name": "zanni2",
+ "version": "2025.10",
+ "description": "zanni2 design tokens (DTCG 2025.10): one set shared by every theme, a theme modifier (data-theme on <html>) and a scheme modifier (light or dark, emitted together through light-dark()). bin/z2-build resolves every theme x scheme.",
+ "sets": {
+  "base": {
+   "sources": [
+    {
+     "$ref": "base.tokens.json"
+    }
+   ]
+  }
+ },
+ "modifiers": {
+  "theme": {
+   "description": "the site's look, chosen per site by data-theme on <html>",
+   "contexts": {
+    "band": [
+     {
+      "$ref": "theme/band.tokens.json"
+     }
+    ],
+    "figaro": [
+     {
+      "$ref": "theme/figaro.tokens.json"
+     }
+    ],
+    "registro": [
+     {
+      "$ref": "theme/registro.tokens.json"
+     }
+    ],
+    "tree": [
+     {
+      "$ref": "theme/tree.tokens.json"
+     }
+    ]
+   },
+   "default": "band"
+  },
+  "scheme": {
+   "description": "light or dark; the CSS carries both through light-dark()",
+   "contexts": {
+    "light": [
+     {
+      "$ref": "scheme/light.tokens.json"
+     }
+    ],
+    "dark": [
+     {
+      "$ref": "scheme/dark.tokens.json"
+     }
+    ]
+   },
+   "default": "light"
+  }
+ },
+ "resolutionOrder": [
+  {
+   "$ref": "#/sets/base"
+  },
+  {
+   "$ref": "#/modifiers/theme"
+  },
+  {
+   "$ref": "#/modifiers/scheme"
+  }
+ ]
+}

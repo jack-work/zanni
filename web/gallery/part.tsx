@@ -28,8 +28,8 @@ console.error = (...args: unknown[]) => {
 };
 
 const query = new URLSearchParams(window.location.search);
-const theme = query.get("theme");
-if (theme === "dark" || theme === "light") document.documentElement.style.colorScheme = theme;
+const scheme = query.get("scheme");
+if (scheme === "dark" || scheme === "light") document.documentElement.style.colorScheme = scheme;
 const part = parts.find((p) => p.name === query.get("part"));
 const host = document.getElementById("app");
 if (!host) throw new Error("the gallery needs #app");

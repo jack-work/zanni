@@ -1,0 +1,60 @@
+{
+ "$description": "the light scheme: every colour role points at palette.light",
+ "color": {
+  "$type": "color",
+  "ground": {"$value": "{palette.light.ground}"},
+  "ground-2": {"$value": "{palette.light.ground-2}"},
+  "ink": {"$value": "{palette.light.ink}"},
+  "muted": {"$value": "{palette.light.muted}"},
+  "rule": {"$value": "{palette.light.rule}"},
+  "line": {"$value": "{palette.light.line}"},
+  "accent": {"$value": "{palette.light.accent}"},
+  "accent-ink": {"$value": "{palette.light.accent-ink}", "$extensions": {"info.kelliher.zanni": {"css": "--accent-ink"}}},
+  "on-accent": {"$value": "{palette.light.on-accent}"},
+  "focus": {"$value": "{palette.light.focus}"},
+  "ok": {"$value": "{palette.light.ok}"},
+  "warn": {"$value": "{palette.light.warn}"},
+  "fail": {"$value": "{palette.light.fail}"},
+  "hot": {"$value": "{palette.light.hot}"},
+  "series": {
+   "1": {"$value": "{palette.light.series.1}"},
+   "2": {"$value": "{palette.light.series.2}"},
+   "3": {"$value": "{palette.light.series.3}"},
+   "4": {"$value": "{palette.light.series.4}"},
+   "5": {"$value": "{palette.light.series.5}"},
+   "6": {"$value": "{palette.light.series.6}"},
+   "7": {"$value": "{palette.light.series.7}"},
+   "8": {"$value": "{palette.light.series.8}"}
+  },
+  "seq": {
+   "1": {"$value": "{palette.light.seq.1}"},
+   "2": {"$value": "{palette.light.seq.2}"},
+   "3": {"$value": "{palette.light.seq.3}"},
+   "4": {"$value": "{palette.light.seq.4}"},
+   "5": {"$value": "{palette.light.seq.5}"},
+   "6": {"$value": "{palette.light.seq.6}"},
+   "7": {"$value": "{palette.light.seq.7}"}
+  },
+  "div": {
+   "1": {"$value": "{palette.light.div.1}"},
+   "2": {"$value": "{palette.light.div.2}"},
+   "3": {"$value": "{palette.light.div.3}"},
+   "4": {"$value": "{palette.light.div.4}"},
+   "5": {"$value": "{palette.light.div.5}"},
+   "6": {"$value": "{palette.light.div.6}"},
+   "7": {"$value": "{palette.light.div.7}"},
+   "8": {"$value": "{palette.light.div.8}"},
+   "9": {"$value": "{palette.light.div.9}"}
+  },
+  "tint": {"$value": "{palette.light.tint}"},
+  "shadow": {"$value": "{palette.light.shadow}"},
+  "gen": {
+   "1": {"$value": "{palette.light.gen.1}"},
+   "2": {"$value": "{palette.light.gen.2}"},
+   "3": {"$value": "{palette.light.gen.3}"},
+   "4": {"$value": "{palette.light.gen.4}"},
+   "5": {"$value": "{palette.light.gen.5}"},
+   "6": {"$value": "{palette.light.gen.6}"}
+  }
+ }
+}

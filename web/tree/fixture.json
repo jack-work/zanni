@@ -1,0 +1,499 @@
+{
+ "version": 1,
+ "root": "hollis",
+ "people": [
+  {
+   "id": "ambrose",
+   "name": "Ambrose Quillfeather",
+   "given": "Ambrose",
+   "family": "Quillfeather",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "marrowby",
+   "name": "? Marrowby",
+   "given": null,
+   "family": "Marrowby",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "cuthbert",
+   "name": "Cuthbert Quillfeather",
+   "given": "Cuthbert",
+   "family": "Quillfeather",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": "~1871",
+    "place": "Lower Fennick"
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "odile",
+   "name": "Odile Varnish",
+   "given": "Odile",
+   "family": "Varnish",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": "1950",
+    "place": "Saltmarsh"
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "wren",
+   "name": "Wren",
+   "given": "Wren",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "barnaby",
+   "name": "Barnaby",
+   "given": "Barnaby",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "tamsin",
+   "name": "Tamsin Quillfeather",
+   "given": "Tamsin",
+   "family": "Quillfeather",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "tamsin-spouse",
+   "name": "?",
+   "given": null,
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "ignatius",
+   "name": "Ignatius Quillfeather",
+   "given": "Ignatius",
+   "family": "Quillfeather",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": false,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "perpetua",
+   "name": "Perpetua Clove",
+   "given": "Perpetua",
+   "family": "Clove",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "rosalind",
+   "name": "Rosalind Thatch",
+   "given": "Rosalind",
+   "family": "Thatch",
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "hollis",
+   "name": "Hollis",
+   "given": "Hollis",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": "1988",
+    "place": "Ferncastle"
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "juniper",
+   "name": "Juniper",
+   "given": "Juniper",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "juniper-spouse",
+   "name": "?",
+   "given": null,
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "ottoline",
+   "name": "Ottoline",
+   "given": "Ottoline",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "fitz",
+   "name": "Fitz",
+   "given": "Fitz",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "fitz-spouse",
+   "name": "Maren ?",
+   "given": "Maren",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "mabyn",
+   "name": "Mabyn",
+   "given": "Mabyn",
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "fitz-child-1",
+   "name": "?",
+   "given": null,
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  },
+  {
+   "id": "fitz-child-2",
+   "name": "?",
+   "given": null,
+   "family": null,
+   "maiden": null,
+   "sex": null,
+   "born": {
+    "date": null,
+    "place": null
+   },
+   "died": {
+    "date": null,
+    "place": null
+   },
+   "living": null,
+   "notes": null,
+   "sources": []
+  }
+ ],
+ "unions": [
+  {
+   "id": "u1",
+   "partners": [
+    "ambrose",
+    "marrowby"
+   ],
+   "children": [
+    "cuthbert",
+    "wren",
+    "barnaby"
+   ],
+   "married": {
+    "date": null,
+    "place": null
+   },
+   "sources": []
+  },
+  {
+   "id": "u2",
+   "partners": [
+    "cuthbert",
+    "odile"
+   ],
+   "children": [
+    "tamsin",
+    "ignatius"
+   ],
+   "married": {
+    "date": null,
+    "place": null
+   },
+   "sources": []
+  },
+  {
+   "id": "u3",
+   "partners": [
+    "tamsin",
+    "tamsin-spouse"
+   ],
+   "children": [
+    "hollis",
+    "juniper"
+   ],
+   "married": {
+    "date": null,
+    "place": null
+   },
+   "sources": []
+  },
+  {
+   "id": "u4",
+   "partners": [
+    "ignatius",
+    "perpetua"
+   ],
+   "children": [
+    "ottoline"
+   ],
+   "married": {
+    "date": null,
+    "place": null
+   },
+   "sources": []
+  },
+  {
+   "id": "u5",
+   "partners": [
+    "ignatius",
+    "rosalind"
+   ],
+   "children": [
+    "fitz"
+   ],
+   "married": {
+    "date": null,
+    "place": null
+   },
+   "sources": []
+  },
+  {
+   "id": "u6",
+   "partners": [
+    "juniper",
+    "juniper-spouse"
+   ],
+   "children": [
+    "mabyn"
+   ],
+   "married": {
+    "date": null,
+    "place": null
+   },
+   "sources": []
+  },
+  {
+   "id": "u7",
+   "partners": [
+    "fitz",
+    "fitz-spouse"
+   ],
+   "children": [
+    "fitz-child-1",
+    "fitz-child-2"
+   ],
+   "married": {
+    "date": null,
+    "place": null
+   },
+   "sources": []
+  }
+ ],
+ "sources": []
+}
