@@ -62,11 +62,6 @@ export function GraphPage({ client, view, reads, page, overrides }: { client: Ar
     open({ node: hits[(at + 1) % hits.length] });
   }, [step]);
 
-  useEffect(() => {
-    if (!selected) return;
-    for (const el of document.querySelectorAll<SVGGElement>("[data-node]")) if (el.getAttribute("data-node") === selected.id && el.closest(".og-stage")) el.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selected?.id, page.route.view]);
-
   const setView = (v: GraphView): void => open({ view: v });
   const select = (id: string | undefined): void => open({ node: id });
   const flip = (k: EdgeKind): void => setOn((s) => ({ ...s, [k]: !s[k] }));

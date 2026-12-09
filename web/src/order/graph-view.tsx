@@ -13,6 +13,22 @@ export function touches(e: { a: string; b: string }, sel: string | undefined, di
   return e.a === sel || e.b === sel;
 }
 
+const shortfall = (from: number, to: number, low: number, high: number): number => {
+  const gap = from < low ? from - low : to > high ? Math.min(to - high, from - low) : 0;
+  return gap < 0 ? Math.floor(gap) : Math.ceil(gap);
+};
+
+export function revealNode(box: HTMLElement, node: Element): void {
+  const at = node.getBoundingClientRect();
+  const view = box.getBoundingClientRect();
+  const left = view.left + box.clientLeft;
+  const top = view.top + box.clientTop;
+  box.scrollLeft += shortfall(at.left, at.right, left, left + box.clientWidth);
+  box.scrollTop += shortfall(at.top, at.bottom, top, top + box.clientHeight);
+  const now = node.getBoundingClientRect();
+  window.scrollBy(0, shortfall(now.top, now.bottom, 0, window.innerHeight));
+}
+
 export function litNodes(graph: Graph, on: Record<EdgeKind, boolean>, sel: string | undefined, dir: Dir): Set<string> {
   const lit = new Set<string>(sel ? [sel] : graph.nodes.map((n) => n.id));
   if (sel) for (const e of graph.edges) if (on[e.kind] && touches(e, sel, dir)) lit.add(e.a).add(e.b);
@@ -125,6 +141,12 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
     box.scrollLeft = (at.x + at.w / 2 - (b.x - MARGIN)) * scale - box.clientWidth / 2;
     box.scrollTop = (at.y + at.h / 2 - (b.y - MARGIN)) * scale - box.clientHeight / 2;
   }, [room, scale]);
+  const placed = selected !== undefined && layout.boxes.has(selected);
+  useEffect(() => {
+    const box = stage.current;
+    if (!box || !placed || room === 0) return;
+    for (const el of box.querySelectorAll<SVGGElement>("[data-node]")) if (el.getAttribute("data-node") === selected) revealNode(box, el);
+  }, [selected, placed, room, scale, b.x, b.y, b.w, b.h]);
   const pct = Math.round(scale * 100);
   return (
     <div className="og-stage-wrap">
