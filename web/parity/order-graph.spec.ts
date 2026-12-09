@@ -25,7 +25,7 @@ const node = (page: Page, id: string) => page.locator(`[data-node="${id}"]`);
 const named = (page: Page, label: string, kind: string) => page.locator(`[data-node][data-kind=${kind}]`, { has: page.locator(".og-label", { hasText: new RegExp(`^${label}$`) }) });
 const labels = (page: Page, kind: string) => page.locator(`[data-node][data-kind=${kind}] .og-label`);
 const pick = async (target: Locator): Promise<void> => {
-  const reachable = await target.evaluate((el) => {
+  const centre = await target.evaluate((el) => {
     const box = el.closest(".og-stage");
     if (box) {
       const at = el.getBoundingClientRect();
@@ -34,11 +34,13 @@ const pick = async (target: Locator): Promise<void> => {
       box.scrollTop += at.top + at.height / 2 - (view.top + view.height / 2);
     }
     const now = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(now.left + now.width / 2, now.top + now.height / 2);
-    return !!hit && el.contains(hit);
+    const x = now.left + now.width / 2;
+    const y = now.top + now.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return hit && el.contains(hit) ? { x, y } : null;
   });
-  expect(reachable).toBe(true);
-  await target.dispatchEvent("click");
+  expect(centre).not.toBeNull();
+  await target.page().mouse.click(centre!.x, centre!.y);
 };
 const detail = (page: Page) => page.locator('[data-field="detail"]');
 const entryId = (title: string): string => Object.values(widget.form.queue!).find((e) => e.title === title)!.id as string;
@@ -213,6 +215,18 @@ test.describe("the order page against the fake door", () => {
         }),
       )
       .toBe(true);
+  });
+
+  test("keeps the reader's zoom focus when a node is selected and the graph is zoomed", async ({ page }) => {
+    await visit(page, `#/${encodeURIComponent(CROWN)}/${encodeURIComponent("@c0de0003")}`);
+    const stage = page.locator(".og-stage");
+    await stage.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect.poll(() => stage.evaluate((el) => el.scrollLeft)).toBeLessThan(400);
+    await page.waitForTimeout(300);
+    expect(await stage.evaluate((el) => el.scrollLeft)).toBeLessThan(400);
   });
 
   test("opens in the command view and on a node straight from the address", async ({ page }) => {
