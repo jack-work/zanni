@@ -65,6 +65,17 @@
     0
    ],
    "error": "palette\\.light\\.muted: .*is not a valid color"
+  },
+  {
+   "name": "a boolean is not a number token",
+   "file": "base.tokens.json",
+   "path": [
+    "leading",
+    "body",
+    "$value"
+   ],
+   "value": true,
+   "error": "leading\\.body: .*is not a valid number"
   }
  ]
 }
