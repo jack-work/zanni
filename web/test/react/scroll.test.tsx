@@ -545,6 +545,11 @@ describe("a finger hold that ends without its touchend", () => {
     "touch outside": () => {
       document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
     },
+    "second finger outside": () => {
+      const down = new TouchEvent("touchstart", { bubbles: true });
+      Object.defineProperty(down, "touches", { value: [{ clientY: 0 }, { clientY: 0 }] });
+      document.body.dispatchEvent(down);
+    },
     touchend: (root) => {
       root.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
     },
