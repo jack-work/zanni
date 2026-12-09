@@ -1,5 +1,20 @@
 :root {
   --z-measure: 68ch;
+  --z-graph-ground: #140A0B;
+  --z-graph-ground-2: #1E1112;
+  --z-graph-line: #3A2426;
+  --z-graph-ink: #F3E6D8;
+  --z-graph-muted: #A8958A;
+  --z-graph-accent: #D9A94E;
+  --z-graph-under: #E9DCCF;
+  --z-graph-formunder: #51CF66;
+  --z-graph-target: #FF6B6B;
+  --z-graph-study: #FF6B6B;
+  --z-graph-lease: #FFA94D;
+  --z-graph-flow: #CC5DE8;
+  --z-graph-node: #17231A;
+  --z-graph-group: #211314;
+  --z-graph-focus: #FFFFFF;
   --z-control-h-compact: 26px;
   --z-control-h-default: 32px;
   --z-control-px-compact: 8px;

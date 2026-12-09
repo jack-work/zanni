@@ -79,6 +79,24 @@
     "contrast": [{"tokens": ["ink", "muted", "accent-ink", "focus", "ok", "warn", "fail", "hot"], "against": ["ground", "ground-2"], "min": 4.5}, {"tokens": ["on-accent"], "against": ["accent"], "min": 4.5}, {"tokens": ["series.*", "gen.*"], "against": ["ground", "ground-2"], "min": 3.0}],
     "distinct": [{"tokens": ["series.*"], "min": 0.07}]
    }
+  },
+  "graph": {
+   "$description": "the work-order graph: a dark stage in every scheme",
+   "ground": {"$value": {"colorSpace": "srgb", "components": [0.0784, 0.0392, 0.0431], "hex": "#140A0B"}},
+   "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.1176, 0.0667, 0.0706], "hex": "#1E1112"}},
+   "line": {"$value": {"colorSpace": "srgb", "components": [0.2275, 0.1412, 0.149], "hex": "#3A2426"}},
+   "ink": {"$value": {"colorSpace": "srgb", "components": [0.9529, 0.902, 0.8471], "hex": "#F3E6D8"}},
+   "muted": {"$value": {"colorSpace": "srgb", "components": [0.6588, 0.5843, 0.5412], "hex": "#A8958A"}},
+   "accent": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6627, 0.3059], "hex": "#D9A94E"}},
+   "under": {"$value": {"colorSpace": "srgb", "components": [0.9137, 0.8627, 0.8118], "hex": "#E9DCCF"}},
+   "formunder": {"$value": {"colorSpace": "srgb", "components": [0.3176, 0.8118, 0.4], "hex": "#51CF66"}},
+   "target": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.4196, 0.4196], "hex": "#FF6B6B"}},
+   "study": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.4196, 0.4196], "hex": "#FF6B6B"}},
+   "lease": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.6627, 0.302], "hex": "#FFA94D"}},
+   "flow": {"$value": {"colorSpace": "srgb", "components": [0.8, 0.3647, 0.9098], "hex": "#CC5DE8"}},
+   "node": {"$value": {"colorSpace": "srgb", "components": [0.0902, 0.1373, 0.102], "hex": "#17231A"}},
+   "group": {"$value": {"colorSpace": "srgb", "components": [0.1294, 0.0745, 0.0784], "hex": "#211314"}},
+   "focus": {"$value": {"colorSpace": "srgb", "components": [1.0, 1.0, 1.0], "hex": "#FFFFFF"}}
   }
  },
  "measure": {
