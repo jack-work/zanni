@@ -176,6 +176,19 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
   return { body, title: family, ids: new Map(order.map((p) => [p.id, sid(p)])) };
 }
 
+export function strayFiles(root) {
+  const out = [];
+  const walk = (dir, rel) => {
+    for (const n of readdirSync(dir)) {
+      const r = rel ? `${rel}/${n}` : n;
+      if (statSync(join(dir, n)).isDirectory()) walk(join(dir, n), r);
+      else if (r !== "index.html" && !/^assets\/[^/]+\.(js|css|woff2)$/.test(r)) out.push(r);
+    }
+  };
+  walk(root, "");
+  return out;
+}
+
 function writable(dir) {
   chmodSync(dir, 0o755);
   for (const n of readdirSync(dir)) {
@@ -210,6 +223,8 @@ function main() {
   html = html.replace(`<main id="tree-root"></main>`, () => site.body).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(site.title)}</title>`);
   if (values.noindex === "on") html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="robots" content="noindex, nofollow">`);
   writeFileSync(join(values.out, "index.html"), html);
+  const stray = strayFiles(values.out);
+  if (stray.length) throw new Error(`the site root may hold only index.html and assets/*.{js,css,woff2}; found ${stray.join(", ")}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

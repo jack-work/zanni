@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const [builderPath, fixturePath, built] = process.argv.slice(2);
 if (!built) throw new Error("usage: tree-site.test.mjs <bin/tree-site.mjs> <fixture.json> <built site>");
-const { renderSite } = await import(pathToFileURL(builderPath).href);
+const { renderSite, strayFiles } = await import(pathToFileURL(builderPath).href);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
 
 let failures = 0;
@@ -130,6 +131,13 @@ check("every built file is reached by a relative path", () => {
     const text = readFileSync(f, "utf8");
     assert.doesNotMatch(text, /(?:href|src)\s*=\s*["']?\/(?!\/)|url\(\s*["']?\/(?!\/)/i, relative(built, f));
   }
+});
+check("the built root holds only index.html and the assets the page loads", () => {
+  assert.deepEqual(strayFiles(built), []);
+  const root = mkdtempSync(join(tmpdir(), "tree-root-"));
+  mkdirSync(join(root, "assets"));
+  for (const f of ["index.html", "assets/a.js", "assets/a.css", "assets/b.woff2", "assets/a.js.map", ".env", "tree.json", "assets/x.svg"]) writeFileSync(join(root, f), "");
+  assert.deepEqual(strayFiles(root).sort(), [".env", "assets/a.js.map", "assets/x.svg", "tree.json"]);
 });
 check("the built page is the fixture's tree", () => {
   assert.match(index, /<title>Quillfeather<\/title>/);
