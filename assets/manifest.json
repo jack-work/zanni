@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.53.0",
+  "version": "0.54.0",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
