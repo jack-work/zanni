@@ -1,5 +1,5 @@
 {
-  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the pick button of the card at the lens's focus (the largest) on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to.; and, per gesture row, a touch drag that starts on a card pans the canvas by the drag distance without selecting it, and a tap on the same card selects it.",
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the pick button of the card at the lens's focus (the largest) on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to.; and, per gesture row, a touch drag that starts on a card pans the canvas by the drag distance without selecting it, and a tap on the same card selects it. And on every setup, Tab from the map to the last card's button: it comes to the lens's focus at full size, at least minTap px, with a focus ring at least minRing screen px.",
   "look": {
     "theme": "tree",
     "scheme": "dark",
@@ -10,6 +10,10 @@
       "ground": "rgb(238, 241, 227)",
       "button": "Dark"
     }
+  },
+  "keyboard": {
+    "minTap": 44,
+    "minRing": 2
   },
   "gestures": [
     {

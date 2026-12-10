@@ -65,6 +65,10 @@ body.tree-page {
   background: none;
 }
 .tree-map .ordine-node { will-change: transform; }
+.tree-map .ordine-pick:focus-visible, .tree-map .ordine-fold:focus-visible {
+  outline-width: calc(3px / var(--ordine-zoom, 1));
+  outline-offset: calc(-3px / var(--ordine-zoom, 1));
+}
 
 .cards { display: contents; }
 .card { display: none; }
