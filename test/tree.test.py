@@ -1,9 +1,10 @@
 """The tree page in real browsers, on the invented fixture. Phone (Chromium and
-WebKit, touch) and desktop: no page errors; tapping a name opens its card,
-marks the name and its line in the tree, and focuses the card; Escape and a
-tap outside close it and put focus back on the name; a name in the card opens
-that person's card; rows are tall enough to tap; on a desktop the card sits
-beside the tree, not over it."""
+WebKit, touch) and desktop: no page errors; the command map draws one card per
+person, one row per generation, with arrow-tipped strokes, and opens readable;
+tapping a card opens the person's card, marks it on the map and focuses it;
+Escape and a tap outside close it and put focus back on the map; a name in the
+card opens that person's card; Fit shows every card; on a desktop the card sits
+beside the tree."""
 import functools
 import http.server
 import sys
@@ -36,11 +37,11 @@ def check(cond, what):
 def state(pg):
     return pg.evaluate("""() => {
       const card = [...document.querySelectorAll('.card')].find(c => getComputedStyle(c).display !== 'none');
+      const f = document.activeElement;
       return {
         card: card ? card.id : null,
-        focus: document.activeElement ? document.activeElement.id : null,
-        sel: [...document.querySelectorAll('.is-sel')].map(e => e.id),
-        path: [...document.querySelectorAll('li.kin.on-path > .kin-row > .kin-name:not(.kin-spouse)')].map(e => e.id),
+        focus: f ? (f.closest('.ordine-node')?.dataset.role || f.id || null) : null,
+        picked: [...document.querySelectorAll('.ordine-node.ordine-picked')].map(e => e.dataset.role),
       };
     }""")
 
@@ -54,7 +55,11 @@ def until(pg, js, ms=5000):
 
 
 def kin(pg, name):
-    return pg.evaluate("""n => [...document.querySelectorAll('.kin-name')].find(a => a.textContent === n).getAttribute('href').slice(1)""", name)
+    return pg.evaluate("""n => [...document.querySelectorAll('.ordine-node')].find(c => c.querySelector('.ordine-name').textContent === n).dataset.role""", name)
+
+
+def card(id):
+    return f".ordine-node[data-role='{id}'] .ordine-pick"
 
 
 PHONE = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2}
@@ -72,26 +77,37 @@ with sync_playwright() as p:
         touch = opts.get("has_touch")
         click = (lambda sel: pg.tap(sel)) if touch else (lambda sel: pg.click(sel))
 
+        drawn = pg.evaluate("document.querySelectorAll('.ordine-node').length")
+        check(drawn == 20, f"{name}: the map draws one card per person ({drawn})")
+        zoom = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
+        check(zoom == ("55%" if touch else zoom) and int(zoom[:-1]) >= 55, f"{name}: the first paint keeps cards readable ({zoom})")
+        rows = pg.evaluate("new Set([...document.querySelectorAll('.ordine-node')].map(c => c.style.top)).size")
+        check(rows == 5, f"{name}: one row per generation ({rows})")
+        tips = pg.evaluate("document.querySelectorAll('.ordine-lines .ordine-tip').length")
+        check(tips > 0, f"{name}: strokes end in arrow tips ({tips})")
+
+        pg.locator(".ordine-tools > button").last.click()
+        pg.wait_for_timeout(300)
+        whole = pg.evaluate("(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(); return [...document.querySelectorAll('.ordine-node')].every(n => { const r = n.getBoundingClientRect(); return r.left >= v.left - 1 && r.right <= v.right + 1; }); })()")
+        check(whole, f"{name}: Fit shows every card across the panel")
         mabyn = kin(pg, "Mabyn")
-        line = ["t-" + kin(pg, n) for n in ["Ambrose Quillfeather", "Cuthbert Quillfeather", "Tamsin Quillfeather", "Juniper", "Mabyn"]]
-        click(f"#t-{mabyn}")
-        until(pg, f"document.getElementById('t-{mabyn}').classList.contains('is-sel')")
+        click(card(mabyn))
+        until(pg, f"location.hash === '#{mabyn}'")
+        until(pg, f"document.querySelector(\".ordine-node[data-role='{mabyn}']\").classList.contains('ordine-picked')")
         s = state(pg)
-        check(s["card"] == mabyn, f"{name}: a name opens its card ({s['card']})")
-        check(s["focus"] == mabyn, f"{name}: the card takes focus ({s['focus']})")
-        check(s["sel"] == [f"t-{mabyn}"], f"{name}: the name is marked in the tree ({s['sel']})")
-        check(s["path"] == line, f"{name}: its line to the founder is marked ({s['path']})")
-        top = pg.evaluate(f"document.getElementById('t-{mabyn}').getBoundingClientRect().top")
-        check(0 <= top <= opts["viewport"]["height"] * 0.3, f"{name}: the name stays in view above the card ({top:.0f})")
+        check(s["card"] == mabyn, f"{name}: a card on the map opens the person's card ({s['card']})")
+        check(s["focus"] == mabyn, f"{name}: the person's card takes focus ({s['focus']})")
+        check(s["picked"] == [mabyn], f"{name}: the card is marked on the map ({s['picked']})")
 
         pg.keyboard.press("Escape")
-        until(pg, f"document.activeElement && document.activeElement.id === 't-{mabyn}'")
+        until(pg, f"location.hash === '#t-{mabyn}'")
+        until(pg, f"document.activeElement && document.activeElement.closest('.ordine-node')?.dataset.role === '{mabyn}'")
         s = state(pg)
         check(s["card"] is None, f"{name}: Escape closes the card")
-        check(s["focus"] == f"t-{mabyn}", f"{name}: focus goes back to the name ({s['focus']})")
+        check(s["focus"] == mabyn, f"{name}: focus goes back to the card on the map ({s['focus']})")
 
         ign, ros = kin(pg, "Ignatius Quillfeather"), kin(pg, "Rosalind Thatch")
-        click(f"#t-{ign}")
+        click(card(ign))
         until(pg, f"location.hash === '#{ign}'")
         click(f"#{ign} a[href='#{ros}']")
         until(pg, f"location.hash === '#{ros}'")
@@ -107,12 +123,6 @@ with sync_playwright() as p:
         until(pg, f"location.hash === '#t-{ros}'")
         check(state(pg)["card"] is None, f"{name}: a tap outside the card closes it")
 
-        if touch:
-            short = pg.evaluate("[...document.querySelectorAll('.kin-row')].map(r => r.getBoundingClientRect().height).filter(h => h < 44).length")
-            check(short == 0, f"{name}: every row is at least 44 px tall ({short} short)")
-        else:
-            cols = pg.evaluate("document.querySelectorAll('.tree-gens > li').length")
-            check(cols == 5, f"{name}: one column heading per generation ({cols})")
         check(not errors, f"{name}: no page errors {errors}")
         b.close()
 
