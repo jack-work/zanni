@@ -2,8 +2,9 @@
 
 `web/src/layered/` draws a tree of boxes in layers on a scrollable, zoomable
 canvas. It knows nodes, edges, cells and a renderer slot, and nothing about
-what the boxes stand for. Order's graph (`web/src/order/graph-page.tsx`) and the
-family tree (`web/src/tree/`) both draw with it.
+what the boxes stand for. Order's graph (`web/src/order/graph-page.tsx`) draws
+with it. (The family tree draws with `albero`, the command map; see
+`docs/albero.md`.)
 
 ## Model
 
