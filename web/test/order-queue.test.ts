@@ -78,3 +78,10 @@ describe("the page route", () => {
     expect(parseOrderRoute("#/%40c0de0001?view=command")).toEqual({ ...none, central: "@c0de0001" });
   });
 });
+
+describe("an entry's source as a link", () => {
+  const { rows } = JSON.parse(readFileSync("test/fixtures/order-source-href.json", "utf8")) as { rows: [string, string | null][] };
+  it.each(rows)("%s", (source, href) => {
+    expect(sourceHref(source) ?? null).toBe(href);
+  });
+});

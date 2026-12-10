@@ -1,0 +1,19 @@
+{
+  "about": "sourceHref: an entry's source string and the link the sheet makes of it, or null for none. Only github references link, and only through safeHref.",
+  "rows": [
+    ["github:jack-work/zanni#12", "https://github.com/jack-work/zanni/issues/12"],
+    ["github:jack-work/zanni", "https://github.com/jack-work/zanni"],
+    ["github:a/b.c_d-e#7", "https://github.com/a/b.c_d-e/issues/7"],
+    ["github:https://github.com/jack-work/zanni/issues/3", "https://github.com/jack-work/zanni/issues/3"],
+    ["github:javascript:alert(1)", null],
+    ["github:data:text/html,x", null],
+    ["jira:ABC-1", null],
+    ["https://example.invalid/x", null],
+    ["github:", null],
+    ["github:owner", null],
+    ["github:owner/repo#", null],
+    ["github:owner/repo/extra", null],
+    ["github:../x#1", null],
+    ["github:-a/b", null]
+  ]
+}
