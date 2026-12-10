@@ -45,6 +45,19 @@ map.fit();
   showing, so Fit can measure it), `sheet()` (the height Fit fits to), `minFit` (the smallest zoom the
   first fit goes to, .55 by default, so cards stay readable), `wholeFit` (the
   smallest zoom the Fit button goes to, `minFit` by default), `fitTip`.
+- `fill: true` makes the map the whole page: Fit fits into the viewport less
+  `inset()` (`{ top, right, bottom, left }`, the room floating titles and
+  bars take), a plain wheel pans, pan stops when the focus reaches the sheet's
+  edge, and a drag that starts on a card pans once it moves 10 px (a shorter
+  touch is still a tap; no click follows a drag).
+- `lens: lente.create()` (`assets/albero/lente.js`, implies `fill`) bends the
+  sheet like a fisheye around the focus, the centre of the free room: cards
+  near it keep the zoom's size, cards further out move in and shrink, per axis
+  and separably, so level and upright strokes stay level and upright. Strokes
+  are bent point by point and their ends snap to the bent cards' edges, so they
+  stay joined. Fit tunes the lens per axis so the whole sheet fits at rest.
+  Only transforms and stroke coordinates change per frame; no layout. Reduced
+  motion turns the lens off.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 
@@ -57,6 +70,7 @@ map.fit();
 - `drawCards(before, { node, group })` and `drawLines(selected, merge, extra)`
   draw; `extra` receives `{ lines, svg, tip, polyline }` to add strokes of its
   own (ordine's handoffs).
+- `bend()` reapplies the lens now (it runs on every camera move).
 - `fit()` fits now, `scheduleFit()` on the next frame (call it after a redraw);
   `clear()` empties the sheet; `detach()` removes every listener.
 - The helpers it builds with, for a consumer's own elements: `el`, `svg`,

@@ -6,6 +6,8 @@ var albero = (function () {
     const ready = options.ready || (() => true), sheetHeight = options.sheet || (() => graph.height);
     const minFit = options.minFit ?? .55, wholeFit = options.wholeFit ?? minFit;
     let floor = minFit;
+    const lens = options.lens || null, fill = !!(options.fill || lens);
+    const inset = options.inset || (() => ({ top: 0, right: 0, bottom: 0, left: 0 }));
     let graph = null, zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, restoring = false;
     const listeners = [];
     const still = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,8 +61,22 @@ var albero = (function () {
     scene.append(groups, lines, cards);
     viewport.append(scene);
 
+    function room() {
+      const i = inset(), w = viewport.clientWidth, h = viewport.clientHeight;
+      return { x: i.left, y: i.top, w: Math.max(1, w - i.left - i.right), h: Math.max(1, h - i.top - i.bottom) };
+    }
+    function focus() {
+      const r = room();
+      return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+    }
+    const lensOn = () => !!lens && !still.matches;
     function boundPan() {
       if (!graph || !viewport.clientWidth) return;
+      if (fill) {
+        const f = focus();
+        pan = { x: Math.min(f.x, Math.max(f.x - graph.width * zoom, pan.x)), y: Math.min(f.y, Math.max(f.y - graph.height * zoom, pan.y)) };
+        return;
+      }
       const w = graph.width * zoom, h = graph.height * zoom, vw = viewport.clientWidth, vh = viewport.clientHeight || h;
       const keepX = Math.min(64, w), keepY = Math.min(64, h);
       pan = { x: Math.min(vw - keepX, Math.max(keepX - w, pan.x)), y: Math.min(vh - keepY, Math.max(keepY - h, pan.y)) };
@@ -70,9 +86,80 @@ var albero = (function () {
       scene.style.setProperty('--ordine-zoom', String(zoom));
       scene.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
       zoomLabel.textContent = Math.round(zoom * 100) + '%';
+      scheduleBend();
+    }
+    let bendFrame = 0, bentFlat = true;
+    const shapes = new WeakMap();
+    function scheduleBend() {
+      if (!lens || bendFrame) return;
+      bendFrame = win.requestAnimationFrame(() => { bendFrame = 0; bend(); });
+    }
+    function shapeOf(n, boxes) {
+      let shape = shapes.get(n);
+      if (shape) return shape;
+      const tie = p => ({ ...p, card: lente.anchor(p, boxes) });
+      const d = n.getAttribute('d') || '', move = /^translate\(([-\d.e]+),([-\d.e]+)\)(.*)$/.exec(n.getAttribute('transform') || '');
+      if (n.tagName === 'circle') shape = { kind: 'dot', points: [tie({ x: +n.getAttribute('cx'), y: +n.getAttribute('cy') })] };
+      else if (move) shape = { kind: 'tip', rest: move[3], points: [tie({ x: +move[1], y: +move[2] })] };
+      else if (/^(\s*[ML]\s*[-\d.e]+[ ,][-\d.e]+)+\s*$/.test(d)) shape = { kind: 'path', points: [...d.matchAll(/[ML]\s*([-\d.e]+)[ ,]([-\d.e]+)/g)].map(m => tie({ x: +m[1], y: +m[2] })) };
+      else shape = { kind: 'other', points: [] };
+      shapes.set(n, shape);
+      return shape;
+    }
+    function bend() {
+      if (!graph) return;
+      const on = lensOn();
+      if (!on && bentFlat) return;
+      const view = { zoom, pan, focus: focus(), width: viewport.clientWidth, height: viewport.clientHeight };
+      const w = on ? lens.at(view) : lente.flat, warped = new Map();
+      for (const b of graph.nodes) warped.set(b.id, w.box(b));
+      for (const n of cards.children) {
+        const b = graph.nodes.find(box => box.id === (n.dataset.role || n.dataset.item)), c = b && warped.get(b.id);
+        if (!c) continue;
+        n.style.transformOrigin = 'center';
+        n.style.transform = on ? `translate(${c.x - b.x - b.width / 2}px,${c.y - b.y - b.height / 2}px) scale(${c.s})` : '';
+      }
+      for (const n of lines.children) {
+        const shape = shapeOf(n, graph.nodes);
+        const pts = shape.points.map(p => w.point(p, p.card && { side: p.card.side, warp: warped.get(p.card.id) }));
+        if (shape.kind === 'dot') { n.setAttribute('cx', pts[0].x); n.setAttribute('cy', pts[0].y); }
+        else if (shape.kind === 'tip') n.setAttribute('transform', `translate(${pts[0].x},${pts[0].y})${shape.rest}`);
+        else if (shape.kind === 'path') n.setAttribute('d', polyline(pts));
+      }
+      bentFlat = !on;
+    }
+    function fitFill() {
+      const r = room(), pad = 12, size = Math.min(viewport.clientWidth, viewport.clientHeight);
+      const half = { x: r.w / 2 - pad, y: r.h / 2 - pad };
+      const centre = { x: graph.width / 2, y: graph.height / 2 };
+      const middle = lensOn() && graph.nodes.length ? graph.nodes.map(b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }))
+        .reduce((a, b) => Math.hypot(a.x - centre.x, a.y - centre.y) <= Math.hypot(b.x - centre.x, b.y - centre.y) ? a : b) : centre;
+      const fitsOn = (axis, z) => {
+        const at = middle[axis], whole = axis === 'x' ? graph.width : graph.height;
+        const a = Math.max(at, whole - at) * z;
+        return (lensOn() ? lens.span(a, size, axis) : a) <= half[axis];
+      };
+      const fits = z => fitsOn('x', z) && fitsOn('y', z);
+      const search = (lo, hi, ok) => {
+        if (ok(hi)) return hi;
+        if (!ok(lo)) return lo;
+        for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+        return lo;
+      };
+      if (!held) {
+        const plain = Math.max(floor, Math.min(1, 2 * half.x / graph.width, 2 * half.y / graph.height));
+        if (lensOn()) {
+          zoom = plain;
+          for (const axis of ['x', 'y']) lens.floor[axis] = search(.05, .6, m => { lens.floor[axis] = m; return fitsOn(axis, zoom); });
+          if (!fits(zoom)) zoom = search(wholeFit, zoom, fits);
+        } else zoom = search(Math.min(wholeFit, plain), 1, fits);
+        pan = { x: r.x + r.w / 2 - middle.x * zoom, y: r.y + r.h / 2 - middle.y * zoom };
+      }
+      applyCamera();
     }
     function fit() {
       if (!graph || !ready() || !viewport.clientWidth) return;
+      if (fill) return fitFill();
       const room = Math.max(560, Math.min(920, win.innerHeight - 250));
       if (!held) zoom = Math.max(floor, Math.min(1, (viewport.clientWidth - 32) / graph.width, (room - 76) / sheetHeight()));
       const tall = Math.max(room, Math.ceil(graph.height * zoom) + 76) + 'px';
@@ -196,12 +283,14 @@ var albero = (function () {
     }
 
     const pointers = new Map();
-    let drag = null, pinch = null;
+    let drag = null, pinch = null, swallowClick = false;
     listen(viewport, 'pointerdown', e => {
-      if (e.target.closest('.ordine-node') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const onNode = !!e.target.closest('.ordine-node');
+      if ((onNode && !fill) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      swallowClick = false;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      viewport.setPointerCapture(e.pointerId);
-      if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+      if (!onNode) viewport.setPointerCapture(e.pointerId);
+      if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, onNode, moved: false };
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), zoom };
@@ -214,16 +303,27 @@ var albero = (function () {
       if (pointers.size === 2 && pinch?.distance) {
         const [a, b] = [...pointers.values()], r = viewport.getBoundingClientRect();
         zoomAt(pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.distance, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
-      } else if (drag && (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3 || held)) {
+      } else if (drag && (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > (drag.onNode ? 10 : 3) || (held && !drag.onNode) || drag.moved)) {
+        if (drag.onNode && !drag.moved) viewport.setPointerCapture(e.pointerId);
+        drag.moved = true;
         held = true;
         pan = { x: drag.px + e.clientX - drag.x, y: drag.py + e.clientY - drag.y };
         applyCamera();
       }
     });
     function endPointer(e) { pointers.delete(e.pointerId); drag = null; pinch = null; }
-    listen(viewport, 'pointerup', endPointer);
+    listen(viewport, 'pointerup', e => {
+      if (drag?.onNode && drag.moved) swallowClick = true;
+      endPointer(e);
+    });
+    listen(viewport, 'click', e => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
     listen(viewport, 'pointercancel', endPointer);
-    listen(viewport, 'lostpointercapture', endPointer);
+    listen(viewport, 'lostpointercapture', e => { if (e.target === viewport) endPointer(e); });
     listen(viewport, 'scroll', () => {
       if (!viewport.scrollLeft && !viewport.scrollTop) return;
       pan = { x: pan.x - viewport.scrollLeft, y: pan.y - viewport.scrollTop };
@@ -237,11 +337,20 @@ var albero = (function () {
       applyCamera();
     });
     listen(viewport, 'wheel', e => {
+      if (!e.ctrlKey && fill) {
+        e.preventDefault();
+        const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+        held = true;
+        pan = { x: pan.x - dx, y: pan.y - dy };
+        applyCamera();
+        return;
+      }
       if (!e.ctrlKey) return;
       e.preventDefault();
       const r = viewport.getBoundingClientRect();
       zoomAt(zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
+    if (lens) listen(still, 'change', () => { held = false; fit(); bend(); });
     const observer = new win.ResizeObserver(scheduleFit);
     observer.observe(viewport);
     listen(win, 'resize', scheduleFit);
@@ -249,13 +358,14 @@ var albero = (function () {
     return {
       viewport, scene, cards, lines, controls,
       el, svg, button, tipped, place, listen,
-      card, show, clear, fit, scheduleFit,
+      card, show, clear, fit, scheduleFit, bend,
       drawCards: (before, draw) => drawCards(before, draw),
       drawLines,
       graph: () => graph,
       detach() {
         observer.disconnect();
         if (frame) win.cancelAnimationFrame(frame);
+        if (bendFrame) win.cancelAnimationFrame(bendFrame);
         listeners.forEach(remove => remove());
       }
     };
