@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fakeRpc, test, expect, type MockCore } from "./fixtures";
 
-const ANSWERS_ID = "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a";
+const ANSWERS_ID = "@c0deab1ec0deab1ec0deab1ec0deab1e";
 
 interface AnswersCore extends MockCore {
   forms: Record<string, any>;

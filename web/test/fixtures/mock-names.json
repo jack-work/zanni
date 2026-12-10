@@ -2,7 +2,7 @@
   "note": "How the fake door resolves @<name> the way the daemon's formNamed does: a role carrying the name wins over a form carrying it; of the holders, those the principal may not read are not counted; a holder that may be read by the principal but cannot be loaded refuses the name; one readable holder answers with its id, two are refused, none falls through to not found. The orders form answers to ordersName, the name the pages bind (default figchat-orders), whatever name the loaded orders fixture carries. A case may override any key of the base world.",
   "world": {
     "forms": {
-      "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a": { "name": "asks-answers" },
+      "@c0deab1ec0deab1ec0deab1ec0deab1e": { "name": "asks-answers" },
       "@c0ffee0bc0ffee0bc0ffee0bc0ffee0b": { "name": "twice" },
       "@c0ffee0cc0ffee0cc0ffee0cc0ffee0c": { "name": "twice" },
       "@c0ffee1bc0ffee1bc0ffee1bc0ffee1b": { "name": "veiled" },
@@ -15,9 +15,9 @@
     "unreadable": ["@c0ffee1dc0ffee1dc0ffee1dc0ffee1d"]
   },
   "cases": [
-    { "name": "a name held by one form", "ref": "@asks-answers", "reply": { "ok": true, "figaro_id": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a" } },
+    { "name": "a name held by one form", "ref": "@asks-answers", "reply": { "ok": true, "figaro_id": "@c0deab1ec0deab1ec0deab1ec0deab1e" } },
     { "name": "the orders form answers to the pages' name", "ref": "@figchat-orders", "reply": { "ok": true, "figaro_id": "@c0ffee00c0ffee00c0ffee00c0ffee00" } },
-    { "name": "a bare id passes through", "ref": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a", "reply": { "ok": true, "figaro_id": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a" } },
+    { "name": "a bare id passes through", "ref": "@c0deab1ec0deab1ec0deab1ec0deab1e", "reply": { "ok": true, "figaro_id": "@c0deab1ec0deab1ec0deab1ec0deab1e" } },
     { "name": "a name held by two forms is refused", "ref": "@twice", "error": "@twice names 2 forms" },
     { "name": "a name held by none is not found", "ref": "@nobody", "error": "not found" },
     { "name": "a role carrying the name wins over a form carrying it", "ref": "@ledger", "reply": { "ok": true, "figaro_id": "@c0ffee1fc0ffee1fc0ffee1fc0ffee1f" } },

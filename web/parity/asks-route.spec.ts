@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fakeRpc, test, expect, type MockCore } from "./fixtures";
 
-const ANSWERS_ID = "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a";
+const ANSWERS_ID = "@c0deab1ec0deab1ec0deab1ec0deab1e";
 const BOSS = /export const BOSS = "([a-z]+)"/.exec(readFileSync(new URL("../src/order/board.ts", import.meta.url), "utf8"))![1]!;
 
 interface AnswersCore extends MockCore {
