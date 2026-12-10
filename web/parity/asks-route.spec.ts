@@ -72,7 +72,7 @@ test.describe("the asks board on its own page under /asks/", () => {
     await expect(page.locator("h1")).toContainText("Asks for you");
     expect(requests.filter((u) => u.startsWith("http")).every((u) => u.startsWith(origin + "/asks/"))).toBe(true);
     expect(await rpc()).toEqual([origin.replace(/^http/, "ws") + "/asks/rpc"]);
-    await expect(page.locator(".ord-nav", { hasText: "Work orders" })).toHaveJSProperty("href", origin + "/#/");
+    await expect(page.locator(".ord-nav", { hasText: "Issues" })).toHaveJSProperty("href", origin + "/#/issues");
 
     await page.locator(`.ord-ask[data-ask="${PICK}"] .ord-ask-head`).click();
     await expect(page).toHaveURL(origin + "/asks/#/asks/" + encodeURIComponent(PICK));
