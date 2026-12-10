@@ -154,7 +154,7 @@
     {
       "name": "a gateway that does not pass the method refuses once, in its own words, with no retry",
       "door": {
-        "refuse": "bridge: figaro.models.pick is not allowed"
+        "gateway": "bridge: figaro.models.pick is not allowed"
       },
       "tap": "acme:quill-fast",
       "action": "confirm",
@@ -173,9 +173,16 @@
       }
     },
     {
-      "name": "a daemon refusal is shown in the daemon's words",
+      "name": "a daemon refusal for a user who is not the owner is shown in the daemon's words",
       "door": {
-        "refuse": "models pick: set on c0ffee01c0ffee01c0ffee01c0ffee01 denied to this principal"
+        "as": {
+          "via": "edge-web",
+          "principal": "user:guest",
+          "box": "family",
+          "providers": [
+            "zeta"
+          ]
+        }
       },
       "tap": "acme:quill-fast",
       "action": "confirm",
@@ -189,8 +196,39 @@
             "model": "quill-fast"
           }
         ],
-        "said": "Refused: models pick: set on c0ffee01c0ffee01c0ffee01c0ffee01 denied to this principal",
+        "said": "Refused: models pick: edge-web acts for user:guest, who is not the owner, so it may pick only a provider the aria's box lists, and c0ffee01c0ffee01c0ffee01c0ffee01 is in box family, whose providers (sandbox.boxes.family.providers) do not list it",
         "worn": "acme:quill-1"
+      }
+    },
+    {
+      "name": "a user who is not the owner picks a provider the aria's box lists",
+      "door": {
+        "as": {
+          "via": "edge-web",
+          "principal": "user:guest",
+          "box": "family",
+          "providers": [
+            "zeta"
+          ]
+        }
+      },
+      "open": [
+        "zeta"
+      ],
+      "tap": "zeta:nimbus-2",
+      "action": "confirm",
+      "expect": {
+        "offered": true,
+        "question": "Use zeta nimbus-2 for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "zeta",
+            "model": "nimbus-2"
+          }
+        ],
+        "said": "Written: this figaro now uses zeta nimbus-2.",
+        "worn": "zeta:nimbus-2"
       }
     },
     {
@@ -324,6 +362,151 @@
         "offered": false,
         "calls": [],
         "worn": "acme:quill-1"
+      }
+    }
+  ],
+  "forms": {
+    "@notes": {
+      "topic": "a plain form"
+    }
+  },
+  "door": [
+    {
+      "name": "the owner picks a listed pair",
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "acme",
+        "model": "quill-fast"
+      },
+      "expect": {
+        "result": {
+          "provider": "acme",
+          "model": "quill-fast"
+        }
+      }
+    },
+    {
+      "name": "an unlisted model is refused",
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "acme",
+        "model": "quill-9"
+      },
+      "expect": {
+        "error": "models pick: acme has no listed model \"quill-9\""
+      }
+    },
+    {
+      "name": "a hidden model is refused as unlisted",
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "acme",
+        "model": "quill-secret"
+      },
+      "expect": {
+        "error": "models pick: acme has no listed model \"quill-secret\""
+      }
+    },
+    {
+      "name": "a provider in an older catalog form is refused as unlisted",
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "olden",
+        "model": "relic-1"
+      },
+      "expect": {
+        "error": "models pick: olden has no listed model \"relic-1\""
+      }
+    },
+    {
+      "name": "an upstream model is found by its slash id",
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "acme",
+        "model": "relay/quill-2"
+      },
+      "expect": {
+        "result": {
+          "provider": "acme",
+          "model": "relay/quill-2"
+        }
+      }
+    },
+    {
+      "name": "a pick on a form that is not an aria is refused",
+      "params": {
+        "figaro_id": "@notes",
+        "provider": "acme",
+        "model": "quill-fast"
+      },
+      "expect": {
+        "error": "models pick: @notes is not an aria, and a model is picked only for an aria"
+      }
+    },
+    {
+      "name": "the catalog is checked before the target, as the daemon orders it",
+      "params": {
+        "figaro_id": "@notes",
+        "provider": "acme",
+        "model": "quill-9"
+      },
+      "expect": {
+        "error": "models pick: acme has no listed model \"quill-9\""
+      }
+    },
+    {
+      "name": "a user who is not the owner, in no box, is refused",
+      "options": {
+        "as": {
+          "via": "edge-web",
+          "principal": "user:guest"
+        }
+      },
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "acme",
+        "model": "quill-fast"
+      },
+      "expect": {
+        "error": "models pick: edge-web acts for user:guest, who is not the owner, so it may pick only a provider the aria's box lists, and c0ffee01c0ffee01c0ffee01c0ffee01 is in no box"
+      }
+    },
+    {
+      "name": "a user who is not the owner picks inside the box's providers",
+      "options": {
+        "as": {
+          "via": "edge-web",
+          "principal": "user:guest",
+          "box": "family",
+          "providers": [
+            "acme"
+          ]
+        }
+      },
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "acme",
+        "model": "quill-fast"
+      },
+      "expect": {
+        "result": {
+          "provider": "acme",
+          "model": "quill-fast"
+        }
+      }
+    },
+    {
+      "name": "an aria the caller may not set is refused by the inner set",
+      "options": {
+        "writable": []
+      },
+      "params": {
+        "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "provider": "acme",
+        "model": "quill-fast"
+      },
+      "expect": {
+        "error": "models pick: figaro: set on c0ffee01c0ffee01c0ffee01c0ffee01 denied to this principal"
       }
     }
   ]

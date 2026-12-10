@@ -122,3 +122,27 @@ describe("picking a model from the models view", () => {
     });
   }
 });
+
+interface DoorRow {
+  name: string;
+  options?: Record<string, unknown>;
+  params: Record<string, string>;
+  expect: { result?: Record<string, string>; error?: string };
+}
+
+describe("the mock door answers a pick as the daemon does", () => {
+  const rows = (fixture as unknown as { door: DoorRow[]; forms: Record<string, unknown> }).door;
+  const forms = (fixture as unknown as { forms: Record<string, unknown> }).forms;
+  for (const r of rows) {
+    it(r.name, async () => {
+      const { as, ...rest } = r.options ?? {};
+      core = mock.create({ step: 1, pageBytes: 3000, forms: { "@models": fixture.catalog, ...forms }, system: fixture.worn, ...rest, ...(as ? { pick: { as } } : {}) } as Parameters<typeof mock.create>[0]);
+      client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+      const got = await client.connection.call("figaro.models.pick", r.params).then(
+        (result) => ({ result }),
+        (err: Error) => ({ error: err.message }),
+      );
+      expect(got).toEqual(r.expect);
+    });
+  }
+});
