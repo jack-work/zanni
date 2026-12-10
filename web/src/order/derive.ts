@@ -4,7 +4,6 @@ import { bare, canonOf, charterRoleOf, formId, pickCentral, queueFormOf, sameId,
 import { enumerateForms } from "./enumerate";
 import { shortId } from "zanni-react";
 import { rolesOf, type RoleRow } from "./roles";
-import { failureOf, type ReadFailure } from "./read-words";
 
 export type FormRead = Pick<BoundFormState, "root" | "ready" | "refusal" | "phase" | "freshness"> & Partial<Pick<BoundFormState, "error">>;
 
@@ -16,16 +15,10 @@ export interface Read {
   readonly listed: boolean;
 }
 
-export type MissingWhy = "unknown" | "closed" | "gone" | "unreadable" | "unchartered" | "queue";
-
 export type OrderView =
   | { readonly kind: "loading"; readonly central: undefined }
   | { readonly kind: "none"; readonly central: undefined }
-  | { readonly kind: "missing"; readonly central: string; readonly why: MissingWhy }
-  | { readonly kind: "elsewhere"; readonly central: string; readonly role: CharterRole }
   | { readonly kind: "ready"; readonly central: string; readonly queues: readonly QueueForm[] };
-
-const failedAs = (form: FormRead): ReadFailure | undefined => (form.phase === "failed" ? failureOf(form.error ?? "") : undefined);
 
 export const settled = (form: FormRead): boolean => form.refusal !== undefined || form.phase !== "loading";
 
@@ -69,14 +62,8 @@ export function viewOf(o: { tree: TreeState; canon: Canon; reads: readonly Read[
   const askedId = asked ? formId(canon(asked)) : undefined;
   const waiting = reads.some((r) => !settled(r.form));
   const chosen = askedId ? roles.find((r) => r.id === askedId) : pickCentral(roles);
-  if (!chosen) {
-    if (waiting) return { kind: "loading", central: undefined };
-    if (!askedId) return { kind: "none", central: undefined };
-    const read = reads.find((r) => r.id === askedId);
-    const why: MissingWhy = !read ? "unknown" : read.queue ? "queue" : read.form.refusal || failedAs(read.form) === "refused" ? "closed" : read.form.phase === "gone" || failedAs(read.form) === "gone" ? "gone" : read.form.phase === "ready" ? "unchartered" : "unreadable";
-    return { kind: "missing", central: askedId, why };
-  }
-  if (!chosen.chartered.central) return { kind: "elsewhere", central: chosen.id, role: chosen };
+  if (!chosen) return waiting ? { kind: "loading", central: undefined } : { kind: "none", central: undefined };
+  if (!chosen.chartered.central) return { kind: "none", central: undefined };
   const central = chosen.id;
   return { kind: "ready", central, queues: queues.filter((q) => sameId(q.root, central)) };
 }
