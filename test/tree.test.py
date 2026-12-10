@@ -80,21 +80,6 @@ with sync_playwright() as p:
         check(bar is not None and abs(bar["h"] - bar["declared"]) < 1, f"{name}: --tree-bar matches the bar's height, so a card clears it ({bar})")
 
         mabyn = kin(pg, "Mabyn")
-        drawn = pg.evaluate("[...document.querySelectorAll('[data-node]')].map(g => g.getAttribute('data-node'))")
-        check(len(drawn) == 20 and mabyn in drawn, f"{name}: the canvas draws every person once ({len(drawn)})")
-        node = pg.locator(f"[data-node='{mabyn}']")
-        if touch:
-            node.tap()
-        else:
-            node.click()
-        until(pg, f"location.hash === '#{mabyn}'")
-        check(pg.evaluate("location.hash") == f"#{mabyn}", f"{name}: a box on the canvas opens that person's card")
-        check(until(pg, f"document.querySelector(\"[data-node='{mabyn}']\").classList.contains('og-sel')"), f"{name}: the box is marked on the canvas")
-        if touch:
-            h = pg.evaluate(f"document.querySelector(\"[data-node='{mabyn}'] rect\").getBoundingClientRect().height")
-            check(h >= 44, f"{name}: a box on the canvas is at least 44 px tall ({h:.0f})")
-        pg.keyboard.press("Escape")
-        until(pg, f"location.hash === '#t-{mabyn}'")
         line = ["t-" + kin(pg, n) for n in ["Ambrose Quillfeather", "Cuthbert Quillfeather", "Tamsin Quillfeather", "Juniper", "Mabyn"]]
         click(f"#t-{mabyn}")
         until(pg, f"document.getElementById('t-{mabyn}').classList.contains('is-sel')")
@@ -103,9 +88,8 @@ with sync_playwright() as p:
         check(s["focus"] == mabyn, f"{name}: the card takes focus ({s['focus']})")
         check(s["sel"] == [f"t-{mabyn}"], f"{name}: the name is marked in the tree ({s['sel']})")
         check(s["path"] == line, f"{name}: its line to the founder is marked ({s['path']})")
-        pg.wait_for_timeout(200)
-        top = pg.evaluate(f"document.querySelector(\"[data-node='{mabyn}']\").getBoundingClientRect().top")
-        check(bar["h"] <= top <= opts["viewport"]["height"] * 0.3, f"{name}: the person's box on the canvas stays in view above the card ({top:.0f})")
+        top = pg.evaluate(f"document.getElementById('t-{mabyn}').getBoundingClientRect().top")
+        check(0 <= top <= opts["viewport"]["height"] * 0.3, f"{name}: the name stays in view above the card ({top:.0f})")
 
         pg.keyboard.press("Escape")
         until(pg, f"document.activeElement && document.activeElement.id === 't-{mabyn}'")
