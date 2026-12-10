@@ -17,6 +17,22 @@ from playwright.sync_api import sync_playwright
 ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK = FIXTURE["setups"], FIXTURE["look"]
+PALETTE = json.load(open(sys.argv[3]))["palette"]
+SHOWN = {
+    "ground": "getComputedStyle(document.body).backgroundColor",
+    "ink": "getComputedStyle(document.body).color",
+    "accent": "getComputedStyle(document.querySelector('.ordine-root')).backgroundColor",
+    "card": "getComputedStyle(document.querySelector('.ordine-node:not(.ordine-root)')).backgroundColor",
+}
+
+
+def rgb(hex):
+    return "rgb(" + ", ".join(str(int(hex[i:i + 2], 16)) for i in (1, 3, 5)) + ")"
+
+
+def expected(scheme, button):
+    colours = {role: rgb(PALETTE[scheme][name]["$value"]["hex"]) for role, name in LOOK["roles"].items()}
+    return {"theme": LOOK["theme"], "scheme": scheme, "button": button, **colours}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -96,10 +112,11 @@ with sync_playwright() as p:
         tips = pg.evaluate("document.querySelectorAll('.ordine-lines .ordine-tip').length")
         check(tips > 0, f"{name}: strokes end in arrow tips ({tips})")
 
-        look = lambda: pg.evaluate("({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, ground: getComputedStyle(document.body).backgroundColor, button: document.querySelector('.tree-scheme').textContent})")
-        check(look() == {k: LOOK[k] for k in ("theme", "scheme", "ground", "button")}, f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        shown = "({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, button: document.querySelector('.tree-scheme').textContent, " + ", ".join(f"{role}: {SHOWN[role]}" for role in LOOK["roles"]) + "})"
+        look = lambda: pg.evaluate(shown)
+        check(look() == expected(LOOK["scheme"], LOOK["button"]), f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
         click(".tree-scheme")
-        want = {"theme": LOOK["theme"], **LOOK["switched"]}
+        want = expected(LOOK["switched"]["scheme"], LOOK["switched"]["button"])
         until(pg, f"getComputedStyle(document.body).backgroundColor === '{want['ground']}'")
         check(look() == want, f"{name}: the scheme button switches to {want['scheme']} ({look()})")
         click(".tree-scheme")

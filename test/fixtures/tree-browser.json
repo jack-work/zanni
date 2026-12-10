@@ -1,11 +1,11 @@
 {
-  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to.",
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map.",
   "look": {
     "theme": "tree",
     "scheme": "dark",
-    "ground": "rgb(15, 26, 18)",
     "button": "Light",
-    "switched": { "scheme": "light", "ground": "rgb(238, 241, 227)", "button": "Dark" }
+    "roles": { "ground": "ground", "ink": "ink", "accent": "accent", "card": "ground-2" },
+    "switched": { "scheme": "light", "button": "Dark" }
   },
   "setups": [
     {
