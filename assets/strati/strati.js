@@ -742,23 +742,8 @@ var strati = (function () {
           if (i) cur += pairGap(layer[i - 1], layer[i]);
           off.push(cur);
         }
-        const blocks = [];
-        for (let i = 0; i < layer.length; i++) {
-          const id = layer[i];
-          blocks.push([want.get(id) - off[i], wts.get(id), 1]);
-          while (blocks.length > 1 && blocks[blocks.length - 2][0] > blocks[blocks.length - 1][0]) {
-            const [v2, w2, c2] = blocks.pop();
-            const [v1, w1, c1] = blocks.pop();
-            blocks.push([(v1 * w1 + v2 * w2) / (w1 + w2), w1 + w2, c1 + c2]);
-          }
-        }
-        let idx = 0;
-        for (const [v, , count] of blocks) {
-          for (let c = 0; c < count; c++) {
-            xCenter.set(layer[idx], v + off[idx]);
-            idx++;
-          }
-        }
+        pool(layer.map((id, i) => ({ want: want.get(id) - off[i], weight: wts.get(id) })))
+          .forEach((v, i) => xCenter.set(layer[i], v + off[i]));
       }
       const nrank = work.length;
       for (let it = 0; it < 80; it++) {
