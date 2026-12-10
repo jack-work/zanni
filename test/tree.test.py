@@ -3,7 +3,7 @@ WebKit, touch) and desktop: no page errors; tapping a name opens its card,
 marks the name and its line in the tree, and focuses the card; Escape and a
 tap outside close it and put focus back on the name; a name in the card opens
 that person's card; rows are tall enough to tap; on a desktop the card sits
-beside the tree, not over it."""
+beside the tree, not over it, and below the page's bar, which is order's."""
 import functools
 import http.server
 import sys
@@ -72,6 +72,13 @@ with sync_playwright() as p:
         touch = opts.get("has_touch")
         click = (lambda sel: pg.tap(sel)) if touch else (lambda sel: pg.click(sel))
 
+        bar = pg.evaluate("""() => { const b = document.querySelector('header.ord-bar'); if (!b) return null;
+          const r = b.getBoundingClientRect(); const t = document.querySelector('.tree');
+          return { h: r.height, pos: getComputedStyle(b).position, mark: b.querySelector('.ord-mark')?.textContent,
+                   declared: parseFloat(getComputedStyle(t).getPropertyValue('--tree-bar')) }; }""")
+        check(bar is not None and bar["pos"] == "sticky" and bar["mark"] == "tree", f"{name}: the page wears order's bar, sticky, marked tree ({bar})")
+        check(bar is not None and abs(bar["h"] - bar["declared"]) < 1, f"{name}: --tree-bar matches the bar's height, so a card clears it ({bar})")
+
         mabyn = kin(pg, "Mabyn")
         line = ["t-" + kin(pg, n) for n in ["Ambrose Quillfeather", "Cuthbert Quillfeather", "Tamsin Quillfeather", "Juniper", "Mabyn"]]
         click(f"#t-{mabyn}")
@@ -103,6 +110,7 @@ with sync_playwright() as p:
             pg.touchscreen.tap(opts["viewport"]["width"] / 2, 20)
         else:
             check(box["left"] > opts["viewport"]["width"] / 2, f"{name}: the card sits beside the tree ({box})")
+            check(box["top"] >= bar["h"], f"{name}: the card opens below the bar ({box['top']:.0f} >= {bar['h']:.0f})")
             pg.mouse.click(40, opts["viewport"]["height"] - 20)
         until(pg, f"location.hash === '#t-{ros}'")
         check(state(pg)["card"] is None, f"{name}: a tap outside the card closes it")
