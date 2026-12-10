@@ -179,11 +179,19 @@ var albero = (function () {
       const id = node && (node.dataset.role || node.dataset.item);
       const box = id && graph ? graph.nodes.find(b => b.id === id) : null;
       if (!box) return false;
+      if (lensOn()) return centre(box);
       const margin = 8, vw = viewport.clientWidth, vh = viewport.clientHeight;
       const shift = (lo, size, room) => lo < margin || size > room - margin * 2 ? margin - lo : lo + size > room - margin ? room - margin - lo - size : 0;
       const dx = shift(pan.x - viewport.scrollLeft + box.x * zoom, box.width * zoom, vw), dy = shift(pan.y - viewport.scrollTop + box.y * zoom, box.height * zoom, vh);
       if (!dx && !dy) return false;
       pan = { x: pan.x + dx, y: pan.y + dy };
+      return true;
+    }
+    function centre(box) {
+      const f = focus(), x = f.x - (box.x + box.width / 2) * zoom, y = f.y - (box.y + box.height / 2) * zoom;
+      if (Math.abs(x - pan.x) < .5 && Math.abs(y - pan.y) < .5) return false;
+      held = true;
+      pan = { x, y };
       return true;
     }
     function scheduleFit() {
