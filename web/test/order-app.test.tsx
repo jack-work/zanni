@@ -7,6 +7,7 @@ import { AriaClient } from "figaro-forms/aria";
 import { App } from "../src/order/app";
 import * as graphModule from "../src/order/graph";
 import * as layoutModule from "../src/order/graph-layout";
+import { BOSS } from "../src/order/board";
 import { orderClientAtom } from "../src/order/state";
 import { mock } from "./mock";
 
@@ -829,6 +830,13 @@ describe("the order page: the asks board", () => {
     expect(age("widget-keys").querySelector(".ord-vh")!.textContent).toBe("about ");
     expect(age("undated").textContent).toBe("?");
     expect(age("undated").hasAttribute("data-approx")).toBe(false);
+  });
+
+  it("links an ask's queue entry under the central command, not under the board's address", async () => {
+    const roles = fixture.roles.map((r) => (r.name === "Widget Work" ? { ...r, form: { ...r.form, queue: { ...r.form.queue!, "brisk-loader": { ...r.form.queue!["brisk-loader"], attention: BOSS } } } } : r));
+    window.location.hash = "#/asks/" + encodeURIComponent("queue:" + widgetWork.id.slice(1) + ":brisk-loader");
+    mount({ roles });
+    await waitFor(() => expect(document.querySelector('.ord-ask[data-ask$=":brisk-loader"] .ord-ask-where a')?.getAttribute("href")).toBe(hash(CROWN, widgetWork.id, "brisk-loader")), { timeout: 3000 });
   });
 
   it("says a deep-linked ask is no longer open, and not before the forms are read", async () => {

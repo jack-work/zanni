@@ -29,7 +29,7 @@ export const openAskAtom = atom(null, (_get, set, id: string | undefined) => {
   set(hashAtom, window.location.hash);
 });
 
-const askedAtom = atom((get) => get(orderRouteAtom).central);
+const askedAtom = atom((get) => (get(boardRouteAtom) ? undefined : get(orderRouteAtom).central));
 
 export const openAtom = atom(null, (get, set, to: { node?: string; entry?: string; view?: GraphView }) => {
   const route = get(orderRouteAtom);
