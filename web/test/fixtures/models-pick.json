@@ -240,6 +240,18 @@
       }
     },
     {
+      "name": "with the link down Use is not offered, so no pick waits to fire on reconnect",
+      "link": "down",
+      "tap": "acme:quill-fast",
+      "action": "none",
+      "expect": {
+        "offered": false,
+        "bar": "Not offered while the link is down.",
+        "calls": [],
+        "worn": "acme:quill-1"
+      }
+    },
+    {
       "name": "the worn model is not offered again",
       "tap": "acme:quill-1",
       "action": "none",

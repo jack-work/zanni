@@ -11,6 +11,7 @@ interface Row {
   name: string;
   door?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number };
   open?: string[];
+  link?: "down";
   tap: string;
   action: "confirm" | "held" | "cancel" | "none" | "absent";
   expect: { offered: boolean; question?: string; bar?: string; calls: Record<string, string>[]; said?: string; asking?: string; expanded?: boolean; worn: string };
@@ -67,6 +68,10 @@ describe("picking a model from the models view", () => {
       for (const p of r.open ?? []) {
         if (p === fixture.worn.provider) continue;
         fireEvent.click(row(p)!);
+      }
+      if (r.link === "down") {
+        act(() => void core.cut());
+        await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).not.toBe("live"));
       }
       if (r.action === "absent") {
         expect(row(r.tap)).toBeNull();

@@ -784,7 +784,11 @@
       return all.length;
     };
 
+    core.held = [];
+    core.cut = function () { core.down = true; return core.drop(); };
+    core.mend = function () { core.down = false; core.held.splice(0).forEach(function (go) { go(); }); };
     core.dial = function (events) {
+      if (core.down) return new Promise(function (resolve) { core.held.push(function () { resolve(core.dial(events)); }); });
       return new Promise(function (resolve) {
         var conn = core.attach({
           text: function (s) { setTimeout(function () { events.message(s); }, 0); },

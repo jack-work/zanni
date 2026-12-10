@@ -139,8 +139,9 @@ export function isWorn(worn: Worn, provider: string, model: string): boolean {
   return worn.provider === provider && worn.model === model;
 }
 
-export function whyNotOffered(p: ProviderListing, m: ModelEntry, worn: Worn): string {
+export function whyNotOffered(p: ProviderListing, m: ModelEntry, worn: Worn, live: boolean): string {
   if (isWorn(worn, p.provider, m.id)) return "This figaro wears it now.";
+  if (!live) return "Not offered while the link is down.";
   if (!p.current) return "Not offered: the daemon lists this provider in a form this view does not read.";
   return "";
 }
