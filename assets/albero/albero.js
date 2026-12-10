@@ -1,0 +1,270 @@
+var albero = (function () {
+  'use strict';
+
+  function mount(doc, options = {}) {
+    const win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
+    const ready = options.ready || (() => true), sheetHeight = options.sheet || (() => graph.height);
+    const minFit = options.minFit ?? .55, wholeFit = options.wholeFit ?? minFit;
+    let floor = minFit;
+    let graph = null, zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, restoring = false;
+    const listeners = [];
+    const still = win.matchMedia('(prefers-reduced-motion: reduce)');
+    function el(tag, text, cls) {
+      const n = doc.createElement(tag);
+      if (text !== undefined) n.textContent = text;
+      if (cls) n.className = cls;
+      return n;
+    }
+    function svg(tag, attrs) {
+      const n = doc.createElementNS(ns, tag);
+      for (const [key, value] of Object.entries(attrs)) n.setAttribute(key, value);
+      return n;
+    }
+    function listen(target, name, fn, opts) {
+      target.addEventListener(name, fn, opts);
+      listeners.push(() => target.removeEventListener(name, fn, opts));
+    }
+    function button(text, action, cls = 'z2-btn', tipText) {
+      const n = el('button', text, cls);
+      n.type = 'button';
+      n.addEventListener('click', action);
+      if (tipText) n.setAttribute('data-tip-text', tipText);
+      return n;
+    }
+    function tipped(n, title, text) {
+      if (!text) return n;
+      n.setAttribute('data-tip-title', title);
+      n.setAttribute('data-tip-text', text);
+      return n;
+    }
+    function place(n, box) {
+      Object.assign(n.style, { left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', height: box.height + 'px' });
+      return n;
+    }
+    function move(n, frames, delay = 0) {
+      if (still.matches || typeof n.animate !== 'function') return;
+      n.animate(frames, { duration: 190, delay, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    }
+
+    const zoomLabel = el('output', '100%', 'ordine-zoom');
+    const less = button('−', () => zoomAt(zoom / 1.15), 'z2-btn ordine-step', 'Zoom out.'), more = button('+', () => zoomAt(zoom * 1.15), 'z2-btn ordine-step', 'Zoom in.');
+    less.setAttribute('aria-label', 'Zoom out');
+    more.setAttribute('aria-label', 'Zoom in');
+    const controls = [less, zoomLabel, more, button('Fit', () => { held = false; floor = wholeFit; fit(); }, 'z2-btn', options.fitTip || 'Fit the chart to the panel.')];
+
+    const viewport = el('div', undefined, 'ordine-viewport'), scene = el('div', undefined, 'ordine-scene');
+    viewport.tabIndex = 0;
+    viewport.setAttribute('aria-label', options.label || 'Map. Drag to pan. Use the buttons or pinch to zoom.');
+    const groups = el('div'), lines = svg('svg', { class: 'ordine-lines', 'aria-hidden': 'true' }), cards = el('div');
+    scene.append(groups, lines, cards);
+    viewport.append(scene);
+
+    function boundPan() {
+      if (!graph || !viewport.clientWidth) return;
+      const w = graph.width * zoom, h = graph.height * zoom, vw = viewport.clientWidth, vh = viewport.clientHeight || h;
+      const keepX = Math.min(64, w), keepY = Math.min(64, h);
+      pan = { x: Math.min(vw - keepX, Math.max(keepX - w, pan.x)), y: Math.min(vh - keepY, Math.max(keepY - h, pan.y)) };
+    }
+    function applyCamera() {
+      boundPan();
+      scene.style.setProperty('--ordine-zoom', String(zoom));
+      scene.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
+      zoomLabel.textContent = Math.round(zoom * 100) + '%';
+    }
+    function fit() {
+      if (!graph || !ready() || !viewport.clientWidth) return;
+      const room = Math.max(560, Math.min(920, win.innerHeight - 250));
+      if (!held) zoom = Math.max(floor, Math.min(1, (viewport.clientWidth - 32) / graph.width, (room - 76) / sheetHeight()));
+      const tall = Math.max(room, Math.ceil(graph.height * zoom) + 76) + 'px';
+      if (viewport.style.height !== tall) viewport.style.height = tall;
+      const spare = viewport.clientWidth - graph.width * zoom, open = (graph.groups || [])[0];
+      if (!held) { pan = { x: spare < 0 && open ? 8 - open.x * zoom : spare / 2, y: 16 }; reveal(doc.activeElement); }
+      applyCamera();
+    }
+    function reveal(target) {
+      const node = target && cards.contains(target) && target.matches(':focus-visible') ? target.closest('.ordine-node') : null;
+      const id = node && (node.dataset.role || node.dataset.item);
+      const box = id && graph ? graph.nodes.find(b => b.id === id) : null;
+      if (!box) return false;
+      const margin = 8, vw = viewport.clientWidth, vh = viewport.clientHeight;
+      const shift = (lo, size, room) => lo < margin || size > room - margin * 2 ? margin - lo : lo + size > room - margin ? room - margin - lo - size : 0;
+      const dx = shift(pan.x - viewport.scrollLeft + box.x * zoom, box.width * zoom, vw), dy = shift(pan.y - viewport.scrollTop + box.y * zoom, box.height * zoom, vh);
+      if (!dx && !dy) return false;
+      pan = { x: pan.x + dx, y: pan.y + dy };
+      return true;
+    }
+    function scheduleFit() {
+      if (frame) win.cancelAnimationFrame(frame);
+      frame = win.requestAnimationFrame(() => { frame = 0; fit(); });
+    }
+    function zoomAt(value, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+      const old = zoom;
+      held = true;
+      zoom = Math.max(.2, Math.min(2, value));
+      pan = { x: x - (x - pan.x) * zoom / old, y: y - (y - pan.y) * zoom / old };
+      applyCamera();
+    }
+    function polyline(points) { return points.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' '); }
+    function tip(points, cls) {
+      const a = points.at(-2), b = points.at(-1), angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      return svg('path', { d: 'M-8,-4L-1,0L-8,4Z', class: cls + ' ordine-tip', transform: `translate(${b.x},${b.y}) rotate(${angle})` });
+    }
+    function strokes(segments, cls) {
+      for (const s of segments) lines.append(svg('path', { d: `M${s.x1},${s.y1}L${s.x2},${s.y2}`, class: cls }));
+    }
+    function drawLines(selected, merge, extra) {
+      if (!graph) return;
+      lines.replaceChildren();
+      strokes(graph.segments, 'ordine-command');
+      for (const p of graph.junctions) lines.append(svg('circle', { cx: p.x, cy: p.y, r: 2.4, class: 'ordine-junction' }));
+      for (const e of graph.edges) lines.append(tip(e.points, 'ordine-command'));
+      if (!selected) return;
+      const active = graph.edges.filter(e => e.from === selected || e.to === selected);
+      strokes(merge(active), 'ordine-active');
+      for (const e of active) lines.append(tip(e.points, 'ordine-active'));
+      if (extra) extra({ lines, svg, tip, polyline });
+    }
+    function card(spec, box) {
+      const n = place(el('article', undefined, 'ordine-node ordine-' + box.kind), box);
+      n.dataset.role = spec.id;
+      n.classList.toggle('ordine-open', !!spec.open);
+      n.classList.toggle('ordine-picked', !!spec.picked);
+      n.classList.toggle('ordine-match', !!spec.match);
+      n.classList.toggle('ordine-quiet', !!spec.quiet);
+      const pick = button(undefined, spec.onPick, 'ordine-pick');
+      pick.setAttribute('aria-pressed', String(!!spec.picked));
+      const rank = el('span', undefined, 'ordine-rank');
+      if (spec.mark) rank.append(el('i', undefined, 'ordine-dot ordine-' + spec.mark));
+      rank.append(el('span', spec.line));
+      if (spec.flag) rank.append(el('span', spec.flag.text, 'ordine-drift ordine-drift-' + spec.flag.tone));
+      else if (spec.state) rank.append(el('span', spec.state, 'ordine-state'));
+      pick.append(el('strong', spec.title, 'ordine-name'), rank);
+      if (spec.summary) pick.append(el('span', spec.summary, 'ordine-summary'));
+      tipped(pick, spec.title, spec.tip);
+      n.append(pick);
+      if (spec.footer) {
+        const f = spec.footer, fold = button(undefined, f.onToggle, 'ordine-fold', f.tip);
+        fold.setAttribute('aria-expanded', String(!!f.expanded));
+        fold.setAttribute('aria-label', f.label);
+        fold.append(el('span', undefined, 'z2-caret'), el('span', f.text));
+        n.append(fold);
+      }
+      return n;
+    }
+    function drawCards(before, draw) {
+      const focus = doc.activeElement && cards.contains(doc.activeElement) ? doc.activeElement : null;
+      const focusId = focus ? (focus.closest('[data-role]') || focus).dataset.role || focus.dataset.item : null, focusFold = !!(focus && focus.classList.contains('ordine-fold'));
+      cards.replaceChildren();
+      groups.replaceChildren();
+      for (const group of graph.groups || []) {
+        const n = place(el('div', undefined, 'ordine-group'), group);
+        if (draw.group) draw.group(group, n);
+        groups.append(n);
+        if (before) move(n, [{ opacity: 0 }, { opacity: 1 }], 60);
+      }
+      for (const label of graph.labels || []) {
+        const n = el('span', label.text, 'ordine-label');
+        Object.assign(n.style, { left: label.x + 'px', top: label.y + 'px' });
+        groups.append(n);
+        if (before) move(n, [{ opacity: 0 }, { opacity: 1 }], 90);
+      }
+      let fresh = 0;
+      for (const box of graph.nodes) {
+        const n = draw.node(box);
+        cards.append(n);
+        if (!before) continue;
+        const was = before.get(box.id);
+        if (was && (was.x !== box.x || was.y !== box.y)) move(n, [{ transform: `translate(${was.x - box.x}px,${was.y - box.y}px)` }, { transform: 'none' }]);
+        else if (!was) move(n, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], 60 + Math.min(fresh++, 10) * 16);
+      }
+      if (before) move(lines, [{ opacity: 0 }, { opacity: 1 }], 110);
+      if (focusId) {
+        const again = [...cards.querySelectorAll('[data-role],[data-item]')].find(n => (n.dataset.role || n.dataset.item) === focusId);
+        const target = again && (again.dataset.item ? again : again.querySelector(focusFold ? '.ordine-fold' : '.ordine-pick') || again.querySelector('.ordine-pick'));
+        if (target) { restoring = true; try { target.focus({ preventScroll: true }); } finally { restoring = false; } }
+      }
+    }
+    function show(next) {
+      graph = next;
+      scene.style.width = graph.width + 'px'; scene.style.height = graph.height + 'px';
+      lines.setAttribute('width', graph.width); lines.setAttribute('height', graph.height); lines.setAttribute('viewBox', `0 0 ${graph.width} ${graph.height}`);
+    }
+    function clear() {
+      graph = null;
+      cards.replaceChildren(); lines.replaceChildren(); groups.replaceChildren();
+    }
+
+    const pointers = new Map();
+    let drag = null, pinch = null;
+    listen(viewport, 'pointerdown', e => {
+      if (e.target.closest('.ordine-node') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      viewport.setPointerCapture(e.pointerId);
+      if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+        drag = null;
+      }
+    });
+    listen(viewport, 'pointermove', e => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && pinch?.distance) {
+        const [a, b] = [...pointers.values()], r = viewport.getBoundingClientRect();
+        zoomAt(pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.distance, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      } else if (drag && (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3 || held)) {
+        held = true;
+        pan = { x: drag.px + e.clientX - drag.x, y: drag.py + e.clientY - drag.y };
+        applyCamera();
+      }
+    });
+    function endPointer(e) { pointers.delete(e.pointerId); drag = null; pinch = null; }
+    listen(viewport, 'pointerup', endPointer);
+    listen(viewport, 'pointercancel', endPointer);
+    listen(viewport, 'lostpointercapture', endPointer);
+    listen(viewport, 'scroll', () => {
+      if (!viewport.scrollLeft && !viewport.scrollTop) return;
+      pan = { x: pan.x - viewport.scrollLeft, y: pan.y - viewport.scrollTop };
+      if (drag) drag = { ...drag, px: drag.px - viewport.scrollLeft, py: drag.py - viewport.scrollTop };
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+      applyCamera();
+    });
+    listen(viewport, 'focusin', e => {
+      if (restoring || !reveal(e.target)) return;
+      applyCamera();
+    });
+    listen(viewport, 'wheel', e => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const r = viewport.getBoundingClientRect();
+      zoomAt(zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    const observer = new win.ResizeObserver(scheduleFit);
+    observer.observe(viewport);
+    listen(win, 'resize', scheduleFit);
+
+    return {
+      viewport, scene, cards, lines, controls,
+      el, svg, button, tipped, place, listen,
+      card, show, clear, fit, scheduleFit,
+      drawCards: (before, draw) => drawCards(before, draw),
+      drawLines,
+      graph: () => graph,
+      detach() {
+        observer.disconnect();
+        if (frame) win.cancelAnimationFrame(frame);
+        listeners.forEach(remove => remove());
+      }
+    };
+  }
+
+  return { mount };
+}());
+if (typeof self !== 'undefined') {
+  self.albero = albero;
+  self.zanni = self.zanni || {};
+  self.zanni.albero = albero;
+}
+if (typeof module === 'object' && module.exports) module.exports = albero;

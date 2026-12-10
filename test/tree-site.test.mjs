@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [builderPath, fixturePath, built] = process.argv.slice(2);
-if (!built) throw new Error("usage: tree-site.test.mjs <bin/tree-site.mjs> <fixture.json> <built site>");
+const [builderPath, fixturePath, built, mapPath] = process.argv.slice(2);
+if (!mapPath) throw new Error("usage: tree-site.test.mjs <bin/tree-site.mjs> <fixture.json> <built site> <tree-map.json>");
 const { renderSite, strayFiles } = await import(pathToFileURL(builderPath).href);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
 
@@ -53,11 +53,11 @@ check("the ancestors of someone born long ago are deceased too", () => {
 check("a person the data marks living keeps no detail even when old facts exist", () => {
   assert.doesNotMatch(card(renderSite(edit("cuthbert", { living: true }), { asOf: 2026 }), "cuthbert"), /1871/);
 });
-check("every person has one card and one node in the tree", () => {
+check("every person has one card and one box on the map", () => {
   for (const p of fixture.people) {
     const id = dropped.ids.get(p.id);
     assert.equal(dropped.body.split(`id="${id}"`).length - 1, 1, `${p.id} card`);
-    assert.equal(dropped.body.split(`id="t-${id}"`).length - 1, 1, `${p.id} node`);
+    assert.equal(dropped.map.nodes.filter((n) => n.id === id).length, 1, `${p.id} box`);
   }
 });
 check("the data's own ids are not published", () => {
@@ -81,8 +81,8 @@ check("a person married twice lists both spouses, each union's children under th
   const c = card(dropped, "ignatius");
   assert.match(c, /Perpetua Clove/);
   assert.match(c, /Rosalind Thatch/);
-  const row = new RegExp(`<div class="kin-row"[^>]*><span class="kin-ord"[^>]*>2</span><a[^>]*id="t-${dropped.ids.get("ignatius")}"[\\s\\S]*?</div>`).exec(dropped.body)?.[0] ?? "";
-  assert.match(row, /Perpetua Clove[\s\S]*Rosalind Thatch/);
+  const k = (who) => dropped.ids.get(who);
+  assert.deepEqual(dropped.map.couples.filter((c) => c.includes(k("ignatius"))).map((c) => c.find((x) => x !== k("ignatius"))).sort(), [k("perpetua"), k("rosalind")].sort());
 });
 check("birth order counts the children of one union", () => {
   assert.match(card(dropped, "wren"), /Generation II &middot; second of three children/);
@@ -105,6 +105,29 @@ check("a person outside the founder's tree is refused", () => {
   const doc = { ...fixture, people: [...fixture.people, { id: "stray", name: "Stray" }] };
   assert.throws(() => renderSite(doc, { asOf: 2026 }), /outside the founder's tree: stray/);
 });
+for (const c of JSON.parse(readFileSync(mapPath, "utf8")).cases) {
+  check(`the map: ${c.name}`, () => {
+    const site = renderSite({ people: c.people, unions: c.unions }, { asOf: c.asOf });
+    const back = new Map([...site.ids].map(([data, k]) => [k, data]));
+    const named = (k) => back.get(k);
+    const published = JSON.stringify(site.map);
+    for (const [who, want] of Object.entries(c.nodes)) {
+      const n = site.map.nodes.find((x) => x.id === site.ids.get(who));
+      assert.deepEqual({ kind: n.kind, title: n.title, mark: n.mark, line: n.line, summary: n.summary, footer: n.footer }, want, who);
+    }
+    assert.equal(site.map.nodes.length, c.people.length);
+    assert.deepEqual(site.map.edges.map(([a, b]) => [named(a), named(b)]).sort(), c.edges.map((e) => [...e]).sort());
+    assert.deepEqual(site.map.couples.map(([a, b]) => [named(a), named(b)]), c.couples);
+    for (const p of c.people) assert.doesNotMatch(published, new RegExp(`"${p.id}"`), `the data id ${p.id}`);
+    for (const text of c.absent) assert.ok(!published.includes(text), `the map carries ${text}`);
+  });
+}
+check("the map's data island cannot close its script tag", () => {
+  const site = renderSite(edit("wren", { name: "</script><b>x" }), { asOf: 2026 });
+  const island = /<script type="application\/json" id="tree-data">([\s\S]*?)<\/script>/.exec(site.body)[1];
+  assert.doesNotMatch(island, /<|>/);
+  assert.ok(JSON.parse(island).nodes.some((n) => n.title === "</script><b>x"));
+});
 check("text from the data is escaped", () => {
   const site = renderSite(edit("wren", { name: "<img src=x onerror=alert(1)>" }), { asOf: 2026 });
   assert.doesNotMatch(site.body, /<img src=x/);
@@ -122,8 +145,9 @@ check("the built page asks not to be indexed", () => {
 check("the built page carries a strict content policy", () => {
   assert.match(index, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'/);
 });
-check("the built page has no inline script, style or handler", () => {
-  assert.doesNotMatch(index, /<script(?![^>]*\bsrc=)[^>]*>/i);
+check("the built page has no inline script, style or handler; its one data island is JSON, never run", () => {
+  assert.doesNotMatch(index, /<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>/i);
+  assert.equal(index.match(/<script type="application\/json"/g)?.length, 1);
   assert.doesNotMatch(index, /<style|\sstyle=|\son[a-z]+=/i);
 });
 check("every built file is reached by a relative path", () => {

@@ -6,8 +6,8 @@ policy or runtime registry. It cannot create, bind, arrange or retire a role.
 
 ## Use
 
-A marker page inlines `gesso`, `fontpack`, `rotolo`, `registro`, `strati` and
-`ordine`, wears `data-theme="registro"` and `class="rotolo"` on the root, and
+A marker page inlines `gesso`, `fontpack`, `rotolo`, `registro`, `strati`,
+`albero` and `ordine`, wears `data-theme="registro"` and `class="rotolo"` on the root, and
 names a host. `examples/order-site/index.html` is that page, with no script,
 style or handler of its own; `packages.order-site` builds it.
 
@@ -28,6 +28,9 @@ const order = ordine.mount(document.getElementById('order'), { title: 'Order' })
 order.update({ status: 'resyncing' });
 order.update({ status: 'current', model: publicOrder, observedAt });
 ```
+
+The command map itself (cards, strokes, pan, zoom and Fit) is `albero`
+(`docs/albero.md`); ordine lays out the order and fills the cards.
 
 `mount` returns `update`, `select(id)`, `expand(id)`, `show('map' | 'owners')`
 and `detach()`. `ordine.fromForms(snapshot, options)` derives a clean

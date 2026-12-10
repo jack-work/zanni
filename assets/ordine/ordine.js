@@ -4,6 +4,9 @@ var ordine = (function () {
   const engine = typeof require === 'function'
     ? require('../strati/strati.js')
     : (typeof self !== 'undefined' ? (self.strati || (self.zanni && self.zanni.strati)) : null);
+  const tree = typeof require === 'function'
+    ? require('../albero/albero.js')
+    : (typeof self !== 'undefined' ? (self.albero || (self.zanni && self.zanni.albero)) : null);
 
   function hierarchy(model) {
     const roles = new Map(model.roles.map(r => [r.id, r]));
@@ -318,47 +321,13 @@ var ordine = (function () {
 
   function mount(host, options = {}) {
     if (!host || host.ordine) throw new Error('Order view requires an unused host');
-    const doc = host.ownerDocument, win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
+    if (!tree) throw new Error('Missing albero tree component');
+    const doc = host.ownerDocument, win = doc.defaultView;
     let model = null, graph = null, selected = null, expanded = null, view = 'map', query = '', showHandoffs = false, driftOnly = false;
-    let zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, destroyed = false, signature = '', counts = '', sheet = 0, restoring = false;
-    const listeners = [];
-    const still = win.matchMedia('(prefers-reduced-motion: reduce)'), narrow = win.matchMedia('(max-width: 1160px)');
-    function el(tag, text, cls) {
-      const n = doc.createElement(tag);
-      if (text !== undefined) n.textContent = text;
-      if (cls) n.className = cls;
-      return n;
-    }
-    function svg(tag, attrs) {
-      const n = doc.createElementNS(ns, tag);
-      for (const [key, value] of Object.entries(attrs)) n.setAttribute(key, value);
-      return n;
-    }
-    function listen(target, name, fn, opts) {
-      target.addEventListener(name, fn, opts);
-      listeners.push(() => target.removeEventListener(name, fn, opts));
-    }
-    function button(text, action, cls = 'z2-btn', tipText) {
-      const n = el('button', text, cls);
-      n.type = 'button';
-      n.addEventListener('click', action);
-      if (tipText) n.setAttribute('data-tip-text', tipText);
-      return n;
-    }
-    function tipped(n, title, text) {
-      if (!text) return n;
-      n.setAttribute('data-tip-title', title);
-      n.setAttribute('data-tip-text', text);
-      return n;
-    }
-    function place(n, box) {
-      Object.assign(n.style, { left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', height: box.height + 'px' });
-      return n;
-    }
-    function move(n, frames, delay = 0) {
-      if (still.matches || typeof n.animate !== 'function') return;
-      n.animate(frames, { duration: 190, delay, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
-    }
+    let destroyed = false, signature = '', counts = '', sheet = 0;
+    const narrow = win.matchMedia('(max-width: 1160px)');
+    const map = tree.mount(doc, { label: 'Command map. Drag to pan. Use the buttons or pinch to zoom.', ready: () => view === 'map' && !shell.hidden, sheet: () => sheet });
+    const { el, button, tipped, place, listen, viewport, cards } = map;
     if (win.z2 && typeof win.z2.tips === 'function' && !doc.documentElement.ordineTips) doc.documentElement.ordineTips = win.z2.tips({ lockDelay: 700 });
 
     const mast = el('header', undefined, 'ordine-mast z2-scope');
@@ -384,21 +353,12 @@ var ordine = (function () {
     const tools = el('div', undefined, 'ordine-tools');
     const driftToggle = button('Drift only', () => { driftOnly = !driftOnly; render(); }, 'z2-btn', 'Dim every seat that matches its outfit.');
     const handoffs = button('Handoffs', () => { showHandoffs = !showHandoffs; renderLines(); syncTools(); }, 'z2-btn', 'Draw the declared UI and deployment handoffs of the selected role. Declared rules, not message traffic or access.');
-    const zoomLabel = el('output', '100%', 'ordine-zoom');
-    const less = button('−', () => zoomAt(zoom / 1.15), 'z2-btn ordine-step', 'Zoom out.'), more = button('+', () => zoomAt(zoom * 1.15), 'z2-btn ordine-step', 'Zoom in.');
-    less.setAttribute('aria-label', 'Zoom out');
-    more.setAttribute('aria-label', 'Zoom in');
-    tools.append(driftToggle, handoffs, less, zoomLabel, more, button('Fit', () => { held = false; fit(); }, 'z2-btn', 'Fit the chart to the panel.'));
+    tools.append(driftToggle, handoffs, ...map.controls);
     bar.append(tabs, tools);
 
     const body = el('div', undefined, 'ordine-body'), stage = el('div', undefined, 'ordine-stage');
-    const viewport = el('div', undefined, 'ordine-viewport'), scene = el('div', undefined, 'ordine-scene');
-    viewport.tabIndex = 0;
-    viewport.setAttribute('aria-label', 'Command map. Drag to pan. Use the buttons or pinch to zoom.');
-    const groups = el('div'), lines = svg('svg', { class: 'ordine-lines', 'aria-hidden': 'true' }), cards = el('div');
-    scene.append(groups, lines, cards);
     const meta = el('p', '', 'ordine-meta'), hint = el('p', 'Select a lead to open its lanes and live forks', 'ordine-hint');
-    viewport.append(scene, meta, hint);
+    viewport.append(meta, hint);
     const legend = el('div', undefined, 'ordine-legend');
     legend.append(el('span', 'Reports to', 'ordine-legend-command'), el('span', 'Lane', 'ordine-legend-lane'), el('span', 'Live fork', 'ordine-legend-fork'), el('span', 'UI handoff', 'ordine-legend-ui'), el('span', 'Deployment handoff', 'ordine-legend-deployment'), el('span', 'A fork is temporary work, never another standing role.', 'ordine-legend-note'));
     const owners = el('div', undefined, 'ordine-owners');
@@ -467,85 +427,27 @@ var ordine = (function () {
       tools.hidden = view !== 'map';
       hint.hidden = !!expanded;
     }
-    function boundPan() {
-      if (!graph || !viewport.clientWidth) return;
-      const w = graph.width * zoom, h = graph.height * zoom, vw = viewport.clientWidth, vh = viewport.clientHeight || h;
-      const keepX = Math.min(64, w), keepY = Math.min(64, h);
-      pan = { x: Math.min(vw - keepX, Math.max(keepX - w, pan.x)), y: Math.min(vh - keepY, Math.max(keepY - h, pan.y)) };
-    }
-    function applyCamera() {
-      boundPan();
-      scene.style.setProperty('--ordine-zoom', String(zoom));
-      scene.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
-      zoomLabel.textContent = Math.round(zoom * 100) + '%';
-    }
-    function fit() {
-      if (!graph || view !== 'map' || !viewport.clientWidth || shell.hidden) return;
-      const room = Math.max(560, Math.min(920, win.innerHeight - 250));
-      if (!held) zoom = Math.max(.55, Math.min(1, (viewport.clientWidth - 32) / graph.width, (room - 76) / sheet));
-      const tall = Math.max(room, Math.ceil(graph.height * zoom) + 76) + 'px';
-      if (viewport.style.height !== tall) viewport.style.height = tall;
-      const spare = viewport.clientWidth - graph.width * zoom, open = graph.groups[0];
-      if (!held) { pan = { x: spare < 0 && open ? 8 - open.x * zoom : spare / 2, y: 16 }; reveal(doc.activeElement); }
-      applyCamera();
-    }
-    function reveal(target) {
-      const node = target && cards.contains(target) && target.matches(':focus-visible') ? target.closest('.ordine-node') : null;
-      const id = node && (node.dataset.role || node.dataset.item);
-      const box = id && graph ? graph.nodes.find(b => b.id === id) : null;
-      if (!box) return false;
-      const margin = 8, vw = viewport.clientWidth, vh = viewport.clientHeight;
-      const shift = (lo, size, room) => lo < margin || size > room - margin * 2 ? margin - lo : lo + size > room - margin ? room - margin - lo - size : 0;
-      const dx = shift(pan.x - viewport.scrollLeft + box.x * zoom, box.width * zoom, vw), dy = shift(pan.y - viewport.scrollTop + box.y * zoom, box.height * zoom, vh);
-      if (!dx && !dy) return false;
-      pan = { x: pan.x + dx, y: pan.y + dy };
-      return true;
-    }
-    function scheduleFit() {
-      if (frame) win.cancelAnimationFrame(frame);
-      frame = win.requestAnimationFrame(() => { frame = 0; fit(); });
-    }
-    function zoomAt(value, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
-      const old = zoom;
-      held = true;
-      zoom = Math.max(.2, Math.min(2, value));
-      pan = { x: x - (x - pan.x) * zoom / old, y: y - (y - pan.y) * zoom / old };
-      applyCamera();
-    }
     function setView(next) {
       view = next;
       viewport.hidden = view !== 'map';
       legend.hidden = view !== 'map';
       owners.hidden = view !== 'owners';
-      renderOwners(); renderDetails(); syncTools(); scheduleFit();
-    }
-    function polyline(points) { return points.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' '); }
-    function tip(points, cls) {
-      const a = points.at(-2), b = points.at(-1), angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-      return svg('path', { d: 'M-8,-4L-1,0L-8,4Z', class: cls + ' ordine-tip', transform: `translate(${b.x},${b.y}) rotate(${angle})` });
+      renderOwners(); renderDetails(); syncTools(); map.scheduleFit();
     }
     function renderLines() {
-      if (!graph) return;
-      lines.replaceChildren();
-      for (const s of graph.segments) lines.append(svg('path', { d: `M${s.x1},${s.y1}L${s.x2},${s.y2}`, class: 'ordine-command' }));
-      for (const p of graph.junctions) lines.append(svg('circle', { cx: p.x, cy: p.y, r: 2.4, class: 'ordine-junction' }));
-      for (const e of graph.edges) lines.append(tip(e.points, 'ordine-command'));
-      if (!selected) return;
-      const active = graph.edges.filter(e => e.from === selected || e.to === selected);
-      for (const s of mergeSegments(active)) lines.append(svg('path', { d: `M${s.x1},${s.y1}L${s.x2},${s.y2}`, class: 'ordine-active' }));
-      for (const e of active) lines.append(tip(e.points, 'ordine-active'));
-      if (!showHandoffs) return;
-      for (const edge of model.communications || []) if (edge.from === selected) {
-        if (edge.kind !== 'ui' && edge.kind !== 'deployment') continue;
-        const route = handoffRoute(graph, edge);
-        if (!route) continue;
-        const cls = 'ordine-handoff ordine-' + edge.kind;
-        const path = svg('path', { d: polyline(route.points), class: cls, 'data-from': edge.from, 'data-to': edge.to, 'data-kind': edge.kind });
-        const title = svg('title', {});
-        title.textContent = edge.label || (edge.kind === 'ui' ? 'UI handoff' : 'Deployment handoff');
-        path.append(title);
-        lines.append(path, tip(route.points, cls));
-      }
+      map.drawLines(selected, mergeSegments, showHandoffs ? ({ lines, svg, tip, polyline }) => {
+        for (const edge of model.communications || []) if (edge.from === selected) {
+          if (edge.kind !== 'ui' && edge.kind !== 'deployment') continue;
+          const route = handoffRoute(graph, edge);
+          if (!route) continue;
+          const cls = 'ordine-handoff ordine-' + edge.kind;
+          const path = svg('path', { d: polyline(route.points), class: cls, 'data-from': edge.from, 'data-to': edge.to, 'data-kind': edge.kind });
+          const title = svg('title', {});
+          title.textContent = edge.label || (edge.kind === 'ui' ? 'UI handoff' : 'Deployment handoff');
+          path.append(title);
+          lines.append(path, tip(route.points, cls));
+        }
+      } : null);
     }
     function rank(role) {
       const s = seat(role), n = el('span', undefined, 'ordine-rank'), parent = roles().get(role.manager);
@@ -557,27 +459,29 @@ var ordine = (function () {
       return n;
     }
     function roleCard(role, box) {
-      const n = place(el('article', undefined, 'ordine-node ordine-' + box.kind), box), inside = members(model, role.id), dr = driftOf(role.id);
-      n.dataset.role = role.id;
-      n.classList.toggle('ordine-open', role.id === expanded);
-      n.classList.toggle('ordine-picked', role.id === selected);
-      n.classList.toggle('ordine-match', !!query.trim() && matches(role));
-      n.classList.toggle('ordine-quiet', driftOnly && !(dr && dr.status !== 'ok'));
-      const pick = button(undefined, () => choose(role.id), 'ordine-pick');
-      pick.setAttribute('aria-pressed', String(role.id === selected));
-      pick.append(el('strong', role.title, 'ordine-name'), rank(role));
-      if (role.summary) pick.append(el('span', role.summary, 'ordine-summary'));
-      tipped(pick, role.title, [role.summary, role.occupant && role.occupant.mantra ? 'Holder says: ' + role.occupant.mantra : ''].filter(Boolean).join(' '));
-      n.append(pick);
-      const count = tally(inside);
-      if (box.kind === 'lead' && count) {
-        const fold = button(undefined, () => toggle(role.id), 'ordine-fold', role.id === expanded ? 'Close this lead and return to the overview.' : 'Open the lanes and live forks of this lead.');
-        fold.setAttribute('aria-expanded', String(role.id === expanded));
-        fold.setAttribute('aria-label', (role.id === expanded ? 'Close ' : 'Open ') + role.title + ': ' + count);
-        fold.append(el('span', undefined, 'z2-caret'), el('span', count));
-        n.append(fold);
-      }
-      return n;
+      const s = seat(role), parent = roles().get(role.manager), inside = members(model, role.id), dr = driftOf(role.id), count = tally(inside);
+      return map.card({
+        id: role.id,
+        title: role.title,
+        mark: s.state,
+        line: s.handle || (parent ? 'Reports to ' + parent.title : (role.kind || 'Visible root')),
+        flag: model.drift && model.drift.state === 'ok' ? driftTag(dr) : null,
+        state: s.state,
+        summary: role.summary,
+        tip: [role.summary, role.occupant && role.occupant.mantra ? 'Holder says: ' + role.occupant.mantra : ''].filter(Boolean).join(' '),
+        open: role.id === expanded,
+        picked: role.id === selected,
+        match: !!query.trim() && matches(role),
+        quiet: driftOnly && !(dr && dr.status !== 'ok'),
+        onPick: () => choose(role.id),
+        footer: box.kind === 'lead' && count ? {
+          text: count,
+          expanded: role.id === expanded,
+          label: (role.id === expanded ? 'Close ' : 'Open ') + role.title + ': ' + count,
+          tip: role.id === expanded ? 'Close this lead and return to the overview.' : 'Open the lanes and live forks of this lead.',
+          onToggle: () => toggle(role.id)
+        } : null
+      }, box);
     }
     function laneRow(lane, box) {
       const n = place(el('div', undefined, 'ordine-node ordine-lane'), box);
@@ -603,42 +507,17 @@ var ordine = (function () {
       return tipped(n, fork.title, forkTip(fork));
     }
     function renderCards(before) {
-      const focus = doc.activeElement && cards.contains(doc.activeElement) ? doc.activeElement : null;
-      const focusId = focus ? (focus.closest('[data-role]') || focus).dataset.role || focus.dataset.item : null, focusFold = !!(focus && focus.classList.contains('ordine-fold'));
-      cards.replaceChildren();
-      groups.replaceChildren();
       const byId = roles(), inside = graph.expanded ? members(model, graph.expanded) : { lanes: [], forks: [] };
       const items = new Map(inside.lanes.concat(inside.forks).map(x => [x.id, x]));
-      for (const group of graph.groups) {
-        const n = place(el('div', undefined, 'ordine-group'), group), total = tally(members(model, group.id));
-        const caption = el('div', undefined, 'ordine-caption');
-        Object.assign(caption.style, { left: group.caption.x - group.x + 'px', top: group.caption.y - group.y + 'px', width: group.caption.width + 'px' });
-        caption.append(el('strong', total ? total + '.' : 'No lanes or live forks.'), el('p', group.lanes || group.forks ? 'A lane is standing work with a captains-log index. A fork is temporary.' : 'Standing staff under this lead.'));
-        n.append(caption);
-        groups.append(n);
-        if (before) move(n, [{ opacity: 0 }, { opacity: 1 }], 60);
-      }
-      for (const label of graph.labels) {
-        const n = el('span', label.text, 'ordine-label');
-        Object.assign(n.style, { left: label.x + 'px', top: label.y + 'px' });
-        groups.append(n);
-        if (before) move(n, [{ opacity: 0 }, { opacity: 1 }], 90);
-      }
-      let fresh = 0;
-      for (const box of graph.nodes) {
-        const n = box.kind === 'lane' ? laneRow(items.get(box.id), box) : box.kind === 'fork' ? forkRow(items.get(box.id), box) : roleCard(byId.get(box.id), box);
-        cards.append(n);
-        if (!before) continue;
-        const was = before.get(box.id);
-        if (was && (was.x !== box.x || was.y !== box.y)) move(n, [{ transform: `translate(${was.x - box.x}px,${was.y - box.y}px)` }, { transform: 'none' }]);
-        else if (!was) move(n, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], 60 + Math.min(fresh++, 10) * 16);
-      }
-      if (before) move(lines, [{ opacity: 0 }, { opacity: 1 }], 110);
-      if (focusId) {
-        const again = [...cards.querySelectorAll('[data-role],[data-item]')].find(n => (n.dataset.role || n.dataset.item) === focusId);
-        const target = again && (again.dataset.item ? again : again.querySelector(focusFold ? '.ordine-fold' : '.ordine-pick') || again.querySelector('.ordine-pick'));
-        if (target) { restoring = true; try { target.focus({ preventScroll: true }); } finally { restoring = false; } }
-      }
+      map.drawCards(before, {
+        group(group, n) {
+          const total = tally(members(model, group.id)), caption = el('div', undefined, 'ordine-caption');
+          Object.assign(caption.style, { left: group.caption.x - group.x + 'px', top: group.caption.y - group.y + 'px', width: group.caption.width + 'px' });
+          caption.append(el('strong', total ? total + '.' : 'No lanes or live forks.'), el('p', group.lanes || group.forks ? 'A lane is standing work with a captains-log index. A fork is temporary.' : 'Standing staff under this lead.'));
+          n.append(caption);
+        },
+        node: box => box.kind === 'lane' ? laneRow(items.get(box.id), box) : box.kind === 'fork' ? forkRow(items.get(box.id), box) : roleCard(byId.get(box.id), box)
+      });
     }
     function inner(role, into) {
       const inside = members(model, role.id);
@@ -776,9 +655,8 @@ var ordine = (function () {
       details.append(el('p', [role.handle, role.id].filter(Boolean).join(' · '), 'ordine-id'));
     }
     function render(before) {
-      scene.style.width = graph.width + 'px'; scene.style.height = graph.height + 'px';
-      lines.setAttribute('width', graph.width); lines.setAttribute('height', graph.height); lines.setAttribute('viewBox', `0 0 ${graph.width} ${graph.height}`);
-      renderCards(before); renderLines(); renderOwners(); renderDetails(); syncTools(); fit();
+      map.show(graph);
+      renderCards(before); renderLines(); renderOwners(); renderDetails(); syncTools(); map.fit();
     }
     function relayout() {
       const before = new Map(graph.nodes.map(b => [b.id, b]));
@@ -800,7 +678,7 @@ var ordine = (function () {
     function clear(text) {
       model = null; graph = null; selected = null; expanded = null; signature = '';
       shell.hidden = true; head.hidden = true; blank.hidden = false; blank.textContent = text;
-      cards.replaceChildren(); lines.replaceChildren(); groups.replaceChildren(); owners.replaceChildren(); details.replaceChildren();
+      map.clear(); owners.replaceChildren(); details.replaceChildren();
       query = ''; search.value = ''; search.disabled = true;
       crumb.textContent = ''; meta.textContent = ''; sub.textContent = '';
       live.dataset.state = 'off';
@@ -845,57 +723,7 @@ var ordine = (function () {
       if (query.trim() && found.length === 1) choose(found[0].id);
     });
     listen(host, 'keydown', e => { if (e.key === 'Escape' && (selected || expanded) && e.target !== search) { e.stopPropagation(); choose(null); } });
-    const pointers = new Map();
-    let drag = null, pinch = null;
-    listen(viewport, 'pointerdown', e => {
-      if (e.target.closest('.ordine-node') || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      viewport.setPointerCapture(e.pointerId);
-      if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
-      if (pointers.size === 2) {
-        const [a, b] = [...pointers.values()];
-        pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), zoom };
-        drag = null;
-      }
-    });
-    listen(viewport, 'pointermove', e => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2 && pinch?.distance) {
-        const [a, b] = [...pointers.values()], r = viewport.getBoundingClientRect();
-        zoomAt(pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.distance, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
-      } else if (drag && (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3 || held)) {
-        held = true;
-        pan = { x: drag.px + e.clientX - drag.x, y: drag.py + e.clientY - drag.y };
-        applyCamera();
-      }
-    });
-    function endPointer(e) { pointers.delete(e.pointerId); drag = null; pinch = null; }
-    listen(viewport, 'pointerup', endPointer);
-    listen(viewport, 'pointercancel', endPointer);
-    listen(viewport, 'lostpointercapture', endPointer);
-    listen(viewport, 'scroll', () => {
-      if (!viewport.scrollLeft && !viewport.scrollTop) return;
-      pan = { x: pan.x - viewport.scrollLeft, y: pan.y - viewport.scrollTop };
-      if (drag) drag = { ...drag, px: drag.px - viewport.scrollLeft, py: drag.py - viewport.scrollTop };
-      viewport.scrollLeft = 0;
-      viewport.scrollTop = 0;
-      applyCamera();
-    });
-    listen(viewport, 'focusin', e => {
-      if (restoring || !reveal(e.target)) return;
-      applyCamera();
-    });
-    listen(viewport, 'wheel', e => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      const r = viewport.getBoundingClientRect();
-      zoomAt(zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top);
-    }, { passive: false });
-    listen(narrow, 'change', () => { if (model) { renderOwners(); renderDetails(); scheduleFit(); } });
-    const observer = new win.ResizeObserver(scheduleFit);
-    observer.observe(viewport);
-    listen(win, 'resize', scheduleFit);
+    listen(narrow, 'change', () => { if (model) { renderOwners(); renderDetails(); map.scheduleFit(); } });
     view = options.view || (win.matchMedia('(max-width:680px)').matches ? 'owners' : 'map');
     const api = {
       update,
@@ -904,9 +732,7 @@ var ordine = (function () {
       show: next => { if (next === 'map' || next === 'owners') setView(next); },
       detach() {
         destroyed = true;
-        observer.disconnect();
-        if (frame) win.cancelAnimationFrame(frame);
-        listeners.forEach(remove => remove());
+        map.detach();
         clear(''); host.replaceChildren(); host.classList.remove('ordine'); delete host.ordine;
       }
     };

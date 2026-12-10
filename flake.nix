@@ -224,7 +224,7 @@
           } ''
             set -o pipefail
             export HOME=$TMPDIR
-            node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} 2>&1 | tee $TMPDIR/node.log
+            node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} 2>&1 | tee $TMPDIR/node.log
             env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
               timeout 600 python3 -u ${./test/tree.test.py} ${site} 2>&1 | tee $TMPDIR/browser.log
             cat $TMPDIR/node.log $TMPDIR/browser.log > $out
@@ -324,7 +324,7 @@
           inherit pkgs version;
           pname = "zanni-order-site";
           src = ./examples/order-site;
-          components = [ "gesso" "fontpack" "rotolo" "registro" "strati" "ordine" ];
+          components = [ "gesso" "fontpack" "rotolo" "registro" "strati" "albero" "ordine" ];
         };
 
         checks.order-site = pkgs.runCommand "zanni-order-site-check" {
@@ -333,7 +333,7 @@
           if grep -nEi '<script|<style|[[:space:]]on[a-z]+=|[[:space:]]style=' ${./examples/order-site/index.html}; then
             echo "the authored order page carries an inline script, style or handler"; exit 1
           fi
-          if grep -nE 'innerHTML|outerHTML|insertAdjacentHTML|document\.write' ${./assets/ordine/ordine.js} ${./assets/strati/strati.js}; then
+          if grep -nE 'innerHTML|outerHTML|insertAdjacentHTML|document\.write' ${./assets/ordine/ordine.js} ${./assets/strati/strati.js} ${./assets/albero/albero.js}; then
             echo "ordine or strati writes text as markup"; exit 1
           fi
           grep -q 'data-ordine="hierarchy"' ${self.packages.${system}.order-site}/index.html

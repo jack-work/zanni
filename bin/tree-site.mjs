@@ -104,18 +104,46 @@ function birthOrder(p) {
 const ids = new WeakMap();
 const sid = (p) => ids.get(p);
 
-function link(p, cls = "kin-name") {
-  return `<a class="${cls}" href="#${sid(p)}" id="t-${sid(p)}">${shown(p)}</a>`;
+const island = (data) => JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const nameOf = (p) => p.name ?? "Name not recorded";
+
+function born(p) {
+  if (!p.birth) return "";
+  return ["b. " + (p.birth.year ?? p.birth.date), p.birth.place].filter(Boolean).join(", ");
 }
 
-function renderPerson(p, n, drawn) {
-  drawn.add(p);
-  const spouses = p.unions.map((u) => u.partners.find((q) => q !== p)).filter(Boolean);
-  for (const q of spouses) drawn.add(q);
-  const head = `<div class="kin-row" data-gen="${p.gen}">${n != null ? `<span class="kin-ord" aria-hidden="true">${n}</span>` : ""}${link(p)}${spouses.map((q) => `<span class="kin-m">m. ${link(q, "kin-name kin-spouse")}</span>`).join("")}</div>`;
-  const kids = childrenOf(p);
-  const branch = kids.length ? `<ul class="branch">${p.unions.flatMap((u) => u.children.map((c, i) => `<li class="kin">${renderPerson(c, i + 1, drawn)}</li>`)).join("")}</ul>` : "";
-  return `${head}${branch}`;
+export function mapOf(head, people, detail) {
+  const nodes = [];
+  const edges = [];
+  const placed = [];
+  const put = (p) => {
+    if (placed.includes(p)) return;
+    placed.push(p);
+    for (const q of partnersOf(p)) if (!q.parents && !placed.includes(q)) placed.push(q);
+  };
+  for (const p of [...people.values()].sort((a, b) => a.gen - b.gen)) put(p);
+  for (const p of placed) {
+    const kids = childrenOf(p);
+    const parents = parentsOf(p);
+    const partners = partnersOf(p);
+    const relation = p === head ? "Founder" : parents.length ? "Child of " + parents.map(nameOf).join(" and ") : partners.length ? "Married to " + partners.map(nameOf).join(" and ") : "";
+    nodes.push({
+      id: sid(p),
+      gen: p.gen,
+      kind: p === head ? "root" : "lead",
+      title: nameOf(p),
+      mark: p.parents || p === head ? "idle" : "dormant",
+      line: (detail(p) && born(p)) || `Generation ${ROMAN[p.gen] ?? p.gen}`,
+      summary: relation,
+      footer: kids.length && p !== head ? plural(kids.length, "child", "children") : "",
+    });
+    for (const c of kids) edges.push([sid(p), sid(c)]);
+  }
+  const couples = [];
+  for (const p of people.values()) for (const u of p.unions) if (u.partners[0] === p && u.partners[1]) couples.push([sid(u.partners[0]), sid(u.partners[1])]);
+  return { founder: sid(head), nodes, edges, couples };
 }
 
 function kinList(label, list) {
@@ -158,22 +186,20 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
   const order = [...people.values()].sort((a, b) => a.gen - b.gen);
   order.forEach((p, i) => ids.set(p, `k${i + 1}`));
   const detail = (p) => livingDetail || !p.living;
-  const drawn = new Set();
-  const top = renderPerson(head, null, drawn);
+  const map = mapOf(head, people, detail);
   const depth = Math.max(...order.map((p) => p.gen));
   const surname = head.name && head.given && head.name.startsWith(head.given) ? head.name.slice(head.given.length).trim() : null;
   const family = title ?? (surname || head.name || "Family tree");
-  const gens = Array.from({ length: depth }, (_, i) => `<li data-gen="${i + 1}">${ROMAN[i + 1] ?? i + 1}</li>`).join("");
   const span = COUNT[depth] ? COUNT[depth][0].toUpperCase() + COUNT[depth].slice(1) : String(depth);
   const body =
     `<main id="tree-root" class="tree">` +
     `<header class="tree-head"><h1>${esc(family)}</h1><p class="tree-sub">${span} generations from ${head.name ? esc(head.name) : "an unnamed founder"}</p>` +
     `<p class="tree-hint">Select a name to see their parents, spouse and children.</p></header>` +
-    `<div class="tree-scroll"><ol class="tree-gens" aria-hidden="true">${gens}</ol>` +
-    `<ul class="branch branch-top"><li class="kin">${top}</li></ul></div>` +
+    `<section class="ordine tree-map" id="tree-map" aria-label="Family tree"></section>` +
+    `<script type="application/json" id="tree-data">${island({ title: family, ...map })}</script>` +
     `<div class="cards">${order.map((p) => renderCard(p, detail)).join("")}</div>` +
     `</main>`;
-  return { body, title: family, ids: new Map(order.map((p) => [p.id, sid(p)])) };
+  return { body, title: family, map, ids: new Map(order.map((p) => [p.id, sid(p)])) };
 }
 
 export function strayFiles(root) {
