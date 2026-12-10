@@ -243,17 +243,24 @@
       }
     },
     {
-      "name": "a provider with its catalog off is not offered",
+      "name": "a provider with its catalog off still offers what it listed, since the daemon checks only the catalog form",
       "open": [
         "idle"
       ],
       "tap": "idle:dormant-1",
-      "action": "none",
+      "action": "confirm",
       "expect": {
-        "offered": false,
-        "bar": "Not offered: this provider's catalog is off.",
-        "calls": [],
-        "worn": "acme:quill-1"
+        "offered": true,
+        "question": "Use idle dormant-1 for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "idle",
+            "model": "dormant-1"
+          }
+        ],
+        "said": "Written: this figaro now uses idle dormant-1.",
+        "worn": "idle:dormant-1"
       }
     },
     {

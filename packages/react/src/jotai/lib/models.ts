@@ -141,7 +141,6 @@ export function isWorn(worn: Worn, provider: string, model: string): boolean {
 
 export function whyNotOffered(p: ProviderListing, m: ModelEntry, worn: Worn): string {
   if (isWorn(worn, p.provider, m.id)) return "This figaro wears it now.";
-  if (p.off) return "Not offered: this provider's catalog is off.";
   if (!p.current) return "Not offered: the daemon lists this provider in a form this view does not read.";
   return "";
 }
