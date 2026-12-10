@@ -29,10 +29,10 @@ map.fit();
 - `graph.nodes` are boxes `{ id, kind, x, y, width, height }`; `kind` names the
   card class (`ordine-root`, `ordine-lead`, `ordine-staff`). `graph.edges` carry
   orthogonal `points`; `segments` and `junctions` are their merged strokes
-  (`strati.mergeSegments`, `strati.junctions`). A graph with families
-  (`strati.layout` with `families`) also carries `unions`, the marriage
-  lines; picking a card lights every edge that names it in `from`, `to` or
-  `via`, and the unions it is a partner of.
+  (`strati.mergeSegments`, `strati.junctions`). A graph laid out with hubs
+  (`strati.layout` with `hubs`) also carries `joins`, the strokes between a
+  hub's two sources; picking a card lights every edge that names it in
+  `from`, `to` or `via`, and the joins it is a source of.
 - `map.card(spec, box)` is the card: `title`, a subline (`mark` for its status
   square, `line`, then a `flag {text, tone}` or a `state`), a `summary` clipped
   to two lines, an optional `footer {text, label, expanded, tip, onToggle}`, the

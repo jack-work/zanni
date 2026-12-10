@@ -119,9 +119,9 @@ var albero = (function () {
       for (const p of graph.junctions) lines.append(svg('circle', { cx: p.x, cy: p.y, r: 2.4, class: 'ordine-junction' }));
       for (const e of graph.edges) lines.append(tip(e.points, 'ordine-command'));
       if (!selected) return;
-      const touches = e => e.from === selected || e.to === selected || (e.via || e.partners || []).includes(selected);
+      const touches = e => e.from === selected || e.to === selected || (e.via || e.sources || []).includes(selected);
       const active = graph.edges.filter(touches);
-      strokes(merge([...active, ...(graph.unions || []).filter(touches)]), 'ordine-active');
+      strokes(merge([...active, ...(graph.joins || []).filter(touches)]), 'ordine-active');
       for (const e of active) lines.append(tip(e.points, 'ordine-active'));
       if (extra) extra({ lines, svg, tip, polyline });
     }

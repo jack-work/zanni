@@ -22,3 +22,6 @@ export function familiesOf(edges: readonly (readonly [string, string])[], couple
   }
   return [...byPartners.values()].map((f) => ({ id: pair(f.partners), ...f }));
 }
+
+export const asHubs = (families: readonly Family[]) =>
+  families.map((f) => ({ id: f.id, sources: f.partners, targets: f.children }));
