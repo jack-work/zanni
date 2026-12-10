@@ -1,0 +1,29 @@
+{
+  "about": "How the family tree reads its families from the parent-to-child edges and the couples: every input and the families strati lays out. A child belongs to the family of exactly its parents; a couple without children is still a family, so it keeps its marriage line.",
+  "cases": [
+    {
+      "name": "a person in two couples: each child belongs to its own parents, never the other couple",
+      "edges": [["ignatius", "ottoline"], ["perpetua", "ottoline"], ["ignatius", "fitz"], ["rosalind", "fitz"]],
+      "couples": [["ignatius", "perpetua"], ["ignatius", "rosalind"]],
+      "families": [
+        { "id": "ignatius+perpetua", "partners": ["ignatius", "perpetua"], "children": ["ottoline"] },
+        { "id": "ignatius+rosalind", "partners": ["ignatius", "rosalind"], "children": ["fitz"] }
+      ]
+    },
+    {
+      "name": "a child with one recorded parent is that parent's family of one",
+      "edges": [["wren", "pip"]],
+      "couples": [],
+      "families": [{ "id": "wren", "partners": ["wren"], "children": ["pip"] }]
+    },
+    {
+      "name": "a couple without children keeps a family, and siblings share one",
+      "edges": [["ambrose", "cuthbert"], ["marrowby", "cuthbert"], ["ambrose", "barnaby"], ["marrowby", "barnaby"]],
+      "couples": [["ambrose", "marrowby"], ["barnaby", "clementine"]],
+      "families": [
+        { "id": "ambrose+marrowby", "partners": ["ambrose", "marrowby"], "children": ["cuthbert", "barnaby"] },
+        { "id": "barnaby+clementine", "partners": ["barnaby", "clementine"], "children": [] }
+      ]
+    }
+  ]
+}
