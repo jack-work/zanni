@@ -191,7 +191,7 @@ describe("the issues page: the tree", () => {
     expect(fact("lane")).toBe("c0ffee00c0ffee00c0ffee00c0ffee00");
     expect(fact("priority")).toBe("1");
     expect(fact("attention")).toBe("owner");
-    expect(detail()!.querySelector<HTMLAnchorElement>("[data-field=queue_entry] a")!.getAttribute("href")).toContain(encodeURIComponent("@c0de0101") + "/c0ffee0001");
+    expect(detail()!.querySelector<HTMLAnchorElement>("[data-field=queue_entry] a")!.getAttribute("href")).toBe("#/" + encodeURIComponent("@c0de0101") + "/" + encodeURIComponent("@c0de0101") + "/c0ffee0001");
     expect(row(B).querySelector('[data-field="blocked-by"]')?.textContent).toContain("1");
     expect(row(C).getAttribute("data-link")).toBe("blocker");
     fireEvent.click(detail()!.querySelector<HTMLButtonElement>("[data-field=blocked-by] button")!);

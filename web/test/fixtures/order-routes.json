@@ -1,0 +1,16 @@
+{
+  "about": "Which central command, form and entry the order app reads from an address. The asks board and the issues page own their addresses, so neither names a central command.",
+  "rows": [
+    { "hash": "", "route": {} },
+    { "hash": "#/", "route": {} },
+    { "hash": "#/%40c0de0001", "route": { "central": "@c0de0001" } },
+    { "hash": "#/%40c0de0001/%40c0de0101/brisk-loader", "route": { "central": "@c0de0001", "node": "@c0de0101", "entry": "brisk-loader" } },
+    { "hash": "#/%40c0de0001?view=command", "route": { "central": "@c0de0001" } },
+    { "hash": "#/%E0%A4%A", "route": {} },
+    { "hash": "#/asks", "route": {} },
+    { "hash": "#/asks/queue%3Ac0de0101%3Abrisk-loader", "route": {} },
+    { "hash": "#/issues", "route": {} },
+    { "hash": "#/issues/%40c0de0201", "route": {} },
+    { "hash": "#/issues/pending%3Ac0de0201%3A2", "route": {} }
+  ]
+}

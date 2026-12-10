@@ -4,6 +4,7 @@ import { boundFormAtom, treeAtom } from "figaro-forms/aria/jotai";
 import { connectionLinkAtom, type Link } from "zanni-react/jotai/state/link";
 import { boardHash, parseBoardRoute, type BoardRoute } from "./board";
 import { ANSWERS_FORM, type Local } from "./answers";
+import { parseIssuesRoute } from "./issues-route";
 import { canonFor, completeOf, readsOf, standingOf, viewOf, type OrderView, type Read, type Standing } from "./derive";
 import { orderHash, parseOrderRoute, type OrderRoute } from "./queue";
 
@@ -19,7 +20,12 @@ hashAtom.onMount = (set) => {
   return () => window.removeEventListener("hashchange", read);
 };
 
-export const orderRouteAtom = atom<OrderRoute>((get) => parseOrderRoute(get(hashAtom)));
+const NO_ROUTE: OrderRoute = { central: undefined, node: undefined, entry: undefined };
+
+export const orderRouteAtom = atom<OrderRoute>((get) => {
+  const hash = get(hashAtom);
+  return parseBoardRoute(hash) || parseIssuesRoute(hash) ? NO_ROUTE : parseOrderRoute(hash);
+});
 
 export const boardRouteAtom = atom<BoardRoute | undefined>((get) => parseBoardRoute(get(hashAtom)));
 
@@ -28,7 +34,7 @@ export const openAskAtom = atom(null, (_get, set, id: string | undefined) => {
   set(hashAtom, window.location.hash);
 });
 
-const askedAtom = atom((get) => (get(boardRouteAtom) ? undefined : get(orderRouteAtom).central));
+const askedAtom = atom((get) => get(orderRouteAtom).central);
 
 export const openAtom = atom(null, (get, set, to: { node?: string; entry?: string }) => {
   const central = get(orderRouteAtom).central ?? get(viewAtom).central;
