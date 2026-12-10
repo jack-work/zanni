@@ -1,0 +1,315 @@
+{
+ "about": "Where the family tree seats each person, row by row, for an invented family: the map the page reads (each person's generation, the parent-to-child edges, the couples), the card size and gap, and the row (1 at the top) every person lands in. Rows follow lineage, not the generation number: a marriage across generations moves only the people it has to, never a whole generation.",
+ "cases": [
+  {
+   "name": "a marriage across generations (Ottoline, a granddaughter, marries Pell, a great-grandson): only she and their child hang a row lower; the rest of generation V stays one row under its parents",
+   "card": {
+    "width": 236,
+    "height": 164
+   },
+   "gap": 30,
+   "nodes": [
+    {
+     "id": "ambrose",
+     "gen": 1
+    },
+    {
+     "id": "marrowby",
+     "gen": 1
+    },
+    {
+     "id": "cuthbert",
+     "gen": 2
+    },
+    {
+     "id": "odile",
+     "gen": 2
+    },
+    {
+     "id": "wren",
+     "gen": 2
+    },
+    {
+     "id": "barnaby",
+     "gen": 2
+    },
+    {
+     "id": "tamsin",
+     "gen": 3
+    },
+    {
+     "id": "tamsin-spouse",
+     "gen": 3
+    },
+    {
+     "id": "ignatius",
+     "gen": 3
+    },
+    {
+     "id": "perpetua",
+     "gen": 3
+    },
+    {
+     "id": "rosalind",
+     "gen": 3
+    },
+    {
+     "id": "linnet",
+     "gen": 3
+    },
+    {
+     "id": "linnet-spouse",
+     "gen": 3
+    },
+    {
+     "id": "hollis",
+     "gen": 4
+    },
+    {
+     "id": "juniper",
+     "gen": 4
+    },
+    {
+     "id": "juniper-spouse",
+     "gen": 4
+    },
+    {
+     "id": "ottoline",
+     "gen": 4
+    },
+    {
+     "id": "fitz",
+     "gen": 4
+    },
+    {
+     "id": "fitz-spouse",
+     "gen": 4
+    },
+    {
+     "id": "corvin",
+     "gen": 4
+    },
+    {
+     "id": "corvin-spouse",
+     "gen": 4
+    },
+    {
+     "id": "pell",
+     "gen": 4
+    },
+    {
+     "id": "mabyn",
+     "gen": 5
+    },
+    {
+     "id": "fitz-child-1",
+     "gen": 5
+    },
+    {
+     "id": "fitz-child-2",
+     "gen": 5
+    },
+    {
+     "id": "quill",
+     "gen": 5
+    }
+   ],
+   "edges": [
+    [
+     "ambrose",
+     "cuthbert"
+    ],
+    [
+     "ambrose",
+     "wren"
+    ],
+    [
+     "ambrose",
+     "barnaby"
+    ],
+    [
+     "marrowby",
+     "cuthbert"
+    ],
+    [
+     "marrowby",
+     "wren"
+    ],
+    [
+     "marrowby",
+     "barnaby"
+    ],
+    [
+     "cuthbert",
+     "tamsin"
+    ],
+    [
+     "cuthbert",
+     "ignatius"
+    ],
+    [
+     "odile",
+     "tamsin"
+    ],
+    [
+     "odile",
+     "ignatius"
+    ],
+    [
+     "wren",
+     "linnet"
+    ],
+    [
+     "tamsin",
+     "hollis"
+    ],
+    [
+     "tamsin",
+     "juniper"
+    ],
+    [
+     "tamsin-spouse",
+     "hollis"
+    ],
+    [
+     "tamsin-spouse",
+     "juniper"
+    ],
+    [
+     "ignatius",
+     "ottoline"
+    ],
+    [
+     "ignatius",
+     "fitz"
+    ],
+    [
+     "perpetua",
+     "ottoline"
+    ],
+    [
+     "rosalind",
+     "fitz"
+    ],
+    [
+     "linnet",
+     "corvin"
+    ],
+    [
+     "linnet-spouse",
+     "corvin"
+    ],
+    [
+     "juniper",
+     "mabyn"
+    ],
+    [
+     "juniper-spouse",
+     "mabyn"
+    ],
+    [
+     "ottoline",
+     "quill"
+    ],
+    [
+     "fitz",
+     "fitz-child-1"
+    ],
+    [
+     "fitz",
+     "fitz-child-2"
+    ],
+    [
+     "fitz-spouse",
+     "fitz-child-1"
+    ],
+    [
+     "fitz-spouse",
+     "fitz-child-2"
+    ],
+    [
+     "corvin",
+     "pell"
+    ],
+    [
+     "corvin-spouse",
+     "pell"
+    ],
+    [
+     "pell",
+     "quill"
+    ]
+   ],
+   "couples": [
+    [
+     "ambrose",
+     "marrowby"
+    ],
+    [
+     "cuthbert",
+     "odile"
+    ],
+    [
+     "tamsin",
+     "tamsin-spouse"
+    ],
+    [
+     "ignatius",
+     "perpetua"
+    ],
+    [
+     "ignatius",
+     "rosalind"
+    ],
+    [
+     "juniper",
+     "juniper-spouse"
+    ],
+    [
+     "ottoline",
+     "pell"
+    ],
+    [
+     "fitz",
+     "fitz-spouse"
+    ],
+    [
+     "linnet",
+     "linnet-spouse"
+    ],
+    [
+     "corvin",
+     "corvin-spouse"
+    ]
+   ],
+   "rows": {
+    "ambrose": 1,
+    "marrowby": 1,
+    "cuthbert": 2,
+    "odile": 2,
+    "wren": 2,
+    "barnaby": 2,
+    "tamsin": 3,
+    "tamsin-spouse": 3,
+    "ignatius": 3,
+    "perpetua": 3,
+    "rosalind": 3,
+    "linnet": 3,
+    "linnet-spouse": 3,
+    "hollis": 4,
+    "juniper": 4,
+    "juniper-spouse": 4,
+    "ottoline": 5,
+    "fitz": 4,
+    "fitz-spouse": 4,
+    "corvin": 4,
+    "corvin-spouse": 4,
+    "pell": 5,
+    "mabyn": 5,
+    "fitz-child-1": 5,
+    "fitz-child-2": 5,
+    "quill": 6
+   }
+  }
+ ]
+}
