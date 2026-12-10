@@ -173,7 +173,10 @@
 .filo-track:focus-visible .filo-rail { height: var(--filo-track-hot); }
 
 :root:not(.zanni-pointing) .filo-track:focus-visible .filo-rail,
-.filo-tv-focus .filo-track:focus .filo-rail { outline: 3px solid var(--filo-focus); outline-offset: 6px; }
+.filo-tv-focus .filo-track:focus .filo-rail {
+  outline: 3px solid var(--filo-focus);
+  outline-offset: 6px;
+}
 
 .filo-buffers,
 .filo-ticks,
@@ -188,7 +191,11 @@
   position: absolute;
   inset: 0;
   transform-origin: 0 50%;
-  background: repeating-conic-gradient(color-mix(in srgb, var(--filo-ink) 55%, transparent) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+  background:
+    repeating-conic-gradient(
+      color-mix(in srgb, var(--filo-ink) 55%, transparent) 0 25%, transparent 0 50%
+    )
+    0 0 / 4px 4px;
 }
 
 .filo-played {
@@ -273,7 +280,15 @@
 .filo-framed .filo-frame { display: block; }
 
 .filo-flag-time { display: block; font-family: var(--filo-face); font-size: 20px; }
-.filo-flag-chapter { display: block; font-family: var(--filo-prose); font-size: 14px; color: var(--filo-muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.filo-flag-chapter {
+  display: block;
+  font-family: var(--filo-prose);
+  font-size: 14px;
+  color: var(--filo-muted);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .filo-flag-chapter:empty { display: none; }
 
 .filo-previewing .filo-flag,
@@ -373,7 +388,13 @@
 
 .filo-menu-label { flex: 1 1 auto; }
 .filo-menu-value { font-family: var(--filo-face); font-size: 18px; color: var(--filo-muted); }
-.filo-menu-sub::after { content: "\203A"; margin-left: -8px; font-family: var(--filo-face); font-size: 20px; color: var(--filo-muted); }
+.filo-menu-sub::after {
+  content: "\203A";
+  margin-left: -8px;
+  font-family: var(--filo-face);
+  font-size: 20px;
+  color: var(--filo-muted);
+}
 
 .filo-menu-back {
   font-family: var(--filo-display);
@@ -383,7 +404,12 @@
 }
 
 .filo-menu-item[aria-checked="true"] { color: var(--filo-accent); }
-.filo-menu-item[aria-checked="true"]::before { content: "\25B8"; margin-left: -12px; width: 0; font-family: var(--filo-face); }
+.filo-menu-item[aria-checked="true"]::before {
+  content: "\25B8";
+  margin-left: -12px;
+  width: 0;
+  font-family: var(--filo-face);
+}
 
 .filo-help { padding: 12px 18px 14px; min-width: 280px; }
 
@@ -434,7 +460,11 @@
 .filo-video .filo-top {
   top: 0;
   padding: 14px 16px 32px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--filo-ground) 82%, transparent), transparent);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--filo-ground) 82%, transparent),
+    transparent
+  );
 }
 
 .filo-video .filo-center {
@@ -445,7 +475,12 @@
 .filo-video .filo-chrome {
   bottom: 0;
   padding: 36px 12px 4px;
-  background: linear-gradient(to top, color-mix(in srgb, var(--filo-ground) 88%, transparent) 0%, color-mix(in srgb, var(--filo-ground) 60%, transparent) 55%, transparent);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--filo-ground) 88%, transparent) 0%,
+    color-mix(in srgb, var(--filo-ground) 60%, transparent) 55%,
+    transparent
+  );
 }
 
 .filo-video .filo-track { margin: 0 4px -6px; }
@@ -503,7 +538,13 @@
 
 .filo-audio .filo-top { grid-column: 1 / -1; grid-row: 1; margin-bottom: 4px; }
 .filo-audio .filo-track { grid-column: 1 / -1; grid-row: 2; }
-.filo-audio .filo-elapsed { grid-column: 1; grid-row: 3; justify-self: start; text-align: left; margin: 0; }
+.filo-audio .filo-elapsed {
+  grid-column: 1;
+  grid-row: 3;
+  justify-self: start;
+  text-align: left;
+  margin: 0;
+}
 .filo-audio .filo-remaining { grid-column: -2; grid-row: 3; justify-self: end; text-align: right; }
 .filo-audio .filo-volume { grid-column: 1; grid-row: 4; justify-self: start; }
 .filo-audio .filo-back-big { grid-column: 2; grid-row: 4; --filo-icon: 32px; display: inline-grid; }
@@ -545,7 +586,10 @@
   box-shadow: 3px 3px 0 var(--filo-shadow);
 }
 
-.filo-audio .filo-play:hover { color: var(--filo-ground); background: color-mix(in srgb, var(--filo-accent) 85%, var(--filo-ink)); }
+.filo-audio .filo-play:hover {
+  color: var(--filo-ground);
+  background: color-mix(in srgb, var(--filo-accent) 85%, var(--filo-ink));
+}
 .filo-audio .filo-menu { bottom: 64px; }
 .filo-audio .filo-help { bottom: 64px; }
 .filo-audio .filo-flag { bottom: calc(50% + 12px); }
@@ -659,7 +703,12 @@
   margin: 0;
 }
 
-.filo.filo-barskin .filo-rail { --filo-track: 3px; --filo-track-hot: 6px; background: color-mix(in srgb, var(--filo-ink) 22%, transparent); box-shadow: none; }
+.filo.filo-barskin .filo-rail {
+  --filo-track: 3px;
+  --filo-track-hot: 6px;
+  background: color-mix(in srgb, var(--filo-ink) 22%, transparent);
+  box-shadow: none;
+}
 
 .filo.filo-barskin .filo-row {
   grid-column: 3;
@@ -740,7 +789,9 @@
 
 .filo.filo-audio.filo-waved:not(.filo-docked) .filo-wave { display: block; }
 
-.filo.filo-audio.filo-waved:not(.filo-docked) .filo-track { height: calc(var(--filo-wave-h) + 12px); }
+.filo.filo-audio.filo-waved:not(.filo-docked) .filo-track {
+  height: calc(var(--filo-wave-h) + 12px);
+}
 
 .filo.filo-audio.filo-waved:not(.filo-docked) .filo-rail,
 .filo.filo-audio.filo-waved:not(.filo-docked) .filo-track:hover .filo-rail,
@@ -762,7 +813,9 @@
   opacity: 1;
 }
 
-.filo.filo-audio.filo-waved:not(.filo-docked) .filo-ghost { height: calc(var(--filo-wave-h) + 8px); }
+.filo.filo-audio.filo-waved:not(.filo-docked) .filo-ghost {
+  height: calc(var(--filo-wave-h) + 8px);
+}
 
 .filo-art,
 .filo-kicker,
@@ -795,18 +848,45 @@
 }
 
 .filo-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.filo-art span { font-family: var(--filo-display); font-size: 84px; line-height: 1; color: var(--filo-accent); }
+.filo-art span {
+  font-family: var(--filo-display);
+  font-size: 84px;
+  line-height: 1;
+  color: var(--filo-accent);
+}
 
 .filo-theater .filo-top { grid-column: 2 / -1; grid-row: 2; margin: 0; }
-.filo-theater .filo-kicker { display: block; font-family: var(--filo-face); font-size: 16px; color: var(--filo-muted); }
-.filo-theater .filo-title { font-family: var(--filo-display); font-weight: 400; font-size: 40px; line-height: 1.1; margin: 2px 0; }
-.filo-theater .filo-chapter { font-family: var(--filo-face); font-size: 18px; color: var(--filo-muted); margin-bottom: 14px; }
+.filo-theater .filo-kicker {
+  display: block;
+  font-family: var(--filo-face);
+  font-size: 16px;
+  color: var(--filo-muted);
+}
+.filo-theater .filo-title {
+  font-family: var(--filo-display);
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1.1;
+  margin: 2px 0;
+}
+.filo-theater .filo-chapter {
+  font-family: var(--filo-face);
+  font-size: 18px;
+  color: var(--filo-muted);
+  margin-bottom: 14px;
+}
 .filo-theater .filo-track { grid-column: 2 / -1; grid-row: 3; }
 .filo-theater .filo-elapsed { grid-column: 2; grid-row: 4; margin: 6px 0 10px; font-size: 17px; }
 .filo-theater .filo-remaining { grid-column: -2; grid-row: 4; margin: 6px 0 10px; font-size: 17px; }
 .filo-theater .filo-back-big { grid-column: 3; grid-row: 5; }
 .filo-theater .filo-back { grid-column: 4; grid-row: 5; }
-.filo-theater .filo-play { grid-column: 5; grid-row: 5; --filo-icon: 30px; min-width: 64px; min-height: 64px; }
+.filo-theater .filo-play {
+  grid-column: 5;
+  grid-row: 5;
+  --filo-icon: 30px;
+  min-width: 64px;
+  min-height: 64px;
+}
 .filo-theater .filo-fwd { grid-column: 6; grid-row: 5; }
 .filo-theater .filo-fwd-big { grid-column: 7; grid-row: 5; }
 .filo-theater .filo-back,
@@ -852,7 +932,13 @@
     padding: 16px 16px 16px 10px;
   }
   .filo.filo-theater.filo-waved:not(.filo-docked) { --filo-wave-h: 56px; }
-  .filo-theater .filo-art { grid-column: 2 / -1; grid-row: 1; justify-self: center; width: 140px; margin: 0 0 14px; }
+  .filo-theater .filo-art {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    justify-self: center;
+    width: 140px;
+    margin: 0 0 14px;
+  }
   .filo-art span { font-size: 56px; }
   .filo-theater .filo-title { font-size: 32px; }
   .filo-theater .filo-back,

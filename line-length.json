@@ -17,8 +17,6 @@
   ],
   "pending": [
     "assets/albero/albero.js",
-    "assets/filo/filo.css",
-    "assets/filo/filo.js",
     "assets/strati/strati.js",
     "web/src/app.tsx",
     "web/src/diag.tsx",
