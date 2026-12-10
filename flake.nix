@@ -127,7 +127,7 @@
               top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
               base = baseNameOf path;
             in
-            rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel
+            rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel || pkgs.lib.hasPrefix "/test/fixtures" rel
               || (builtins.elem top ([ "web" "packages" "assets" "bin" "examples" ] ++ extra) && !(builtins.elem base [ "node_modules" "dist" ]));
         };
         speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
