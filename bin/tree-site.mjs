@@ -225,6 +225,8 @@ function writable(dir) {
   }
 }
 
+export const PLACEHOLDER = `<main id="tree-root" data-tree="map"></main>`;
+
 function main() {
   const { values } = parseArgs({
     options: {
@@ -242,12 +244,12 @@ function main() {
   if (!["on", "off"].includes(values.noindex)) throw new Error("--noindex is on or off");
   const doc = JSON.parse(readFileSync(values.data, "utf8"));
   const site = renderSite(doc, { asOf: Number(values["as-of"]), livingDetail: values["living-detail"] === "keep", title: values.title ?? null });
+  let html = readFileSync(join(values.template, "index.html"), "utf8");
+  if (!html.includes(PLACEHOLDER)) throw new Error(`the template has no ${PLACEHOLDER}: it is not a command-map tree page`);
   mkdirSync(values.out, { recursive: true });
   cpSync(values.template, values.out, { recursive: true });
   writable(values.out);
-  let html = readFileSync(join(values.template, "index.html"), "utf8");
-  if (!html.includes(`<main id="tree-root"></main>`)) throw new Error("the template has no <main id=\"tree-root\"></main>");
-  html = html.replace(`<main id="tree-root"></main>`, () => site.body).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(site.title)}</title>`);
+  html = html.replace(PLACEHOLDER, () => site.body).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(site.title)}</title>`);
   if (values.noindex === "on") html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="robots" content="noindex, nofollow">`);
   writeFileSync(join(values.out, "index.html"), html);
   const stray = strayFiles(values.out);

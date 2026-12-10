@@ -224,7 +224,7 @@
           } ''
             set -o pipefail
             export HOME=$TMPDIR
-            node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} 2>&1 | tee $TMPDIR/node.log
+            node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} ${./test/fixtures/tree-templates.json} 2>&1 | tee $TMPDIR/node.log
             env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
               timeout 600 python3 -u ${./test/tree.test.py} ${site} 2>&1 | tee $TMPDIR/browser.log
             cat $TMPDIR/node.log $TMPDIR/browser.log > $out
