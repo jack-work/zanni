@@ -108,7 +108,7 @@ body.fw-page {
 .fw-model-pick { margin: 0 0 var(--z-space-4, 12px) 2rem; }
 .fw-model-pick-question { margin: 0 0 var(--z-space-3, 8px); color: var(--z-ink); overflow-wrap: anywhere; }
 .fw-model-pick-buttons { display: flex; gap: var(--z-space-3, 8px); }
-.fw-model-said { font-style: normal; color: var(--z-ink); }
+.fw-note.fw-model-said { font-style: normal; color: var(--z-ink); }
 .fw-pit-fact[data-key="system.model"] dd { color: var(--z-accent); }
 .fw-ask-spans { display: block; }
 .fw-ask-stage, .fw-ask-span[data-current] { color: var(--z-accent); }
