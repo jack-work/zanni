@@ -32,6 +32,6 @@ body.ord-page {
   background: var(--z-ground);
   border-bottom: 1px solid var(--z-line);
 }
-.ord-mark { font: 400 1.75rem / 1 var(--ord-display); color: var(--accent-ink, var(--z-accent)); }
+.ord-mark { font: 400 1.75rem / 1 var(--ord-display); color: var(--z-accent); }
 .ord-h1 { flex: 1 1 auto; min-width: 0; font: 400 1.25rem / 1 var(--ord-mono); letter-spacing: 0.04em; color: var(--z-muted); }
 .ord-main { max-width: none; margin: 0 auto; padding: var(--z-space-5, 16px) var(--ord-edge) 64px; outline: none; }
