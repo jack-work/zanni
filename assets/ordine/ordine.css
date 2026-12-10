@@ -6,17 +6,17 @@
   --z-code: var(--z-mono);
 }
 .ordine {
-  --ordine-ground: var(--z-ground, #f6ede2);
-  --ordine-panel: var(--z-card, var(--z-ground-2, #ecdfd0));
-  --ordine-ink: var(--z-ink, #2b1a15);
-  --ordine-muted: var(--z-muted, #5a3d32);
-  --ordine-rule: var(--z-rule, #d9c3ae);
-  --ordine-line: var(--z-line, #c2a690);
-  --ordine-accent: var(--z-accent, #7d2e2e);
+  --ordine-ground: var(--z-ground);
+  --ordine-panel: var(--z-card, var(--z-ground-2));
+  --ordine-ink: var(--z-ink);
+  --ordine-muted: var(--z-muted);
+  --ordine-rule: var(--z-rule);
+  --ordine-line: var(--z-line);
+  --ordine-accent: var(--z-accent);
   --ordine-accent-ink: var(--accent-ink, var(--ordine-accent));
-  --ordine-ui: var(--z-ok, #3d6b2a);
-  --ordine-deployment: var(--z-warn, #87580f);
-  --ordine-shadow: 0 .3rem .9rem -.6rem var(--z-shadow, rgba(122, 88, 74, .25));
+  --ordine-ui: var(--z-ok);
+  --ordine-deployment: var(--z-warn);
+  --ordine-shadow: 0 .3rem .9rem -.6rem var(--z-shadow);
   display: block;
   color: var(--ordine-ink);
   font: 16px/1.4 var(--z-font);
@@ -29,7 +29,7 @@ body:has(> .ordine) { margin: 0; }
 .ordine button { cursor: pointer; }
 .ordine button:disabled { cursor: default; }
 .ordine button:focus-visible, .ordine input:focus-visible, .ordine-viewport:focus-visible, .ordine-node:focus-visible {
-  outline: 2px solid var(--z-focus, #7d2e2e);
+  outline: 2px solid var(--z-focus);
   outline-offset: 2px;
 }
 .ordine h1, .ordine h2, .ordine h3, .ordine h4, .ordine p, .ordine ul { margin: 0; }
@@ -70,7 +70,7 @@ body:has(> .ordine) { margin: 0; }
 .ordine-shell { margin: 0 16px 16px; border: 1px solid var(--ordine-rule); background: var(--ordine-ground); box-shadow: var(--ordine-shadow); }
 .ordine-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--ordine-rule); background: var(--ordine-panel); }
 .ordine-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ordine-tools .z2-btn[aria-pressed=true] { background: var(--ordine-accent); border-color: var(--ordine-accent); color: var(--z-on-accent, #f6ede2); }
+.ordine-tools .z2-btn[aria-pressed=true] { background: var(--ordine-accent); border-color: var(--ordine-accent); color: var(--z-on-accent); }
 .ordine-step { min-width: var(--z-control-h-default, 32px); justify-content: center; }
 .ordine-zoom { min-width: 46px; text-align: center; font: 16px/1 var(--z-mono); color: var(--ordine-muted); }
 .ordine-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -130,13 +130,13 @@ body:has(> .ordine) { margin: 0; }
 .ordine-summary { font-size: 14.5px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ordine-fold { flex: none; display: flex; align-items: center; gap: 7px; height: min(48px, max(26px, calc(25px / var(--ordine-zoom, 1)))); padding: 0 12px; border: 0; border-top: 1px solid var(--ordine-rule); background: none; font: 15px/1 var(--z-mono); color: var(--ordine-ui); text-align: left; white-space: nowrap; }
 .ordine-fold:hover, .ordine-open .ordine-fold { background: color-mix(in srgb, var(--ordine-ui) 12%, transparent); }
-.ordine-root { background: var(--ordine-accent); border-color: var(--ordine-accent); color: var(--z-on-accent, #f6ede2); }
+.ordine-root { background: var(--ordine-accent); border-color: var(--ordine-accent); color: var(--z-on-accent); }
 .ordine-root .ordine-pick { padding: 10px 14px; gap: 5px; }
 .ordine-root .ordine-summary { -webkit-line-clamp: 1; }
 .ordine-root .ordine-name { font-size: 31px; color: inherit; }
 .ordine-root .ordine-rank { color: inherit; opacity: .9; }
 .ordine-root .ordine-dot { background: currentColor; border-color: currentColor; }
-.ordine-root.ordine-picked { outline-color: var(--z-focus, #7d2e2e); }
+.ordine-root.ordine-picked { outline-color: var(--z-focus); }
 .ordine-staff .ordine-name { font-size: 21px; }
 .ordine-lane, .ordine-fork { background: var(--ordine-ground); }
 .ordine-lane { flex-direction: row; align-items: center; gap: 10px; padding: 0 10px; border-left: 3px solid var(--ordine-line); }
@@ -181,7 +181,7 @@ body:has(> .ordine) { margin: 0; }
 .ordine-details .ordine-roster { list-style: none; padding: 0; }
 .ordine-roster li { margin: 0; border-bottom: 1px dotted var(--ordine-rule); }
 .ordine-roster-pick { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 36px; padding: 6px 4px; border: 0; background: none; text-align: left; }
-.ordine-roster-pick:hover { background: var(--z-tint, rgba(126, 31, 34, .06)); }
+.ordine-roster-pick:hover { background: var(--z-tint); }
 .ordine-roster-pick .ordine-handle { margin-left: auto; }
 .ordine-id { margin-top: 12px !important; font: 15px/1.2 var(--z-mono); color: var(--ordine-muted); overflow-wrap: anywhere; }
 
@@ -198,8 +198,8 @@ body:has(> .ordine) { margin: 0; }
 .ordine-none { color: var(--ordine-muted); }
 
 .ordine-drift, .ordine-state { font: 15px/1 var(--z-mono); margin-left: auto; flex: none; overflow: visible !important; }
-.ordine-drift-warn { color: var(--z-warn, #87580f); }
-.ordine-drift-fail { color: var(--z-fail, #a8322a); }
+.ordine-drift-warn { color: var(--z-warn); }
+.ordine-drift-fail { color: var(--z-fail); }
 .ordine-root .ordine-drift { color: inherit; }
 .ordine-details .ordine-drift-list { list-style: none; padding: 0; }
 .ordine-drift-list li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--ordine-rule); }
