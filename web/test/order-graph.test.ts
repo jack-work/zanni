@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { cellDepth, collapse, forksId, nodeAt, type Graph, type GraphEdge } from "../src/order/graph";
+import { cellDepth } from "../src/layered/layout";
+import { collapse, forksId, nodeAt, type Graph, type GraphEdge } from "../src/order/graph";
 import { fixtureGraph } from "./support/order-door";
 
 const aria = (hex: string): string => ("c0ffee" + hex).repeat(4);

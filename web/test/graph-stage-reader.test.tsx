@@ -1,8 +1,9 @@
 import { fireEvent, render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { Stage } from "../src/order/graph-view";
-import { layoutOf, type Layout } from "../src/order/graph-layout";
+import { Stage } from "../src/layered/stage";
+import type { Layout } from "../src/layered/layout";
+import { layoutOf } from "../src/order/graph-layout";
 import { KINDS } from "../src/order/graph-kinds";
 import type { Graph } from "../src/order/graph";
 import { fixtureGraph } from "./support/order-door";
@@ -18,7 +19,7 @@ beforeAll(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect => ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
-const on = Object.fromEntries(Object.keys(KINDS).map((k) => [k, true])) as Parameters<typeof Stage>[0]["on"];
+const on = Object.fromEntries(Object.keys(KINDS).map((k) => [k, true]));
 
 function mount(selected: string) {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900);
@@ -26,7 +27,7 @@ function mount(selected: string) {
   vi.spyOn(window, "scrollBy").mockImplementation(() => {});
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => rect(0, 0, 900, 600));
   vi.spyOn(SVGGElement.prototype, "getBoundingClientRect").mockImplementation(() => rect(1500, 100, 190, 50));
-  const props = { graph, on, dir: "both" as const, anim: false, onSelect: () => {}, selected };
+  const props = { graph, on, kinds: KINDS, label: "Order graph", dir: "both" as const, anim: false, onSelect: () => {}, selected };
   const view = render(<Stage {...props} layout={layout} />);
   const grown: Layout = { ...layout, bounds: { ...layout.bounds, w: layout.bounds.w + 40 } };
   return { view, props, grown };

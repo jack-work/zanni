@@ -6,10 +6,10 @@ import { unreadWhy } from "./board";
 import { bare } from "./charter";
 import type { ReadyView, Read } from "./derive";
 import { EDGE_KINDS, collapse, graphOf, nodeAt, type EdgeKind, type Graph } from "./graph";
-import { KINDS, NEXT_DIR, VIEWS, type Dir } from "./graph-kinds";
+import { type Dir, Stage } from "../layered/stage";
+import { KINDS, NEXT_DIR, VIEWS } from "./graph-kinds";
 import { layoutKey, layoutOf } from "./graph-layout";
 import { Detail, Overview } from "./graph-side";
-import { Stage } from "./graph-view";
 import { entriesOf, type GraphView } from "./queue";
 import type { PageContext } from "./rows";
 import { shortId } from "zanni-react";
@@ -108,7 +108,7 @@ export function GraphPage({ client, view, reads, page, overrides }: { client: Ar
         </p>
       )}
       <div className="og-wrap">
-        <Stage graph={graph} layout={layout} selected={selected?.id} on={on} dir={dir} anim={anim} hits={hits} onSelect={select} />
+        <Stage graph={graph} layout={layout} kinds={KINDS} label="Order graph" centre={graph.nodes.find((n) => n.tone === "central")?.id} selected={selected?.id} on={on} dir={dir} anim={anim} hits={hits} onSelect={select} />
         <aside className="og-side" tabIndex={0} aria-label="Details">
           <p className="ord-vh" role="status">
             {selected ? selected.label : ""}

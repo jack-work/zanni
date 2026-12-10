@@ -1,8 +1,19 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMedia } from "zanni-react";
-import { EDGE_KINDS, type EdgeKind, type Graph } from "./graph";
-import { KINDS, type Dir } from "./graph-kinds";
-import type { Layout } from "./graph-layout";
+import type { Fitted, LayeredEdge, LayeredNode, Layout } from "./layout";
+import type { Box } from "./route";
+
+export type Dir = "both" | "out" | "in";
+
+export interface EdgeStyle {
+  readonly dash?: boolean;
+  readonly arrow?: boolean;
+}
+
+export interface StageGraph<N extends LayeredNode> {
+  readonly nodes: readonly N[];
+  readonly edges: readonly LayeredEdge[];
+}
 
 const MARGIN = 24;
 
@@ -38,24 +49,53 @@ export function revealNode(box: HTMLElement, node: Element, scrollPage: boolean)
   window.scrollBy(0, shortfall(now.top, now.bottom, 0, window.innerHeight));
 }
 
-export function litNodes(graph: Graph, on: Record<EdgeKind, boolean>, sel: string | undefined, dir: Dir): Set<string> {
+const shown = (on: Readonly<Record<string, boolean>> | undefined, kind: string): boolean => on?.[kind] !== false;
+
+export function litNodes(graph: StageGraph<LayeredNode>, on: Readonly<Record<string, boolean>> | undefined, sel: string | undefined, dir: Dir): Set<string> {
   const lit = new Set<string>(sel ? [sel] : graph.nodes.map((n) => n.id));
-  if (sel) for (const e of graph.edges) if (on[e.kind] && touches(e, sel, dir)) lit.add(e.a).add(e.b);
+  if (sel) for (const e of graph.edges) if (shown(on, e.kind) && touches(e, sel, dir)) lit.add(e.a).add(e.b);
   return lit;
 }
 
-export interface StageProps {
-  readonly graph: Graph;
+export interface NodeParts {
+  readonly label: string;
+  readonly sub: string;
+}
+
+export type NodeRenderer<N extends LayeredNode> = (node: N, box: Box, text: Fitted, ids: NodeParts) => ReactNode;
+
+export interface StageProps<N extends LayeredNode> {
+  readonly graph: StageGraph<N>;
   readonly layout: Layout;
+  readonly kinds: Readonly<Record<string, EdgeStyle>>;
+  readonly label: string;
+  readonly centre?: string;
+  readonly phoneFloor?: number;
   readonly selected: string | undefined;
-  readonly on: Record<EdgeKind, boolean>;
+  readonly on?: Readonly<Record<string, boolean>>;
   readonly dir: Dir;
   readonly anim: boolean;
   readonly hits?: readonly string[];
   readonly onSelect: (id: string | undefined) => void;
+  readonly node?: NodeRenderer<N>;
 }
 
-function readingOrder(graph: Graph, layout: Layout): string[] {
+export function plainNode<N extends LayeredNode>(n: N, box: Box, text: Fitted, ids: NodeParts): ReactNode {
+  return (
+    <>
+      <title>{n.label + ", " + n.sub}</title>
+      <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={9} />
+      <text id={ids.label} className="og-label" x={box.x + box.w / 2} y={box.y + box.h / 2 - 2} textAnchor="middle">
+        {text.label}
+      </text>
+      <text id={ids.sub} className="og-sub" x={box.x + box.w / 2} y={box.y + box.h / 2 + 14} textAnchor="middle">
+        {text.sub}
+      </text>
+    </>
+  );
+}
+
+function readingOrder(graph: StageGraph<LayeredNode>, layout: Layout): string[] {
   const placed = graph.nodes.flatMap((n) => {
     const box = layout.boxes.get(n.id);
     return box && layout.text.get(n.id) ? [{ id: n.id, x: box.x, y: box.y }] : [];
@@ -97,7 +137,7 @@ function useRoom(el: React.RefObject<HTMLDivElement | null>): number {
   return room;
 }
 
-export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }: StageProps) {
+export function Stage<N extends LayeredNode>({ graph, layout, kinds, label, centre, phoneFloor = PHONE_FLOOR, selected, on, dir, anim, hits, onSelect, node = plainNode }: StageProps<N>) {
   const stage = useRef<HTMLDivElement>(null);
   const room = useRoom(stage);
   const narrow = useMedia(NARROW);
@@ -123,7 +163,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
   const width = b.w + MARGIN * 2;
   const height = b.h + MARGIN * 2;
   const fit = fitScale(width, room);
-  const mode = zoom ?? (narrow ? (fit >= PHONE_FLOOR ? "fit" : PHONE_FLOOR) : 1);
+  const mode = zoom ?? (narrow ? (fit >= phoneFloor ? "fit" : phoneFloor) : 1);
   const scale = mode === "fit" ? fit : mode;
   const kept = useRef<{ x: number; y: number } | undefined>(undefined);
   const rescale = (next: number | "fit"): void => {
@@ -145,8 +185,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
     const box = stage.current;
     if (centred.current || !box || zoom !== undefined || room === 0) return;
     centred.current = true;
-    const central = graph.nodes.find((n) => n.tone === "central");
-    const at = central ? layout.boxes.get(central.id) : undefined;
+    const at = centre !== undefined ? layout.boxes.get(centre) : undefined;
     if (!at) return;
     box.scrollLeft = (at.x + at.w / 2 - (b.x - MARGIN)) * scale - box.clientWidth / 2;
     box.scrollTop = (at.y + at.h / 2 - (b.y - MARGIN)) * scale - box.clientHeight / 2;
@@ -186,9 +225,9 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
       </span>
     </div>
     <div ref={stage} className="og-stage" data-field="stage" data-scale={scale} tabIndex={-1} onWheel={() => (reader.current = true)} onPointerDown={() => (reader.current = true)} onTouchStart={() => (reader.current = true)} onKeyDown={(ev) => { if (readerKey(ev.key, originOf(ev))) reader.current = true; }}>
-      <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={Math.round(width * scale)} height={Math.round(height * scale)} role="group" aria-label="Order graph" onClick={() => onSelect(undefined)}>
+      <svg ref={svg} className={"og-svg" + (anim ? " og-anim" : "")} viewBox={`${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`} width={Math.round(width * scale)} height={Math.round(height * scale)} role="group" aria-label={label} onClick={() => onSelect(undefined)}>
         <defs>
-          {EDGE_KINDS.map((k) => (
+          {Object.keys(kinds).filter((k) => kinds[k]!.arrow !== false).map((k) => (
             <marker key={k} id={"og-m-" + k} className={"og-mk og-mk-" + k} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M0,0 L10,5 L0,10 z" />
             </marker>
@@ -196,10 +235,11 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
         </defs>
         <g>
           {layout.edges.map((e, i) => {
-            const show = on[e.kind];
+            const show = shown(on, e.kind);
             const hit = show && touches(e, selected, dir);
+            const style = kinds[e.kind] ?? {};
             return (
-              <path key={i} className={"og-edge og-e-" + e.kind + (KINDS[e.kind].dash ? " og-dashed" : "") + (!show ? " og-hide" : show && !hit ? " og-dim" : "")} d={e.d} markerEnd={`url(#og-m-${e.kind})`} data-edge={e.kind} data-from={e.a} data-to={e.b} />
+              <path key={i} className={"og-edge og-e-" + e.kind + (style.dash ? " og-dashed" : "") + (!show ? " og-hide" : show && !hit ? " og-dim" : "")} d={e.d} markerEnd={style.arrow === false ? undefined : `url(#og-m-${e.kind})`} data-edge={e.kind} data-from={e.a} data-to={e.b} />
             );
           })}
         </g>
@@ -232,14 +272,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
                   } else if (move(n.id, ev.key)) ev.preventDefault();
                 }}
               >
-                <title>{n.label + ", " + n.sub}</title>
-                <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={9} />
-                <text id={`${uid}n${i}l`} className="og-label" x={box.x + box.w / 2} y={box.y + box.h / 2 - 2} textAnchor="middle">
-                  {text.label}
-                </text>
-                <text id={`${uid}n${i}s`} className="og-sub" x={box.x + box.w / 2} y={box.y + box.h / 2 + 14} textAnchor="middle">
-                  {text.sub}
-                </text>
+                {node(n, box, text, { label: `${uid}n${i}l`, sub: `${uid}n${i}s` })}
               </g>
             );
           })}
@@ -247,7 +280,7 @@ export function Stage({ graph, layout, selected, on, dir, anim, hits, onSelect }
         <g>
           {layout.edges.map((e, i) => {
             if (!e.label || !e.lp) return null;
-            const show = on[e.kind];
+            const show = shown(on, e.kind);
             const hit = show && touches(e, selected, dir);
             return (
               <text key={i} className={"og-elabel og-l-" + e.kind + (!show ? " og-hide" : show && !hit ? " og-dim" : "")} x={e.lp.x} y={e.lp.y + 4} textAnchor="middle">

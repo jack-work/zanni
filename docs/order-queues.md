@@ -83,10 +83,12 @@ relations it had.
 
 ## Layout
 
-`graph-layout.ts` places the nodes the way the mockup does, in tiers: a seat is
-a row of role forms above a row holding its forks, its aria and its queue
-forms, and child seats sit in the next tier, packed as a tidy tree. The
-mockup's Graphviz routing is `graph-route.ts`: each arrow goes by a visibility
+The graph is drawn by the generic layered tree in `web/src/layered/` (see
+`docs/layered.md`); `graph-layout.ts` only says how order's graph fills it. A
+seat is a cell: a row of role forms above a row holding its forks, its aria and
+its queue forms, anchored on the aria, and child seats sit in the next tier,
+packed as a tidy tree. The mockup's Graphviz routing is
+`web/src/layered/route.ts`: each arrow goes by a visibility
 graph over the boxes padded by 12 pixels, with its corners rounded, spread
 along a side when several share it, and labelled where no box is in the way. A
 vacant seat or a seat drawn outside the command hangs under the seat its
@@ -114,8 +116,8 @@ that has left the live queue says so.
 `web/src/order/`: `queue.ts`, `roles.ts`, `charter.ts` (the chartered roles,
 the drawn tree, the mismatch flag), `enumerate.ts`, `derive.ts` (the reads and
 the view as functions of plain values), `graph.ts` (nodes, edges, the command
-view), `graph-layout.ts` and `graph-route.ts` (tiers and arrows) are pure;
-`state.ts` holds the atoms; `graph-page.tsx`, `graph-view.tsx`, `graph-side.tsx`,
+view) and `graph-layout.ts` (how the graph fills the layered tree) are pure;
+`state.ts` holds the atoms; `graph-page.tsx`, `graph-side.tsx`,
 `queue-detail.tsx`, `rows.tsx`, `entry-sheet.tsx` and `app.tsx` are the page;
 `order.css` is the skin (registro tokens and fontpack faces for the page, the
 mockup's palette scoped to the graph panel).

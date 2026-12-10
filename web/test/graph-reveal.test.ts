@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { readerKey, revealNode, type KeyOrigin } from "../src/order/graph-view";
+import { readerKey, revealNode, type KeyOrigin } from "../src/layered/stage";
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect => ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
 

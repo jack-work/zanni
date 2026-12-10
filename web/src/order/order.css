@@ -5,6 +5,7 @@
 @import "../../../assets/nodi/nodi.css";
 @import "../../../packages/react/src/zanni-react.css";
 @import "./frame.css";
+@import "../layered/layered.css";
 
 :where(:root[data-theme="registro"]) { color-scheme: light dark; }
 
@@ -117,30 +118,7 @@
   border-top: 3px solid var(--z-graph-accent);
 }
 .og-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--z-graph-line); }
-.og-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 2px solid var(--c);
-  border-radius: 18px;
-  background: transparent;
-  color: var(--c);
-  font: 400 1.0625rem / 1 var(--ord-mono);
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.og-chip i { width: 18px; border-top: 3px solid var(--c); }
-.og-chip.og-dash i { border-top-style: dashed; }
-.og-chip[aria-pressed="false"] { --c: var(--z-graph-muted); border-style: dashed; }
-.og-chip[aria-pressed="false"] i { opacity: 0.35; }
-@media (pointer: coarse) {
-  .og-chip { min-height: 44px; border-radius: 22px; }
-}
 .og-view { --c: var(--z-graph-accent); }
-.og-plain { --c: var(--z-graph-muted); }
 .og-c-under { --c: var(--z-graph-under); }
 .og-c-formunder { --c: var(--z-graph-formunder); }
 .og-c-target { --c: var(--z-graph-target); }
@@ -152,24 +130,13 @@
 
 .og-wrap { display: flex; min-height: 0; }
 .og-side:focus-visible { outline: 2px solid var(--z-graph-accent); outline-offset: -2px; }
-.og-stage-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.og-zoom { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--z-graph-line); }
-.og-zoom .og-chip { min-width: 44px; justify-content: center; }
-.og-zoom .og-chip:disabled { opacity: 0.5; cursor: default; }
-.og-zoom-pct { min-width: 4ch; font: 400 1.0625rem / 1 var(--ord-mono); letter-spacing: 0.04em; color: var(--z-graph-muted); text-align: right; }
-.og-stage { flex: 1 1 auto; min-width: 0; max-height: 78dvh; overflow: auto; outline: none; overscroll-behavior: contain auto; }
-.og-svg { display: block; max-width: none; height: auto; }
 .og-side { flex: none; width: 340px; max-height: 78dvh; padding: 14px; overflow: auto; border-left: 1px solid var(--z-graph-line); background: var(--z-graph-ground-2); overflow-wrap: anywhere; overscroll-behavior: contain; }
 @media (max-width: 900px) {
   .og-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
-  .og-chip { flex: none; white-space: nowrap; }
   .og-wrap { flex-direction: column; }
-  .og-stage { max-height: 62dvh; }
   .og-side { width: auto; max-height: none; border-left: 0; border-top: 1px solid var(--z-graph-line); }
 }
 
-.og-node { cursor: pointer; outline: none; }
-.og-node rect { fill: var(--z-graph-ground-2); stroke: var(--z-graph-ink); stroke-width: 2; }
 .og-role rect { fill: var(--z-graph-node); stroke: var(--z-graph-accent); stroke-width: 2.5; }
 .og-queue rect { fill: var(--z-graph-node); stroke: var(--z-graph-formunder); }
 .og-group rect { fill: var(--z-graph-group); stroke: var(--z-graph-target); stroke-dasharray: 6 5; }
@@ -179,17 +146,6 @@
 .og-tone-mismatch rect { stroke: var(--z-graph-target); }
 .og-tone-over rect { stroke: var(--z-graph-target); stroke-width: 3; stroke-dasharray: none; }
 .og-tone-short rect { stroke: var(--z-graph-lease); }
-.og-label { fill: var(--z-graph-ink); font: 700 14px / 1 var(--ord-prose); pointer-events: none; }
-.og-sub { fill: var(--z-graph-muted); font: 400 11.5px / 1 var(--ord-prose); pointer-events: none; }
-.og-node.og-dim { opacity: 0.18; }
-.og-node.og-hit rect { stroke: var(--z-graph-flow); stroke-width: 4; }
-.og-node.og-sel rect { stroke-width: 4; filter: drop-shadow(0 0 6px var(--z-graph-accent)); }
-.og-node:focus-visible rect { stroke: var(--z-graph-focus); stroke-width: 4; }
-
-.og-edge { fill: none; stroke-width: 2.4; }
-.og-dashed { stroke-dasharray: 8 6; }
-.og-edge.og-dim { opacity: 0.07; }
-.og-hide { display: none; }
 .og-e-under { stroke: var(--z-graph-under); }
 .og-e-formunder { stroke: var(--z-graph-formunder); }
 .og-e-target { stroke: var(--z-graph-target); }
@@ -202,14 +158,6 @@
 .og-mk-study path { fill: var(--z-graph-study); }
 .og-mk-lease path { fill: var(--z-graph-lease); }
 .og-mk-flow path { fill: var(--z-graph-flow); }
-.og-anim .og-edge:not(.og-dim):not(.og-dashed) { stroke-dasharray: 10 8; animation: og-flow 1s linear infinite; }
-.og-anim .og-dashed:not(.og-dim) { animation: og-flow 1s linear infinite; }
-@keyframes og-flow { to { stroke-dashoffset: -18; } }
-@media (prefers-reduced-motion: reduce) {
-  .og-anim .og-edge { animation: none; }
-}
-.og-elabel { font: 400 13px / 1 var(--ord-mono); letter-spacing: 0.04em; paint-order: stroke; stroke: var(--z-graph-ground); stroke-width: 4px; pointer-events: none; }
-.og-elabel.og-dim { opacity: 0.1; }
 .og-l-under { fill: var(--z-graph-under); }
 .og-l-formunder { fill: var(--z-graph-formunder); }
 .og-l-target { fill: var(--z-graph-target); }
