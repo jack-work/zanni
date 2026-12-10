@@ -7,12 +7,14 @@ card opens that person's card; Fit shows every card; on a desktop the card sits
 beside the tree."""
 import functools
 import http.server
+import json
 import sys
 import threading
 
 from playwright.sync_api import sync_playwright
 
 ROOT = sys.argv[1]
+SETUPS = json.load(open(sys.argv[2]))["setups"]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -62,11 +64,13 @@ def card(id):
     return f".ordine-node[data-role='{id}'] .ordine-pick"
 
 
-PHONE = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2}
-DESK = {"viewport": {"width": 1440, "height": 900}}
-
 with sync_playwright() as p:
-    for engine, name, opts in [(p.chromium, "chromium phone", PHONE), (p.webkit, "webkit phone", PHONE), (p.chromium, "chromium desktop", DESK)]:
+    for setup in SETUPS:
+        name, touch = setup["name"], setup["touch"]
+        engine = getattr(p, setup["engine"])
+        opts = {"viewport": setup["viewport"]}
+        if touch:
+            opts.update({"is_mobile": True, "has_touch": True, "device_scale_factor": 2})
         b = engine.launch()
         pg = b.new_page(**opts)
         errors = []
@@ -74,15 +78,19 @@ with sync_playwright() as p:
         pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
         pg.goto(URL)
         pg.wait_for_load_state("networkidle")
-        touch = opts.get("has_touch")
         click = (lambda sel: pg.tap(sel)) if touch else (lambda sel: pg.click(sel))
 
         drawn = pg.evaluate("document.querySelectorAll('.ordine-node').length")
-        check(drawn == 20, f"{name}: the map draws one card per person ({drawn})")
+        check(drawn == setup["cards"], f"{name}: the map draws one card per person ({drawn})")
         zoom = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
-        check(zoom == ("55%" if touch else zoom) and int(zoom[:-1]) >= 55, f"{name}: the first paint keeps cards readable ({zoom})")
+        check(zoom == setup["zoom"], f"{name}: the first paint opens at {setup['zoom']} ({zoom})")
         rows = pg.evaluate("new Set([...document.querySelectorAll('.ordine-node')].map(c => c.style.top)).size")
-        check(rows == 5, f"{name}: one row per generation ({rows})")
+        check(rows == setup["rows"], f"{name}: one row per generation ({rows})")
+        inside = pg.evaluate("(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()")
+        check(inside == setup["founderInPanel"], f"{name}: the founder's card is inside the panel at the first paint")
+        if setup["minTap"]:
+            small = pg.evaluate(f"[...document.querySelectorAll('.ordine-pick')].map(b => b.getBoundingClientRect()).filter(r => r.height < {setup['minTap']} || r.width < {setup['minTap']}).length")
+            check(small == 0, f"{name}: every card's button is at least {setup['minTap']} px at the first paint ({small} smaller)")
         tips = pg.evaluate("document.querySelectorAll('.ordine-lines .ordine-tip').length")
         check(tips > 0, f"{name}: strokes end in arrow tips ({tips})")
 
@@ -114,7 +122,7 @@ with sync_playwright() as p:
         check(state(pg)["card"] == ros, f"{name}: a name in a card opens that person's card")
 
         box = pg.evaluate(f"(() => {{ const r = document.getElementById('{ros}').getBoundingClientRect(); return {{left: r.left, right: r.right, top: r.top}}; }})()")
-        if touch:
+        if setup["cardOpens"] == "bottom":
             check(box["left"] <= 1 and box["top"] > opts["viewport"]["height"] * 0.1, f"{name}: the card rises from the bottom ({box})")
             pg.touchscreen.tap(opts["viewport"]["width"] / 2, 20)
         else:
@@ -123,6 +131,10 @@ with sync_playwright() as p:
         until(pg, f"location.hash === '#t-{ros}'")
         check(state(pg)["card"] is None, f"{name}: a tap outside the card closes it")
 
+        pg.goto(URL + "#%E0%A4%A")
+        pg.wait_for_load_state("networkidle")
+        broken = pg.evaluate("document.querySelectorAll('.ordine-node').length")
+        check(broken == 20, f"{name}: a hash that is not valid percent-encoding still draws the map ({broken})")
         check(not errors, f"{name}: no page errors {errors}")
         b.close()
 

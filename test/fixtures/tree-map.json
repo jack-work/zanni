@@ -1,5 +1,5 @@
 {
-  "about": "What the family tree hands the command map, per invented family: every input (people, unions, the year it is drawn as of) and, in the data's own ids, each person's card (kind, title, status square, subline, relation, footer), the parent-to-child edges, the couples joined by a marriage link, and text that must never reach the page.",
+  "about": "What the family tree hands the command map, per invented family: every input (people, unions, the year it is drawn as of) and, in the data's own ids, each person's card (kind, title, status square, subline, relation, footer), the parent-to-child edges, the couples joined by a marriage link, and text that must never reach the page; and, where a case says so, that the page's JSON island holds no angle bracket and gives the names back.",
   "cases": [
     {
       "name": "a couple and two children: the founder is the root card with no footer, the spouse is hollow-marked, the children's relation names both parents",
@@ -328,6 +328,61 @@
       "absent": [
         "null"
       ]
+    },
+    {
+      "name": "a name that tries to close the script tag stays inside the island and comes back whole",
+      "asOf": 2026,
+      "people": [
+        {
+          "id": "nu",
+          "name": "</script><b>x",
+          "given": "x",
+          "died": {
+            "date": "1900"
+          }
+        },
+        {
+          "id": "ox",
+          "name": "Ox Hale",
+          "given": "Ox"
+        }
+      ],
+      "unions": [
+        {
+          "id": "u1",
+          "partners": [
+            "nu"
+          ],
+          "children": [
+            "ox"
+          ]
+        }
+      ],
+      "nodes": {
+        "nu": {
+          "kind": "root",
+          "title": "</script><b>x",
+          "mark": "idle",
+          "line": "Generation I",
+          "summary": "Founder",
+          "footer": ""
+        }
+      },
+      "edges": [
+        [
+          "nu",
+          "ox"
+        ]
+      ],
+      "couples": [],
+      "absent": [],
+      "island": {
+        "angles": 0,
+        "titles": [
+          "</script><b>x",
+          "Ox Hale"
+        ]
+      }
     }
   ]
 }

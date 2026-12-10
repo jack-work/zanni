@@ -97,13 +97,13 @@ function star(n: number): Graph {
 describe("the router's budget", () => {
   it("draws exactly what it draws with no budget while a graph stays under it", () => {
     const layout = layoutOf(full);
-    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, kind: e.kind, label: e.label }));
+    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, label: e.label }));
     expect(routeWires(layout.boxes, wires).map((r) => r.d)).toEqual(routeWires(layout.boxes, wires, Infinity).map((r) => r.d));
   });
 
   it("still joins every wire to its two nodes, the same on every run, once the budget is spent", () => {
     const layout = layoutOf(full);
-    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, kind: e.kind, label: e.label }));
+    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, label: e.label }));
     const spent = routeWires(layout.boxes, wires, 0);
     expect(spent.map((r) => r.d)).toEqual(routeWires(layout.boxes, wires, 0).map((r) => r.d));
     expect(strayEnds({ ...layout, edges: layout.edges.map((e, i) => ({ ...e, d: spent[i]!.d })) })).toEqual([]);
@@ -112,7 +112,7 @@ describe("the router's budget", () => {
 
   it("stops at its budget in the pass that draws the wires too, not only in the pass that picks their sides", () => {
     const layout = layoutOf(full);
-    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, kind: e.kind, label: e.label }));
+    const wires = layout.edges.map((e) => ({ a: e.a, b: e.b, label: e.label }));
     for (const budget of [60_000, 100_000, 125_000, 130_000]) {
       const meter = { spent: 0 };
       const routes = routeWires(layout.boxes, wires, budget, meter);

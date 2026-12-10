@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const roots = ["test/fixtures", "../test/wave1/fixtures"];
+const roots = ["test/fixtures", "../test/wave1/fixtures", "../test/fixtures"];
 const sources = ["test", "../test"];
 const banned: [string, RegExp][] = [
   ["a home directory", /\/home\/|\/Users\//],

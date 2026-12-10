@@ -44,3 +44,18 @@ map.fit();
   smallest zoom the Fit button goes to, `minFit` by default), `fitTip`.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
+
+## What `mount` returns
+
+- `viewport`, the sheet's element (holds the scene; a page appends its own notes
+  to it), `scene`, `cards` and `lines` (the SVG the strokes go in), and
+  `controls`, the zoom out, percent, zoom in and Fit elements for a toolbar.
+- `show(graph)` takes a laid-out graph and sizes the scene; `graph()` returns it.
+- `drawCards(before, { node, group })` and `drawLines(selected, merge, extra)`
+  draw; `extra` receives `{ lines, svg, tip, polyline }` to add strokes of its
+  own (ordine's handoffs).
+- `fit()` fits now, `scheduleFit()` on the next frame (call it after a redraw);
+  `clear()` empties the sheet; `detach()` removes every listener.
+- The helpers it builds with, for a consumer's own elements: `el`, `svg`,
+  `button`, `tipped`, `place`, `listen` (listeners added through `listen` are
+  removed by `detach`), and `card(spec, box)`.

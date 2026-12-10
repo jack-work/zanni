@@ -1,0 +1,22 @@
+{
+  "about": "tree-site.mjs on a template, per case: the template's index.html and whether the run writes the site (exit 0) or refuses it (exit 1, the message, and no out directory left behind).",
+  "cases": [
+    {
+      "name": "the command-map template is filled",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "exit": 0
+    },
+    {
+      "name": "a template without the tree root is refused before anything is written",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main></main></body></html>",
+      "exit": 1,
+      "message": "the template has no <main id=\"tree-root\" data-tree=\"map\"></main>: it is not a command-map tree page"
+    },
+    {
+      "name": "the outline page's template, with a bare tree root, is refused as stale",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main id=\"tree-root\"></main></body></html>",
+      "exit": 1,
+      "message": "the template has no <main id=\"tree-root\" data-tree=\"map\"></main>: it is not a command-map tree page"
+    }
+  ]
+}

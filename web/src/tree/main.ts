@@ -89,8 +89,16 @@ function draw(picked: string | undefined): void {
   map.scheduleFit();
 }
 
+function hashId(): string {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
 function openCard(): HTMLElement | null {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const id = hashId();
   if (!id || id.startsWith("t-")) return null;
   const card = document.getElementById(id);
   return card?.classList.contains("card") ? card : null;

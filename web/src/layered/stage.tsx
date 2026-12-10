@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useMedia } from "zanni-react";
+import { useMedia } from "../../../packages/react/src/lib/media";
 import type { Fitted, LayeredEdge, LayeredNode, Layout } from "./layout";
 import type { Box } from "./route";
 

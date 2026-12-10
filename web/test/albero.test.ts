@@ -19,7 +19,14 @@ interface LineCase {
   readonly draws: Record<string, number>;
 }
 
-const { cards, lines } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as { cards: CardCase[]; lines: LineCase[] };
+interface FocusCase {
+  readonly name: string;
+  readonly card: string;
+  readonly button: string;
+  readonly after: { card: string; button: string };
+}
+
+const { cards, lines, focus } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as { cards: CardCase[]; lines: LineCase[]; focus: FocusCase[] };
 
 beforeAll(() => {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
@@ -57,6 +64,23 @@ describe("albero draws a graph's strokes", () => {
     map.drawLines(selected, strati.mergeSegments);
     const count = (cls: string): number => [...map.lines.children].filter((c: Element) => c.getAttribute("class") === cls).length;
     expect(Object.fromEntries(Object.keys(draws).map((k) => [k, count(k)]))).toEqual(draws);
+    map.detach();
+  });
+});
+
+describe("albero keeps keyboard focus on the card it was on when it redraws", () => {
+  it.each(focus)("$name", ({ card, button, after }) => {
+    const map = albero.mount(document);
+    document.body.append(map.viewport);
+    const boxes = ["c0de-a", "c0de-b"].map((id, i) => ({ id, kind: "lead", x: 40 + i * 240, y: 40, width: 200, height: 118 }));
+    map.show({ width: 600, height: 300, nodes: boxes, edges: [], segments: [], junctions: [], groups: [], labels: [] });
+    const draw = { node: (box: { id: string }) => map.card({ id: box.id, title: box.id, line: "", onPick: () => {}, footer: { text: "1", label: "Open " + box.id, onToggle: () => {} } }, box) };
+    map.drawCards(null, draw);
+    map.cards.querySelector(`[data-role="${card}"] .${button}`)!.focus();
+    map.drawCards(null, draw);
+    const held = document.activeElement as HTMLElement;
+    expect({ card: held.closest<HTMLElement>("[data-role]")?.dataset.role, button: held.className }).toEqual(after);
+    map.viewport.remove();
     map.detach();
   });
 });
