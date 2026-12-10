@@ -620,7 +620,6 @@
       return base;
     }
     var ASKS_FORM = '@c0ffee00c0ffee00c0ffee00c0ffee00';
-    var ORDERS_NAME = 'figchat-orders';
     var formLabel = function (row) { return row.handle || row.mantra || row.short; };
     function windowIds() { return o.window ? core.order.slice(0, o.window) : core.order; }
     function cut() { return Math.max(0, core.order.length - windowIds().length); }
@@ -712,13 +711,22 @@
     };
     core.denied = Object.assign({}, o.denied || {});
 
+    core.ordersName = o.ordersName || 'figchat-orders';
+    core.unreadable = (o.unreadable || []).slice();
     function named(ref) {
       if (typeof ref !== 'string' || ref.charAt(0) !== '@' || core.denied[ref] || formRoot(ref)) return { id: ref };
       var name = ref.slice(1);
-      var held = Object.keys(core.forms).filter(function (id) { return core.forms[id] && core.forms[id].name === name; });
-      if (name === ORDERS_NAME) held.push(ASKS_FORM);
-      if (held.length > 1) return { error: ref + ' names ' + held.length + ' forms: ' + held.join(', ') + '; name one by its id' };
-      return { id: held.length ? held[0] : ref };
+      var roles = Object.keys(core.roles).filter(function (id) { return core.roles[id].name === name; });
+      var forms = Object.keys(core.forms).filter(function (id) { return core.forms[id] && core.forms[id].name === name; });
+      if (name === core.ordersName) forms.push(ASKS_FORM);
+      var cannot = roles.concat(forms).filter(function (id) { return core.unreadable.indexOf(id) >= 0 && !core.denied[id]; });
+      if (cannot.length) return { error: ref + ': a form that may carry that name cannot be read, so the name is refused' };
+      function one(ids, species) {
+        var readable = ids.filter(function (id) { return !core.denied[id]; });
+        if (readable.length > 1) return { error: ref + ' names ' + readable.length + ' ' + species + ': ' + readable.join(', ') + '; name one by its id' };
+        return readable.length ? { id: readable[0] } : null;
+      }
+      return one(roles, 'roles') || one(forms, 'forms') || { id: ref };
     }
     core.named = named;
 
