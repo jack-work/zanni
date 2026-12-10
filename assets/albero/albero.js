@@ -7,7 +7,7 @@ var albero = (function () {
     const minFit = options.minFit ?? .55, wholeFit = options.wholeFit ?? minFit;
     let floor = minFit;
     const lens = options.lens || null, fill = !!(options.fill || lens);
-    const inset = options.inset || (() => ({ top: 0, right: 0, bottom: 0, left: 0 }));
+    const readable = options.readable || 0;
     let graph = null, zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, restoring = false;
     const listeners = [];
     const still = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,8 +62,7 @@ var albero = (function () {
     viewport.append(scene);
 
     function room() {
-      const i = inset(), w = viewport.clientWidth, h = viewport.clientHeight;
-      return { x: i.left, y: i.top, w: Math.max(1, w - i.left - i.right), h: Math.max(1, h - i.top - i.bottom) };
+      return { x: 0, y: 0, w: Math.max(1, viewport.clientWidth), h: Math.max(1, viewport.clientHeight) };
     }
     function focus() {
       const r = room();
@@ -150,10 +149,17 @@ var albero = (function () {
         const plain = Math.max(floor, Math.min(1, 2 * half.x / graph.width, 2 * half.y / graph.height));
         if (lensOn()) {
           zoom = plain;
-          for (const axis of ['x', 'y']) lens.floor[axis] = search(.05, .6, m => { lens.floor[axis] = m; return fitsOn(axis, zoom); });
-          if (!fits(zoom)) zoom = search(wholeFit, zoom, fits);
+          const whole = floor === wholeFit, least = whole ? .05 : Math.min(1, readable / zoom);
+          for (const axis of ['x', 'y']) {
+            lens.floor[axis] = search(Math.max(.05, least), Math.max(.6, least), m => { lens.floor[axis] = m; return fitsOn(axis, zoom); });
+          }
+          if (!fits(zoom) && (whole || !readable)) zoom = search(wholeFit, zoom, fits);
         } else zoom = search(Math.min(wholeFit, plain), 1, fits);
-        pan = { x: r.x + r.w / 2 - middle.x * zoom, y: r.y + r.h / 2 - middle.y * zoom };
+        const head = !fitsOn('x', zoom) && options.anchor && graph.nodes.find(b => b.id === options.anchor());
+        pan = {
+          x: r.x + r.w / 2 - (head ? head.x + head.width / 2 : middle.x) * zoom,
+          y: fitsOn('y', zoom) ? r.y + r.h / 2 - middle.y * zoom : r.y + pad
+        };
       }
       applyCamera();
     }
