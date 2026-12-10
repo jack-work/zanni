@@ -123,6 +123,10 @@ with sync_playwright() as p:
         until(pg, f"location.hash === '#t-{ros}'")
         check(state(pg)["card"] is None, f"{name}: a tap outside the card closes it")
 
+        pg.goto(URL + "#%E0%A4%A")
+        pg.wait_for_load_state("networkidle")
+        broken = pg.evaluate("document.querySelectorAll('.ordine-node').length")
+        check(broken == 20, f"{name}: a hash that is not valid percent-encoding still draws the map ({broken})")
         check(not errors, f"{name}: no page errors {errors}")
         b.close()
 
