@@ -4,22 +4,11 @@
 @import "../../../assets/rotolo/rotolo.css";
 @import "../../../assets/nodi/nodi.css";
 @import "../../../packages/react/src/zanni-react.css";
+@import "./frame.css";
 
 :where(:root[data-theme="registro"]) { color-scheme: light dark; }
 
-body.ord-page {
-  margin: 0;
-  min-height: 100dvh;
-  background-color: var(--z-ground);
-  background-image: repeating-conic-gradient(color-mix(in srgb, var(--z-ink) 5%, transparent) 0% 25%, transparent 0% 50%);
-  background-size: 6px 6px;
-}
-
 .ord {
-  --ord-prose: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --ord-mono: "VT323", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --ord-display: "Jacquard 24", Georgia, serif;
-  --ord-edge: max(var(--z-space-5, 16px), env(safe-area-inset-left));
   --zr-mono: var(--ord-mono);
   --zr-prose: var(--ord-prose);
   --zr-edge-l: var(--ord-edge);
@@ -27,35 +16,13 @@ body.ord-page {
   --zr-sheet-width: 56rem;
   --nodi-mono: var(--ord-mono);
   --nodi-caret: polygon(0 0,14.286% 0,14.286% 14.286%,42.857% 14.286%,42.857% 28.571%,71.429% 28.571%,71.429% 42.857%,100% 42.857%,100% 57.143%,71.429% 57.143%,71.429% 71.429%,42.857% 71.429%,42.857% 85.714%,14.286% 85.714%,14.286% 100%,0 100%);
-  min-height: 100dvh;
-  color: var(--z-ink);
-  font: 1.0625rem / 1.4 var(--ord-prose);
-  font-variant-numeric: lining-nums;
-  -webkit-text-size-adjust: 100%;
 }
-.ord *, .ord *::before, .ord *::after { box-sizing: border-box; }
-:where(.ord) :is(h1, h2, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
-.ord :is(a, button, summary):focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 
-.ord-bar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: var(--z-space-4, 12px);
-  padding: calc(var(--z-space-3, 8px) + env(safe-area-inset-top)) var(--ord-edge) var(--z-space-3, 8px);
-  background: var(--z-ground);
-  border-bottom: 1px solid var(--z-line);
-}
-.ord-mark { font: 400 1.75rem / 1 var(--ord-display); color: var(--z-accent); }
-.ord-h1 { flex: 1 1 auto; min-width: 0; font: 400 1.25rem / 1 var(--ord-mono); letter-spacing: 0.04em; color: var(--z-muted); }
 .ord-status { flex: none; padding: 0 var(--z-space-3, 8px); border: 1px solid var(--z-line); border-radius: 999px; font: 400 1.0625rem / 1.5 var(--ord-mono); letter-spacing: 0.04em; color: var(--z-muted); }
 .ord-status[data-link="live"] { color: var(--z-ok); border-color: currentColor; }
 .ord-status[data-link="connecting"], .ord-status[data-link="offline"] { color: var(--z-warn); border-color: currentColor; }
 .ord-status[data-link="signedout"], .ord-status[data-link="closed"] { color: var(--z-fail); border-color: currentColor; }
 
-.ord-main { max-width: none; margin: 0 auto; padding: var(--z-space-5, 16px) var(--ord-edge) 64px; outline: none; }
 .ord-standing { margin: 0 0 var(--z-space-4, 12px); padding: 6px 14px; border: 1px solid currentColor; font: 400 1.0625rem / 1.3 var(--ord-mono); letter-spacing: 0.04em; color: var(--z-warn); }
 .ord-standing[data-standing="stale"] { color: var(--z-fail); }
 .ord-main[data-standing="stale"] > :not(.ord-standing), .ord-main[data-standing="resyncing"] > :not(.ord-standing), .ord-sheet-body[data-standing="stale"] > :not(.ord-standing), .ord-sheet-body[data-standing="resyncing"] > :not(.ord-standing) { outline: 2px dashed var(--z-warn); outline-offset: 2px; }
