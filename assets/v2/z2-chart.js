@@ -69,7 +69,9 @@
       B.by[k] = (B.by[k] || 0) + v;
       B.total += v;
     }
-    var keys = Object.keys(seen).sort(function (x, y) { return seen[y] - seen[x] || (x < y ? -1 : 1); });
+    var keys = Object.keys(seen).sort(function (x, y) {
+      return seen[y] - seen[x] || (x < y ? -1 : 1);
+    });
     if (o.cumulative) {
       var run = {}, tot = 0;
       bins.forEach(function (B) {
@@ -81,7 +83,9 @@
     }
     var total = 0, max = 0;
     bins.forEach(function (B) { if (B.total > max) max = B.total; });
-    total = o.cumulative ? (bins.length ? bins[bins.length - 1].total : 0) : bins.reduce(function (s, B) { return s + B.total; }, 0);
+    total = o.cumulative
+      ? (bins.length ? bins[bins.length - 1].total : 0)
+      : bins.reduce(function (s, B) { return s + B.total; }, 0);
     return { bins: bins, keys: keys, total: total, max: max };
   }
 
@@ -107,7 +111,10 @@
 
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function day(t) { var d = new Date(t); return MON[d.getMonth()] + " " + d.getDate(); }
-  function hh(t) { var d = new Date(t); return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":00"; }
+  function hh(t) {
+    var d = new Date(t);
+    return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":00";
+  }
   function label(B, ms, long) {
     if (ms >= 7 * DAY) return (long ? "week of " : "wk ") + day(B.t0);
     if (ms >= DAY) return day(B.t0);
@@ -116,7 +123,10 @@
     return midnight ? day(B.t0) : hh(B.t0);
   }
 
-  var DEFAULT_MODES = [{ key: "bin", label: "per interval" }, { key: "run", label: "running total" }];
+  var DEFAULT_MODES = [
+    { key: "bin", label: "per interval" },
+    { key: "run", label: "running total" }
+  ];
 
   function chart(host, opt) {
     var S = root.z2 && root.z2.state;
@@ -128,9 +138,16 @@
     var modes = opt.modes || DEFAULT_MODES;
     var now = opt.now || Date.now();
     var rows = (opt.rows || []).filter(function (r) { return r && isFinite(r.t); });
-    var pick = function (list, key) { return list.filter(function (x) { return x.key === key; })[0] || list[0]; };
-    var defs = { u: (opt.unit || units[0].key), i: (opt.interval || intervals[0].key), r: (opt.range || ranges[ranges.length - 1].key),
-      s: (opt.split || splits[0].key), m: (opt.mode || modes[0].key) };
+    var pick = function (list, key) {
+      return list.filter(function (x) { return x.key === key; })[0] || list[0];
+    };
+    var defs = {
+      u: opt.unit || units[0].key,
+      i: opt.interval || intervals[0].key,
+      r: opt.range || ranges[ranges.length - 1].key,
+      s: opt.split || splits[0].key,
+      m: opt.mode || modes[0].key
+    };
     var st = {};
     function load() {
       for (var k in defs) st[k] = S ? S.get(id + "." + k, defs[k]) : defs[k];
@@ -159,7 +176,8 @@
     tip.setAttribute("role", "status");
     tip.setAttribute("aria-live", "polite");
     tip.hidden = true;
-    var empty = el("p", "z2-empty" + (opt.emptyClass ? " " + opt.emptyClass : ""), opt.empty || "Nothing in this window.");
+    var empty = el("p", "z2-empty" + (opt.emptyClass ? " " + opt.emptyClass : ""),
+      opt.empty || "Nothing in this window.");
     empty.hidden = true;
     if (opt.title) wrap.append(el("p", "z2-chart-title", opt.title));
     wrap.append(bar, sum, legend, plot, empty);
@@ -179,12 +197,19 @@
         b.type = "button";
         b.setAttribute("role", "radio");
         b.dataset.key = x.key;
-        b.addEventListener("click", function () { if (!b.disabled) { st[key] = x.key; fix(); save(); render(); } });
+        b.addEventListener("click", function () {
+          if (b.disabled) return;
+          st[key] = x.key;
+          fix();
+          save();
+          render();
+        });
         box.append(b);
         return b;
       });
       box.addEventListener("keydown", function (e) {
-        var dir = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        var dir = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1
+          : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
         if (!dir) return;
         e.preventDefault();
         var on = btns.filter(function (b) { return !b.disabled; });
@@ -197,7 +222,10 @@
       groups.push({ key: key, btns: btns, disabled: disabled || function () { return false; } });
     }
     var rangeMs = function () { return pick(ranges, st.r).ms; };
-    var badInterval = function (k) { var n = binCount(rangeMs(), pick(intervals, k).ms, now); return n < 2 || n > 400; };
+    var badInterval = function (k) {
+      var n = binCount(rangeMs(), pick(intervals, k).ms, now);
+      return n < 2 || n > 400;
+    };
     seg("count", "u", units);
     seg("interval", "i", intervals, badInterval);
     seg("range", "r", ranges);
@@ -234,8 +262,12 @@
           b.tabIndex = b.dataset.key === st[g.key] ? 0 : -1;
         });
       });
-      var U = pick(units, st.u), I = pick(intervals, st.i), R = pick(ranges, st.r), SP = pick(splits, st.s);
-      data = bin(SP.keep ? rows.filter(SP.keep) : rows, { now: now, rangeMs: R.ms, intervalMs: I.ms, value: U.of, series: SP.of, hidden: st.h, cumulative: st.m === "run" });
+      var U = pick(units, st.u), I = pick(intervals, st.i);
+      var R = pick(ranges, st.r), SP = pick(splits, st.s);
+      data = bin(SP.keep ? rows.filter(SP.keep) : rows, {
+        now: now, rangeMs: R.ms, intervalMs: I.ms, value: U.of, series: SP.of,
+        hidden: st.h, cumulative: st.m === "run"
+      });
       var keys = opt.order ? opt.order(data.keys.slice()) : data.keys;
       data.keys = keys;
       var f = U.fmt || fmt;
@@ -263,9 +295,16 @@
       legend.hidden = keys.length < 2 && !st.h.size;
       var nb = data.bins.length, run = st.m === "run";
       var peak = null;
-      if (!run) data.bins.forEach(function (B) { if (B.total > 0 && (!peak || B.total > peak.total)) peak = B; });
+      if (!run) {
+        data.bins.forEach(function (B) {
+          if (B.total > 0 && (!peak || B.total > peak.total)) peak = B;
+        });
+      }
       sum.replaceChildren(el("b", null, f(data.total) + " " + U.label), " in the last " + R.label);
-      if (!run && nb) sum.append(" \u00b7 " + f(data.total / Math.max(1, R.ms / I.ms)) + " a " + I.label + " on average");
+      if (!run && nb) {
+        var mean = f(data.total / Math.max(1, R.ms / I.ms));
+        sum.append(" \u00b7 " + mean + " a " + I.label + " on average");
+      }
       if (peak) sum.append(" \u00b7 peak " + f(peak.total) + " (" + label(peak, I.ms, true) + ")");
       var refV = opt.ref && !run ? opt.ref(U.key, I.ms, SP.key) : null;
       if (refV != null && isFinite(refV)) sum.append(" \u00b7 target " + f(refV) + " a " + I.label);
@@ -273,12 +312,15 @@
     }
 
     function draw(U, I, f, refV) {
-      var W = Math.max(280, Math.floor(plot.getBoundingClientRect().width || host.getBoundingClientRect().width || 640));
+      var width = plot.getBoundingClientRect().width || host.getBoundingClientRect().width || 640;
+      var W = Math.max(280, Math.floor(width));
       lastW = W;
       var H = Math.round(Math.max(220, Math.min(420, W / (PHI * PHI))));
       var none = !(data.total > 0) && !data.bins.some(function (B) { return B.total > 0; });
       empty.hidden = !none;
-      Array.prototype.slice.call(plot.querySelectorAll("svg")).forEach(function (s) { s.remove(); });
+      Array.prototype.slice.call(plot.querySelectorAll("svg")).forEach(function (s) {
+        s.remove();
+      });
       var max = Math.max(data.max, refV != null && isFinite(refV) ? refV : 0);
       var tk = ticks(max, Math.max(2, Math.round(H / 70)));
       var top = tk[tk.length - 1] || 1;
@@ -287,8 +329,12 @@
       var pw = W - L - Rp, ph = H - T - B;
       var n = data.bins.length, slot = pw / Math.max(1, n), bw = Math.max(1, slot / PHI);
       var y = function (v) { return T + ph - (v / top) * ph; };
-      var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, class: "z2-chart-svg", role: "img",
-        "aria-label": (opt.label || opt.title || "chart") + ": " + f(data.total) + " " + U.label + " in " + n + " bins of one " + I.label });
+      var title = opt.label || opt.title || "chart";
+      var svg = sv("svg", {
+        viewBox: "0 0 " + W + " " + H, width: W, height: H, class: "z2-chart-svg", role: "img",
+        "aria-label": title + ": " + f(data.total) + " " + U.label + " in " + n
+          + " bins of one " + I.label
+      });
       var grid = sv("g", { class: "z2-grid", "aria-label": "grid" });
       tk.forEach(function (v) {
         var yy = Math.round(y(v)) + 0.5;
@@ -306,14 +352,20 @@
           var v = Bn.by[k] || 0;
           if (!(v > 0)) return;
           var y0 = y(acc), y1 = y(acc + v);
-          var r = sv("rect", { x: x.toFixed(2), y: y1.toFixed(2), width: bw.toFixed(2), height: Math.max(0.5, y0 - y1).toFixed(2),
-            class: "z2-bar" + (Bn.partial ? " z2-partial" : "") });
+          var r = sv("rect", {
+            x: x.toFixed(2), y: y1.toFixed(2), width: bw.toFixed(2),
+            height: Math.max(0.5, y0 - y1).toFixed(2),
+            class: "z2-bar" + (Bn.partial ? " z2-partial" : "")
+          });
           r.style.fill = colorOf(k, ki);
           marks.append(r);
           acc += v;
         });
         if (Bn.partial && acc > 0) {
-          var sf = sv("text", { x: (x + bw / 2).toFixed(1), y: Math.max(11, y(acc) - 5).toFixed(1), "text-anchor": "middle", class: "z2-ax z2-sofar" });
+          var sf = sv("text", {
+            x: (x + bw / 2).toFixed(1), y: Math.max(11, y(acc) - 5).toFixed(1),
+            "text-anchor": "middle", class: "z2-ax z2-sofar"
+          });
           sf.textContent = "so far";
           marks.append(sf);
         }
@@ -324,31 +376,38 @@
         var ry = Math.round(y(refV)) + 0.5;
         var ref = sv("g", { class: "z2-refl", "aria-label": "rule: target" });
         ref.append(sv("line", { x1: L, x2: W - Rp, y1: ry, y2: ry }));
-        var rt = sv("text", { x: W - Rp - 2, y: ry - 5, "text-anchor": "end", class: "z2-ax z2-ref-t" });
+        var rt = sv("text",
+          { x: W - Rp - 2, y: ry - 5, "text-anchor": "end", class: "z2-ax z2-ref-t" });
         rt.textContent = "target " + f(refV);
         ref.append(rt);
         svg.append(ref);
       }
       var xa = sv("g", { class: "z2-xaxis", "aria-label": "axis" });
-      var longest = data.bins.reduce(function (m, Bn) { return Math.max(m, label(Bn, I.ms).length); }, 4);
+      var longest = data.bins.reduce(function (m, Bn) {
+        return Math.max(m, label(Bn, I.ms).length);
+      }, 4);
       var every = Math.max(1, Math.ceil((longest * 7.2 + 14) / slot));
       var lastRight = -Infinity;
       data.bins.forEach(function (Bn, i) {
         if (i % every) return;
         var cx = L + i * slot + slot / 2, s = label(Bn, I.ms), half = s.length * 3.6;
         if (cx - half < lastRight + 8 || cx + half > W) return;
-        var t = sv("text", { x: cx.toFixed(1), y: H - 10, "text-anchor": "middle", class: "z2-ax" });
+        var t = sv("text",
+          { x: cx.toFixed(1), y: H - 10, "text-anchor": "middle", class: "z2-ax" });
         t.textContent = s;
         xa.append(t);
         lastRight = cx + half;
       });
-      xa.append(sv("line", { x1: L, x2: W - Rp, y1: T + ph + 0.5, y2: T + ph + 0.5, class: "z2-base" }));
+      var base = T + ph + 0.5;
+      xa.append(sv("line", { x1: L, x2: W - Rp, y1: base, y2: base, class: "z2-base" }));
       svg.append(xa);
-      var cur = sv("rect", { class: "z2-cursor", y: T, height: ph, x: 0, width: 0, "aria-label": "frame" });
+      var cur = sv("rect",
+        { class: "z2-cursor", y: T, height: ph, x: 0, width: 0, "aria-label": "frame" });
       cur.setAttribute("fill", "transparent");
       svg.insertBefore(cur, marks);
       plot.insertBefore(svg, tip);
-      plot.setAttribute("aria-label", (opt.label || opt.title || "chart") + ". Left and Right read one " + I.label + " at a time; Enter pins it.");
+      plot.setAttribute("aria-label", title + ". Left and Right read one " + I.label
+        + " at a time; Enter pins it.");
       geo.cur = cur;
       if (active >= n) active = n - 1;
       if (active >= 0) show(active, pinned); else hideTip();
@@ -369,7 +428,8 @@
       tip.classList.toggle("z2-pinned", pinned);
       var head = el("p", "z2-tip-h");
       head.append(el("b", null, label(Bn, I.ms, true)), (Bn.partial ? " (so far)" : ""));
-      tip.append(head, el("p", "z2-tip-v", f(Bn.total) + " " + U.label + (st.m === "run" ? " running total" : "")));
+      var running = st.m === "run" ? " running total" : "";
+      tip.append(head, el("p", "z2-tip-v", f(Bn.total) + " " + U.label + running));
       var ul = el("ul", "z2-tip-l");
       data.keys.forEach(function (k, ki) {
         var v = Bn.by[k];
@@ -383,13 +443,21 @@
       if (ul.childNodes.length > 1) tip.append(ul);
       if (opt.rowLabel && st.m !== "run" && Bn.rows.length) {
         var ev = el("p", "z2-tip-e");
-        var shown = Bn.rows.slice().sort(function (a, b) { return +U.of(b) - +U.of(a); }).slice(0, 8);
+        var shown = Bn.rows.slice()
+          .sort(function (a, b) { return +U.of(b) - +U.of(a); })
+          .slice(0, 8);
         shown.forEach(function (r, j) {
           if (j) ev.append(" ");
-          var txt = opt.rowLabel(r) + (U.key !== "prs" && U.key !== "n" ? " (" + f(+U.of(r) || 0) + ")" : "");
+          var counted = U.key !== "prs" && U.key !== "n";
+          var txt = opt.rowLabel(r) + (counted ? " (" + f(+U.of(r) || 0) + ")" : "");
           var href = opt.rowHref && opt.rowHref(r);
           var a = href ? el("a", null, txt) : el("span", null, txt);
-          if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener"; a.tabIndex = pinned ? 0 : -1; }
+          if (href) {
+            a.href = href;
+            a.target = "_blank";
+            a.rel = "noopener";
+            a.tabIndex = pinned ? 0 : -1;
+          }
           ev.append(a);
         });
         if (Bn.rows.length > 8) ev.append(" +" + (Bn.rows.length - 8) + " more");
@@ -409,7 +477,10 @@
       for (var i = 0; i < geo.length; i++) if (x >= geo[i].x0 && x < geo[i].x1) return i;
       return x < geo[0].x0 ? 0 : geo.length - 1;
     }
-    plot.addEventListener("pointermove", function (e) { if (!pinned && !(e.target.closest && e.target.closest(".z2-chart-tip"))) show(binAt(e.clientX), false); });
+    plot.addEventListener("pointermove", function (e) {
+      if (pinned || (e.target.closest && e.target.closest(".z2-chart-tip"))) return;
+      show(binAt(e.clientX), false);
+    });
     plot.addEventListener("pointerleave", function () { if (!pinned) { active = -1; hideTip(); } });
     plot.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest(".z2-chart-tip a")) return;
@@ -431,8 +502,14 @@
       e.preventDefault();
       show(i, pinned);
     });
-    plot.addEventListener("focus", function () { if (active < 0 && data && data.bins.length) show(data.bins.length - 1, false); });
-    plot.addEventListener("blur", function (e) { if (!pinned && !(e.relatedTarget && plot.contains(e.relatedTarget))) { active = -1; hideTip(); } });
+    plot.addEventListener("focus", function () {
+      if (active < 0 && data && data.bins.length) show(data.bins.length - 1, false);
+    });
+    plot.addEventListener("blur", function (e) {
+      if (pinned || (e.relatedTarget && plot.contains(e.relatedTarget))) return;
+      active = -1;
+      hideTip();
+    });
 
     var ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(function () {
       var w = Math.floor(plot.getBoundingClientRect().width);
@@ -445,7 +522,13 @@
     render();
     return {
       render: render,
-      set: function (o) { var m = { unit: "u", interval: "i", range: "r", split: "s", mode: "m" }; for (var k in o) if (m[k]) st[m[k]] = o[k]; fix(); save(); render(); },
+      set: function (o) {
+        var m = { unit: "u", interval: "i", range: "r", split: "s", mode: "m" };
+        for (var k in o) if (m[k]) st[m[k]] = o[k];
+        fix();
+        save();
+        render();
+      },
       destroy: function () { if (ro) ro.disconnect(); host.replaceChildren(); },
       _state: st,
     };
@@ -453,5 +536,8 @@
 
   var z2 = root.z2 || (root.z2 = {});
   z2.chart = chart;
-  z2._chart = { align: align, step: step, bin: bin, ticks: ticks, fmt: fmt, binCount: binCount, label: label, PHI: PHI };
+  z2._chart = {
+    align: align, step: step, bin: bin, ticks: ticks, fmt: fmt,
+    binCount: binCount, label: label, PHI: PHI
+  };
 })(typeof window !== "undefined" ? window : globalThis);

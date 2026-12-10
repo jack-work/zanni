@@ -21,14 +21,18 @@
         if (v == null || v === "") q.delete(k); else q.set(k, String(v));
       });
       var s = q.toString();
-      history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash);
+      var query = s ? "?" + s : "";
+      history.replaceState(history.state, "", location.pathname + query + location.hash);
     },
-    on: function (fn) { addEventListener("popstate", function () { fn(new URLSearchParams(location.search)); }); },
+    on: function (fn) {
+      addEventListener("popstate", function () { fn(new URLSearchParams(location.search)); });
+    },
   };
 
   function kpi(host, t) {
     var d = el("div", "z2-kpi" + (t.cls ? " " + t.cls : ""));
-    d.append(el("span", "z2-kl", t.label), el("span", "z2-kv", t.value == null ? "\u2014" : String(t.value)));
+    var value = t.value == null ? "\u2014" : String(t.value);
+    d.append(el("span", "z2-kl", t.label), el("span", "z2-kv", value));
     if (t.note) d.append(el("span", "z2-kn", t.note));
     if (t.tip) d.title = t.tip;
     host.appendChild(d);
@@ -52,20 +56,27 @@
     var line = "", area = "", run = [];
     function flush() {
       if (!run.length) return;
-      line += run.map(function (p, k) { return (k ? "L" : "M") + x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1); }).join("");
-      area += "M" + x(run[0][0]).toFixed(1) + "," + (H - P) + run.map(function (p) { return "L" + x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1); }).join("") +
-        "L" + x(run[run.length - 1][0]).toFixed(1) + "," + (H - P) + "Z";
+      var to = function (p) { return x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1); };
+      line += run.map(function (p, k) { return (k ? "L" : "M") + to(p); }).join("");
+      area += "M" + x(run[0][0]).toFixed(1) + "," + (H - P)
+        + run.map(function (p) { return "L" + to(p); }).join("")
+        + "L" + x(run[run.length - 1][0]).toFixed(1) + "," + (H - P) + "Z";
       run = [];
     }
     vals.forEach(function (v, i) { if (v == null) flush(); else run.push([i, v]); });
     flush();
     function path(d, cls) {
       var p = document.createElementNS(SVGNS, "path");
-      p.setAttribute("d", d); p.setAttribute("class", cls); p.setAttribute("vector-effect", "non-scaling-stroke");
+      p.setAttribute("d", d);
+      p.setAttribute("class", cls);
+      p.setAttribute("vector-effect", "non-scaling-stroke");
       svg.appendChild(p);
     }
     if (area) path(area, "z2-area");
-    if (opt.ref) path("M" + P + "," + y(opt.ref).toFixed(1) + "L" + (W - P) + "," + y(opt.ref).toFixed(1), "z2-ref");
+    if (opt.ref) {
+      var ref = y(opt.ref).toFixed(1);
+      path("M" + P + "," + ref + "L" + (W - P) + "," + ref, "z2-ref");
+    }
     if (line) path(line, "z2-line");
     return svg;
   }
@@ -92,12 +103,16 @@
     function apply(spec) {
       var desc = spec.charAt(0) === "-", name = desc ? spec.slice(1) : spec;
       var th = heads.filter(function (h) { return h.dataset.sort === name; })[0];
-      heads.forEach(function (h) { h.setAttribute("aria-sort", h === th ? (desc ? "descending" : "ascending") : "none"); });
+      heads.forEach(function (h) {
+        h.setAttribute("aria-sort", h === th ? (desc ? "descending" : "ascending") : "none");
+      });
       if (!th) return;
       var col = Array.prototype.indexOf.call(th.parentElement.children, th);
       var body = table.tBodies[0];
       var rows = Array.prototype.slice.call(body.rows);
-      rows.sort(function (r1, r2) { return compare(cellKey(r1.cells[col]), cellKey(r2.cells[col]), desc ? -1 : 1); });
+      rows.sort(function (r1, r2) {
+        return compare(cellKey(r1.cells[col]), cellKey(r2.cells[col]), desc ? -1 : 1);
+      });
       rows.forEach(function (r) { body.appendChild(r); });
     }
     heads.forEach(function (h) {
@@ -110,7 +125,9 @@
         apply(next);
       };
       h.addEventListener("click", go);
-      h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      h.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+      });
     });
     var initial = state.get(key, opt.initial || "");
     if (initial) apply(initial);
@@ -122,11 +139,18 @@
     opt = opt || {};
     var key = opt.key || "x", head = opt.head || ".takeaway, .date, .z2-keep";
     var open = new Set((state.get(key, "") || "").split(",").filter(Boolean));
-    var cards = Array.prototype.slice.call(grid.children).filter(function (c) { return c.classList.contains("z2-cap"); });
-    var ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(function (es) { es.forEach(function (e) { fit(e.target.closest(".z2-cap")); }); }) : null;
+    var cards = Array.prototype.slice.call(grid.children).filter(function (c) {
+      return c.classList.contains("z2-cap");
+    });
+    var ro = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(function (es) {
+        es.forEach(function (e) { fit(e.target.closest(".z2-cap")); });
+      })
+      : null;
     function fit(card) {
       if (!card) return;
-      var body = card.querySelector(":scope > .z2-card-body"), btn = card.querySelector(":scope > .z2-x");
+      var body = card.querySelector(":scope > .z2-card-body");
+      var btn = card.querySelector(":scope > .z2-x");
       if (!body || !btn) return;
       var ex = card.classList.contains("z2-expanded");
       btn.hidden = !ex && body.scrollHeight <= body.clientHeight + 2;
@@ -153,19 +177,33 @@
       btn.type = "button";
       btn.setAttribute("aria-expanded", "false");
       var title = card.querySelector(":scope > h1, :scope > h2, :scope > h3");
-      btn.setAttribute("aria-label", "expand or collapse: " + (title ? title.textContent.trim() : card.id || "card"));
-      btn.addEventListener("click", function () { set(card, !card.classList.contains("z2-expanded")); if (card.classList.contains("z2-expanded")) card.scrollIntoView({ block: "nearest" }); });
+      var name = title ? title.textContent.trim() : card.id || "card";
+      btn.setAttribute("aria-label", "expand or collapse: " + name);
+      btn.addEventListener("click", function () {
+        set(card, !card.classList.contains("z2-expanded"));
+        if (card.classList.contains("z2-expanded")) card.scrollIntoView({ block: "nearest" });
+      });
       card.insertBefore(btn, card.firstChild);
       if (card.id && open.has(card.id)) set(card, true);
-      if (ro) { ro.observe(body); Array.prototype.slice.call(body.children).forEach(function (k) { ro.observe(k); }); }
+      if (ro) {
+        ro.observe(body);
+        Array.prototype.slice.call(body.children).forEach(function (k) { ro.observe(k); });
+      }
       fit(card);
     });
     state.on(function (q) {
       open = new Set((q.get(key) || "").split(",").filter(Boolean));
-      cards.forEach(function (c) { if (c.querySelector(":scope > .z2-x")) { var on = !!c.id && open.has(c.id); c.classList.toggle("z2-expanded", on); fit(c); } });
+      cards.forEach(function (c) {
+        if (!c.querySelector(":scope > .z2-x")) return;
+        c.classList.toggle("z2-expanded", !!c.id && open.has(c.id));
+        fit(c);
+      });
     });
     return { fit: function () { cards.forEach(fit); } };
   }
 
-  root.z2 = Object.assign(root.z2 || {}, { state: state, kpi: kpi, spark: spark, sortable: sortable, dash: dash, _cellKey: cellKey, _compare: compare });
+  root.z2 = Object.assign(root.z2 || {}, {
+    state: state, kpi: kpi, spark: spark, sortable: sortable, dash: dash,
+    _cellKey: cellKey, _compare: compare
+  });
 })(typeof window !== "undefined" ? window : globalThis);
