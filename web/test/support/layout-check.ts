@@ -1,4 +1,4 @@
-import type { Layout } from "../../src/order/graph-layout";
+import type { Layout } from "../../src/layered/layout";
 
 type P = [number, number];
 

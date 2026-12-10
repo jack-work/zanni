@@ -1,3 +1,4 @@
+import type { Dir } from "../layered/stage";
 import type { EdgeKind } from "./graph";
 
 export interface KindInfo {
@@ -14,8 +15,6 @@ export const KINDS: Record<EdgeKind, KindInfo> = {
   lease: { label: "claimed (lease)", dash: false, about: "Open work orders a seat has claimed: the arrow runs from the queue form to the claimant. A forked worker is drawn as its seat's forks." },
   flow: { label: "posted work", dash: false, about: "Open work orders a seat has posted: the arrow runs from the poster to the queue form." },
 };
-
-export type Dir = "both" | "out" | "in";
 
 export const NEXT_DIR: Record<Dir, Dir> = { both: "out", out: "in", in: "both" };
 

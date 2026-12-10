@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { recordTiming } from "./timing";
-import { collapse, cellDepth, type Cell, type Graph, type GraphEdge, type GraphNode, type NodeKind, EDGE_KINDS } from "../src/order/graph";
-import { fitted, layoutOf, type Layout } from "../src/order/graph-layout";
-import { routeWires } from "../src/order/graph-route";
+import { collapse, type Cell, type Graph, type GraphEdge, type GraphNode, type NodeKind, EDGE_KINDS } from "../src/order/graph";
+import { cellDepth, fitted, type Layout } from "../src/layered/layout";
+import { routeWires } from "../src/layered/route";
+import { layoutOf } from "../src/order/graph-layout";
 import { fixtureGraph } from "./support/order-door";
 import { nodeCrossings, overlaps, strayEnds } from "./support/layout-check";
 
@@ -200,13 +201,13 @@ describe("the layout of random graphs", () => {
   it("does not clip a label that just fits its box", () => {
     for (const len of [8, 15, 16, 17, 24, 25]) {
       const label = "@" + "x".repeat(len);
-      const f = fitted({ id: "x", kind: "role", label, sub: "role form", about: "", cell: "x", tone: "" });
+      const f = fitted({ id: "x", kind: "role", label, sub: "role form" });
       if (f.w < 224) expect(f.label).toBe(label);
     }
   });
 
   it("fits a long label to its box", () => {
-    const f = fitted({ id: "x", kind: "role", label: "@" + "Q".repeat(80), sub: "role form", about: "", cell: "x", tone: "" });
+    const f = fitted({ id: "x", kind: "role", label: "@" + "Q".repeat(80), sub: "role form" });
     expect(f.w).toBeLessThanOrEqual(224);
     expect(f.label.endsWith("…")).toBe(true);
   });

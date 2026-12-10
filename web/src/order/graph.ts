@@ -2,6 +2,7 @@ import { bare, drawnAncestors, sameId, standing, type Atlas, type CharterRole, t
 import { BOSS } from "./board";
 import { leaseOf, wantsAttention, type Actor, type Entry } from "./queue";
 import { plural } from "zanni-react";
+import { cellDepth } from "../layered/layout";
 
 export const EDGE_KINDS = ["under", "formunder", "target", "study", "lease", "flow"] as const;
 
@@ -305,21 +306,6 @@ export function nodeAt(graph: Graph, raw: string | undefined): GraphNode | undef
   if (!raw) return undefined;
   const b = bare(raw);
   return graph.nodes.find((n) => n.id === raw || bare(n.id) === b);
-}
-
-export function cellDepth(cells: readonly Cell[]): Map<string, number> {
-  const parent = new Map(cells.map((c) => [c.id, c.parent]));
-  const depth = new Map<string, number>();
-  const of = (id: string, trail: Set<string>): number => {
-    const held = depth.get(id);
-    if (held !== undefined) return held;
-    const up = parent.get(id);
-    const d = up === undefined || trail.has(up) ? 0 : of(up, new Set([...trail, id])) + 1;
-    depth.set(id, d);
-    return d;
-  };
-  for (const c of cells) of(c.id, new Set());
-  return depth;
 }
 
 export function collapse(graph: Graph, depth = 1): Graph {

@@ -86,6 +86,8 @@ const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", 
 const ORDINAL = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
 const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
+const island = (data) => JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const shown = (p) => (p.name ? esc(p.name) : `<span class="kin-unknown">not recorded</span>`);
 
@@ -104,18 +106,52 @@ function birthOrder(p) {
 const ids = new WeakMap();
 const sid = (p) => ids.get(p);
 
-function link(p, cls = "kin-name") {
-  return `<a class="${cls}" href="#${sid(p)}" id="t-${sid(p)}">${shown(p)}</a>`;
+function lifeSpan(p) {
+  const born = p.birth?.year;
+  const died = p.death?.year;
+  if (born != null && died != null) return `${born} to ${died}`;
+  if (born != null) return `b. ${born}`;
+  if (died != null) return `d. ${died}`;
+  return "";
 }
 
-function renderPerson(p, n, drawn) {
-  drawn.add(p);
-  const spouses = p.unions.map((u) => u.partners.find((q) => q !== p)).filter(Boolean);
-  for (const q of spouses) drawn.add(q);
-  const head = `<div class="kin-row" data-gen="${p.gen}">${n != null ? `<span class="kin-ord" aria-hidden="true">${n}</span>` : ""}${link(p)}${spouses.map((q) => `<span class="kin-m">m. ${link(q, "kin-name kin-spouse")}</span>`).join("")}</div>`;
-  const kids = childrenOf(p);
-  const branch = kids.length ? `<ul class="branch">${p.unions.flatMap((u) => u.children.map((c, i) => `<li class="kin">${renderPerson(c, i + 1, drawn)}</li>`)).join("")}</ul>` : "";
-  return `${head}${branch}`;
+export function graphOf(head, people, detail) {
+  const blood = new Set();
+  const climb = (p) => {
+    blood.add(p);
+    for (const c of childrenOf(p)) if (!blood.has(c)) climb(c);
+  };
+  climb(head);
+  const nodes = [];
+  const edges = [];
+  const cells = [];
+  const drawn = new Set();
+  const joined = new Set();
+  const draw = (p) => {
+    if (drawn.has(p)) return false;
+    drawn.add(p);
+    nodes.push({ id: sid(p), kind: blood.has(p) ? "kin" : "spouse", label: p.name ?? "Name not recorded", sub: detail(p) ? lifeSpan(p) : "", tone: p === head ? "founder" : p.name ? "" : "unknown" });
+    return true;
+  };
+  const place = (p, parent) => {
+    draw(p);
+    const spouses = p.unions.flatMap((u) => u.partners.filter((q) => q !== p && !blood.has(q) && draw(q)));
+    cells.push({ id: `c-${sid(p)}`, parent, top: [], main: [sid(p), ...spouses.map(sid)], anchor: sid(p) });
+    const parenting = p.unions.filter((u) => u.children.length > 0);
+    for (const u of p.unions) {
+      if (joined.has(u)) continue;
+      joined.add(u);
+      const [a, b] = u.partners;
+      if (a && b) edges.push({ a: sid(a), b: sid(b), kind: "union", label: "" });
+      const other = u.partners.find((q) => q !== p);
+      const from = parenting.length > 1 && other ? other : p;
+      for (const c of u.children) edges.push({ a: sid(from), b: sid(c), kind: "child", label: "" });
+    }
+    for (const u of parenting) for (const c of u.children) if (!drawn.has(c)) place(c, `c-${sid(p)}`);
+  };
+  place(head, undefined);
+  if (nodes.length !== people.size) throw new Error(`the tree draws ${nodes.length} of ${people.size} people`);
+  return { nodes, edges, cells };
 }
 
 function kinList(label, list) {
@@ -158,23 +194,21 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
   const order = [...people.values()].sort((a, b) => a.gen - b.gen);
   order.forEach((p, i) => ids.set(p, `k${i + 1}`));
   const detail = (p) => livingDetail || !p.living;
-  const drawn = new Set();
-  const top = renderPerson(head, null, drawn);
   const depth = Math.max(...order.map((p) => p.gen));
   const surname = head.name && head.given && head.name.startsWith(head.given) ? head.name.slice(head.given.length).trim() : null;
   const family = title ?? (surname || head.name || "Family tree");
-  const gens = Array.from({ length: depth }, (_, i) => `<li data-gen="${i + 1}">${ROMAN[i + 1] ?? i + 1}</li>`).join("");
+  const graph = graphOf(head, people, detail);
   const span = COUNT[depth] ? COUNT[depth][0].toUpperCase() + COUNT[depth].slice(1) : String(depth);
   const body =
     `<div id="tree-root" class="ord tree">` +
     `<header class="ord-bar"><span class="ord-mark">tree</span><h1 class="ord-h1">${esc(family)}</h1></header>` +
     `<main class="ord-main tree-main">` +
     `<p class="tree-lede">${span} generations from ${head.name ? esc(head.name) : "an unnamed founder"}. Select a name to see their parents, spouse and children.</p>` +
-    `<div class="tree-scroll"><ol class="tree-gens" aria-hidden="true">${gens}</ol>` +
-    `<ul class="branch branch-top"><li class="kin">${top}</li></ul></div>` +
+    `<div class="tree-canvas" id="tree-canvas"></div>` +
+    `<script type="application/json" id="tree-data">${island({ label: family, founder: sid(head), ...graph })}</script>` +
     `<div class="cards">${order.map((p) => renderCard(p, detail)).join("")}</div>` +
     `</main></div>`;
-  return { body, title: family, ids: new Map(order.map((p) => [p.id, sid(p)])) };
+  return { body, title: family, graph, ids: new Map(order.map((p) => [p.id, sid(p)])) };
 }
 
 export function strayFiles(root) {

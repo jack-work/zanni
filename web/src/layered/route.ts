@@ -1,5 +1,3 @@
-import type { EdgeKind } from "./graph";
-
 export interface Box {
   readonly x: number;
   readonly y: number;
@@ -15,8 +13,8 @@ export interface Pt {
 export interface Wire {
   readonly a: string;
   readonly b: string;
-  readonly kind: EdgeKind;
   readonly label: string;
+  readonly rank?: number;
 }
 
 export interface Route {
@@ -49,7 +47,6 @@ const EPS = 1e-6;
 const SAMPLES = 20;
 const BOW = 18;
 const UNNATURAL = 90;
-const KIND_RANK: Record<EdgeKind, number> = { under: 0, formunder: 1, target: 2, study: 3, lease: 4, flow: 5 };
 
 const SIDE_NORMAL: Record<Side, Pt> = { top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 const SIDES: readonly Side[] = ["bottom", "top", "right", "left"];
@@ -507,7 +504,7 @@ export function routeWires(boxes: ReadonlyMap<string, Box>, wires: readonly Wire
       const o = centre(other);
       const key = side === "top" || side === "bottom" ? o.x : o.y;
       const slot = id + "|" + side;
-      const item = { index, key, rank: KIND_RANK[w.kind], end };
+      const item = { index, key, rank: w.rank ?? 0, end };
       const list = lanes.get(slot);
       if (list) list.push(item);
       else lanes.set(slot, [item]);
