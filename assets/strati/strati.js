@@ -278,13 +278,14 @@ var strati = (function () {
       }
       return score(row[0]) > score(row.at(-1)) ? row.reverse() : row;
     }
-    return function huddle(layer, score) {
+    return function huddle(layer, score, anchored = () => true) {
       if (!spouses.size) return layer;
       const seen = new Set(), blocks = [];
       for (const id of layer) {
         if (seen.has(id)) continue;
         const row = inLine(household(id, seen), score);
-        blocks.push({ row, at: row.reduce((sum, m) => sum + score(m), 0) / row.length });
+        const held = row.some(anchored) ? row.filter(anchored) : row;
+        blocks.push({ row, at: held.reduce((sum, m) => sum + score(m), 0) / held.length });
       }
       return blocks.sort((a, b) => a.at - b.at).flatMap(b => b.row);
     };
@@ -694,7 +695,7 @@ var strati = (function () {
           return [id, adj.length ? adj.reduce((s, m) => s + pos.get(m), 0) / adj.length : old.get(id)];
         }));
         expanded[r].sort((a, b) => scores.get(a) - scores.get(b) || old.get(a) - old.get(b));
-        expanded[r] = huddle(expanded[r], id => scores.get(id));
+        expanded[r] = huddle(expanded[r], id => scores.get(id), id => ((downward ? up : down).get(id) ?? []).length > 0);
         expanded[r].forEach((id, idx) => pos.set(id, idx));
       }
       const score = crossingCount(expanded);
