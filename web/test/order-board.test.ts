@@ -20,7 +20,7 @@ const queue = (entries: Record<string, JsonObject>): Read => ({
   id: "@c0de0101",
   form: ready({ chartered: { kind: "queue-form" }, queue: entries }),
   role: undefined,
-  queue: { id: "@c0de0101", name: "Widget Work", root: "@c0de0001", under: "", contract: undefined },
+  queue: { id: "@c0de0101", name: "Widget Work", root: "@c0de0001" },
   listed: true,
 });
 

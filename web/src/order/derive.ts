@@ -1,6 +1,6 @@
 import type { BoundFormState, TreeState } from "figaro-forms/aria";
 import type { Freshness } from "figaro-forms";
-import { atlasOf, bare, canonOf, charterRoleOf, formId, overridesOf, pickCentral, queueFormOf, topologyOf, type Atlas, type Canon, type CharterRole, type QueueForm, type Topology } from "./charter";
+import { bare, canonOf, charterRoleOf, formId, pickCentral, queueFormOf, sameId, type Canon, type CharterRole, type QueueForm } from "./charter";
 import { enumerateForms } from "./enumerate";
 import { shortId } from "zanni-react";
 import { rolesOf, type RoleRow } from "./roles";
@@ -23,15 +23,13 @@ export type OrderView =
   | { readonly kind: "none"; readonly central: undefined }
   | { readonly kind: "missing"; readonly central: string; readonly why: MissingWhy }
   | { readonly kind: "elsewhere"; readonly central: string; readonly role: CharterRole }
-  | { readonly kind: "ready"; readonly central: string; readonly topology: Topology; readonly atlas: Atlas; readonly overrides: "applied" | "unreadable" };
-
-export type ReadyView = Extract<OrderView, { readonly kind: "ready" }>;
+  | { readonly kind: "ready"; readonly central: string; readonly queues: readonly QueueForm[] };
 
 const failedAs = (form: FormRead): ReadFailure | undefined => (form.phase === "failed" ? failureOf(form.error ?? "") : undefined);
 
 export const settled = (form: FormRead): boolean => form.refusal !== undefined || form.phase !== "loading";
 
-export const completeOf = (view: OrderView, reads: readonly Read[], topo: FormRead): boolean => view.kind !== "loading" && settled(topo) && reads.every((r) => settled(r.form));
+export const completeOf = (view: OrderView, reads: readonly Read[]): boolean => view.kind !== "loading" && reads.every((r) => settled(r.form));
 
 export type Standing = "current" | "resyncing" | "stale";
 
@@ -63,13 +61,13 @@ export function readsOf(o: { tree: TreeState; canon: Canon; asked: string | unde
   return [...first, ...[...extra.values()].map(read)];
 }
 
-export function viewOf(o: { tree: TreeState; canon: Canon; reads: readonly Read[]; topo: FormRead; asked: string | undefined }): OrderView {
-  const { tree, canon, reads, topo, asked } = o;
+export function viewOf(o: { tree: TreeState; canon: Canon; reads: readonly Read[]; asked: string | undefined }): OrderView {
+  const { tree, canon, reads, asked } = o;
   if (!tree.ready && tree.nodes.size === 0) return { kind: "loading", central: undefined };
   const roles = reads.flatMap((r) => (r.role ? [r.role] : []));
   const queues = reads.flatMap((r) => (r.queue ? [r.queue] : []));
   const askedId = asked ? formId(canon(asked)) : undefined;
-  const waiting = !settled(topo) || reads.some((r) => !settled(r.form));
+  const waiting = reads.some((r) => !settled(r.form));
   const chosen = askedId ? roles.find((r) => r.id === askedId) : pickCentral(roles);
   if (!chosen) {
     if (waiting) return { kind: "loading", central: undefined };
@@ -79,10 +77,6 @@ export function viewOf(o: { tree: TreeState; canon: Canon; reads: readonly Read[
     return { kind: "missing", central: askedId, why };
   }
   if (!chosen.chartered.central) return { kind: "elsewhere", central: chosen.id, role: chosen };
-  if (!settled(topo)) return { kind: "loading", central: undefined };
-  const placed = topo.phase === "ready";
-  const overrides = placed ? overridesOf(topo.root, canon) : new Map<string, string>();
-  const atlas = atlasOf(tree.nodes, overrides, canon);
-  const topology = topologyOf(chosen, roles, queues, atlas);
-  return { kind: "ready", central: chosen.id, topology, atlas, overrides: placed ? "applied" : "unreadable" };
+  const central = chosen.id;
+  return { kind: "ready", central, queues: queues.filter((q) => sameId(q.root, central)) };
 }

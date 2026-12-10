@@ -4,7 +4,6 @@ import { boundFormAtom, treeAtom } from "figaro-forms/aria/jotai";
 import { connectionLinkAtom, type Link } from "zanni-react/jotai/state/link";
 import { boardHash, parseBoardRoute, type BoardRoute } from "./board";
 import { ANSWERS_FORM, type Local } from "./answers";
-import { TOPOLOGY_FORM } from "./charter";
 import { canonFor, completeOf, readsOf, standingOf, viewOf, type OrderView, type Read, type Standing } from "./derive";
 import { orderHash, parseOrderRoute, type OrderRoute } from "./queue";
 
@@ -72,7 +71,7 @@ export const viewAtom = atom<OrderView>((get) => {
   const client = get(orderClientAtom);
   const tree = get(treeStateAtom);
   if (!client || !tree) return { kind: "none", central: undefined };
-  return viewOf({ tree, canon: get(canonAtom), reads: get(readsAtom), topo: get(boundFormAtom(client, TOPOLOGY_FORM)), asked: get(askedAtom) });
+  return viewOf({ tree, canon: get(canonAtom), reads: get(readsAtom), asked: get(askedAtom) });
 });
 
 export interface Page {
@@ -88,8 +87,7 @@ export const pageAtom = atom<Page>((get) => {
   const view = get(viewAtom);
   const reads = get(readsAtom);
   if (!client || !tree) return { view, reads, complete: false, standing: "stale" };
-  const topo = get(boundFormAtom(client, TOPOLOGY_FORM));
-  const complete = completeOf(view, reads, topo);
-  const forms = [topo, ...reads.filter((r) => r.role || r.queue).map((r) => r.form)];
+  const complete = completeOf(view, reads);
+  const forms = reads.filter((r) => r.role || r.queue).map((r) => r.form);
   return { view, reads, complete, standing: standingOf({ live: get(linkAtom) === "live", complete, tree: tree.freshness, forms }) };
 });

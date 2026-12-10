@@ -4,8 +4,8 @@ Read-only. The order page opens on the asks board (`docs/order-asks.md`); the
 issues trees are at `#/issues` (`docs/order-issues.md`), and a work order opens
 in a sheet over the board. It reads through figaro-forms' `AriaClient` over the
 same gateway door figaro web uses, and holds no store of its own: `treeAtom`
-gives the arias and every named form, `boundFormAtom` gives `@topology`, each
-role form and each queue form, and everything else is derived from them. It
+gives the arias and every named form, `boundFormAtom` gives each role form
+and each queue form, and everything else is derived from them. It
 changes when the forms change. Prod order's Command map is the static
 `assets/ordine/` page, not this one.
 
@@ -22,14 +22,11 @@ resolves only among forms the caller may read, so rows carry full ids). A form
 
 ## Chartered forms
 
-A role form is chartered when it carries a `chartered` object: `seat`
-(king, strategist, knight, lead, inspector, edge), `regiment`, `reports-to`
-(the parent seat's form id), `root` (the central command's form id),
-`central-command`, `succession-abdication`, `succession-ttl`, `studies` (the
-queue forms it claims from) and, on the Inspector, `reviewer-max-children`. The fan-out limits are `system.fanout.min_children`,
-`max_children` and `quota`. A queue form carries `name`, `queue-contract` and
-`chartered` `{kind: "queue-form", root, under}`, with the `queue.*` entries on
-it.
+A role form is chartered when it carries a `chartered` object; the page reads
+its `root` (the central command's form id) and `central-command`. A queue form
+carries `name` and `chartered` `{kind: "queue-form", root}`, with the `queue.*`
+entries on it. The queue forms of a central command are those whose `root`
+names it.
 
 ## Entries
 
@@ -70,7 +67,7 @@ adding `X-Figaro-Edge` and refusing service principals, as for figaro web's
 `test/order-queue.test.ts`, `test/order-roles.test.ts`,
 `test/order-charter.test.ts` and `test/order-enumerate.test.ts` pin the pure
 code; `test/order-app.test.tsx` pins the page and `test/order-door.test.ts` the
-fake door's role forms and `@topology`. `parity/order-asks.spec.ts` drives the
+fake door's role forms. `parity/order-asks.spec.ts` drives the
 built page in a real browser against the fake door (`examples/aria-mock.js` with
 `roles` and `topology`) under the kdev CSP. The fixture,
 `test/fixtures/order-queues.json`, is invented data in the shape of the

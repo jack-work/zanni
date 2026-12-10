@@ -7,7 +7,7 @@ import { IssuesApp } from "./issues-app";
 import { useRoleQueue } from "./role-queue";
 import { namerOf } from "./roles";
 import { scoped, type PageContext } from "./rows";
-import { queueFormsOf, sameId, type QueueForm } from "./charter";
+import { sameId, type QueueForm } from "./charter";
 import type { Standing } from "./derive";
 import { issuesRouteAtom } from "./issues-state";
 import { boardRouteAtom, linkAtom, openAtom, orderClientAtom, orderRouteAtom, pageAtom, treeStateAtom, type Page } from "./state";
@@ -46,7 +46,7 @@ function EntryRoute() {
   const page = useMemo<PageContext>(() => ({ now, nameOf, route, openIn: (node, entry) => open({ node, entry }) }), [now, nameOf, route, open]);
   if (!client || !tree || link === "signedout") return null;
   const close = () => open({});
-  const queue = view.kind === "ready" ? queueFormsOf(view.topology).find((q) => sameId(q.id, route.node ?? "")) : undefined;
+  const queue = view.kind === "ready" ? view.queues.find((q) => sameId(q.id, route.node ?? "")) : undefined;
   if (queue) return <QueueSheet page={page} queue={queue} standing={standing} onClose={close} />;
   return <EntrySheet open entry={undefined} byId={new Map()} note={view.kind === "loading" ? LOADING : NOT_HERE} standing={standing} link={link} ctx={scoped(page, route.node ?? "")} onClose={close} />;
 }
