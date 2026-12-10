@@ -37,7 +37,7 @@ if (host && family && map) {
   const tools = document.createElement("div");
   tools.className = "ordine-tools";
   tools.append(...map.controls);
-  bar.append(tools);
+  bar.append(tools, schemeButton());
   const stage = document.createElement("div");
   stage.className = "ordine-stage";
   stage.append(map.viewport);
@@ -52,6 +52,24 @@ if (host && family && map) {
   const edges = hangFromCouples(laid.nodes, laid.edges, family.couples);
   const segments = strati.mergeSegments(edges);
   map.show({ ...laid, edges, segments, junctions: strati.junctions(segments), nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })), groups: [], labels: [] });
+}
+
+function schemeButton(): HTMLButtonElement {
+  const root = document.documentElement;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "z2-btn tree-scheme";
+  const show = () => {
+    const other = root.dataset.scheme === "light" ? "dark" : "light";
+    button.textContent = other === "light" ? "Light" : "Dark";
+    button.setAttribute("aria-label", `Switch to the ${other} scheme`);
+  };
+  button.addEventListener("click", () => {
+    root.dataset.scheme = root.dataset.scheme === "light" ? "dark" : "light";
+    show();
+  });
+  show();
+  return button;
 }
 
 const cardOf = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`.ordine-node[data-role="${CSS.escape(id)}"]`);

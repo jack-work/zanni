@@ -1,5 +1,12 @@
 {
-  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens.",
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to.",
+  "look": {
+    "theme": "tree",
+    "scheme": "dark",
+    "ground": "rgb(15, 26, 18)",
+    "button": "Light",
+    "switched": { "scheme": "light", "ground": "rgb(238, 241, 227)", "button": "Dark" }
+  },
   "setups": [
     {
       "name": "chromium phone",

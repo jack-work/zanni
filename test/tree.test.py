@@ -4,7 +4,8 @@ person, one row per generation, with arrow-tipped strokes, and opens readable;
 tapping a card opens the person's card, marks it on the map and focuses it;
 Escape and a tap outside close it and put focus back on the map; a name in the
 card opens that person's card; Fit shows every card; on a desktop the card sits
-beside the tree."""
+beside the tree; the page opens in its theme's dark scheme and a button switches
+to the light one."""
 import functools
 import http.server
 import json
@@ -14,7 +15,8 @@ import threading
 from playwright.sync_api import sync_playwright
 
 ROOT = sys.argv[1]
-SETUPS = json.load(open(sys.argv[2]))["setups"]
+FIXTURE = json.load(open(sys.argv[2]))
+SETUPS, LOOK = FIXTURE["setups"], FIXTURE["look"]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -93,6 +95,15 @@ with sync_playwright() as p:
             check(small == 0, f"{name}: every card's button is at least {setup['minTap']} px at the first paint ({small} smaller)")
         tips = pg.evaluate("document.querySelectorAll('.ordine-lines .ordine-tip').length")
         check(tips > 0, f"{name}: strokes end in arrow tips ({tips})")
+
+        look = lambda: pg.evaluate("({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, ground: getComputedStyle(document.body).backgroundColor, button: document.querySelector('.tree-scheme').textContent})")
+        check(look() == {k: LOOK[k] for k in ("theme", "scheme", "ground", "button")}, f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        click(".tree-scheme")
+        want = {"theme": LOOK["theme"], **LOOK["switched"]}
+        until(pg, f"getComputedStyle(document.body).backgroundColor === '{want['ground']}'")
+        check(look() == want, f"{name}: the scheme button switches to {want['scheme']} ({look()})")
+        click(".tree-scheme")
+        until(pg, f"document.documentElement.dataset.scheme === '{LOOK['scheme']}'")
 
         pg.locator(".ordine-tools > button").last.click()
         pg.wait_for_timeout(300)
