@@ -58,9 +58,9 @@ function roles(): Role[] {
   return out;
 }
 
-async function visit(page: import("@playwright/test").Page, hash: string, o: { writable?: string[]; answers?: Record<string, unknown> } = {}): Promise<{ errors: string[]; core: AnswersCore }> {
+async function visit(page: import("@playwright/test").Page, hash: string, o: { writable?: string[]; answers?: Record<string, unknown>; roles?: Role[] } = {}): Promise<{ errors: string[]; core: AnswersCore }> {
   const forms = { [ANSWERS_ID]: { name: "asks-answers", ...(o.answers ? { answers: o.answers } : {}) } };
-  const core = mock.create({ step: 120, pageBytes: 24000, roles: roles(), topology: fixture.topology, forms, writable: o.writable ?? [ANSWERS_ID] }) as AnswersCore;
+  const core = mock.create({ step: 120, pageBytes: 24000, roles: o.roles ?? roles(), topology: fixture.topology, forms, writable: o.writable ?? [ANSWERS_ID] }) as AnswersCore;
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && !(shooting && SHOT_STYLE.test(m.text())) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -138,14 +138,41 @@ test.describe("the asks board against the fake door", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the work orders page links to the board with its count", async ({ page }) => {
-    await visit(page, "");
-    const link = page.locator("[data-field=asks-link]");
-    await expect(link).toHaveText("Asks 4");
-    await link.click();
+  test("home is the board, and an ask's queue link opens its entry in a sheet over it", async ({ page }) => {
+    const { errors } = await visit(page, "");
     await expect(page.locator(".ord-ask")).toHaveCount(4);
-    await page.locator(".ord-nav", { hasText: "Work orders" }).click();
-    await expect(page.locator("[data-node]").first()).toBeVisible();
+    await expect(page.locator("[data-field=asks-link]")).toHaveText("Asks 4");
+    await expect(page.locator(".ord-nav", { hasText: "Work orders" })).toHaveCount(0);
+    const seam = askId("queue", WIDGET, "c0de-seam");
+    await ask(page, seam).locator(".ord-ask-head").click();
+    await ask(page, seam).getByRole("link", { name: "queue c0de0101 / c0de-seam" }).click();
+    await expect(page).toHaveURL(origin + "/#/" + encodeURIComponent(CROWN) + "/" + encodeURIComponent(WIDGET) + "/c0de-seam");
+    const sheet = page.getByRole("dialog", { name: "Work order" });
+    await expect(sheet.locator('.ord-detail[data-entry="c0de-seam"]')).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator(".ord-ask")).toHaveCount(4);
+    expect(errors).toEqual([]);
+  });
+});
+
+const sheetRows = JSON.parse(readFileSync(new URL("../test/fixtures/order-sheet.json", import.meta.url), "utf8")) as { rows: { name: string; address: string[]; entries: Record<string, Record<string, unknown>>; steps: { expect: { title: string; hrefs: Record<string, string[]> } }[] }[] };
+
+test.describe("the entry sheet in a real browser", () => {
+  test("hostile entry text runs no script and breaks no policy", async ({ page }) => {
+    const row = sheetRows.rows.find((r) => r.name.startsWith("hostile text"))!;
+    const out = roles();
+    const widget = out.find((r) => r.id === WIDGET)!;
+    for (const [id, change] of Object.entries(row.entries)) widget.form.queue![id] = { ...widget.form.queue![id], ...change };
+    const { errors } = await visit(page, "#/" + row.address.map(encodeURIComponent).join("/"), { roles: out });
+    const sheet = page.getByRole("dialog", { name: "Work order" });
+    const want = row.steps[0]!.expect;
+    await expect(sheet.locator(".ord-detail-title")).toHaveText(want.title);
+    for (const [sel, hrefs] of Object.entries(want.hrefs)) await expect(sheet.locator(sel)).toHaveCount(hrefs.length);
+    await expect(sheet.locator("img, script, iframe")).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).__pwned)).toBeUndefined();
+    expect(await page.evaluate(() => (window as any).__csp)).toEqual([]);
+    expect(errors).toEqual([]);
   });
 });
 

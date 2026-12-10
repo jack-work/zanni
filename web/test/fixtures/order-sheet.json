@@ -1,0 +1,310 @@
+{
+  "about": "The entry sheet over the asks board, opened from the address at the clock time now on the fake door with test/fixtures/order-queues.json. Each row gives the address (central, queue form, entry), the entries of Widget Work (@c0de0101) it replaces, adds or removes (null) before mounting, and steps: each step may change the entries live (set) or click a selector, then states what the sheet must show. Expectations: title (the sheet's heading, as text), note (a sentence the dialog says), fields (data-field to a substring of its value), texts (selector inside the sheet to the texts of every match, in order), hrefs (selector to the href of every anchor it matches, in order; [] means no anchor), attrs (selector to attributes of its first match), none (selectors that must match nothing in the sheet), unread (form ids the page must never read). Every row also checks that no script ran.",
+  "now": "2026-11-25T20:30:00Z",
+  "rows": [
+    {
+      "name": "every contract field of an entry, its amendments and the body as a private link",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@c0de0101",
+        "clear-lens"
+      ],
+      "steps": [
+        {
+          "expect": {
+            "title": "Ship the widget catalogue",
+            "fields": {
+              "id": "clear-lens",
+              "kind": "work",
+              "state": "claimed",
+              "owner": "Widget Engineer",
+              "attention": "owner",
+              "claimed_by": "lease until",
+              "source": "ada-notes",
+              "requested_by": "Quartermaster",
+              "principal": "ada",
+              "repo": "widgets",
+              "branch": "lane/catalogue"
+            },
+            "texts": {
+              "[data-field=children] button": [
+                "Catalogue schema",
+                "Catalogue loader",
+                "Catalogue page"
+              ],
+              "[data-field=commits] code": [
+                "4f1c9ad",
+                "9be02e7"
+              ],
+              "[data-field=amendments-count]": [
+                "Amendments (2)"
+              ]
+            },
+            "hrefs": {
+              "[data-field=body] a": [
+                "https://orders.example.test/blob/01mbw100000000000000000000"
+              ],
+              "[data-field=links] a": [
+                "https://keel.example.test/diff/widgets/4f1c9ad",
+                "https://notes.example.test/2026/11/25/catalogue.md"
+              ]
+            },
+            "attrs": {
+              "[data-field=body] a": {
+                "rel": "noopener noreferrer",
+                "target": "_blank"
+              }
+            }
+          }
+        },
+        {
+          "click": "[data-field=children] button",
+          "expect": {
+            "title": "Catalogue schema"
+          }
+        }
+      ]
+    },
+    {
+      "name": "hostile text stays text, and only http and https links become anchors",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@c0de0101",
+        "clear-lens"
+      ],
+      "entries": {
+        "clear-lens": {
+          "title": "<img src=x onerror=\"window.__pwned=1\">",
+          "links": [
+            "javascript:window.__pwned=1",
+            "data:text/html,x",
+            "https://keel.example.test/ok"
+          ],
+          "body": {
+            "uri": "garage://orders/abc",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 10
+          },
+          "source": "github:javascript:alert(1)",
+          "detail": "<script>window.__pwned=1</script>"
+        }
+      },
+      "steps": [
+        {
+          "expect": {
+            "title": "<img src=x onerror=\"window.__pwned=1\">",
+            "fields": {
+              "detail": "<script>window.__pwned=1</script>",
+              "source": "github:javascript:alert(1)",
+              "body": "garage://orders/abc"
+            },
+            "hrefs": {
+              "[data-field=links] a": [
+                "https://keel.example.test/ok"
+              ],
+              "[data-field=body] a": [],
+              "[data-field=source] a": []
+            },
+            "none": [
+              "img",
+              "script",
+              "iframe"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a github short reference as source links its issue, in a new tab that keeps the page private",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@c0de0101",
+        "brisk-loader"
+      ],
+      "entries": {
+        "brisk-loader": {
+          "source": "github:jack-work/zanni#12"
+        }
+      },
+      "steps": [
+        {
+          "expect": {
+            "hrefs": {
+              "[data-field=source] a": [
+                "https://github.com/jack-work/zanni/issues/12"
+              ]
+            },
+            "attrs": {
+              "[data-field=source] a": {
+                "rel": "noopener noreferrer",
+                "target": "_blank"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "keys the contract does not name show as escaped rows, never raw JSON",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@c0de0101",
+        "brisk-loader"
+      ],
+      "entries": {
+        "brisk-loader": {
+          "scratch": {
+            "note": "<img src=x onerror=\"window.__pwned=1\">",
+            "steps": [
+              "one",
+              {
+                "deep": {
+                  "deeper": {
+                    "deepest": true
+                  }
+                }
+              }
+            ],
+            "empty": {}
+          },
+          "flag": false
+        }
+      },
+      "steps": [
+        {
+          "expect": {
+            "fields": {
+              "scratch.note": "<img src=x onerror=\"window.__pwned=1\">",
+              "scratch.steps.0": "one",
+              "scratch.steps.1.deep": "1 keys",
+              "scratch.empty": "{}",
+              "flag": "false"
+            },
+            "none": [
+              "img",
+              "pre"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "an entry opened straight from the address, under a short central id",
+      "address": [
+        "@c0de0001",
+        "@c0de0101",
+        "brisk-loader"
+      ],
+      "steps": [
+        {
+          "expect": {
+            "title": "Catalogue loader",
+            "texts": {
+              "[data-field=amendment] .ord-amend-note": [
+                "Blocked on the schema review."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an entry that is not in the queue has left it",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@c0de0101",
+        "no-such-entry"
+      ],
+      "steps": [
+        {
+          "expect": {
+            "note": "This entry has left the live queue.",
+            "none": [
+              ".ord-detail"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "the sheet follows its queue form live, and says when the entry is retired",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@c0de0101",
+        "brisk-loader"
+      ],
+      "steps": [
+        {
+          "expect": {
+            "fields": {
+              "state": "blocked"
+            }
+          }
+        },
+        {
+          "set": {
+            "brisk-loader": {
+              "state": "claimed",
+              "state_at": "2026-11-25T20:29:00Z"
+            }
+          },
+          "expect": {
+            "fields": {
+              "state": "claimed"
+            }
+          }
+        },
+        {
+          "set": {
+            "brisk-loader": null
+          },
+          "expect": {
+            "note": "This entry has left the live queue.",
+            "none": [
+              ".ord-detail"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a queue form of another central command is not in this one, and is never read",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@c0de0106",
+        "anything"
+      ],
+      "steps": [
+        {
+          "expect": {
+            "note": "This form is not in this command.",
+            "none": [
+              ".ord-detail"
+            ],
+            "unread": [
+              "@c0de0106"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "any form id typed into the address is not in this command, and is never read",
+      "address": [
+        "@c0de0001c0de0001c0de0001c0de0001",
+        "@7e1a0099",
+        "anything"
+      ],
+      "steps": [
+        {
+          "expect": {
+            "note": "This form is not in this command.",
+            "unread": [
+              "@7e1a0099"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

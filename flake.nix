@@ -170,7 +170,7 @@
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-Y4fTottFn43v0b1K4/rBDfAKYaBU2eXPkhF0iJRe6No=";
+          npmDepsHash = "sha256-G6CZSIJYgnaoXNl8CUZRto3xpYDL4z9SxHArj7XfNuo=";
           makeCacheWritable = true;
           doCheck = false;
           installPhase = ''
@@ -226,7 +226,7 @@
             export HOME=$TMPDIR
             node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} ${./test/fixtures/tree-templates.json} 2>&1 | tee $TMPDIR/node.log
             env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
-              timeout 600 python3 -u ${./test/tree.test.py} ${site} ${./test/fixtures/tree-browser.json} 2>&1 | tee $TMPDIR/browser.log
+              timeout 600 python3 -u ${./test/tree.test.py} ${site} ${./test/fixtures/tree-browser.json} ${./assets/v2/tokens/theme/tree.tokens.json} 2>&1 | tee $TMPDIR/browser.log
             cat $TMPDIR/node.log $TMPDIR/browser.log > $out
           '';
 
@@ -253,7 +253,7 @@
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-Y4fTottFn43v0b1K4/rBDfAKYaBU2eXPkhF0iJRe6No=";
+          npmDepsHash = "sha256-G6CZSIJYgnaoXNl8CUZRto3xpYDL4z9SxHArj7XfNuo=";
           makeCacheWritable = true;
           dontNpmBuild = true;
           dontBuild = true;

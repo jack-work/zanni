@@ -57,11 +57,6 @@ export interface Entry {
   readonly extra: readonly (readonly [string, Json])[];
 }
 
-export interface Branch {
-  readonly entry: Entry;
-  readonly children: readonly Branch[];
-}
-
 export const QUEUE_KEY = "queue";
 
 const KNOWN = new Set(["id", "kind", "title", "state", "state_at", "parent", "children", "amendments", "source", "requested_by", "owner", "claimed_by", "principal", "priority", "repo", "branch", "commits", "review", "attention", "body", "links"]);
@@ -143,68 +138,6 @@ export function entriesOf(root: JsonObject | undefined): Entry[] {
     });
 }
 
-export function byQueueOrder(a: Entry, b: Entry): number {
-  const pa = a.priority ?? 0;
-  const pb = b.priority ?? 0;
-  if (pa !== pb) return pb - pa;
-  const ta = instant(a.stateAt) ?? Infinity;
-  const tb = instant(b.stateAt) ?? Infinity;
-  if (ta !== tb) return ta < tb ? -1 : 1;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-
-function orderedBy(declared: readonly string[], siblings: Entry[]): Entry[] {
-  const held = new Map(siblings.map((e) => [e.id, e]));
-  const first: Entry[] = [];
-  for (const id of declared) {
-    const e = held.get(id);
-    if (e) {
-      first.push(e);
-      held.delete(id);
-    }
-  }
-  return [...first, ...[...held.values()].sort(byQueueOrder)];
-}
-
-export function forestOf(entries: readonly Entry[]): Branch[] {
-  const byId = new Map(entries.map((e) => [e.id, e]));
-  const declaredBy = new Map<string, string>();
-  for (const e of entries) for (const c of e.children) if (byId.has(c) && c !== e.id && !declaredBy.has(c)) declaredBy.set(c, e.id);
-
-  const parentOf = (e: Entry): string => {
-    if (e.parent && e.parent !== e.id && byId.has(e.parent)) return e.parent;
-    return declaredBy.get(e.id) ?? "";
-  };
-
-  const kids = new Map<string, Entry[]>();
-  for (const e of entries) {
-    const p = parentOf(e);
-    kids.set(p, [...(kids.get(p) ?? []), e]);
-  }
-
-  const seen = new Set<string>();
-  const grow = (e: Entry): Branch => {
-    seen.add(e.id);
-    const children = orderedBy(e.children, kids.get(e.id) ?? []).filter((c) => !seen.has(c.id));
-    return { entry: e, children: children.map(grow) };
-  };
-
-  const roots = (kids.get("") ?? []).sort(byQueueOrder).map(grow);
-  const stray = entries.filter((e) => !seen.has(e.id)).sort(byQueueOrder);
-  for (const e of stray) if (!seen.has(e.id)) roots.push(grow(e));
-  return roots;
-}
-
-export function stateCounts(entries: readonly Entry[]): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const e of entries) counts.set(e.state, (counts.get(e.state) ?? 0) + 1);
-  return [...counts];
-}
-
-export function wantsAttention(e: Entry): boolean {
-  return e.attention === "owner";
-}
-
 export type Lease = { kind: "none" } | { kind: "live"; leftMs: number } | { kind: "lapsed"; overMs: number };
 
 export function leaseOf(claim: Claim | undefined, now: number): Lease {
@@ -232,17 +165,14 @@ export function sourceHref(source: string): string | undefined {
   return safeHref(rest);
 }
 
-export type GraphView = "full" | "command";
-
 export interface OrderRoute {
   readonly central: string | undefined;
   readonly node: string | undefined;
   readonly entry: string | undefined;
-  readonly view: GraphView;
 }
 
 export function parseOrderRoute(hash: string): OrderRoute {
-  const [path = "", query = ""] = hash.replace(/^#\/?/, "").split("?");
+  const [path = ""] = hash.replace(/^#\/?/, "").split("?");
   const parts = path.split("/").filter(Boolean);
   const decode = (s: string | undefined): string | undefined => {
     if (!s) return undefined;
@@ -252,13 +182,11 @@ export function parseOrderRoute(hash: string): OrderRoute {
       return undefined;
     }
   };
-  const view: GraphView = new URLSearchParams(query).get("view") === "command" ? "command" : "full";
-  return { central: decode(parts[0]), node: decode(parts[1]), entry: decode(parts[2]), view };
+  return { central: decode(parts[0]), node: decode(parts[1]), entry: decode(parts[2]) };
 }
 
-export function orderHash(central: string | undefined, node?: string, entry?: string, view: GraphView = "full"): string {
-  const query = view === "command" ? "?view=command" : "";
-  if (!central) return "#/" + query;
+export function orderHash(central: string | undefined, node?: string, entry?: string): string {
+  if (!central) return "#/";
   const part = (s: string): string => "/" + encodeURIComponent(s);
-  return "#" + part(central) + (node ? part(node) + (entry ? part(entry) : "") : "") + query;
+  return "#" + part(central) + (node ? part(node) + (entry ? part(entry) : "") : "");
 }

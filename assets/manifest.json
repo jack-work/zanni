@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
@@ -798,6 +798,7 @@
             "pickParams",
             "pickQuestion",
             "pickRefused",
+            "pickUnanswered",
             "pickWritten",
             "pingPcm",
             "planOf",
@@ -807,6 +808,7 @@
             "quaDictated",
             "quaWithAttachments",
             "readyIdsAtom",
+            "reasonOf",
             "refusalOf",
             "refusalText",
             "releaseBefore",
