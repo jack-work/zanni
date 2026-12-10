@@ -13,7 +13,9 @@
 
   function el(tag, attrs, text) {
     var n = document.createElement(tag);
-    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+    }
     if (text != null) n.textContent = text;
     return n;
   }
