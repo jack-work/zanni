@@ -1,5 +1,6 @@
 import "./tree.css";
 import "../../../assets/strati/strati.js";
+import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
 import { asHubs, familiesOf } from "./families";
 
@@ -24,11 +25,19 @@ interface Family {
 
 const CARD = { width: 236, height: 132 };
 const GAP = 30;
-const { albero, strati } = globalThis as unknown as { albero: any; strati: any };
+const { albero, strati, lente } = globalThis as unknown as { albero: any; strati: any; lente: any };
 const host = document.getElementById("tree-map");
 const island = document.getElementById("tree-data")?.textContent;
 const family = island ? (JSON.parse(island) as Family) : null;
-const map = host && family ? albero.mount(document, { label: "Family tree of " + family.title + ". Drag to pan. Use the buttons or pinch to zoom.", wholeFit: 0.2 }) : null;
+const map =
+  host && family
+    ? albero.mount(document, {
+        label: "Family tree of " + family.title + ". Scroll or drag to pan. Use the buttons or pinch to zoom.",
+        wholeFit: 0.2,
+        lens: lente.create(),
+        inset: clearOfOverlays,
+      })
+    : null;
 const people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
 
 if (host && family && map) {
@@ -50,6 +59,12 @@ if (host && family && map) {
     { routing: "orthogonal", width: widest * (CARD.width + GAP) + 48, maxColumns: Infinity, nodeGap: GAP },
   );
   map.show({ ...laid, nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })), groups: [], labels: [] });
+}
+
+function clearOfOverlays() {
+  const head = document.querySelector(".tree-head")?.getBoundingClientRect();
+  const bar = document.querySelector(".tree-map .ordine-bar")?.getBoundingClientRect();
+  return { top: head ? head.bottom : 0, right: 0, bottom: bar ? innerHeight - bar.top : 0, left: 0 };
 }
 
 function schemeButton(): HTMLButtonElement {

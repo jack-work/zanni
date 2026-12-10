@@ -25,10 +25,18 @@ body.tree-page {
 .tree a:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 
 .tree-head {
-  padding: max(28px, env(safe-area-inset-top)) var(--tree-edge) 8px;
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: max(20px, env(safe-area-inset-top)) var(--tree-edge) 28px;
+  background: linear-gradient(to bottom, var(--z-ground) calc(100% - 28px), transparent);
+  pointer-events: none;
+  text-shadow: 0 0 12px var(--z-ground), 0 0 4px var(--z-ground);
 }
 .tree-head h1 {
-  font: 400 clamp(64px, 19vw, 132px) / 0.86 "Jacquard 24", Georgia, serif;
+  font: 400 clamp(52px, 15vw, 112px) / 0.86 "Jacquard 24", Georgia, serif;
   letter-spacing: 0.01em;
 }
 .tree-sub {
@@ -45,8 +53,21 @@ body.tree-page {
 
 .kin-unknown { font-style: italic; color: var(--z-muted); }
 
-.tree-map { margin: 0 var(--tree-edge) 24px; border: 1px solid var(--ordine-rule); box-shadow: var(--ordine-shadow); }
-.card-open .tree-map { margin-bottom: 90dvh; }
+.tree-map { position: fixed; inset: 0; }
+.tree-map .ordine-viewport { height: 100dvh; background-color: var(--z-ground); touch-action: none; }
+.tree-map .ordine-bar {
+  position: fixed;
+  z-index: 2;
+  right: var(--tree-edge);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: var(--tree-edge);
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.tree-map .ordine-bar > * { pointer-events: auto; }
+.tree-map .ordine-node { will-change: transform; }
 
 .cards { display: contents; }
 .card { display: none; }
