@@ -5,7 +5,16 @@ import { connectionLinkAtom, type Link } from "zanni-react/jotai/state/link";
 import { boardHash, parseBoardRoute, type BoardRoute } from "./board";
 import { ANSWERS_FORM, type Local } from "./answers";
 import { parseIssuesRoute } from "./issues-route";
-import { canonFor, completeOf, readsOf, standingOf, viewOf, type OrderView, type Read, type Standing } from "./derive";
+import {
+  canonFor,
+  completeOf,
+  readsOf,
+  standingOf,
+  viewOf,
+  type OrderView,
+  type Read,
+  type Standing,
+} from "./derive";
 import { orderHash, parseOrderRoute, type OrderRoute } from "./queue";
 
 export const orderClientAtom = atom<AriaClient | null>(null);
@@ -63,14 +72,21 @@ export const canonAtom = atom((get) => canonFor(get(treeStateAtom)));
 
 export const knownIdsAtom = atom<string[]>((get) => {
   const tree = get(treeStateAtom);
-  return tree ? [...tree.nodes.values()].flatMap((n) => (n.target ? [n.id, n.target] : [n.id])) : [];
+  return tree
+    ? [...tree.nodes.values()].flatMap((n) => (n.target ? [n.id, n.target] : [n.id]))
+    : [];
 });
 
 export const readsAtom = atom<Read[]>((get) => {
   const client = get(orderClientAtom);
   const tree = get(treeStateAtom);
   if (!client || !tree) return [];
-  return readsOf({ tree, canon: get(canonAtom), asked: get(askedAtom), formOf: (id) => get(boundFormAtom(client, id)) });
+  return readsOf({
+    tree,
+    canon: get(canonAtom),
+    asked: get(askedAtom),
+    formOf: (id) => get(boundFormAtom(client, id)),
+  });
 });
 
 export const viewAtom = atom<OrderView>((get) => {
@@ -95,5 +111,10 @@ export const pageAtom = atom<Page>((get) => {
   if (!client || !tree) return { view, reads, complete: false, standing: "stale" };
   const complete = completeOf(view, reads);
   const forms = reads.filter((r) => r.role || r.queue).map((r) => r.form);
-  return { view, reads, complete, standing: standingOf({ live: get(linkAtom) === "live", complete, tree: tree.freshness, forms }) };
+  return {
+    view,
+    reads,
+    complete,
+    standing: standingOf({ live: get(linkAtom) === "live", complete, tree: tree.freshness, forms }),
+  };
 });

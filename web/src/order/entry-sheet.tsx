@@ -38,7 +38,15 @@ function Field({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function Pointers({ ids, byId, ctx }: { ids: readonly string[]; byId: ReadonlyMap<string, Entry>; ctx: RowContext }) {
+function Pointers({
+  ids,
+  byId,
+  ctx,
+}: {
+  ids: readonly string[];
+  byId: ReadonlyMap<string, Entry>;
+  ctx: RowContext;
+}) {
   return (
     <ul className="ord-pointers">
       {ids.map((id) => {
@@ -59,9 +67,21 @@ function Pointers({ ids, byId, ctx }: { ids: readonly string[]; byId: ReadonlyMa
   );
 }
 
-function Amendments({ items, now, nameOf }: { items: readonly Amendment[]; now: number; nameOf: (aria: string) => string }) {
+function Amendments({
+  items,
+  now,
+  nameOf,
+}: {
+  items: readonly Amendment[];
+  now: number;
+  nameOf: (aria: string) => string;
+}) {
   return (
-    <Fold className="ord-amendments" open summary={<span data-field="amendments-count">Amendments ({items.length})</span>}>
+    <Fold
+      className="ord-amendments"
+      open
+      summary={<span data-field="amendments-count">Amendments ({items.length})</span>}
+    >
       <ol className="ord-amend-list">
         {items.map((a, i) => (
           <li key={i} className="ord-amend" data-field="amendment">
@@ -96,15 +116,25 @@ const leafText = (v: Json): string => {
 export function extraRows(extra: Entry["extra"]): [string, string][] {
   const rows: [string, string][] = [];
   const walk = (path: string, v: Json, depth: number): void => {
-    if (depth < EXTRA_DEPTH && Array.isArray(v) && v.length > 0) v.forEach((x, i) => walk(path + "." + i, x, depth + 1));
-    else if (depth < EXTRA_DEPTH && isObject(v) && Object.keys(v).length > 0) for (const k of Object.keys(v).sort()) walk(path + "." + k, v[k] as Json, depth + 1);
-    else rows.push([path, leafText(v)]);
+    if (depth < EXTRA_DEPTH && Array.isArray(v) && v.length > 0) {
+      v.forEach((x, i) => walk(path + "." + i, x, depth + 1));
+    } else if (depth < EXTRA_DEPTH && isObject(v) && Object.keys(v).length > 0) {
+      for (const k of Object.keys(v).sort()) walk(path + "." + k, v[k] as Json, depth + 1);
+    } else rows.push([path, leafText(v)]);
   };
   for (const [k, v] of extra) walk(k, v, 0);
   return rows;
 }
 
-export function EntryDetail({ entry, byId, ctx }: { entry: Entry; byId: ReadonlyMap<string, Entry>; ctx: RowContext }) {
+export function EntryDetail({
+  entry,
+  byId,
+  ctx,
+}: {
+  entry: Entry;
+  byId: ReadonlyMap<string, Entry>;
+  ctx: RowContext;
+}) {
   const { now, nameOf } = ctx;
   const lease = leaseText(entry, now);
   const review = entry.review;
@@ -158,7 +188,15 @@ export function EntryDetail({ entry, byId, ctx }: { entry: Entry; byId: Readonly
             <Pointers ids={entry.children} byId={byId} ctx={ctx} />
           </Field>
         )}
-        {entry.source && <Field name="source">{sourceHref(entry.source) ? <Anchor href={sourceHref(entry.source)!}>{entry.source}</Anchor> : entry.source}</Field>}
+        {entry.source && (
+          <Field name="source">
+            {sourceHref(entry.source) ? (
+              <Anchor href={sourceHref(entry.source)!}>{entry.source}</Anchor>
+            ) : (
+              entry.source
+            )}
+          </Field>
+        )}
         {entry.requestedBy && (
           <Field name="requested_by">
             {entry.requestedBy.role}
@@ -219,7 +257,9 @@ export function EntryDetail({ entry, byId, ctx }: { entry: Entry; byId: Readonly
           </Field>
         ))}
       </dl>
-      {entry.amendments.length > 0 && <Amendments items={entry.amendments} now={now} nameOf={nameOf} />}
+      {entry.amendments.length > 0 && (
+        <Amendments items={entry.amendments} now={now} nameOf={nameOf} />
+      )}
     </div>
   );
 }
@@ -235,12 +275,31 @@ export interface EntrySheetProps {
   readonly onClose: () => void;
 }
 
-export function EntrySheet({ open, entry, byId, note, ctx, standing, link, onClose }: EntrySheetProps) {
+export function EntrySheet({
+  open,
+  entry,
+  byId,
+  note,
+  ctx,
+  standing,
+  link,
+  onClose,
+}: EntrySheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} className="ord-sheet" title={entry ? entry.id : ""} label="Work order">
+    <Sheet
+      open={open}
+      onClose={onClose}
+      className="ord-sheet"
+      title={entry ? entry.id : ""}
+      label="Work order"
+    >
       <div className="ord-sheet-body" data-standing={standing}>
         <StandingNote standing={standing} link={link} />
-        {entry ? <EntryDetail entry={entry} byId={byId} ctx={ctx} /> : <p className="ord-note">{note}</p>}
+        {entry ? (
+          <EntryDetail entry={entry} byId={byId} ctx={ctx} />
+        ) : (
+          <p className="ord-note">{note}</p>
+        )}
       </div>
     </Sheet>
   );

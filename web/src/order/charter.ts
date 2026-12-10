@@ -42,25 +42,44 @@ const formOf = (v: Json | undefined, canon: Canon): string => formId(canon(text(
 
 export const QUEUE_FORM_KIND = "queue-form";
 
-export function queueFormOf(id: string, rosterName: string, root: JsonObject, canon: Canon): QueueForm | undefined {
+export function queueFormOf(
+  id: string,
+  rosterName: string,
+  root: JsonObject,
+  canon: Canon,
+): QueueForm | undefined {
   const chartered = root.chartered;
   if (!isObject(chartered) || chartered.kind !== QUEUE_FORM_KIND) return undefined;
-  return { id: formId(canon(id)), name: text(root.name) || rosterName, root: formOf(chartered.root, canon) };
+  return {
+    id: formId(canon(id)),
+    name: text(root.name) || rosterName,
+    root: formOf(chartered.root, canon),
+  };
 }
 
-export function charterRoleOf(id: string, rosterName: string, rosterTarget: string, root: JsonObject, canon: Canon): CharterRole | undefined {
+export function charterRoleOf(
+  id: string,
+  rosterName: string,
+  rosterTarget: string,
+  root: JsonObject,
+  canon: Canon,
+): CharterRole | undefined {
   const chartered = root.chartered;
   if (!isObject(chartered) || chartered.kind === QUEUE_FORM_KIND) return undefined;
   return {
     id: formId(canon(id)),
     name: text(root["role-name"]) || text(root.name) || rosterName,
     target: canon(text(root["target-aria"]) || rosterTarget),
-    chartered: { root: formOf(chartered.root, canon), central: chartered["central-command"] === true },
+    chartered: {
+      root: formOf(chartered.root, canon),
+      central: chartered["central-command"] === true,
+    },
   };
 }
 
 export function pickCentral(roles: readonly CharterRole[]): CharterRole | undefined {
   const crowns = roles.filter((r) => r.chartered.central);
-  const size = (c: CharterRole): number => roles.filter((r) => sameId(r.chartered.root, c.id)).length;
+  const size = (c: CharterRole): number =>
+    roles.filter((r) => sameId(r.chartered.root, c.id)).length;
   return crowns.sort((a, b) => size(b) - size(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
 }

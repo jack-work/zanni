@@ -26,10 +26,22 @@ function Leaf({ value }: { value: Json }) {
       </ul>
     );
   }
-  return <pre className="oi-leaf-json">{isObject(value) || Array.isArray(value) ? JSON.stringify(value, null, 2) : String(value)}</pre>;
+  return (
+    <pre className="oi-leaf-json">
+      {isObject(value) || Array.isArray(value) ? JSON.stringify(value, null, 2) : String(value)}
+    </pre>
+  );
 }
 
-function FormLink({ form, forest, onOpen }: { form: string; forest: Forest; onOpen: (key: string) => void }) {
+function FormLink({
+  form,
+  forest,
+  onOpen,
+}: {
+  form: string;
+  forest: Forest;
+  onOpen: (key: string) => void;
+}) {
   const node = forest.byKey.get(form);
   if (!node) return <code className="oi-code">{form}</code>;
   return (
@@ -39,7 +51,17 @@ function FormLink({ form, forest, onOpen }: { form: string; forest: Forest; onOp
   );
 }
 
-function FormLinks({ forms, forest, onOpen, field }: { forms: readonly string[]; forest: Forest; onOpen: (key: string) => void; field: string }) {
+function FormLinks({
+  forms,
+  forest,
+  onOpen,
+  field,
+}: {
+  forms: readonly string[];
+  forest: Forest;
+  onOpen: (key: string) => void;
+  field: string;
+}) {
   return (
     <ul className="og-list" data-field={field}>
       {forms.map((f) => (
@@ -51,7 +73,17 @@ function FormLinks({ forms, forest, onOpen, field }: { forms: readonly string[];
   );
 }
 
-export function IssueDetail({ node, forest, blocks, onOpen }: { node: IssueNode; forest: Forest; blocks: readonly string[]; onOpen: (key: string) => void }) {
+export function IssueDetail({
+  node,
+  forest,
+  blocks,
+  onOpen,
+}: {
+  node: IssueNode;
+  forest: Forest;
+  blocks: readonly string[];
+  onOpen: (key: string) => void;
+}) {
   const parent = node.parent ? forest.byKey.get(node.parent) : undefined;
   const queueLink = useAtomValue(queueLinkAtom);
   const q = node.queue;
@@ -74,15 +106,19 @@ export function IssueDetail({ node, forest, blocks, onOpen }: { node: IssueNode;
           Split, not yet created: this becomes the real issue when its form appears.
         </p>
       )}
-      {node.kind === "unlinked" && <p className="og-hint">This entry names no form, so it cannot be followed.</p>}
+      {node.kind === "unlinked" && (
+        <p className="og-hint">This entry names no form, so it cannot be followed.</p>
+      )}
       {node.dropped > 0 && (
         <p className="og-note" data-field="dropped">
-          {node.dropped} more {node.dropped === 1 ? "piece is" : "pieces are"} listed than the {CHILDREN_CAP} shown, and not followed.
+          {node.dropped} more {node.dropped === 1 ? "piece is" : "pieces are"} listed than the{" "}
+          {CHILDREN_CAP} shown, and not followed.
         </p>
       )}
       {node.unfunded > 0 && (
         <p className="og-note" data-field="unfunded">
-          {node.unfunded} more {node.unfunded === 1 ? "piece is" : "pieces are"} listed after the page reached its limit of {FOREST_CAP} pieces, and not followed.
+          {node.unfunded} more {node.unfunded === 1 ? "piece is" : "pieces are"} listed after the
+          page reached its limit of {FOREST_CAP} pieces, and not followed.
         </p>
       )}
       <dl className="og-facts">
@@ -94,7 +130,11 @@ export function IssueDetail({ node, forest, blocks, onOpen }: { node: IssueNode;
         </Fact>
         {node.number !== undefined && <Fact name="number">#{node.number}</Fact>}
         {node.owner && <Fact name="owner">{node.owner}</Fact>}
-        {node.lane && <Fact name="lane"><code className="oi-code">{node.lane}</code></Fact>}
+        {node.lane && (
+          <Fact name="lane">
+            <code className="oi-code">{node.lane}</code>
+          </Fact>
+        )}
         {q?.state && (
           <Fact name="queue">
             <span className="oi-status">
@@ -115,7 +155,11 @@ export function IssueDetail({ node, forest, blocks, onOpen }: { node: IssueNode;
         {node.assignee && <Fact name="assignee">{node.assignee}</Fact>}
         {node.prs.length > 0 && <Fact name="prs">{node.prs.map((n) => "#" + n).join(", ")}</Fact>}
         {node.delivers && <Fact name="delivers">{node.delivers}</Fact>}
-        {node.form && <Fact name="form"><code className="oi-code">{node.form}</code></Fact>}
+        {node.form && (
+          <Fact name="form">
+            <code className="oi-code">{node.form}</code>
+          </Fact>
+        )}
         {parent && (
           <Fact name="parent">
             <button type="button" className="ord-pointer" onClick={() => onOpen(parent.key)}>
@@ -123,7 +167,11 @@ export function IssueDetail({ node, forest, blocks, onOpen }: { node: IssueNode;
             </button>
           </Fact>
         )}
-        {!parent && node.parentForm && <Fact name="parent form"><code className="oi-code">{node.parentForm}</code></Fact>}
+        {!parent && node.parentForm && (
+          <Fact name="parent form">
+            <code className="oi-code">{node.parentForm}</code>
+          </Fact>
+        )}
       </dl>
       {node.blockedBy.length > 0 && (
         <>

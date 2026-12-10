@@ -31,10 +31,15 @@ export function relative(at: number, now: number): string {
   return delta < 0 ? "in " + firstUnit(-delta) : firstUnit(delta) + " ago";
 }
 
-export function leaseText(entry: Entry, now: number): { text: string; tone: "live" | "lapsed" } | undefined {
+export function leaseText(
+  entry: Entry,
+  now: number,
+): { text: string; tone: "live" | "lapsed" } | undefined {
   const lease = leaseOf(entry.claimedBy, now);
   if (lease.kind === "live") return { text: "lease " + firstUnit(lease.leftMs), tone: "live" };
-  if (lease.kind === "lapsed") return { text: "lease lapsed " + firstUnit(lease.overMs) + " ago", tone: "lapsed" };
+  if (lease.kind === "lapsed") {
+    return { text: "lease lapsed " + firstUnit(lease.overMs) + " ago", tone: "lapsed" };
+  }
   return undefined;
 }
 

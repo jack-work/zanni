@@ -26,7 +26,14 @@ export function FindBox() {
   const [query, setQuery] = useAtom(findAtom);
   const step = useSetAtom(findStepAtom);
   const found = useAtomValue(foundAtom);
-  const said = query.trim() === "" || found === undefined ? "" : found === 0 ? "no match" : found === 1 ? "1 match" : found + " matches";
+  const said =
+    query.trim() === "" || found === undefined
+      ? ""
+      : found === 0
+        ? "no match"
+        : found === 1
+          ? "1 match"
+          : found + " matches";
   return (
     <div className="ord-find" role="search">
       <input

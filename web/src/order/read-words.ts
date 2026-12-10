@@ -10,4 +10,5 @@ const REFUSED = /\b(grant|role|denied|refus|door|policy|not allowed)/i;
 
 export type ReadFailure = "refused" | "gone" | "failed";
 
-export const failureOf = (error: string): ReadFailure => (NOT_FOUND.test(error) ? "gone" : REFUSED.test(error) ? "refused" : "failed");
+export const failureOf = (error: string): ReadFailure =>
+  NOT_FOUND.test(error) ? "gone" : REFUSED.test(error) ? "refused" : "failed";

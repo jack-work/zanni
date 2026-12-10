@@ -2,7 +2,10 @@ body.ord-page {
   margin: 0;
   min-height: 100dvh;
   background-color: var(--z-ground);
-  background-image: repeating-conic-gradient(color-mix(in srgb, var(--z-ink) 5%, transparent) 0% 25%, transparent 0% 50%);
+  background-image: repeating-conic-gradient(
+    color-mix(in srgb, var(--z-ink) 5%, transparent) 0% 25%,
+    transparent 0% 50%
+  );
   background-size: 6px 6px;
 }
 
@@ -19,7 +22,10 @@ body.ord-page {
 }
 .ord *, .ord *::before, .ord *::after { box-sizing: border-box; }
 :where(.ord) :is(h1, h2, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
-.ord :is(a, button, summary):focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+.ord :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--z-focus);
+  outline-offset: 2px;
+}
 
 .ord-bar {
   position: sticky;
@@ -28,10 +34,22 @@ body.ord-page {
   display: flex;
   align-items: center;
   gap: var(--z-space-4, 12px);
-  padding: calc(var(--z-space-3, 8px) + env(safe-area-inset-top)) var(--ord-edge) var(--z-space-3, 8px);
+  padding:
+    calc(var(--z-space-3, 8px) + env(safe-area-inset-top)) var(--ord-edge) var(--z-space-3, 8px);
   background: var(--z-ground);
   border-bottom: 1px solid var(--z-line);
 }
 .ord-mark { font: 400 1.75rem / 1 var(--ord-display); color: var(--z-accent); }
-.ord-h1 { flex: 1 1 auto; min-width: 0; font: 400 1.25rem / 1 var(--ord-mono); letter-spacing: 0.04em; color: var(--z-muted); }
-.ord-main { max-width: none; margin: 0 auto; padding: var(--z-space-5, 16px) var(--ord-edge) 64px; outline: none; }
+.ord-h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: 400 1.25rem / 1 var(--ord-mono);
+  letter-spacing: 0.04em;
+  color: var(--z-muted);
+}
+.ord-main {
+  max-width: none;
+  margin: 0 auto;
+  padding: var(--z-space-5, 16px) var(--ord-edge) 64px;
+  outline: none;
+}

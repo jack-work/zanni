@@ -59,9 +59,32 @@ export interface Entry {
 
 export const QUEUE_KEY = "queue";
 
-const KNOWN = new Set(["id", "kind", "title", "state", "state_at", "parent", "children", "amendments", "source", "requested_by", "owner", "claimed_by", "principal", "priority", "repo", "branch", "commits", "review", "attention", "body", "links"]);
+const KNOWN = new Set([
+  "id",
+  "kind",
+  "title",
+  "state",
+  "state_at",
+  "parent",
+  "children",
+  "amendments",
+  "source",
+  "requested_by",
+  "owner",
+  "claimed_by",
+  "principal",
+  "priority",
+  "repo",
+  "branch",
+  "commits",
+  "review",
+  "attention",
+  "body",
+  "links",
+]);
 
-const strings = (v: Json | undefined): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const strings = (v: Json | undefined): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
 function actorOf(v: Json | undefined): Actor | undefined {
   if (!isObject(v)) return undefined;
@@ -83,7 +106,9 @@ function claimOf(v: Json | undefined): Claim | undefined {
 
 function amendmentsOf(v: Json | undefined): Amendment[] {
   if (!Array.isArray(v)) return [];
-  return v.filter(isObject).map((a) => ({ at: text(a.at), by: actorOf(a.by), note: text(a.note), body: blobOf(a.body) }));
+  return v
+    .filter(isObject)
+    .map((a) => ({ at: text(a.at), by: actorOf(a.by), note: text(a.note), body: blobOf(a.body) }));
 }
 
 function reviewOf(v: Json | undefined): Review | undefined {
@@ -138,12 +163,15 @@ export function entriesOf(root: JsonObject | undefined): Entry[] {
     });
 }
 
-export type Lease = { kind: "none" } | { kind: "live"; leftMs: number } | { kind: "lapsed"; overMs: number };
+export type Lease =
+  { kind: "none" } | { kind: "live"; leftMs: number } | { kind: "lapsed"; overMs: number };
 
 export function leaseOf(claim: Claim | undefined, now: number): Lease {
   const until = claim ? instant(claim.leaseUntil) : undefined;
   if (until === undefined) return { kind: "none" };
-  return until > now ? { kind: "live", leftMs: until - now } : { kind: "lapsed", overMs: now - until };
+  return until > now
+    ? { kind: "live", leftMs: until - now }
+    : { kind: "lapsed", overMs: now - until };
 }
 
 export function safeHref(link: string): string | undefined {
@@ -161,7 +189,9 @@ export function sourceHref(source: string): string | undefined {
   if (!source.startsWith("github:")) return undefined;
   const rest = source.slice("github:".length);
   const ref = GITHUB_REF.exec(rest);
-  if (ref) return "https://github.com/" + ref[1] + "/" + ref[2] + (ref[3] ? "/issues/" + ref[3] : "");
+  if (ref) {
+    return "https://github.com/" + ref[1] + "/" + ref[2] + (ref[3] ? "/issues/" + ref[3] : "");
+  }
   return safeHref(rest);
 }
 

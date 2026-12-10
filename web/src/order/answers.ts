@@ -1,4 +1,10 @@
-import { isObject, type EditResult, type FormsClient, type Json, type JsonObject } from "figaro-forms";
+import {
+  isObject,
+  type EditResult,
+  type FormsClient,
+  type Json,
+  type JsonObject,
+} from "figaro-forms";
 import type { BoundFormState } from "figaro-forms/aria";
 import { bare } from "./charter";
 import type { AskKind, BoardAsk } from "./board";
@@ -29,7 +35,9 @@ export function encodeSegment(s: string): string {
   let out = "";
   for (const ch of s) {
     if (SAFE.test(ch)) out += ch;
-    else for (const b of UTF8.encode(ch)) out += "~" + b.toString(16).toUpperCase().padStart(2, "0");
+    else {
+      for (const b of UTF8.encode(ch)) out += "~" + b.toString(16).toUpperCase().padStart(2, "0");
+    }
   }
   return out;
 }
@@ -50,9 +58,15 @@ export function decodeSegment(s: string): string | undefined {
   }
 }
 
-export const answerPath = (form: string, kind: AskKind, key: string): string[] => [ANSWERS_KEY, encodeSegment(bare(form)), kind, encodeSegment(key)];
+export const answerPath = (form: string, kind: AskKind, key: string): string[] => [
+  ANSWERS_KEY,
+  encodeSegment(bare(form)),
+  kind,
+  encodeSegment(key),
+];
 
-export const pathOfAsk = (ask: Pick<BoardAsk, "form" | "kind" | "key">): string[] => answerPath(ask.form, ask.kind, ask.key);
+export const pathOfAsk = (ask: Pick<BoardAsk, "form" | "kind" | "key">): string[] =>
+  answerPath(ask.form, ask.kind, ask.key);
 
 export async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", UTF8.encode(text));
@@ -62,9 +76,17 @@ export async function sha256Hex(text: string): Promise<string> {
 export function answerOf(raw: Json | undefined): Answer | undefined {
   if (!isObject(raw)) return undefined;
   const { choice, note, at, ask_sha256, by } = raw;
-  if (typeof choice !== "string" || !(CHOICES as readonly string[]).includes(choice)) return undefined;
+  if (typeof choice !== "string" || !(CHOICES as readonly string[]).includes(choice)) {
+    return undefined;
+  }
   if (typeof at !== "string" || typeof ask_sha256 !== "string") return undefined;
-  return { choice: choice as Choice, note: typeof note === "string" ? note : "", at, ask_sha256, by: typeof by === "string" ? by : "" };
+  return {
+    choice: choice as Choice,
+    note: typeof note === "string" ? note : "",
+    at,
+    ask_sha256,
+    by: typeof by === "string" ? by : "",
+  };
 }
 
 export function storedAnswer(root: JsonObject, path: readonly string[]): Answer | undefined {
@@ -96,18 +118,26 @@ export type AnswerState =
   | { readonly kind: "stale"; readonly answer: Answer }
   | { readonly kind: "checking"; readonly answer: Answer };
 
-export function answerStateOf(stored: Answer | undefined, local: Local | undefined, sha: string | undefined): AnswerState {
+export function answerStateOf(
+  stored: Answer | undefined,
+  local: Local | undefined,
+  sha: string | undefined,
+): AnswerState {
   if (local?.phase === "pending") return { kind: "pending" };
   if (local?.phase === "refused") return { kind: "refused", reason: local.reason };
   if (local?.phase === "unknown") return { kind: "unknown", unsent: local.unsent };
   if (!stored) return { kind: "none" };
   if (sha === undefined) return { kind: "checking", answer: stored };
   if (stored.ask_sha256 !== sha) return { kind: "stale", answer: stored };
-  if (local?.phase === "written" && local.at === stored.at) return { kind: "written", answer: stored };
+  if (local?.phase === "written" && local.at === stored.at) {
+    return { kind: "written", answer: stored };
+  }
   return { kind: "waiting", answer: stored };
 }
 
-export function answersUnread(form: Pick<BoundFormState, "phase" | "refusal" | "error"> | null | undefined): string | undefined {
+export function answersUnread(
+  form: Pick<BoundFormState, "phase" | "refusal" | "error"> | null | undefined,
+): string | undefined {
   if (!form) return undefined;
   if (form.refusal) return form.refusal.reason || form.refusal.kind;
   if (form.phase === "gone") return "the answers form is gone";
@@ -137,19 +167,52 @@ function within<T>(p: Promise<T>, ms: number, why: string): Promise<T> {
   });
 }
 
-export async function writeAnswer(forms: FormsClient, path: readonly string[], value: Answer, readyMs = READY_MS, setMs = SET_MS): Promise<EditResult> {
-  if (path[0] !== ANSWERS_KEY || path.length !== 4) return { ok: false, refusal: { key: path.join("."), kind: "invalid", reason: "not an answer path" } };
+export async function writeAnswer(
+  forms: FormsClient,
+  path: readonly string[],
+  value: Answer,
+  readyMs = READY_MS,
+  setMs = SET_MS,
+): Promise<EditResult> {
+  if (path[0] !== ANSWERS_KEY || path.length !== 4) {
+    return {
+      ok: false,
+      refusal: { key: path.join("."), kind: "invalid", reason: "not an answer path" },
+    };
+  }
   const replica = forms.retain(ANSWERS_FORM);
   try {
-    await within(replica.ready(), readyMs, "the answers form did not load in " + readyMs / 1000 + " s");
+    await within(
+      replica.ready(),
+      readyMs,
+      "the answers form did not load in " + readyMs / 1000 + " s",
+    );
   } catch (e) {
     forms.release(ANSWERS_FORM);
-    return { ok: false, refusal: { key: path.join("."), kind: "unavailable", reason: e instanceof Error ? e.message : String(e) } };
+    return {
+      ok: false,
+      refusal: {
+        key: path.join("."),
+        kind: "unavailable",
+        reason: e instanceof Error ? e.message : String(e),
+      },
+    };
   }
   try {
-    return await within(replica.set(path, value as unknown as Json), setMs, "no reply in " + setMs / 1000 + " s");
+    return await within(
+      replica.set(path, value as unknown as Json),
+      setMs,
+      "no reply in " + setMs / 1000 + " s",
+    );
   } catch (e) {
-    return { ok: false, refusal: { key: path.join("."), kind: e instanceof Late ? UNKNOWN : "unavailable", reason: e instanceof Error ? e.message : String(e) } };
+    return {
+      ok: false,
+      refusal: {
+        key: path.join("."),
+        kind: e instanceof Late ? UNKNOWN : "unavailable",
+        reason: e instanceof Error ? e.message : String(e),
+      },
+    };
   } finally {
     forms.release(ANSWERS_FORM);
   }
@@ -157,14 +220,30 @@ export async function writeAnswer(forms: FormsClient, path: readonly string[], v
 
 export type Check = "written" | "absent" | "unsent";
 
-export async function checkAnswer(forms: FormsClient, path: readonly string[], at: string, readyMs = READY_MS): Promise<Check | EditResult> {
+export async function checkAnswer(
+  forms: FormsClient,
+  path: readonly string[],
+  at: string,
+  readyMs = READY_MS,
+): Promise<Check | EditResult> {
   const replica = forms.retain(ANSWERS_FORM);
   try {
-    await within(replica.ready(), readyMs, "the answers form did not load in " + readyMs / 1000 + " s");
+    await within(
+      replica.ready(),
+      readyMs,
+      "the answers form did not load in " + readyMs / 1000 + " s",
+    );
     if (storedAnswer(replica.confirmed, path)?.at === at) return "written";
     return replica.status.pending > 0 ? "unsent" : "absent";
   } catch (e) {
-    return { ok: false, refusal: { key: path.join("."), kind: "unavailable", reason: e instanceof Error ? e.message : String(e) } };
+    return {
+      ok: false,
+      refusal: {
+        key: path.join("."),
+        kind: "unavailable",
+        reason: e instanceof Error ? e.message : String(e),
+      },
+    };
   } finally {
     forms.release(ANSWERS_FORM);
   }

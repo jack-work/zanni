@@ -11,7 +11,25 @@ export function Swatch({ status }: { status: string }) {
   return <i className="oi-sw" data-status={status} aria-hidden="true" />;
 }
 
-function Row({ node, open, selected, current, link, onSelect, onToggle, grab }: { node: IssueNode; open: boolean; selected: boolean; current: boolean; link: "blocker" | "blocked" | undefined; onSelect: (key: string) => void; onToggle: (key: string, open?: boolean) => void; grab: (key: string, el: HTMLLIElement | null) => void }) {
+function Row({
+  node,
+  open,
+  selected,
+  current,
+  link,
+  onSelect,
+  onToggle,
+  grab,
+}: {
+  node: IssueNode;
+  open: boolean;
+  selected: boolean;
+  current: boolean;
+  link: "blocker" | "blocked" | undefined;
+  onSelect: (key: string) => void;
+  onToggle: (key: string, open?: boolean) => void;
+  grab: (key: string, el: HTMLLIElement | null) => void;
+}) {
   const expandable = node.children.length > 0;
   const click = (e: MouseEvent) => {
     if ((e.target as HTMLElement).closest(".oi-twist")) return;
@@ -35,7 +53,15 @@ function Row({ node, open, selected, current, link, onSelect, onToggle, grab }: 
       onClick={click}
     >
       <span className="oi-guide" aria-hidden="true" />
-      <button type="button" className="oi-twist" tabIndex={-1} aria-label={expandable ? (open ? "Collapse" : "Expand") : undefined} aria-hidden={expandable ? undefined : true} disabled={!expandable} onClick={() => onToggle(node.key)}>
+      <button
+        type="button"
+        className="oi-twist"
+        tabIndex={-1}
+        aria-label={expandable ? (open ? "Collapse" : "Expand") : undefined}
+        aria-hidden={expandable ? undefined : true}
+        disabled={!expandable}
+        onClick={() => onToggle(node.key)}
+      >
         <span className="oi-caret" data-open={open} />
       </button>
       <Swatch status={statusOf(node)} />
@@ -57,7 +83,12 @@ function Row({ node, open, selected, current, link, onSelect, onToggle, grab }: 
           </span>
         )}
         {node.blockedBy.length > 0 && (
-          <span className="oi-tag" data-field="blocked-by" data-tone="edge" title={"blocked by " + node.blockedBy.join(", ")}>
+          <span
+            className="oi-tag"
+            data-field="blocked-by"
+            data-tone="edge"
+            title={"blocked by " + node.blockedBy.join(", ")}
+          >
             ⟵ {node.blockedBy.length}
           </span>
         )}
@@ -65,25 +96,58 @@ function Row({ node, open, selected, current, link, onSelect, onToggle, grab }: 
           {statusOf(node)}
         </span>
         {node.dropped + node.unfunded > 0 && (
-          <span className="oi-tag" data-field="dropped" data-tone="problem" title={node.dropped + node.unfunded + " more pieces not shown"}>
+          <span
+            className="oi-tag"
+            data-field="dropped"
+            data-tone="problem"
+            title={node.dropped + node.unfunded + " more pieces not shown"}
+          >
             +{node.dropped + node.unfunded} not shown
           </span>
         )}
-        {expandable && !open && <span className="oi-tag" data-field="folded" title={node.children.length + " folded"}>+{node.children.length}</span>}
+        {expandable && !open && (
+          <span className="oi-tag" data-field="folded" title={node.children.length + " folded"}>
+            +{node.children.length}
+          </span>
+        )}
       </span>
     </li>
   );
 }
 
-export function IssueTree({ rows, openness, selected, linked, onSelect, onToggle }: { rows: readonly IssueNode[]; openness: ReadonlyMap<string, boolean>; selected: string | undefined; linked: ReadonlyMap<string, "blocker" | "blocked">; onSelect: (key: string) => void; onToggle: (key: string, open?: boolean) => void }) {
+export function IssueTree({
+  rows,
+  openness,
+  selected,
+  linked,
+  onSelect,
+  onToggle,
+}: {
+  rows: readonly IssueNode[];
+  openness: ReadonlyMap<string, boolean>;
+  selected: string | undefined;
+  linked: ReadonlyMap<string, "blocker" | "blocked">;
+  onSelect: (key: string) => void;
+  onToggle: (key: string, open?: boolean) => void;
+}) {
   const [focus, setFocus] = useState<string>();
   const els = useRef(new Map<string, HTMLLIElement>());
   const moved = useRef<string | undefined>(undefined);
   const list = useRef<HTMLUListElement>(null);
   const brought = useRef<string | undefined>(undefined);
   const index = new Map(rows.map((r, i) => [r.key, i] as const));
-  const current = focus !== undefined && index.has(focus) ? focus : selected !== undefined && index.has(selected) ? selected : rows[0]?.key;
-  const { windowed, shown, rowHeight, reveal: bring } = useRowWindow(list, rows.length, ".oi-row", ROW_GUESS);
+  const current =
+    focus !== undefined && index.has(focus)
+      ? focus
+      : selected !== undefined && index.has(selected)
+        ? selected
+        : rows[0]?.key;
+  const {
+    windowed,
+    shown,
+    rowHeight,
+    reveal: bring,
+  } = useRowWindow(list, rows.length, ".oi-row", ROW_GUESS);
 
   const reveal = (key: string | undefined): void => {
     if (bring(key === undefined ? undefined : index.get(key))) brought.current = key;
@@ -132,7 +196,13 @@ export function IssueTree({ rows, openness, selected, linked, onSelect, onToggle
       case "End":
         return act(() => go(rows[rows.length - 1]?.key));
       case "ArrowRight":
-        return act(() => (expandable && !open ? onToggle(node.key, true) : expandable ? go(rows[at + 1]?.key) : undefined));
+        return act(() =>
+          expandable && !open
+            ? onToggle(node.key, true)
+            : expandable
+              ? go(rows[at + 1]?.key)
+              : undefined,
+        );
       case "ArrowLeft":
         return act(() => (expandable && open ? onToggle(node.key, false) : go(node.parent)));
       case "Enter":
@@ -145,12 +215,49 @@ export function IssueTree({ rows, openness, selected, linked, onSelect, onToggle
   };
 
   return (
-    <ul ref={list} className="oi-tree" role="tree" aria-label="Issues" data-rows={rows.length} onKeyDown={key} onFocus={(e) => setFocus((e.target as HTMLElement).closest<HTMLElement>("[data-key]")?.getAttribute("data-key") ?? undefined)}>
-      {shown.from > 0 && <li className="oi-gap" role="none" aria-hidden="true" style={{ height: shown.from * rowHeight }} />}
+    <ul
+      ref={list}
+      className="oi-tree"
+      role="tree"
+      aria-label="Issues"
+      data-rows={rows.length}
+      onKeyDown={key}
+      onFocus={(e) =>
+        setFocus(
+          (e.target as HTMLElement).closest<HTMLElement>("[data-key]")?.getAttribute("data-key") ??
+            undefined,
+        )
+      }
+    >
+      {shown.from > 0 && (
+        <li
+          className="oi-gap"
+          role="none"
+          aria-hidden="true"
+          style={{ height: shown.from * rowHeight }}
+        />
+      )}
       {rows.slice(shown.from, shown.to).map((node) => (
-        <Row key={node.key} node={node} open={isOpen(node, openness)} selected={selected === node.key} current={current === node.key} link={linked.get(node.key)} onSelect={onSelect} onToggle={onToggle} grab={(k, el) => (el ? els.current.set(k, el) : els.current.delete(k))} />
+        <Row
+          key={node.key}
+          node={node}
+          open={isOpen(node, openness)}
+          selected={selected === node.key}
+          current={current === node.key}
+          link={linked.get(node.key)}
+          onSelect={onSelect}
+          onToggle={onToggle}
+          grab={(k, el) => (el ? els.current.set(k, el) : els.current.delete(k))}
+        />
       ))}
-      {shown.to < rows.length && <li className="oi-gap" role="none" aria-hidden="true" style={{ height: (rows.length - shown.to) * rowHeight }} />}
+      {shown.to < rows.length && (
+        <li
+          className="oi-gap"
+          role="none"
+          aria-hidden="true"
+          style={{ height: (rows.length - shown.to) * rowHeight }}
+        />
+      )}
     </ul>
   );
 }

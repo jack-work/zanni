@@ -10,7 +10,7 @@ function Body() {
   const link = useAtomValue(linkAtom);
   if (!client) return <p className="ord-note">No door to figaro.</p>;
   if (link === "signedout") return <SignedOut client={client} />;
-  if (link === "closed")
+  if (link === "closed") {
     return (
       <div className="ord-note" role="alert" data-field="closed">
         <p>The connection is closed.</p>
@@ -19,6 +19,7 @@ function Body() {
         </Button>
       </div>
     );
+  }
   return <IssuesPage />;
 }
 

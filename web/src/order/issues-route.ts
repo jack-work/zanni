@@ -16,7 +16,8 @@ export function parseIssuesRoute(hash: string): IssuesRoute | undefined {
   }
 }
 
-export const issuesHash = (node?: string): string => (node ? "#/issues/" + encodeURIComponent(node) : "#/issues");
+export const issuesHash = (node?: string): string =>
+  node ? "#/issues/" + encodeURIComponent(node) : "#/issues";
 
 export function rootsFormsOf(search: string): string[] {
   const asked = new URLSearchParams(search).get("roots");

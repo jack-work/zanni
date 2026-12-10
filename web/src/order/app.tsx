@@ -10,19 +10,49 @@ import { scoped, type PageContext } from "./rows";
 import { sameId, type QueueForm } from "./charter";
 import type { Standing } from "./derive";
 import { issuesRouteAtom } from "./issues-state";
-import { boardRouteAtom, linkAtom, openAtom, orderClientAtom, orderRouteAtom, pageAtom, treeStateAtom, type Page } from "./state";
+import {
+  boardRouteAtom,
+  linkAtom,
+  openAtom,
+  orderClientAtom,
+  orderRouteAtom,
+  pageAtom,
+  treeStateAtom,
+  type Page,
+} from "./state";
 
 const LOADING = "Loading…";
 const ENTRY_GONE = "This entry has left the live queue.";
 const NOT_HERE = "This form is not in this command.";
 
-function QueueSheet({ page, queue, standing, onClose }: { page: PageContext; queue: QueueForm; standing: Standing; onClose: () => void }) {
+function QueueSheet({
+  page,
+  queue,
+  standing,
+  onClose,
+}: {
+  page: PageContext;
+  queue: QueueForm;
+  standing: Standing;
+  onClose: () => void;
+}) {
   const client = useAtomValue(orderClientAtom)!;
   const link = useAtomValue(linkAtom);
   const { form, entries } = useRoleQueue(client, queue.id);
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
   const shown = page.route.entry ? byId.get(page.route.entry) : undefined;
-  return <EntrySheet open entry={shown} byId={byId} note={form.ready ? ENTRY_GONE : LOADING} standing={standing} link={link} ctx={scoped(page, queue.id)} onClose={onClose} />;
+  return (
+    <EntrySheet
+      open
+      entry={shown}
+      byId={byId}
+      note={form.ready ? ENTRY_GONE : LOADING}
+      standing={standing}
+      link={link}
+      ctx={scoped(page, queue.id)}
+      onClose={onClose}
+    />
+  );
 }
 
 function useLastComplete(now: Page, asked: string | undefined): Page {
@@ -30,7 +60,8 @@ function useLastComplete(now: Page, asked: string | undefined): Page {
   if (now.complete) kept.current = { page: now, asked };
   const held = kept.current;
   const standing = held ? now.standing : "current";
-  const page = !now.complete && held && (held.asked === undefined || held.asked === asked) ? held.page : now;
+  const page =
+    !now.complete && held && (held.asked === undefined || held.asked === asked) ? held.page : now;
   return { ...page, standing };
 }
 
@@ -43,12 +74,27 @@ function EntryRoute() {
   const { view, standing } = useLastComplete(useAtomValue(pageAtom), route.central);
   const now = useTick(30_000);
   const nameOf = useMemo(() => namerOf(tree), [tree]);
-  const page = useMemo<PageContext>(() => ({ now, nameOf, route, openIn: (node, entry) => open({ node, entry }) }), [now, nameOf, route, open]);
+  const page = useMemo<PageContext>(
+    () => ({ now, nameOf, route, openIn: (node, entry) => open({ node, entry }) }),
+    [now, nameOf, route, open],
+  );
   if (!client || !tree || link === "signedout") return null;
   const close = () => open({});
-  const queue = view.kind === "ready" ? view.queues.find((q) => sameId(q.id, route.node ?? "")) : undefined;
+  const queue =
+    view.kind === "ready" ? view.queues.find((q) => sameId(q.id, route.node ?? "")) : undefined;
   if (queue) return <QueueSheet page={page} queue={queue} standing={standing} onClose={close} />;
-  return <EntrySheet open entry={undefined} byId={new Map()} note={view.kind === "loading" ? LOADING : NOT_HERE} standing={standing} link={link} ctx={scoped(page, route.node ?? "")} onClose={close} />;
+  return (
+    <EntrySheet
+      open
+      entry={undefined}
+      byId={new Map()}
+      note={view.kind === "loading" ? LOADING : NOT_HERE}
+      standing={standing}
+      link={link}
+      ctx={scoped(page, route.node ?? "")}
+      onClose={close}
+    />
+  );
 }
 
 export function App() {
