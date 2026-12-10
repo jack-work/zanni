@@ -1,5 +1,5 @@
 {
- "about": "Where the family tree seats each person, row by row, for an invented family: the map the page reads (each person's generation, the parent-to-child edges, the couples), the card size and gap, and the row (1 at the top) every person lands in. Rows follow lineage, not the generation number: a marriage across generations moves only the people it has to, never a whole generation.",
+ "about": "Where the family tree seats each person, row by row, for an invented family: the map the page reads (each person's generation, the parent-to-child edges, the couples), the card size and gap, and the row (1 at the top) every person lands in. Rows follow lineage, not the generation number: a marriage across generations moves only the people it has to, never a whole generation. Each case also lists every stroke strati draws from a family (its hub, by the parents' ids) to a child, and how many joins (a family's line between its parents and its lane) it draws: if the page stops handing strati its families, both vanish.",
  "cases": [
   {
    "name": "a marriage across generations (Ottoline, a granddaughter, marries Pell, a great-grandson): only she and their child hang a row lower; the rest of generation V stays one row under its parents",
@@ -309,7 +309,26 @@
     "fitz-child-1": 5,
     "fitz-child-2": 5,
     "quill": 6
-   }
+   },
+   "strokes": [
+    "ambrose+marrowby > barnaby",
+    "ambrose+marrowby > cuthbert",
+    "ambrose+marrowby > wren",
+    "corvin+corvin-spouse > pell",
+    "cuthbert+odile > ignatius",
+    "cuthbert+odile > tamsin",
+    "fitz+fitz-spouse > fitz-child-1",
+    "fitz+fitz-spouse > fitz-child-2",
+    "ignatius+perpetua > ottoline",
+    "ignatius+rosalind > fitz",
+    "juniper+juniper-spouse > mabyn",
+    "linnet+linnet-spouse > corvin",
+    "ottoline+pell > quill",
+    "tamsin+tamsin-spouse > hollis",
+    "tamsin+tamsin-spouse > juniper",
+    "wren > linnet"
+   ],
+   "joins": 10
   }
  ]
 }
