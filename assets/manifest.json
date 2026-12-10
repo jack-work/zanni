@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.55.0",
+  "version": "0.55.1",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
@@ -440,7 +440,9 @@
         "v2/z2-registro.css",
         "v2/z2.js",
         "v2/z2-chart.js",
-        "v2/z2-scope.js"
+        "v2/z2-scope.js",
+        "tips/tips.css",
+        "tips/tips.js"
       ],
       "classes": [
         "z2-control",
@@ -894,7 +896,7 @@
       ]
     },
     "registro": {
-      "summary": "The Scope registro as one inlineable block for marker pages: v2 tokens, the z2 base and registro sheets, and z2-scope.js for z2.tips. The same files the v2 component links; a page wears it with data-theme=\"registro\" on the root.",
+      "summary": "The Scope registro as one inlineable block for marker pages: v2 tokens, the z2 base and registro sheets, z2-scope.js, and the tips component for z2.tips. The same files the v2 component links; a page wears it with data-theme=\"registro\" on the root.",
       "marker": "<!-- zanni:registro -->",
       "standalone": true,
       "dir": "v2",
@@ -903,19 +905,55 @@
         "z2-control.css",
         "z2.css",
         "z2-registro.css",
-        "z2-scope.js"
+        "z2-scope.js",
+        "../tips/tips.css",
+        "../tips/tips.js"
       ],
       "classes": [
         "z2-btn",
         "z2-seg",
         "z2-seg-b",
         "z2-field",
-        "z2-tip",
         "z2-caret"
       ],
       "constructed": true,
       "activator": "data-theme",
       "docs": "docs/registro.md"
+    },
+    "tips": {
+      "summary": "The rest-to-lock tooltip engine on its own: z2.tips(opts) opens a tip on hover or focus over [data-tip] or [data-tip-text], fills a timer and locks it so the pointer can enter and drag it, pins on click, closes on Esc. One ES5 script and one stylesheet, no build step. It reads the v2 tokens and does not ship them: link v2/z2-tokens.css first.",
+      "marker": "<!-- zanni:tips -->",
+      "standalone": true,
+      "files": [
+        "tips.css",
+        "tips.js"
+      ],
+      "classes": [
+        "z2-tip",
+        "z2-term"
+      ],
+      "tokens": [
+        "--z-ground",
+        "--z-ground-2",
+        "--z-ink",
+        "--z-muted",
+        "--z-rule",
+        "--z-line",
+        "--z-accent",
+        "--accent-ink",
+        "--z-focus",
+        "--z-shadow",
+        "--z-font",
+        "--z-mono",
+        "--z-fs-*",
+        "--z-space-*",
+        "--z-leading-body"
+      ],
+      "knobs": [
+        "--z-unfold"
+      ],
+      "docs": "docs/tips.md",
+      "example": "examples/tips.html"
     }
   },
   "planned": [
