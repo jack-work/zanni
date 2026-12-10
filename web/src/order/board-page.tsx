@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { answerStateOf, answerValue, checkAnswer, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local, UNKNOWN } from "./answers";
+import { answerStateOf, answersUnread, answerValue, checkAnswer, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local, UNKNOWN } from "./answers";
 import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk, type Unread } from "./board";
@@ -37,7 +37,7 @@ function useAnswer(ask: BoardAsk): { state: AnswerState; sha: string | undefined
   const local = useAtomValue(localAnswersAtom).get(ask.id);
   const sha = usePinSha(ask);
   const stored = form?.phase === "ready" ? storedAnswer(form.root, pathOfAsk(ask)) : undefined;
-  const unread = form?.refusal ? form.refusal.reason || form.refusal.kind : form?.phase === "gone" ? "the answers form is gone" : undefined;
+  const unread = answersUnread(form);
   return { state: answerStateOf(stored, local, sha), sha, unread };
 }
 
@@ -71,7 +71,7 @@ function AnswerBox({ ask, answer }: { ask: BoardAsk; answer: ReturnType<typeof u
   const [checked, setChecked] = useState("");
   const { state, sha, unread } = answer;
   const mine = local.get(ask.id);
-  const busy = state.kind === "pending" || state.kind === "unknown" || sha === undefined || !client;
+  const busy = state.kind === "pending" || state.kind === "unknown" || sha === undefined || !client || unread !== undefined;
   const put = (next: Local | undefined) =>
     setLocal((m) => {
       const out = new Map(m);
