@@ -551,6 +551,209 @@
    "engine": "strati"
   },
   {
+   "name": "two crossed couples share a partner: a household's place follows its members with parents, so no hub's drop lands on another's port",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "n0",
+      "width": 120,
+      "height": 60,
+      "band": 1
+     },
+     {
+      "id": "n1",
+      "width": 120,
+      "height": 60,
+      "band": 1
+     },
+     {
+      "id": "n2",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n3",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n4",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n5",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n6",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n7",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n8",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n9",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n10",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     },
+     {
+      "id": "n11",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     },
+     {
+      "id": "n12",
+      "width": 120,
+      "height": 60,
+      "band": 5
+     },
+     {
+      "id": "n13",
+      "width": 120,
+      "height": 60,
+      "band": 5
+     },
+     {
+      "id": "n14",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     },
+     {
+      "id": "n15",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     }
+    ],
+    "hubs": [
+     {
+      "id": "f0",
+      "sources": [
+       "n0",
+       "n1"
+      ],
+      "targets": [
+       "n2",
+       "n4"
+      ]
+     },
+     {
+      "id": "f1",
+      "sources": [
+       "n2",
+       "n3"
+      ],
+      "targets": [
+       "n8"
+      ]
+     },
+     {
+      "id": "f2",
+      "sources": [
+       "n4",
+       "n5"
+      ],
+      "targets": [
+       "n6"
+      ]
+     },
+     {
+      "id": "f3",
+      "sources": [
+       "n6",
+       "n7"
+      ],
+      "targets": [
+       "n14"
+      ]
+     },
+     {
+      "id": "f4",
+      "sources": [
+       "n8",
+       "n9"
+      ],
+      "targets": [
+       "n10",
+       "n11"
+      ]
+     },
+     {
+      "id": "f5",
+      "sources": [
+       "n10",
+       "n4"
+      ],
+      "targets": []
+     },
+     {
+      "id": "f6",
+      "sources": [
+       "n11",
+       "n7"
+      ],
+      "targets": [
+       "n12"
+      ]
+     },
+     {
+      "id": "f7",
+      "sources": [
+       "n12",
+       "n13"
+      ],
+      "targets": []
+     },
+     {
+      "id": "f8",
+      "sources": [
+       "n14",
+       "n15"
+      ],
+      "targets": []
+     }
+    ]
+   },
+   "options": {
+    "width": 2000,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
    "name": "a single parent whose child sits under another family",
    "engine": "strati",
    "graph": {
