@@ -4,6 +4,8 @@ var albero = (function () {
   function mount(doc, options = {}) {
     const win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
     const ready = options.ready || (() => true), sheetHeight = options.sheet || (() => graph.height);
+    const minFit = options.minFit ?? .55, wholeFit = options.wholeFit ?? minFit;
+    let floor = minFit;
     let graph = null, zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, restoring = false;
     const listeners = [];
     const still = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -48,7 +50,7 @@ var albero = (function () {
     const less = button('−', () => zoomAt(zoom / 1.15), 'z2-btn ordine-step', 'Zoom out.'), more = button('+', () => zoomAt(zoom * 1.15), 'z2-btn ordine-step', 'Zoom in.');
     less.setAttribute('aria-label', 'Zoom out');
     more.setAttribute('aria-label', 'Zoom in');
-    const controls = [less, zoomLabel, more, button('Fit', () => { held = false; fit(); }, 'z2-btn', options.fitTip || 'Fit the chart to the panel.')];
+    const controls = [less, zoomLabel, more, button('Fit', () => { held = false; floor = wholeFit; fit(); }, 'z2-btn', options.fitTip || 'Fit the chart to the panel.')];
 
     const viewport = el('div', undefined, 'ordine-viewport'), scene = el('div', undefined, 'ordine-scene');
     viewport.tabIndex = 0;
@@ -72,7 +74,7 @@ var albero = (function () {
     function fit() {
       if (!graph || !ready() || !viewport.clientWidth) return;
       const room = Math.max(560, Math.min(920, win.innerHeight - 250));
-      if (!held) zoom = Math.max(.55, Math.min(1, (viewport.clientWidth - 32) / graph.width, (room - 76) / sheetHeight()));
+      if (!held) zoom = Math.max(floor, Math.min(1, (viewport.clientWidth - 32) / graph.width, (room - 76) / sheetHeight()));
       const tall = Math.max(room, Math.ceil(graph.height * zoom) + 76) + 'px';
       if (viewport.style.height !== tall) viewport.style.height = tall;
       const spare = viewport.clientWidth - graph.width * zoom, open = (graph.groups || [])[0];

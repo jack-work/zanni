@@ -39,6 +39,8 @@ map.fit();
   card it was on. `drawLines(selected, merge, extra)` draws the strokes, the
   selected node's strokes over them, and lets `extra` add more.
 - Options: `label` (the sheet's accessible name), `ready()` (whether the map is
-  showing, so Fit can measure it), `sheet()` (the height Fit fits to), `fitTip`.
+  showing, so Fit can measure it), `sheet()` (the height Fit fits to), `minFit` (the smallest zoom the
+  first fit goes to, .55 by default, so cards stay readable), `wholeFit` (the
+  smallest zoom the Fit button goes to, `minFit` by default), `fitTip`.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
