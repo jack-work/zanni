@@ -12,8 +12,8 @@ interface Row {
   door?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number };
   open?: string[];
   tap: string;
-  action: "confirm" | "cancel" | "none" | "absent";
-  expect: { offered: boolean; question?: string; bar?: string; calls: Record<string, string>[]; said?: string; expanded?: boolean; worn: string };
+  action: "confirm" | "held" | "cancel" | "none" | "absent";
+  expect: { offered: boolean; question?: string; bar?: string; calls: Record<string, string>[]; said?: string; asking?: string; expanded?: boolean; worn: string };
 }
 
 const fixture = JSON.parse(readFileSync("test/fixtures/models-pick.json", "utf8")) as { aria: string; worn: { provider: string; model: string }; catalog: Record<string, unknown>; rows: Row[] };
@@ -85,6 +85,21 @@ describe("picking a model from the models view", () => {
           });
           await waitFor(() => expect(bar(r.tap)!.textContent).toBe(r.expect.said));
           expect(bar(r.tap)!.getAttribute("role")).toBe("status");
+        }
+        if (r.action === "held") {
+          await act(async () => {
+            fireEvent.click(shown.querySelector(".fw-model-use")!);
+          });
+          const held = bar(r.tap)!;
+          expect(held.querySelector(".fw-model-use")!.textContent).toBe(r.expect.asking);
+          expect((held.querySelector(".fw-model-use") as HTMLButtonElement).disabled).toBe(true);
+          expect((held.querySelector(".fw-model-cancel") as HTMLButtonElement).disabled).toBe(true);
+          await act(async () => {
+            fireEvent.click(held.querySelector(".fw-model-use")!);
+            fireEvent.click(row(r.tap)!);
+            fireEvent.click(row(fixture.worn.provider + ":" + fixture.worn.model)!);
+          });
+          expect(bar(r.tap)!.querySelector(".fw-model-use")!.textContent).toBe(r.expect.asking);
         }
         if (r.action === "cancel") {
           await act(async () => {

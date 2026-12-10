@@ -175,6 +175,28 @@
       }
     },
     {
+      "name": "while a pick is unanswered the bar says Asking, Use and Cancel are disabled, and more taps send nothing",
+      "door": {
+        "hold": true
+      },
+      "tap": "acme:quill-fast",
+      "action": "held",
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
+        "asking": "Asking\u2026",
+        "expanded": true,
+        "worn": "acme:quill-1"
+      }
+    },
+    {
       "name": "a pick that gets no answer in time is not called refused: a re-read says the figaro still wears its old model",
       "door": {
         "hold": true,

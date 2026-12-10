@@ -114,7 +114,7 @@ export function ModelsView() {
       return next;
     });
   const use = (provider: string, model: string) => {
-    if (!attended || asking) return;
+    if (!attended) return;
     setAsking(true);
     const { client, aria } = attended;
     const done = (text: string) => live.current && (setAsking(false), setSaid(text));
