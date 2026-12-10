@@ -41,7 +41,7 @@ What the opened ask says:
 - Answered, waiting for the King to fold: the answer key is on the form and its hash matches the ask.
 - Stale: the answer's hash no longer matches the ask's text; answer again.
 
-If `@asks-answers` itself cannot be read, the opened ask says so with the reason.
+If `@asks-answers` itself cannot be read, or its name does not bind (no form carries it, or two do), the opened ask says so with the reason and the four answer buttons stay disabled.
 
 The row's meta line carries the same mark (answered, stale answer, refused, unknown). A tap on an answered ask overwrites the answer.
 

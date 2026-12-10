@@ -1,0 +1,7 @@
+{
+  "note": "The two forms the order and asks pages bind are bound by name, never by id: the public source carries the names the daemon resolves, so retiring a form and giving its name to a fresh one needs no release. One row per constant: the exported value must equal the name.",
+  "rows": [
+    { "constant": "ASKS_FORM", "name": "@figchat-orders" },
+    { "constant": "ANSWERS_FORM", "name": "@asks-answers" }
+  ]
+}

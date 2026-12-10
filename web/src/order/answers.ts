@@ -1,4 +1,5 @@
 import { isObject, type EditResult, type FormsClient, type Json, type JsonObject } from "figaro-forms";
+import type { BoundFormState } from "figaro-forms/aria";
 import { bare } from "./charter";
 import type { AskKind, BoardAsk } from "./board";
 
@@ -104,6 +105,14 @@ export function answerStateOf(stored: Answer | undefined, local: Local | undefin
   if (stored.ask_sha256 !== sha) return { kind: "stale", answer: stored };
   if (local?.phase === "written" && local.at === stored.at) return { kind: "written", answer: stored };
   return { kind: "waiting", answer: stored };
+}
+
+export function answersUnread(form: Pick<BoundFormState, "phase" | "refusal" | "error"> | null | undefined): string | undefined {
+  if (!form) return undefined;
+  if (form.refusal) return form.refusal.reason || form.refusal.kind;
+  if (form.phase === "gone") return "the answers form is gone";
+  if (form.phase === "failed") return form.error || "the answers form could not be bound";
+  return undefined;
 }
 
 export function refusalText(r: EditResult): string {

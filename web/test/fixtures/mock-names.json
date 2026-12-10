@@ -1,15 +1,30 @@
 {
-  "note": "How the fake door resolves @<name> the way the daemon does: a name held by one form answers with that form's id; by two, the follow is refused; by none, it falls through to not found. The orders form answers to figchat-orders.",
-  "forms": {
-    "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a": { "name": "asks-answers" },
-    "@c0ffee0bc0ffee0bc0ffee0bc0ffee0b": { "name": "twice" },
-    "@c0ffee0cc0ffee0cc0ffee0cc0ffee0c": { "name": "twice" }
+  "note": "How the fake door resolves @<name> the way the daemon's formNamed does: a role carrying the name wins over a form carrying it; of the holders, those the principal may not read are not counted; a holder that may be read by the principal but cannot be loaded refuses the name; one readable holder answers with its id, two are refused, none falls through to not found. The orders form answers to ordersName, the name the pages bind (default figchat-orders), whatever name the loaded orders fixture carries. A case may override any key of the base world.",
+  "world": {
+    "forms": {
+      "@c0deab1ec0deab1ec0deab1ec0deab1e": { "name": "asks-answers" },
+      "@c0ffee0bc0ffee0bc0ffee0bc0ffee0b": { "name": "twice" },
+      "@c0ffee0cc0ffee0cc0ffee0cc0ffee0c": { "name": "twice" },
+      "@c0ffee1bc0ffee1bc0ffee1bc0ffee1b": { "name": "veiled" },
+      "@c0ffee1cc0ffee1cc0ffee1cc0ffee1c": { "name": "veiled" },
+      "@c0ffee1dc0ffee1dc0ffee1dc0ffee1d": { "name": "cracked" },
+      "@c0ffee1ec0ffee1ec0ffee1ec0ffee1e": { "name": "ledger" }
+    },
+    "roles": [{ "id": "@c0ffee1fc0ffee1fc0ffee1fc0ffee1f", "name": "ledger", "target": "c0ffee20c0ffee20c0ffee20c0ffee20", "form": { "name": "ledger" } }],
+    "denied": { "@c0ffee1cc0ffee1cc0ffee1cc0ffee1c": "figaro: read denied" },
+    "unreadable": ["@c0ffee1dc0ffee1dc0ffee1dc0ffee1d"]
   },
   "cases": [
-    { "ref": "@asks-answers", "reply": { "ok": true, "figaro_id": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a" } },
-    { "ref": "@figchat-orders", "reply": { "ok": true, "figaro_id": "@c0ffee00c0ffee00c0ffee00c0ffee00" } },
-    { "ref": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a", "reply": { "ok": true, "figaro_id": "@c0ffee0ac0ffee0ac0ffee0ac0ffee0a" } },
-    { "ref": "@twice", "error": "@twice names 2 forms" },
-    { "ref": "@nobody", "error": "not found" }
+    { "name": "a name held by one form", "ref": "@asks-answers", "reply": { "ok": true, "figaro_id": "@c0deab1ec0deab1ec0deab1ec0deab1e" } },
+    { "name": "the orders form answers to the pages' name", "ref": "@figchat-orders", "reply": { "ok": true, "figaro_id": "@c0ffee00c0ffee00c0ffee00c0ffee00" } },
+    { "name": "a bare id passes through", "ref": "@c0deab1ec0deab1ec0deab1ec0deab1e", "reply": { "ok": true, "figaro_id": "@c0deab1ec0deab1ec0deab1ec0deab1e" } },
+    { "name": "a name held by two forms is refused", "ref": "@twice", "error": "@twice names 2 forms" },
+    { "name": "a name held by none is not found", "ref": "@nobody", "error": "not found" },
+    { "name": "a role carrying the name wins over a form carrying it", "ref": "@ledger", "reply": { "ok": true, "figaro_id": "@c0ffee1fc0ffee1fc0ffee1fc0ffee1f" } },
+    { "name": "a holder the principal may not read is not counted", "ref": "@veiled", "reply": { "ok": true, "figaro_id": "@c0ffee1bc0ffee1bc0ffee1bc0ffee1b" } },
+    { "name": "a holder that may be read but cannot be loaded refuses the name", "ref": "@cracked", "error": "cannot be read, so the name is refused" },
+    { "name": "the orders name is an option, not the loaded fixture's own name", "world": { "ordersName": "ward-orders" }, "ref": "@ward-orders", "reply": { "ok": true, "figaro_id": "@c0ffee00c0ffee00c0ffee00c0ffee00" } },
+    { "name": "and the default name no longer reaches it", "world": { "ordersName": "ward-orders" }, "ref": "@figchat-orders", "error": "not found" },
+    { "name": "the loaded orders fixture's own name does not change the alias", "world": { "orders": { "name": "sample-orders", "orders": {} } }, "ref": "@figchat-orders", "reply": { "ok": true, "figaro_id": "@c0ffee00c0ffee00c0ffee00c0ffee00" } }
   ]
 }

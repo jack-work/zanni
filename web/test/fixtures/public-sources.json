@@ -1,0 +1,12 @@
+{
+  "note": "Files the public-source guard must scan, whatever else it skips: the two files that hold the bound form names, one file from each directory the pages ship from, the examples, the docs, the parity specs and the flake. Paths as the guard lists them, relative to web.",
+  "mustScan": [
+    "src/order/answers.ts",
+    "../packages/react/src/jotai/state/asks.ts",
+    "gallery/scenes.ts",
+    "parity/order-asks.spec.ts",
+    "../docs/order-asks.md",
+    "../examples/aria-mock.js",
+    "../flake.nix"
+  ]
+}

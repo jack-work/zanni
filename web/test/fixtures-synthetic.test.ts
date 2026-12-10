@@ -86,8 +86,11 @@ describe("examples name no real home or address", () => {
   }
 });
 
-const publicSources = ["src", "gallery", "../packages/react/src", "../docs", "../examples"];
+const publicDirs = ["src", "gallery", "parity", "../packages/react/src", "../docs", "../examples"];
+const publicFiles = ["../flake.nix"];
 const formIdLike = /(?<![0-9A-Za-z])((?:%40|@)[0-9a-f]{8,40}|[0-9a-f]{32})(?![0-9A-Za-z])/g;
+const scanned = [...publicDirs.flatMap(files), ...publicFiles].filter((path) => /\.(json|js|ts|tsx|md|html|css|nix)$/.test(path));
+const guarded = JSON.parse(readFileSync("test/fixtures/public-sources.json", "utf8")) as { mustScan: string[] };
 
 function realLookingFormIds(text: string): string[] {
   return [...text.matchAll(formIdLike)].map((m) => m[1]!).filter((id) => !inventedPrefixes.some((p) => id.replace(/^(%40|@)/, "").startsWith(p)));
@@ -99,8 +102,13 @@ describe("public source names no real form", () => {
     expect(realLookingFormIds("@4f6f2a1b and 0721c22bfa86d935d17748d782523ba3 and %4096447a61")).toEqual(["@4f6f2a1b", "0721c22bfa86d935d17748d782523ba3", "%4096447a61"]);
   });
 
-  for (const path of publicSources.flatMap(files)) {
-    if (!/\.(json|js|ts|tsx|md|html|css)$/.test(path)) continue;
+  for (const path of guarded.mustScan) {
+    it("scans " + path, () => {
+      expect(scanned).toContain(path);
+    });
+  }
+
+  for (const path of scanned) {
     it(path, () => {
       expect(realLookingFormIds(readFileSync(path, "utf8")), path + " carries a real-looking form id").toEqual([]);
     });

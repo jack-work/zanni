@@ -310,7 +310,7 @@
 
         checks.web-unit = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-web-unit";
-          src = webSource [ "docs" ];
+          src = webSource [ "docs" "flake.nix" ];
           doCheck = true;
           checkPhase = ''
             runHook preCheck
