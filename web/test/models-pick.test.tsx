@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AriaClient } from "figaro-forms/aria";
 import { App } from "../src/app";
@@ -12,6 +13,7 @@ interface Row {
   door?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number };
   open?: string[];
   link?: "down";
+  strict?: boolean;
   tap: string;
   action: "confirm" | "held" | "cancel" | "none" | "absent";
   expect: { offered: boolean; question?: string; bar?: string; calls: Record<string, string>[]; said?: string; asking?: string; expanded?: boolean; worn: string };
@@ -22,7 +24,7 @@ const fixture = JSON.parse(readFileSync("test/fixtures/models-pick.json", "utf8"
 let core: MockCore;
 let client: AriaClient;
 
-async function attend(door: Row["door"]) {
+async function attend(door: Row["door"], strict = false) {
   const { callTimeoutMs, ...pick } = door ?? {};
   core = mock.create({ step: 1, pageBytes: 3000, forms: { "@models": fixture.catalog }, system: fixture.worn, ...(door ? { pick } : {}) });
   expect(core.ids.main).toBe(fixture.aria);
@@ -30,11 +32,12 @@ async function attend(door: Row["door"]) {
   window.location.hash = "#/home/" + core.ids.main;
   const store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
-  render(
+  const app = (
     <Provider store={store}>
       <App />
-    </Provider>,
+    </Provider>
   );
+  render(strict ? <StrictMode>{app}</StrictMode> : app);
   await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).toBe("live"));
   await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
 }
@@ -62,7 +65,7 @@ afterEach(() => {
 describe("picking a model from the models view", () => {
   for (const r of fixture.rows) {
     it(r.name, async () => {
-      await attend(r.door);
+      await attend(r.door, r.strict);
       await run("models");
       await waitFor(() => expect(row(fixture.worn.provider + ":" + fixture.worn.model)).toBeTruthy());
       for (const p of r.open ?? []) {

@@ -79,6 +79,25 @@
       }
     },
     {
+      "name": "under StrictMode's double effects a written pick still shows its answer",
+      "strict": true,
+      "tap": "acme:quill-fast",
+      "action": "confirm",
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
+        "said": "Written: this figaro now uses acme quill-fast.",
+        "worn": "acme:quill-fast"
+      }
+    },
+    {
       "name": "an upstream model is picked by its slash id",
       "open": [
         "acme"

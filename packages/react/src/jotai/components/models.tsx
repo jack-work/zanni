@@ -109,7 +109,10 @@ export function ModelsView() {
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState("");
   const mounted = useRef(true);
-  useEffect(() => () => void (mounted.current = false), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => void (mounted.current = false);
+  }, []);
   const catalog = useMemo(() => catalogOf(models?.root), [models?.root]);
   const worn = wornOf(bound?.root);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(worn.provider ? [worn.provider] : []));
