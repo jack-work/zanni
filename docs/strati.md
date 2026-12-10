@@ -49,7 +49,25 @@ const result = strati.layout({
    - `'bundled'`: isotonic block coordinate solver (weighted toward straight
      dummy chains), distributed side ports (`t`, `b`, `l`, `r`), dummy-chain
      `waypoints`, cubic Bezier SVG path `d` and `mid` label anchors.
-5. **Secondary obstacle-avoiding routing.** `strati.routeOrthogonal(graph, edge)`
+5. **Families (`graph.families`, orthogonal only).** A family is
+   `{ id, partners: [a] | [a, b], children: [...] }`. Partners share a row
+   (a married-in partner joins the other's row) and their children sit below
+   it, usually on the next row; when two lines of different length marry, a
+   child sits further down and its stroke keeps a slot in each row it passes,
+   with a lane of its own in each gap where it moves sideways. Rows do not
+   wrap; a graph whose families cannot all be seated so throws. Couples sit side by side, a person in two
+   couples between both spouses. Instead of the column grid, each row keeps
+   its order and slides: children centre under their family's port, parents
+   centre over their children, alternating down and up three times. Each couple gets a marriage line between the
+   two cards and a port at its midpoint; a family of one (or a couple that
+   cannot sit together) gets a port on its card's bottom edge. Every family
+   drops from its port to a bus lane of its own in the gap below, and from the
+   bus onto each child's top centre, so no two families share a segment. The
+   result adds `families` (`{ id, partners, children, port }`) and `unions`
+   (the marriage lines, `{ family, partners, points }`); a family's strokes
+   are edges `{ from: family id, to: child, family, via: partners }`, and
+   `segments` merges each family's strokes, marriage line included.
+6. **Secondary obstacle-avoiding routing.** `strati.routeOrthogonal(graph, edge)`
    routes peer or handoff edges orthogonally around placed node boxes using A*.
 
 ## Deriving from Figaro forms
@@ -80,4 +98,12 @@ forms snapshot (`{ root, forms, topology, arias }`):
 
 ```sh
 node test/strati.test.js
+node test/strati-edges.test.js
 ```
+
+`test/fixtures/strati-edges.json` states graphs (the tree's demo family,
+cousins marrying across two families, a single parent, ordine's specimen) and
+what their strokes must satisfy: no two owners share a segment, no stroke
+crosses a card, every stroke leaves its source's border or its family's port
+and lands on its target's border (a family child at its top centre), and
+every couple sits side by side.

@@ -1,0 +1,1040 @@
+{
+ "about": "Edge invariants: graph in, strokes out. No two owners share a segment, no stroke crosses a card, every stroke starts on its source card's border or its family's port and ends on its target's border (a family child at its top centre), every couple sits side by side.",
+ "cases": [
+  {
+   "name": "the tree demo family (five generations, a remarriage)",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "ambrose",
+      "width": 236,
+      "height": 132,
+      "band": 1
+     },
+     {
+      "id": "marrowby",
+      "width": 236,
+      "height": 132,
+      "band": 1
+     },
+     {
+      "id": "cuthbert",
+      "width": 236,
+      "height": 132,
+      "band": 2
+     },
+     {
+      "id": "odile",
+      "width": 236,
+      "height": 132,
+      "band": 2
+     },
+     {
+      "id": "wren",
+      "width": 236,
+      "height": 132,
+      "band": 2
+     },
+     {
+      "id": "barnaby",
+      "width": 236,
+      "height": 132,
+      "band": 2
+     },
+     {
+      "id": "tamsin",
+      "width": 236,
+      "height": 132,
+      "band": 3
+     },
+     {
+      "id": "tamsin-spouse",
+      "width": 236,
+      "height": 132,
+      "band": 3
+     },
+     {
+      "id": "ignatius",
+      "width": 236,
+      "height": 132,
+      "band": 3
+     },
+     {
+      "id": "perpetua",
+      "width": 236,
+      "height": 132,
+      "band": 3
+     },
+     {
+      "id": "rosalind",
+      "width": 236,
+      "height": 132,
+      "band": 3
+     },
+     {
+      "id": "hollis",
+      "width": 236,
+      "height": 132,
+      "band": 4
+     },
+     {
+      "id": "juniper",
+      "width": 236,
+      "height": 132,
+      "band": 4
+     },
+     {
+      "id": "juniper-spouse",
+      "width": 236,
+      "height": 132,
+      "band": 4
+     },
+     {
+      "id": "ottoline",
+      "width": 236,
+      "height": 132,
+      "band": 4
+     },
+     {
+      "id": "fitz",
+      "width": 236,
+      "height": 132,
+      "band": 4
+     },
+     {
+      "id": "fitz-spouse",
+      "width": 236,
+      "height": 132,
+      "band": 4
+     },
+     {
+      "id": "mabyn",
+      "width": 236,
+      "height": 132,
+      "band": 5
+     },
+     {
+      "id": "fitz-child-1",
+      "width": 236,
+      "height": 132,
+      "band": 5
+     },
+     {
+      "id": "fitz-child-2",
+      "width": 236,
+      "height": 132,
+      "band": 5
+     }
+    ],
+    "families": [
+     {
+      "id": "u1",
+      "partners": [
+       "ambrose",
+       "marrowby"
+      ],
+      "children": [
+       "cuthbert",
+       "wren",
+       "barnaby"
+      ]
+     },
+     {
+      "id": "u2",
+      "partners": [
+       "cuthbert",
+       "odile"
+      ],
+      "children": [
+       "tamsin",
+       "ignatius"
+      ]
+     },
+     {
+      "id": "u3",
+      "partners": [
+       "tamsin",
+       "tamsin-spouse"
+      ],
+      "children": [
+       "hollis",
+       "juniper"
+      ]
+     },
+     {
+      "id": "u4",
+      "partners": [
+       "ignatius",
+       "perpetua"
+      ],
+      "children": [
+       "ottoline"
+      ]
+     },
+     {
+      "id": "u5",
+      "partners": [
+       "ignatius",
+       "rosalind"
+      ],
+      "children": [
+       "fitz"
+      ]
+     },
+     {
+      "id": "u6",
+      "partners": [
+       "juniper",
+       "juniper-spouse"
+      ],
+      "children": [
+       "mabyn"
+      ]
+     },
+     {
+      "id": "u7",
+      "partners": [
+       "fitz",
+       "fitz-spouse"
+      ],
+      "children": [
+       "fitz-child-1",
+       "fitz-child-2"
+      ]
+     }
+    ]
+   },
+   "options": {
+    "routing": "orthogonal",
+    "width": 1644,
+    "maxColumns": "Infinity",
+    "nodeGap": 30
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
+   "name": "two couples side by side, each with children under the other",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "b",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "c",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "d",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "p",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "q",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "r",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "s",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     }
+    ],
+    "families": [
+     {
+      "id": "ab",
+      "partners": [
+       "a",
+       "b"
+      ],
+      "children": [
+       "r",
+       "s"
+      ]
+     },
+     {
+      "id": "cd",
+      "partners": [
+       "c",
+       "d"
+      ],
+      "children": [
+       "p",
+       "q"
+      ]
+     }
+    ]
+   },
+   "options": {
+    "width": 1400,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
+   "name": "cousins marry across two families, so both buses span the same stretch",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "b",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "c",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "d",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "p",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "q",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "r",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "s",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "x",
+      "width": 160,
+      "height": 90,
+      "band": 3
+     },
+     {
+      "id": "y",
+      "width": 160,
+      "height": 90,
+      "band": 3
+     }
+    ],
+    "families": [
+     {
+      "id": "ab",
+      "partners": [
+       "a",
+       "b"
+      ],
+      "children": [
+       "p",
+       "r"
+      ]
+     },
+     {
+      "id": "cd",
+      "partners": [
+       "c",
+       "d"
+      ],
+      "children": [
+       "q",
+       "s"
+      ]
+     },
+     {
+      "id": "pq",
+      "partners": [
+       "p",
+       "q"
+      ],
+      "children": [
+       "x"
+      ]
+     },
+     {
+      "id": "rs",
+      "partners": [
+       "r",
+       "s"
+      ],
+      "children": [
+       "y"
+      ]
+     }
+    ]
+   },
+   "options": {
+    "width": 1400,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
+   "name": "a person marries a first cousin once removed: one line is a generation longer, so a child hangs two rows below its parents",
+   "graph": {
+    "nodes": [
+     {
+      "id": "f1",
+      "band": 1,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "f2",
+      "band": 1,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "a",
+      "band": 2,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "b",
+      "band": 2,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "c",
+      "band": 3,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "e",
+      "band": 3,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "d",
+      "band": 4,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "z",
+      "band": 5,
+      "width": 236,
+      "height": 132
+     }
+    ],
+    "families": [
+     {
+      "id": "ff",
+      "partners": [
+       "f1",
+       "f2"
+      ],
+      "children": [
+       "a",
+       "b"
+      ]
+     },
+     {
+      "id": "fa",
+      "partners": [
+       "a"
+      ],
+      "children": [
+       "c"
+      ]
+     },
+     {
+      "id": "fc",
+      "partners": [
+       "c"
+      ],
+      "children": [
+       "d"
+      ]
+     },
+     {
+      "id": "fb",
+      "partners": [
+       "b"
+      ],
+      "children": [
+       "e"
+      ]
+     },
+     {
+      "id": "ed",
+      "partners": [
+       "e",
+       "d"
+      ],
+      "children": [
+       "z"
+      ]
+     }
+    ]
+   },
+   "options": {
+    "width": 1400,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   },
+   "engine": "strati"
+  },
+  {
+   "name": "a single parent whose child sits under another family",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "m",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "n",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "o",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "x",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "y",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     },
+     {
+      "id": "z",
+      "width": 160,
+      "height": 90,
+      "band": 2
+     }
+    ],
+    "families": [
+     {
+      "id": "mn",
+      "partners": [
+       "m",
+       "n"
+      ],
+      "children": [
+       "x",
+       "z"
+      ]
+     },
+     {
+      "id": "o",
+      "partners": [
+       "o"
+      ],
+      "children": [
+       "y"
+      ]
+     }
+    ]
+   },
+   "options": {
+    "width": 900,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
+   "name": "married in without a band: the spouse joins the partner's row",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "root",
+      "width": 120,
+      "height": 60
+     },
+     {
+      "id": "kid",
+      "width": 120,
+      "height": 60
+     },
+     {
+      "id": "spouse",
+      "width": 120,
+      "height": 60
+     },
+     {
+      "id": "grandkid",
+      "width": 120,
+      "height": 60
+     }
+    ],
+    "families": [
+     {
+      "id": "f1",
+      "partners": [
+       "root"
+      ],
+      "children": [
+       "kid"
+      ]
+     },
+     {
+      "id": "f2",
+      "partners": [
+       "kid",
+       "spouse"
+      ],
+      "children": [
+       "grandkid"
+      ]
+     }
+    ]
+   },
+   "options": {
+    "width": 800,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
+   "name": "a childless couple keeps its marriage line",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "h",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "w",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     },
+     {
+      "id": "solo",
+      "width": 160,
+      "height": 90,
+      "band": 1
+     }
+    ],
+    "families": [
+     {
+      "id": "hw",
+      "partners": [
+       "h",
+       "w"
+      ],
+      "children": []
+     }
+    ]
+   },
+   "options": {
+    "width": 900,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
+   "name": "ordine's specimen, the command map",
+   "engine": "ordine",
+   "model": {
+    "root": "command",
+    "roles": [
+     {
+      "id": "command",
+      "title": "Command",
+      "manager": null,
+      "summary": "Coordination and escalation",
+      "owns": [
+       "Coordination and escalation"
+      ]
+     },
+     {
+      "id": "systems",
+      "title": "Systems",
+      "manager": "command",
+      "summary": "Shared systems and evaluation",
+      "owns": [
+       "Shared systems and evaluation"
+      ]
+     },
+     {
+      "id": "methods",
+      "title": "Methods",
+      "manager": "systems",
+      "summary": "Prediction and automation",
+      "owns": [
+       "Prediction and automation"
+      ]
+     },
+     {
+      "id": "interface",
+      "title": "Interface",
+      "manager": "systems",
+      "summary": "Shared UI and system maps",
+      "owns": [
+       "Shared UI and system maps"
+      ]
+     },
+     {
+      "id": "runtime",
+      "title": "Runtime",
+      "manager": "command",
+      "summary": "Tools, forms and instrumentation",
+      "owns": [
+       "Tools, forms and instrumentation"
+      ],
+      "lanes": [
+       {
+        "name": "forms",
+        "handle": "synthetic.lane.runtime.forms"
+       },
+       {
+        "name": "instruments",
+        "handle": "synthetic.lane.runtime.instruments"
+       }
+      ]
+     },
+     {
+      "id": "capacity",
+      "title": "Capacity",
+      "manager": "command",
+      "summary": "Provider routing and observations",
+      "owns": [
+       "Provider routing and observations"
+      ]
+     },
+     {
+      "id": "audit",
+      "title": "Audit",
+      "manager": "command",
+      "summary": "Coherence and security",
+      "owns": [
+       "Coherence and security"
+      ]
+     },
+     {
+      "id": "deploy",
+      "title": "Deployment",
+      "manager": "command",
+      "summary": "Named deployment windows",
+      "owns": [
+       "Named deployment windows"
+      ]
+     },
+     {
+      "id": "forge",
+      "title": "Forge",
+      "manager": "command",
+      "summary": "CI and review capabilities",
+      "owns": [
+       "CI and review capabilities"
+      ]
+     },
+     {
+      "id": "media",
+      "title": "Media",
+      "manager": "command",
+      "summary": "Backends and receivers",
+      "owns": [
+       "Backends and receivers"
+      ]
+     },
+     {
+      "id": "editorial",
+      "title": "Editorial",
+      "manager": "command",
+      "summary": "Content and publishing",
+      "owns": [
+       "Content and publishing"
+      ]
+     }
+    ],
+    "workers": [
+     {
+      "id": "worker-a",
+      "title": "Bounded investigation",
+      "manager": "runtime",
+      "summary": "One synthetic deliverable",
+      "lifecycle": "Active"
+     },
+     {
+      "id": "worker-b",
+      "title": "Component task",
+      "manager": "runtime",
+      "summary": "Another synthetic deliverable",
+      "lifecycle": "Active"
+     },
+     {
+      "id": "worker-c",
+      "title": "Nested worker",
+      "manager": "worker-a",
+      "summary": "A visible deeper tier",
+      "lifecycle": "Active"
+     }
+    ]
+   },
+   "options": {
+    "expanded": null
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  },
+  {
+   "name": "ordine's specimen, a team opened",
+   "engine": "ordine",
+   "model": {
+    "root": "command",
+    "roles": [
+     {
+      "id": "command",
+      "title": "Command",
+      "manager": null,
+      "summary": "Coordination and escalation",
+      "owns": [
+       "Coordination and escalation"
+      ]
+     },
+     {
+      "id": "systems",
+      "title": "Systems",
+      "manager": "command",
+      "summary": "Shared systems and evaluation",
+      "owns": [
+       "Shared systems and evaluation"
+      ]
+     },
+     {
+      "id": "methods",
+      "title": "Methods",
+      "manager": "systems",
+      "summary": "Prediction and automation",
+      "owns": [
+       "Prediction and automation"
+      ]
+     },
+     {
+      "id": "interface",
+      "title": "Interface",
+      "manager": "systems",
+      "summary": "Shared UI and system maps",
+      "owns": [
+       "Shared UI and system maps"
+      ]
+     },
+     {
+      "id": "runtime",
+      "title": "Runtime",
+      "manager": "command",
+      "summary": "Tools, forms and instrumentation",
+      "owns": [
+       "Tools, forms and instrumentation"
+      ],
+      "lanes": [
+       {
+        "name": "forms",
+        "handle": "synthetic.lane.runtime.forms"
+       },
+       {
+        "name": "instruments",
+        "handle": "synthetic.lane.runtime.instruments"
+       }
+      ]
+     },
+     {
+      "id": "capacity",
+      "title": "Capacity",
+      "manager": "command",
+      "summary": "Provider routing and observations",
+      "owns": [
+       "Provider routing and observations"
+      ]
+     },
+     {
+      "id": "audit",
+      "title": "Audit",
+      "manager": "command",
+      "summary": "Coherence and security",
+      "owns": [
+       "Coherence and security"
+      ]
+     },
+     {
+      "id": "deploy",
+      "title": "Deployment",
+      "manager": "command",
+      "summary": "Named deployment windows",
+      "owns": [
+       "Named deployment windows"
+      ]
+     },
+     {
+      "id": "forge",
+      "title": "Forge",
+      "manager": "command",
+      "summary": "CI and review capabilities",
+      "owns": [
+       "CI and review capabilities"
+      ]
+     },
+     {
+      "id": "media",
+      "title": "Media",
+      "manager": "command",
+      "summary": "Backends and receivers",
+      "owns": [
+       "Backends and receivers"
+      ]
+     },
+     {
+      "id": "editorial",
+      "title": "Editorial",
+      "manager": "command",
+      "summary": "Content and publishing",
+      "owns": [
+       "Content and publishing"
+      ]
+     }
+    ],
+    "workers": [
+     {
+      "id": "worker-a",
+      "title": "Bounded investigation",
+      "manager": "runtime",
+      "summary": "One synthetic deliverable",
+      "lifecycle": "Active"
+     },
+     {
+      "id": "worker-b",
+      "title": "Component task",
+      "manager": "runtime",
+      "summary": "Another synthetic deliverable",
+      "lifecycle": "Active"
+     },
+     {
+      "id": "worker-c",
+      "title": "Nested worker",
+      "manager": "worker-a",
+      "summary": "A visible deeper tier",
+      "lifecycle": "Active"
+     }
+    ]
+   },
+   "options": {
+    "expanded": "runtime"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
+  }
+ ]
+}

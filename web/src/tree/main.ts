@@ -1,7 +1,7 @@
 import "./tree.css";
 import "../../../assets/strati/strati.js";
 import "../../../assets/albero/albero.js";
-import { hangFromCouples, type Box } from "./hang";
+import { familiesOf } from "./families";
 
 interface Person {
   readonly id: string;
@@ -46,12 +46,10 @@ if (host && family && map) {
   for (const p of family.nodes) perGen.set(p.gen, (perGen.get(p.gen) ?? 0) + 1);
   const widest = Math.max(...perGen.values());
   const laid = strati.layout(
-    { nodes: family.nodes.map((p) => ({ id: p.id, ...CARD, band: p.gen })), edges: family.edges.map(([from, to]) => ({ from, to })) },
+    { nodes: family.nodes.map((p) => ({ id: p.id, ...CARD, band: p.gen })), families: familiesOf(family.edges, family.couples) },
     { routing: "orthogonal", width: widest * (CARD.width + GAP) + 48, maxColumns: Infinity, nodeGap: GAP },
   );
-  const edges = hangFromCouples(laid.nodes, laid.edges, family.couples);
-  const segments = strati.mergeSegments(edges);
-  map.show({ ...laid, edges, segments, junctions: strati.junctions(segments), nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })), groups: [], labels: [] });
+  map.show({ ...laid, nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })), groups: [], labels: [] });
 }
 
 function schemeButton(): HTMLButtonElement {
@@ -96,14 +94,6 @@ function draw(picked: string | undefined): void {
     },
   });
   map.drawLines(picked, strati.mergeSegments);
-  const boxes = new Map<string, Box>(map.graph().nodes.map((b: Box) => [b.id, b]));
-  for (const [a, b] of family!.couples) {
-    const one = boxes.get(a), two = boxes.get(b);
-    if (!one || !two || one.y !== two.y) continue;
-    const [left, right] = one.x < two.x ? [one, two] : [two, one];
-    const y = left.y + left.height / 2;
-    map.lines.append(map.svg("path", { d: `M${left.x + left.width},${y}L${right.x},${y}`, class: "ordine-command tree-marriage" }));
-  }
   map.scheduleFit();
 }
 
