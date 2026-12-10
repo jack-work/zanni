@@ -53,11 +53,11 @@ check("the ancestors of someone born long ago are deceased too", () => {
 check("a person the data marks living keeps no detail even when old facts exist", () => {
   assert.doesNotMatch(card(renderSite(edit("cuthbert", { living: true }), { asOf: 2026 }), "cuthbert"), /1871/);
 });
-check("every person has one card and one box on the canvas", () => {
+check("every person has one card and one node in the tree", () => {
   for (const p of fixture.people) {
     const id = dropped.ids.get(p.id);
     assert.equal(dropped.body.split(`id="${id}"`).length - 1, 1, `${p.id} card`);
-    assert.equal(dropped.graph.nodes.filter((n) => n.id === id).length, 1, `${p.id} box`);
+    assert.equal(dropped.body.split(`id="t-${id}"`).length - 1, 1, `${p.id} node`);
   }
 });
 check("the data's own ids are not published", () => {
@@ -77,10 +77,12 @@ check("a surname alone says the given name is not recorded", () => {
 check("a trailing question mark on a name is dropped", () => {
   assert.match(card(dropped, "fitz-spouse"), /<h2[^>]*>Maren<\/h2>(?!<p class="card-note">)/);
 });
-check("a person married twice lists both spouses on their card", () => {
+check("a person married twice lists both spouses, each union's children under them", () => {
   const c = card(dropped, "ignatius");
   assert.match(c, /Perpetua Clove/);
   assert.match(c, /Rosalind Thatch/);
+  const row = new RegExp(`<div class="kin-row"[^>]*><span class="kin-ord"[^>]*>2</span><a[^>]*id="t-${dropped.ids.get("ignatius")}"[\\s\\S]*?</div>`).exec(dropped.body)?.[0] ?? "";
+  assert.match(row, /Perpetua Clove[\s\S]*Rosalind Thatch/);
 });
 check("birth order counts the children of one union", () => {
   assert.match(card(dropped, "wren"), /Generation II &middot; second of three children/);

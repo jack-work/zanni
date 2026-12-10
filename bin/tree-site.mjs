@@ -154,6 +154,20 @@ export function graphOf(head, people, detail) {
   return { nodes, edges, cells };
 }
 
+function link(p, cls = "kin-name") {
+  return `<a class="${cls}" href="#${sid(p)}" id="t-${sid(p)}">${shown(p)}</a>`;
+}
+
+function renderPerson(p, n, drawn) {
+  drawn.add(p);
+  const spouses = p.unions.map((u) => u.partners.find((q) => q !== p)).filter(Boolean);
+  for (const q of spouses) drawn.add(q);
+  const head = `<div class="kin-row" data-gen="${p.gen}">${n != null ? `<span class="kin-ord" aria-hidden="true">${n}</span>` : ""}${link(p)}${spouses.map((q) => `<span class="kin-m">m. ${link(q, "kin-name kin-spouse")}</span>`).join("")}</div>`;
+  const kids = childrenOf(p);
+  const branch = kids.length ? `<ul class="branch">${p.unions.flatMap((u) => u.children.map((c, i) => `<li class="kin">${renderPerson(c, i + 1, drawn)}</li>`)).join("")}</ul>` : "";
+  return `${head}${branch}`;
+}
+
 function kinList(label, list) {
   if (list.length === 0) return "";
   return `<div class="card-kin"><dt>${label}</dt><dd><ul>${list.map((q) => `<li><a href="#${sid(q)}">${shown(q)}</a></li>`).join("")}</ul></dd></div>`;
@@ -194,10 +208,13 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
   const order = [...people.values()].sort((a, b) => a.gen - b.gen);
   order.forEach((p, i) => ids.set(p, `k${i + 1}`));
   const detail = (p) => livingDetail || !p.living;
+  const drawn = new Set();
+  const top = renderPerson(head, null, drawn);
   const depth = Math.max(...order.map((p) => p.gen));
   const surname = head.name && head.given && head.name.startsWith(head.given) ? head.name.slice(head.given.length).trim() : null;
   const family = title ?? (surname || head.name || "Family tree");
   const graph = graphOf(head, people, detail);
+  const gens = Array.from({ length: depth }, (_, i) => `<li data-gen="${i + 1}">${ROMAN[i + 1] ?? i + 1}</li>`).join("");
   const span = COUNT[depth] ? COUNT[depth][0].toUpperCase() + COUNT[depth].slice(1) : String(depth);
   const body =
     `<div id="tree-root" class="ord tree">` +
@@ -206,6 +223,8 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
     `<p class="tree-lede">${span} generations from ${head.name ? esc(head.name) : "an unnamed founder"}. Select a name to see their parents, spouse and children.</p>` +
     `<div class="tree-canvas" id="tree-canvas"></div>` +
     `<script type="application/json" id="tree-data">${island({ label: family, founder: sid(head), ...graph })}</script>` +
+    `<div class="tree-scroll"><ol class="tree-gens" aria-hidden="true">${gens}</ol>` +
+    `<ul class="branch branch-top"><li class="kin">${top}</li></ul></div>` +
     `<div class="cards">${order.map((p) => renderCard(p, detail)).join("")}</div>` +
     `</main></div>`;
   return { body, title: family, graph, ids: new Map(order.map((p) => [p.id, sid(p)])) };
