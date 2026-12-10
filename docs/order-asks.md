@@ -41,7 +41,7 @@ What the opened ask says:
 - Answered, waiting for the King to fold: the answer key is on the form and its hash matches the ask.
 - Stale: the answer's hash no longer matches the ask's text; answer again.
 
-If `@asks-answers` itself cannot be read, or its name does not bind (no form carries it, or two do), the opened ask says so with the reason and the four answer buttons stay disabled.
+If `@asks-answers` itself cannot be read, or its name does not bind (no form carries it, or two do), the opened ask says so with the reason and the four answer buttons stay disabled until the form can be read again. A refused write is not that: the buttons stay live and the ask says the write was refused.
 
 The row's meta line carries the same mark (answered, stale answer, refused, unknown). A tap on an answered ask overwrites the answer.
 

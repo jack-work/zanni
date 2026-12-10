@@ -96,6 +96,10 @@ function realLookingFormIds(text: string): string[] {
   return [...text.matchAll(formIdLike)].map((m) => m[1]!).filter((id) => !inventedPrefixes.some((p) => id.replace(/^(%40|@)/, "").startsWith(p)));
 }
 
+function formIdsIn(path: string, plant = ""): string[] {
+  return realLookingFormIds(readFileSync(path, "utf8") + plant);
+}
+
 describe("public source names no real form", () => {
   it("the check tells a form id from an invented one and from a commit", () => {
     expect(realLookingFormIds('"@c0ffee00c0ffee00c0ffee00c0ffee00" d6056cd41c54c988a1277665f6e8149c23b736a5 #1f2335')).toEqual([]);
@@ -106,11 +110,14 @@ describe("public source names no real form", () => {
     it("scans " + path, () => {
       expect(scanned).toContain(path);
     });
+    it("finds a real-looking id planted in " + path, () => {
+      expect(formIdsIn(path, "\n@4f6f2a1b0721c22b")).toEqual(["@4f6f2a1b0721c22b"]);
+    });
   }
 
   for (const path of scanned) {
     it(path, () => {
-      expect(realLookingFormIds(readFileSync(path, "utf8")), path + " carries a real-looking form id").toEqual([]);
+      expect(formIdsIn(path), path + " carries a real-looking form id").toEqual([]);
     });
   }
 });

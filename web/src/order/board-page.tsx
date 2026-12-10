@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { answerStateOf, answersUnread, answerValue, checkAnswer, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local, UNKNOWN } from "./answers";
+import { answerStateOf, answersLocked, answersUnread, answerValue, checkAnswer, pathOfAsk, refusalText, sha256Hex, storedAnswer, writeAnswer, type AnswerState, type Choice, type Local, UNKNOWN } from "./answers";
 import { Button, shortId, stamp, useTick } from "zanni-react";
 import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { ageLabel, ageTone, askGone, boardOf, LinkMemo, type Board, type BoardAsk, type Unread } from "./board";
@@ -32,13 +32,13 @@ function usePinSha(ask: BoardAsk): string | undefined {
   return sha?.text === text ? sha.sha : undefined;
 }
 
-function useAnswer(ask: BoardAsk): { state: AnswerState; sha: string | undefined; unread: string | undefined } {
+function useAnswer(ask: BoardAsk): { state: AnswerState; sha: string | undefined; unread: string | undefined; locked: boolean } {
   const form = useAtomValue(answersFormAtom);
   const local = useAtomValue(localAnswersAtom).get(ask.id);
   const sha = usePinSha(ask);
   const stored = form?.phase === "ready" ? storedAnswer(form.root, pathOfAsk(ask)) : undefined;
   const unread = answersUnread(form);
-  return { state: answerStateOf(stored, local, sha), sha, unread };
+  return { state: answerStateOf(stored, local, sha), sha, unread, locked: answersLocked(form) };
 }
 
 function stateLine(s: AnswerState): string {
@@ -69,9 +69,9 @@ function AnswerBox({ ask, answer }: { ask: BoardAsk; answer: ReturnType<typeof u
   const [note, setNote] = useState("");
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState("");
-  const { state, sha, unread } = answer;
+  const { state, sha, unread, locked } = answer;
   const mine = local.get(ask.id);
-  const busy = state.kind === "pending" || state.kind === "unknown" || sha === undefined || !client || unread !== undefined;
+  const busy = state.kind === "pending" || state.kind === "unknown" || sha === undefined || !client || locked;
   const put = (next: Local | undefined) =>
     setLocal((m) => {
       const out = new Map(m);
