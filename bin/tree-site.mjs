@@ -166,14 +166,13 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
   const gens = Array.from({ length: depth }, (_, i) => `<li data-gen="${i + 1}">${ROMAN[i + 1] ?? i + 1}</li>`).join("");
   const span = COUNT[depth] ? COUNT[depth][0].toUpperCase() + COUNT[depth].slice(1) : String(depth);
   const body =
-    `<div id="tree-root" class="ord tree">` +
-    `<header class="ord-bar"><span class="ord-mark">tree</span><h1 class="ord-h1">${esc(family)}</h1></header>` +
-    `<main class="ord-main tree-main">` +
-    `<p class="tree-lede">${span} generations from ${head.name ? esc(head.name) : "an unnamed founder"}. Select a name to see their parents, spouse and children.</p>` +
+    `<main id="tree-root" class="tree">` +
+    `<header class="tree-head"><h1>${esc(family)}</h1><p class="tree-sub">${span} generations from ${head.name ? esc(head.name) : "an unnamed founder"}</p>` +
+    `<p class="tree-hint">Select a name to see their parents, spouse and children.</p></header>` +
     `<div class="tree-scroll"><ol class="tree-gens" aria-hidden="true">${gens}</ol>` +
     `<ul class="branch branch-top"><li class="kin">${top}</li></ul></div>` +
     `<div class="cards">${order.map((p) => renderCard(p, detail)).join("")}</div>` +
-    `</main></div>`;
+    `</main>`;
   return { body, title: family, ids: new Map(order.map((p) => [p.id, sid(p)])) };
 }
 
@@ -220,8 +219,8 @@ function main() {
   cpSync(values.template, values.out, { recursive: true });
   writable(values.out);
   let html = readFileSync(join(values.template, "index.html"), "utf8");
-  if (!html.includes(`<div id="tree-root"></div>`)) throw new Error("the template has no <div id=\"tree-root\"></div>");
-  html = html.replace(`<div id="tree-root"></div>`, () => site.body).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(site.title)}</title>`);
+  if (!html.includes(`<main id="tree-root"></main>`)) throw new Error("the template has no <main id=\"tree-root\"></main>");
+  html = html.replace(`<main id="tree-root"></main>`, () => site.body).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(site.title)}</title>`);
   if (values.noindex === "on") html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="robots" content="noindex, nofollow">`);
   writeFileSync(join(values.out, "index.html"), html);
   const stray = strayFiles(values.out);

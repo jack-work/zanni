@@ -1,34 +1,49 @@
 @import "../styles/fonts.css";
 @import "../../../assets/v2/z2-theme-tree.css";
-@import "../order/frame.css";
 
 :where(.tree-html) { color-scheme: light dark; }
 
+body.tree-page {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--z-ground);
+  color: var(--z-ink);
+  font: 17px / 1.4 "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-variant-numeric: lining-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
 .tree {
-  --tree-mono: var(--ord-mono);
+  --tree-mono: "VT323", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --tree-col: 13.5rem;
   --tree-mid: 20px;
   --tree-gap: 18px;
-  --tree-bar: 45px;
+  --tree-edge: max(20px, env(safe-area-inset-left));
 }
+.tree *, .tree *::before, .tree *::after { box-sizing: border-box; }
+:where(.tree) :where(h1, h2, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+.tree a:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 
-.tree-main { display: flex; flex-direction: column; align-items: center; gap: var(--z-space-4, 12px); }
-.tree-lede {
-  width: 100%;
-  max-width: 50rem;
-  font: 400 1.0625rem / 1.3 var(--tree-mono);
-  letter-spacing: 0.04em;
+.tree-head {
+  padding: max(28px, env(safe-area-inset-top)) var(--tree-edge) 8px;
+}
+.tree-head h1 {
+  font: 400 clamp(64px, 19vw, 132px) / 0.86 "Jacquard 24", Georgia, serif;
+  letter-spacing: 0.01em;
+}
+.tree-sub {
+  margin-top: 10px;
+  font: 22px / 1.1 var(--tree-mono);
+  color: var(--accent-ink);
+}
+.tree-hint {
+  margin-top: 6px;
+  font-size: 15px;
   color: var(--z-muted);
 }
 
-.tree-scroll {
-  width: 100%;
-  max-width: 50rem;
-  padding: var(--z-space-3, 8px) var(--z-space-4, 12px) var(--z-space-5, 16px);
-  border: 1px solid var(--z-line);
-  background: var(--z-ground);
-}
-.card-open .tree-main { padding-bottom: 90dvh; }
+.tree-scroll { padding: 12px var(--tree-edge) 64px; }
+.card-open .tree-scroll { padding-bottom: 90dvh; }
 .tree-gens { display: none; }
 
 .branch { list-style: none; margin: 0; padding: 0; }
@@ -62,6 +77,7 @@
 .kin-name {
   color: inherit;
   text-decoration: none;
+  border-radius: 3px;
   padding: 1px 3px;
   margin: -1px -3px;
 }
@@ -72,14 +88,14 @@
 .kin-spouse { color: var(--z-ink); }
 .kin-unknown { font-style: italic; color: var(--z-muted); }
 
-.kin-name.is-sel { position: relative; z-index: 10; background: color-mix(in srgb, var(--z-accent) 28%, transparent); box-shadow: inset 0 -2px 0 var(--z-accent); text-decoration: none; }
+.kin-name.is-sel { position: relative; z-index: 10; background: var(--z-accent); color: var(--z-on-accent); text-decoration: none; }
 .kin-row[data-gen="1"] > .kin-ord, .tree-gens > [data-gen="1"] { color: var(--z-gen-1); }
 .kin-row[data-gen="2"] > .kin-ord, .tree-gens > [data-gen="2"] { color: var(--z-gen-2); }
 .kin-row[data-gen="3"] > .kin-ord, .tree-gens > [data-gen="3"] { color: var(--z-gen-3); }
 .kin-row[data-gen="4"] > .kin-ord, .tree-gens > [data-gen="4"] { color: var(--z-gen-4); }
 .kin-row[data-gen="5"] > .kin-ord, .tree-gens > [data-gen="5"] { color: var(--z-gen-5); }
 .kin-row[data-gen="6"] > .kin-ord, .tree-gens > [data-gen="6"] { color: var(--z-gen-6); }
-.kin.on-path > .kin-row > .kin-ord { color: var(--accent-ink, var(--z-accent)); }
+.kin.on-path > .kin-row > .kin-ord { color: var(--accent-ink); }
 .branch .branch > .kin.on-path::after { border-color: var(--z-accent); border-top-width: 2px; }
 
 .cards { display: contents; }
@@ -92,10 +108,12 @@
   max-height: 84dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--z-space-5, 16px) var(--ord-edge) calc(var(--z-space-6, 24px) + env(safe-area-inset-bottom));
-  background: var(--z-ground);
-  border-top: 1px solid var(--z-ink);
-  animation: card-rise 160ms ease-out;
+  padding: 22px var(--tree-edge) calc(28px + env(safe-area-inset-bottom));
+  background: var(--z-ground-2);
+  border-top: 2px solid var(--z-accent);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -12px 40px color-mix(in srgb, #000 28%, transparent);
+  animation: card-rise 180ms ease-out;
 }
 .card:focus { outline: none; }
 .tree:has(.card:target)::before {
@@ -103,50 +121,49 @@
   position: fixed;
   inset: 0;
   z-index: 9;
-  background: color-mix(in srgb, var(--z-ground) 55%, transparent);
+  background: color-mix(in srgb, var(--z-ground) 62%, transparent);
 }
-@keyframes card-rise { from { transform: translateY(16px); opacity: 0; } }
+@keyframes card-rise { from { transform: translateY(24px); opacity: 0; } }
 
 .card-close {
   position: absolute;
-  top: var(--z-space-3, 8px);
-  right: var(--z-space-3, 8px);
+  top: 8px;
+  right: 8px;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--z-line);
+  border-radius: 50%;
   color: var(--z-muted);
   text-decoration: none;
-  font: 400 1.5rem / 1 var(--tree-mono);
+  font-size: 18px;
 }
-.card-close:hover { color: var(--z-ink); border-color: var(--z-ink); }
-.card-lead { font: 400 1.0625rem / 1.3 var(--tree-mono); letter-spacing: 0.04em; color: var(--z-muted); padding-right: 52px; }
-.card h2 { margin-top: var(--z-space-2, 4px); font-size: 1.5rem; line-height: 1.15; font-weight: 600; padding-right: 52px; }
-.card-note { margin-top: var(--z-space-2, 4px); font-size: 0.9375rem; font-style: italic; color: var(--z-muted); }
-.card-facts { margin-top: var(--z-space-4, 12px); display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.card-fact dt, .card-kin dt { font: 400 1.0625rem / 1.2 var(--tree-mono); letter-spacing: 0.04em; color: var(--z-muted); }
-.card-family { margin-top: var(--z-space-4, 12px); display: grid; gap: var(--z-space-4, 12px); border-top: 1px solid var(--z-line); padding-top: var(--z-space-4, 12px); }
-.card-kin ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 14px; }
-.card-kin a { display: inline-block; padding: 8px 0; color: var(--z-ink); text-decoration: underline 1px var(--z-line); text-underline-offset: 4px; }
+.card-close:hover { color: var(--z-ink); background: color-mix(in srgb, var(--z-ink) 8%, transparent); }
+.card-lead { font: 19px / 1.1 var(--tree-mono); color: var(--accent-ink); padding-right: 44px; }
+.card h2 { margin-top: 6px; font-size: 30px; line-height: 1.1; font-weight: 600; padding-right: 44px; }
+.card-note { margin-top: 4px; font-size: 15px; font-style: italic; color: var(--z-muted); }
+.card-facts { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.card-fact dt { font: 17px / 1 var(--tree-mono); color: var(--z-muted); }
+.card-fact dd { font-size: 18px; }
+.card-family { margin-top: 18px; display: grid; gap: 14px; border-top: 1px solid var(--z-rule); padding-top: 18px; }
+.card-kin dt { font: 17px / 1 var(--tree-mono); color: var(--z-muted); }
+.card-kin ul { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; }
+.card-kin a { display: inline-block; padding: 6px 0; color: var(--z-ink); text-decoration: underline 1px var(--z-line); text-underline-offset: 4px; }
 .card-kin a:hover { text-decoration-color: var(--z-accent); }
 .card-find {
   display: inline-block;
-  margin-top: var(--z-space-4, 12px);
+  margin-top: 18px;
   padding: 8px 0;
-  font: 400 1.0625rem / 1.3 var(--tree-mono);
-  letter-spacing: 0.04em;
-  color: var(--accent-ink, var(--z-accent));
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  font: 19px / 1 var(--tree-mono);
+  color: var(--accent-ink);
+  text-decoration: none;
 }
+.card-find::before { content: "\2190  "; }
 
 .kin-name { scroll-margin: 30vh 0; }
 
 @media (min-width: 64rem) {
-  .tree-main { align-items: flex-start; }
-  .tree-scroll { width: fit-content; max-width: 100%; overflow-x: auto; }
-  .tree-lede { max-width: none; }
+  .tree-scroll { overflow-x: auto; padding-bottom: 96px; }
   .tree-gens {
     display: grid;
     grid-auto-flow: column;
@@ -183,15 +200,17 @@
   .branch .branch > .kin:only-child::before { display: none; }
   .branch .branch > .kin::after { width: calc(var(--tree-gap) - 2px); }
   .card:target {
-    inset: calc(var(--tree-bar) + var(--z-space-5, 16px)) var(--ord-edge) auto auto;
+    inset: 20px 20px auto auto;
     width: 26rem;
-    max-height: calc(100dvh - var(--tree-bar) - 2 * var(--z-space-5, 16px));
-    padding-bottom: var(--z-space-5, 16px);
-    border: 1px solid var(--z-ink);
+    max-height: calc(100dvh - 40px);
+    border-top: 0;
+    border-left: 2px solid var(--z-accent);
+    border-radius: 12px;
+    box-shadow: -12px 0 40px color-mix(in srgb, #000 24%, transparent);
     animation-name: card-slide;
   }
   .tree:has(.card:target)::before { background: color-mix(in srgb, var(--z-ground) 30%, transparent); }
-  @keyframes card-slide { from { transform: translateX(16px); opacity: 0; } }
+  @keyframes card-slide { from { transform: translateX(24px); opacity: 0; } }
 }
 
 @media (prefers-reduced-motion: reduce) {
