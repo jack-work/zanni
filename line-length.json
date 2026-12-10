@@ -15,7 +15,6 @@
     "assets/fontpack/fonts.css"
   ],
   "pending": {
-    "assets/albero/albero.js": 54,
     "web/src/tree/families.ts": 3,
     "web/src/tree/main.ts": 6,
     "web/src/tree/tree.css": 6
