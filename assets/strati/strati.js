@@ -227,6 +227,156 @@ var strati = (function () {
     return { depth, backCount: back.size, backIndices: back };
   }
 
+  function seatFamilies(families, edges, byId, reversed, limit) {
+    for (let changed = true, round = 0; changed; round++) {
+      if (round > limit) throw new Error('Families form a cycle');
+      changed = false;
+      const lift = (id, depth) => {
+        const n = byId.get(id);
+        if (n.depth < depth) { n.depth = depth; changed = true; }
+      };
+      for (const f of families) {
+        const depth = Math.max(...f.partners.map(id => byId.get(id).depth));
+        for (const id of f.partners) lift(id, depth);
+        for (const id of f.children) lift(id, depth + 1);
+      }
+      for (const e of edges) if (!reversed.has(e.id) && e.from !== e.to) lift(e.to, byId.get(e.from).depth + 1);
+    }
+  }
+
+  function huddler(families, compare) {
+    const spouses = new Map();
+    for (const f of families) if (f.partners.length === 2) {
+      const [a, b] = f.partners;
+      (spouses.get(a) ?? spouses.set(a, []).get(a)).push(b);
+      (spouses.get(b) ?? spouses.set(b, []).get(b)).push(a);
+    }
+    function household(start, seen) {
+      const members = [], stack = [start];
+      seen.add(start);
+      while (stack.length) {
+        const u = stack.pop();
+        members.push(u);
+        for (const v of spouses.get(u) || []) if (!seen.has(v)) { seen.add(v); stack.push(v); }
+      }
+      return members;
+    }
+    function inLine(members, score) {
+      if (members.length === 1) return members;
+      const set = new Set(members);
+      const degree = id => spouses.get(id).filter(v => set.has(v)).length;
+      const ends = members.filter(id => degree(id) === 1).sort(compare);
+      let row;
+      if (ends.length === 2 && members.every(id => degree(id) <= 2)) {
+        row = [ends[0]];
+        while (row.length < members.length) row.push(spouses.get(row.at(-1)).find(v => set.has(v) && !row.includes(v)));
+      } else {
+        const hub = members.slice().sort((a, b) => degree(b) - degree(a) || compare(a, b))[0];
+        const rest = members.filter(id => id !== hub).sort((a, b) => score(a) - score(b) || compare(a, b));
+        const half = Math.floor(rest.length / 2);
+        row = [...rest.slice(0, half), hub, ...rest.slice(half)];
+      }
+      return score(row[0]) > score(row.at(-1)) ? row.reverse() : row;
+    }
+    return function huddle(layer, score) {
+      if (!spouses.size) return layer;
+      const seen = new Set(), blocks = [];
+      for (const id of layer) {
+        if (seen.has(id)) continue;
+        const row = inLine(household(id, seen), score);
+        blocks.push({ row, at: row.reduce((sum, m) => sum + score(m), 0) / row.length });
+      }
+      return blocks.sort((a, b) => a.at - b.at).flatMap(b => b.row);
+    };
+  }
+
+  function stackLanes(plans) {
+    const above = (a, b) => {
+      let cost = a.lo < b.x && b.x < a.hi ? 1 : 0;
+      for (const x of a.xs) cost += x === b.x ? 1000 : b.lo < x && x < b.hi ? 1 : 0;
+      return cost;
+    };
+    const total = order => order.reduce((sum, a, i) => order.slice(i + 1).reduce((s, b) => s + above(a, b), sum), 0);
+    let best = plans.slice().sort((a, b) => a.lo - b.lo || String(a.f.id).localeCompare(String(b.f.id)));
+    let least = total(best);
+    if (best.length <= 7) {
+      (function permute(row, rest) {
+        if (!rest.length) {
+          const cost = total(row);
+          if (cost < least) { least = cost; best = row; }
+          return;
+        }
+        rest.forEach((p, i) => permute([...row, p], [...rest.slice(0, i), ...rest.slice(i + 1)]));
+      }([], best.slice()));
+    } else {
+      for (let better = true; better;) {
+        better = false;
+        for (let i = 0; i + 1 < best.length; i++) {
+          const swapped = [...best.slice(0, i), best[i + 1], best[i], ...best.slice(i + 2)];
+          const cost = total(swapped);
+          if (cost < least) { least = cost; best = swapped; better = true; }
+        }
+      }
+    }
+    best.forEach((p, i) => { p.lane = i; });
+    return best.length;
+  }
+
+  function familyLanes(families, byId, rows, laneStep = 10, margin = 14) {
+    const centre = n => n.x + n.width / 2;
+    const plans = families.map(f => {
+      const ps = f.partners.map(id => byId.get(id)).sort((a, b) => a.x - b.x);
+      const couple = ps.length === 2 && Math.abs(ps[0].column - ps[1].column) === 1;
+      const kids = f.children.map(id => byId.get(id)).sort((a, b) => a.x - b.x);
+      const card = couple ? null : ps.find(n => n.parents.length) ?? ps[0];
+      const x = couple ? (ps[0].x + ps[0].width + ps[1].x) / 2 : null;
+      return { f, ps, couple, kids, card, x, rank: ps[0].rank };
+    });
+    const byCard = new Map();
+    for (const p of plans) if (p.card) (byCard.get(p.card) ?? byCard.set(p.card, []).get(p.card)).push(p);
+    for (const [card, list] of byCard) {
+      const mean = p => p.kids.reduce((sum, k) => sum + centre(k), 0) / Math.max(1, p.kids.length);
+      list.sort((a, b) => mean(a) - mean(b) || String(a.f.id).localeCompare(String(b.f.id)));
+      list.forEach((p, i) => {
+        p.x = card.x + card.width * (i + 1) / (list.length + 1);
+        const below = (rows[p.rank + 1] || []).map(id => byId.get(id));
+        if (below.some(n => !p.kids.includes(n) && centre(n) === p.x)) p.x += card.width / 8;
+      });
+    }
+    const count = [];
+    for (const p of plans) {
+      p.xs = p.kids.map(centre);
+      p.lo = Math.min(p.x, ...p.xs);
+      p.hi = Math.max(p.x, ...p.xs);
+      p.bus = p.kids.length > 0 && p.lo < p.hi;
+    }
+    for (let rank = 0; rank < rows.length; rank++) count[rank] = stackLanes(plans.filter(p => p.bus && p.rank === rank));
+    return {
+      room: rank => count[rank] ? margin * 2 + (count[rank] - 1) * laneStep : 0,
+      route(rowTop, rowBottom) {
+        const edges = [], unions = [], out = [];
+        for (const p of plans) {
+          const y = p.couple ? Math.min(...p.ps.map(n => n.y + n.height / 2)) : p.card.y + p.card.height;
+          const port = { x: p.x, y };
+          out.push({ id: p.f.id, partners: p.f.partners, children: p.f.children, port });
+          if (p.couple) {
+            unions.push({ id: p.f.id, from: p.f.id, family: p.f.id, partners: p.f.partners, points: [{ x: p.ps[0].x + p.ps[0].width, y }, { x: p.ps[1].x, y }] });
+          }
+          const gap = rowTop[p.rank + 1] - rowBottom[p.rank];
+          const lane = p.bus ? rowBottom[p.rank] + (gap - (count[p.rank] - 1) * laneStep) / 2 + p.lane * laneStep : 0;
+          for (const kid of p.kids) {
+            const x = centre(kid);
+            const points = p.bus
+              ? simplify([port, { x: port.x, y: lane }, { x, y: lane }, { x, y: kid.y }])
+              : [port, { x, y: kid.y }];
+            edges.push({ id: `${p.f.id}:${kid.id}`, from: p.f.id, to: kid.id, family: p.f.id, via: p.f.partners, points, skippedLayers: 0, reversed: false });
+          }
+        }
+        return { edges, unions, families: out };
+      }
+    };
+  }
+
   function layoutLayered(graph, options = {}) {
     const routing = options.routing === 'bundled' ? 'bundled' : 'orthogonal';
     const padding = options.padding ?? 24;
@@ -267,7 +417,17 @@ var strati = (function () {
       n.depth = 0;
     }
 
+    const families = (graph.families || []).map((f, i) => {
+      const partners = [...new Set(f.partners || [])], children = [...new Set(f.children || [])];
+      if (partners.length < 1 || partners.length > 2) throw new Error('A family has one or two partners');
+      for (const id of [...partners, ...children]) if (!byId.has(id)) throw new Error('Unknown family member');
+      return { id: f.id ?? `family-${i}`, partners, children };
+    });
+    if (families.length && routing === 'bundled') throw new Error('Families route orthogonally');
     const edges = (graph.edges || []).map((e, i) => ({ ...e, id: e.id ?? `edge-${i}` }));
+    for (const f of families) for (const p of f.partners) for (const c of f.children) {
+      edges.push({ id: `${f.id}:${p}:${c}`, from: p, to: c, family: f.id });
+    }
     for (const e of edges) {
       if (!byId.has(e.from) || !byId.has(e.to)) throw new Error('Unknown layout endpoint');
       if (e.from === e.to && !allowCycles) throw new Error('Command graph contains a cycle; authority edges are not reversed');
@@ -316,6 +476,7 @@ var strati = (function () {
         }
       }
     }
+    if (families.length) seatFamilies(families, edges, byId, reversedSet, nodes.length);
 
     const cellWidth = Math.max(...nodes.map(n => n.width));
     const requestedWidth = options.width ?? (routing === 'orthogonal' ? 1200 : undefined);
@@ -326,7 +487,7 @@ var strati = (function () {
       ? Math.max(1, Math.floor((requestedWidth - padding * 2 + gap) / (cellWidth + gap)))
       : Infinity;
     const capCols = Number.isFinite(maxColumns) ? Math.max(1, maxColumns) : Infinity;
-    const wrapLimit = Math.min(fitCols, capCols);
+    const wrapLimit = families.length ? Infinity : Math.min(fitCols, capCols);
 
     const depthLayers = [];
     for (const n of nodes) (depthLayers[n.depth] ??= []).push(n.id);
@@ -341,8 +502,15 @@ var strati = (function () {
       }
     }
     layers.forEach((layer, rank) => layer.forEach(id => { byId.get(id).rank = rank; }));
+    for (const f of families) {
+      const r = byId.get(f.partners[0]).rank;
+      if (f.partners.some(id => byId.get(id).rank !== r) || f.children.some(id => byId.get(id).rank !== r + 1)) {
+        throw new Error('A family sits on one row and its children on the next');
+      }
+    }
+    const huddle = huddler(families, compare);
 
-    const expanded = layers.map(layer => layer.slice());
+    const expanded = layers.map(layer => huddle(layer, id => layer.indexOf(id)));
     const rankOf = new Map();
     expanded.forEach((layer, rank) => layer.forEach(id => rankOf.set(id, rank)));
     const widthOf = new Map(nodes.map(n => [n.id, n.width]));
@@ -419,6 +587,7 @@ var strati = (function () {
           return [id, adj.length ? adj.reduce((s, m) => s + pos.get(m), 0) / adj.length : old.get(id)];
         }));
         expanded[r].sort((a, b) => scores.get(a) - scores.get(b) || old.get(a) - old.get(b));
+        expanded[r] = huddle(expanded[r], id => scores.get(id));
         expanded[r].forEach((id, idx) => pos.set(id, idx));
       }
       const score = crossingCount(expanded);
@@ -650,23 +819,28 @@ var strati = (function () {
     const usedCols = Math.max(1, ...orderedReal.map(l => l.length));
     const gridCols = Number.isFinite(wrapLimit) ? wrapLimit : usedCols;
     const contentWidth = gridCols * cellWidth + Math.max(0, gridCols - 1) * gap;
-    const outWidth = requestedWidth ?? (contentWidth + padding * 2);
+    const outWidth = families.length
+      ? Math.max(requestedWidth ?? 0, contentWidth + padding * 2)
+      : requestedWidth ?? (contentWidth + padding * 2);
     const origin = (outWidth - contentWidth) / 2;
-    const rowTop = [], rowBottom = [];
-    let y = padding;
     for (const [rank, layer] of orderedReal.entries()) {
-      rowTop[rank] = y;
-      const height = Math.max(...layer.map(id => byId.get(id).height));
       const start = Math.floor((gridCols - layer.length) / 2);
       for (const [i, id] of layer.entries()) {
         const n = byId.get(id);
         n.column = start + i;
         n.x = origin + n.column * (cellWidth + gap) + (cellWidth - n.width) / 2;
-        n.y = y;
         if (rank === 0 && layer.length === 1) n.x = (outWidth - n.width) / 2;
       }
+    }
+    const lanes = familyLanes(families, byId, orderedReal);
+    const rowTop = [], rowBottom = [];
+    let y = padding;
+    for (const [rank, layer] of orderedReal.entries()) {
+      rowTop[rank] = y;
+      const height = Math.max(...layer.map(id => byId.get(id).height));
+      for (const id of layer) byId.get(id).y = y;
       rowBottom[rank] = y + height;
-      y += height + layerGap;
+      y += height + Math.max(layerGap, lanes.room(rank));
     }
 
     const rightEdge = origin + contentWidth;
@@ -676,9 +850,10 @@ var strati = (function () {
       return origin - gap / 2 + i * (cellWidth + gap);
     });
     const channels = rawChannels.filter(x => x > 2 && x < outWidth - 2);
+    const plain = edges.filter(e => !e.family);
     const trunks = new Map();
     for (const n of nodes) {
-      const relevant = edges.filter(e => e.from === n.id && e.to !== n.id).map(e => byId.get(e.to));
+      const relevant = plain.filter(e => e.from === n.id && e.to !== n.id).map(e => byId.get(e.to));
       if (!relevant.length) continue;
       const sx = n.x + n.width / 2;
       const targets = relevant.map(t => t.x + t.width / 2);
@@ -696,7 +871,7 @@ var strati = (function () {
     }
 
     const sourceRows = new Map(), targetRows = new Map();
-    for (const e of edges) {
+    for (const e of plain) {
       if (e.from === e.to) continue;
       const a = byId.get(e.from), b = byId.get(e.to);
       (sourceRows.get(a.rank) ?? sourceRows.set(a.rank, new Set()).get(a.rank)).add(a.id);
@@ -710,7 +885,7 @@ var strati = (function () {
       return 10 + (ids.length > 1 ? ids.indexOf(id) * bandBudget / (ids.length - 1) : 0);
     }
 
-    const routed = edges.map(e => {
+    const routed = plain.map(e => {
       const a = byId.get(e.from), b = byId.get(e.to);
       const sx = a.x + a.width / 2, tx = b.x + b.width / 2;
       if (a.id === b.id) {
@@ -751,11 +926,13 @@ var strati = (function () {
       return { ...e, points: simplify(pts), skippedLayers: b.rank - a.rank - 1, reversed: reversedSet.has(e.id) };
     });
 
-    const segments = mergeSegments(routed);
+    const hung = lanes.route(rowTop, rowBottom);
+    const segments = mergeSegments([...routed, ...hung.edges, ...hung.unions]);
     const totalHeight = Math.max(y - layerGap + padding, ...routed.flatMap(e => e.points.map(p => p.y + padding)));
     return {
       nodes: nodes.map(n => ({ id: n.id, x: n.x, y: n.y, width: n.width, height: n.height, rank: n.rank, depth: n.depth, column: n.column, band: n.band })),
-      edges: routed,
+      edges: [...routed, ...hung.edges],
+      ...(families.length ? { unions: hung.unions, families: hung.families } : {}),
       segments,
       junctions: junctions(segments),
       layers: orderedReal,
