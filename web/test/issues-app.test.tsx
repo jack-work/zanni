@@ -287,18 +287,11 @@ describe("the issues page: the tree", () => {
     expect(document.querySelector('[data-field="empty"]')).not.toBeNull();
   });
 
-  it("links to the graph and back, and leaves the graph route to the graph", async () => {
-    mount();
-    await shown([A, B, C]);
-    expect(document.querySelector<HTMLAnchorElement>(".ord-nav")!.getAttribute("href")).toBe("#/");
-  });
-
-  it("carries the same three page links as the other order pages, this one marked current", async () => {
+  it("carries the same page links as the asks board, this one marked current", async () => {
     mount();
     await shown([A, B, C]);
     const navs = [...document.querySelectorAll<HTMLAnchorElement>(".ord-bar nav .ord-nav")];
     expect(navs.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([
-      ["Work orders", "#/", null],
       ["Asks", "#/asks", null],
       ["Issues", "#/issues", "page"],
     ]);

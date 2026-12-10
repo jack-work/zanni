@@ -280,6 +280,13 @@ export function BoardPage({ open }: { open: string | undefined }) {
           <p className="ord-note">No door to figaro.</p>
         ) : link === "signedout" ? (
           <SignedOut client={client} />
+        ) : link === "closed" && !tree?.ready ? (
+          <div className="ord-note" role="alert" data-field="closed">
+            <p>The connection is closed.</p>
+            <Button variant="outline" size="compact" onClick={() => window.location.reload()}>
+              Reload
+            </Button>
+          </div>
         ) : tree?.error && tree.nodes.size === 0 ? (
           <p className="ord-note" role="alert" data-field="roster-unread">
             {"Could not read the roster of forms (" + tree.error + "), so this page cannot list any asks."}

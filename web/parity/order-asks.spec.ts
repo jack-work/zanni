@@ -138,14 +138,21 @@ test.describe("the asks board against the fake door", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the work orders page links to the board with its count", async ({ page }) => {
-    await visit(page, "");
-    const link = page.locator("[data-field=asks-link]");
-    await expect(link).toHaveText("Asks 4");
-    await link.click();
+  test("home is the board, and an ask's queue link opens its entry in a sheet over it", async ({ page }) => {
+    const { errors } = await visit(page, "");
     await expect(page.locator(".ord-ask")).toHaveCount(4);
-    await page.locator(".ord-nav", { hasText: "Work orders" }).click();
-    await expect(page.locator("[data-node]").first()).toBeVisible();
+    await expect(page.locator("[data-field=asks-link]")).toHaveText("Asks 4");
+    await expect(page.locator(".ord-nav", { hasText: "Work orders" })).toHaveCount(0);
+    const seam = askId("queue", WIDGET, "c0de-seam");
+    await ask(page, seam).locator(".ord-ask-head").click();
+    await ask(page, seam).getByRole("link", { name: "queue c0de0101 / c0de-seam" }).click();
+    await expect(page).toHaveURL(origin + "/#/" + encodeURIComponent(CROWN) + "/" + encodeURIComponent(WIDGET) + "/c0de-seam");
+    const sheet = page.getByRole("dialog", { name: "Work order" });
+    await expect(sheet.locator('.ord-detail[data-entry="c0de-seam"]')).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator(".ord-ask")).toHaveCount(4);
+    expect(errors).toEqual([]);
   });
 });
 
