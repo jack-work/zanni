@@ -1,6 +1,7 @@
 import "./tree.css";
 import "../../../assets/strati/strati.js";
 import "../../../assets/albero/albero.js";
+import { hangFromCouples, type Box } from "./hang";
 
 interface Person {
   readonly id: string;
@@ -11,25 +12,6 @@ interface Person {
   readonly line: string;
   readonly summary: string;
   readonly footer: string;
-}
-
-interface Box {
-  readonly id: string;
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-interface Edge {
-  readonly from: string;
-  readonly to: string;
-  readonly points: readonly Point[];
 }
 
 interface Family {
@@ -70,35 +52,6 @@ if (host && family && map) {
   const edges = hangFromCouples(laid.nodes, laid.edges, family.couples);
   const segments = strati.mergeSegments(edges);
   map.show({ ...laid, edges, segments, junctions: strati.junctions(segments), nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })), groups: [], labels: [] });
-}
-
-function hangFromCouples(nodes: readonly Box[], edges: readonly Edge[], couples: readonly [string, string][]): Edge[] {
-  const box = new Map(nodes.map((n) => [n.id, n]));
-  const beside = new Map<string, { key: string; x: number; y: number }>();
-  for (const [a, b] of couples) {
-    const one = box.get(a), two = box.get(b);
-    if (!one || !two || one.y !== two.y) continue;
-    const [left, right] = one.x < two.x ? [one, two] : [two, one];
-    if (nodes.some((n) => n.y === left.y && n.x > left.x && n.x < right.x)) continue;
-    const point = { key: a + "+" + b, x: Math.round((left.x + left.width + right.x) / 2), y: left.y + left.height / 2 };
-    beside.set(a, point);
-    beside.set(b, point);
-  }
-  const out: Edge[] = [];
-  const hung = new Set<string>();
-  for (const e of edges) {
-    const point = beside.get(e.from);
-    if (!point) {
-      out.push(e);
-      continue;
-    }
-    const seen = point.key + ">" + e.to;
-    if (hung.has(seen)) continue;
-    hung.add(seen);
-    const [, exit, ...rest] = e.points;
-    out.push({ ...e, from: point.key, points: [{ x: point.x, y: point.y }, { x: point.x, y: exit!.y }, ...rest] });
-  }
-  return out;
 }
 
 const cardOf = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`.ordine-node[data-role="${CSS.escape(id)}"]`);

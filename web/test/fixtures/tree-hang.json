@@ -1,0 +1,57 @@
+{
+  "about": "How the family tree hangs children from couples on the command map: every input (card boxes, the routed parent-to-child edges, the couples) and, per child, where its one stroke starts. A child of two parents who sit side by side starts at the midpoint of their marriage link; any other child keeps the stroke from each parent.",
+  "cases": [
+    {
+      "name": "a person in two couples side by side: each child hangs from its own parents' marriage, never the other one",
+      "nodes": [
+        { "id": "perpetua", "x": 24, "y": 24, "width": 236, "height": 132 },
+        { "id": "ignatius", "x": 290, "y": 24, "width": 236, "height": 132 },
+        { "id": "rosalind", "x": 556, "y": 24, "width": 236, "height": 132 },
+        { "id": "ottoline", "x": 24, "y": 210, "width": 236, "height": 132 },
+        { "id": "fitz", "x": 556, "y": 210, "width": 236, "height": 132 }
+      ],
+      "edges": [
+        { "from": "ignatius", "to": "ottoline", "points": [{ "x": 408, "y": 156 }, { "x": 408, "y": 180 }, { "x": 142, "y": 180 }, { "x": 142, "y": 210 }] },
+        { "from": "ignatius", "to": "fitz", "points": [{ "x": 408, "y": 156 }, { "x": 408, "y": 180 }, { "x": 674, "y": 180 }, { "x": 674, "y": 210 }] },
+        { "from": "perpetua", "to": "ottoline", "points": [{ "x": 142, "y": 156 }, { "x": 142, "y": 186 }, { "x": 142, "y": 186 }, { "x": 142, "y": 210 }] },
+        { "from": "rosalind", "to": "fitz", "points": [{ "x": 674, "y": 156 }, { "x": 674, "y": 186 }, { "x": 674, "y": 186 }, { "x": 674, "y": 210 }] }
+      ],
+      "couples": [["ignatius", "perpetua"], ["ignatius", "rosalind"]],
+      "hung": {
+        "ottoline": [{ "from": "ignatius+perpetua", "start": { "x": 275, "y": 90 } }],
+        "fitz": [{ "from": "ignatius+rosalind", "start": { "x": 541, "y": 90 } }]
+      }
+    },
+    {
+      "name": "a couple with a sibling between them keeps one stroke per parent",
+      "nodes": [
+        { "id": "cuthbert", "x": 24, "y": 24, "width": 236, "height": 132 },
+        { "id": "barnaby", "x": 290, "y": 24, "width": 236, "height": 132 },
+        { "id": "odile", "x": 556, "y": 24, "width": 236, "height": 132 },
+        { "id": "tamsin", "x": 290, "y": 210, "width": 236, "height": 132 }
+      ],
+      "edges": [
+        { "from": "cuthbert", "to": "tamsin", "points": [{ "x": 142, "y": 156 }, { "x": 142, "y": 180 }, { "x": 408, "y": 180 }, { "x": 408, "y": 210 }] },
+        { "from": "odile", "to": "tamsin", "points": [{ "x": 674, "y": 156 }, { "x": 674, "y": 186 }, { "x": 408, "y": 186 }, { "x": 408, "y": 210 }] }
+      ],
+      "couples": [["cuthbert", "odile"]],
+      "hung": {
+        "tamsin": [{ "from": "cuthbert", "start": { "x": 142, "y": 156 } }, { "from": "odile", "start": { "x": 674, "y": 156 } }]
+      }
+    },
+    {
+      "name": "a child with one parent on record keeps that parent's stroke",
+      "nodes": [
+        { "id": "jo", "x": 24, "y": 24, "width": 236, "height": 132 },
+        { "id": "ki", "x": 24, "y": 210, "width": 236, "height": 132 }
+      ],
+      "edges": [
+        { "from": "jo", "to": "ki", "points": [{ "x": 142, "y": 156 }, { "x": 142, "y": 180 }, { "x": 142, "y": 210 }] }
+      ],
+      "couples": [],
+      "hung": {
+        "ki": [{ "from": "jo", "start": { "x": 142, "y": 156 } }]
+      }
+    }
+  ]
+}
