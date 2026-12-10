@@ -4,7 +4,7 @@ import type { Dial } from "figaro-forms";
 
 const require = createRequire(import.meta.url);
 export const mock = require("../../examples/aria-mock.js") as {
-  create(o: { step?: number; pageBytes?: number; declared?: string[] }): MockCore;
+  create(o: { step?: number; pageBytes?: number; declared?: string[]; forms?: Record<string, unknown>; system?: Record<string, string>; pick?: { refuse: string } }): MockCore;
   EVIL: string;
   BIDI: string;
 };

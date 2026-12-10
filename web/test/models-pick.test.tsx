@@ -1,0 +1,100 @@
+import { readFileSync } from "node:fs";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { createStore, Provider } from "jotai";
+import { afterEach, describe, expect, it } from "vitest";
+import { AriaClient } from "figaro-forms/aria";
+import { App } from "../src/app";
+import { bootAtom } from "zanni-react/jotai";
+import { mock, type MockCore } from "./mock";
+
+interface Row {
+  name: string;
+  door?: { refuse: string };
+  open?: string[];
+  tap: string;
+  action: "confirm" | "cancel" | "none" | "absent";
+  expect: { offered: boolean; question?: string; bar?: string; calls: Record<string, string>[]; said?: string; expanded?: boolean; worn: string };
+}
+
+const fixture = JSON.parse(readFileSync("test/fixtures/models-pick.json", "utf8")) as { aria: string; worn: { provider: string; model: string }; catalog: Record<string, unknown>; rows: Row[] };
+
+let core: MockCore;
+let client: AriaClient;
+
+async function attend(door: Row["door"]) {
+  core = mock.create({ step: 1, pageBytes: 3000, forms: { "@models": fixture.catalog }, system: fixture.worn, ...(door ? { pick: door } : {}) });
+  expect(core.ids.main).toBe(fixture.aria);
+  client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+  window.location.hash = "#/home/" + core.ids.main;
+  const store = createStore();
+  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  render(
+    <Provider store={store}>
+      <App />
+    </Provider>,
+  );
+  await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).toBe("live"));
+  await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
+}
+
+const box = () => document.querySelector<HTMLTextAreaElement>("textarea.zr-input")!;
+const run = async (line: string) => {
+  fireEvent.change(box(), { target: { value: ":" } });
+  fireEvent.change(box(), { target: { value: line } });
+  await act(async () => {
+    fireEvent.keyDown(box(), { key: "Enter" });
+  });
+};
+const pit = () => document.querySelector<HTMLElement>(".zr-pit")!;
+const row = (id: string) => pit().querySelector<HTMLElement>(`.zr-pit-row[data-id="${CSS.escape(id)}"]`);
+const bar = (id: string) => row(id)?.parentElement?.querySelector<HTMLElement>(".fw-model-pick") ?? null;
+const picks = () => core.calls.filter((c) => c.method === "figaro.models.pick").map((c) => c.params);
+const worn = () => [...pit().querySelectorAll<HTMLElement>(".fw-model-row[aria-current='true']")].map((r) => r.dataset.id);
+
+afterEach(() => {
+  client?.close();
+  window.location.hash = "";
+  window.localStorage.clear();
+});
+
+describe("picking a model from the models view", () => {
+  for (const r of fixture.rows) {
+    it(r.name, async () => {
+      await attend(r.door);
+      await run("models");
+      await waitFor(() => expect(row(fixture.worn.provider + ":" + fixture.worn.model)).toBeTruthy());
+      for (const p of r.open ?? []) {
+        if (p === fixture.worn.provider) continue;
+        fireEvent.click(row(p)!);
+      }
+      if (r.action === "absent") {
+        expect(row(r.tap)).toBeNull();
+      } else {
+        await act(async () => {
+          fireEvent.click(row(r.tap)!);
+        });
+        const shown = bar(r.tap)!;
+        expect(shown.dataset.offered).toBe(String(r.expect.offered));
+        expect(shown.querySelector(".fw-model-use") !== null).toBe(r.expect.offered);
+        if (r.expect.question) expect(shown.querySelector(".fw-model-pick-question")!.textContent).toBe(r.expect.question);
+        if (r.expect.bar) expect(shown.textContent).toBe(r.expect.bar);
+        if (r.action === "confirm") {
+          await act(async () => {
+            fireEvent.click(shown.querySelector(".fw-model-use")!);
+          });
+          await waitFor(() => expect(bar(r.tap)!.textContent).toBe(r.expect.said));
+          expect(bar(r.tap)!.getAttribute("role")).toBe("status");
+        }
+        if (r.action === "cancel") {
+          await act(async () => {
+            fireEvent.click(shown.querySelector(".fw-model-cancel")!);
+          });
+        }
+      }
+      if (r.expect.expanded !== undefined) expect(row(r.tap)!.getAttribute("aria-expanded")).toBe(String(r.expect.expanded));
+      await waitFor(() => expect(worn()).toEqual([r.expect.worn]));
+      await new Promise((ok) => setTimeout(ok, 30));
+      expect(picks()).toEqual(r.expect.calls);
+    });
+  }
+});
