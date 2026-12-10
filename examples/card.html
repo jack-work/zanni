@@ -1024,7 +1024,11 @@ body.hefting .heft-lift { z-index: 9999; }
     parla-bob 3.3s ease-in-out infinite alternate;
 }
 .parla-bubble.parla-again { animation-name: parla-pop-again, parla-teeter, parla-bob; }
-.parla-bubble.parla-ahem { font-family: var(--fontpack-mono, monospace); font-size: 24px; letter-spacing: 0.06em; }
+.parla-bubble.parla-ahem {
+  font-family: var(--fontpack-mono, monospace);
+  font-size: 24px;
+  letter-spacing: 0.06em;
+}
 
 @keyframes parla-pop {
   from { opacity: 0; transform: rotate(var(--parla-tilt)) scale(0.6); }
@@ -1113,7 +1117,11 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
         hush();
         quipping = true;
         show(text);
-        quipTimer = setTimeout(function () { quipping = false; quipTimer = null; show(resting); }, ms || 3500);
+        quipTimer = setTimeout(function () {
+          quipping = false;
+          quipTimer = null;
+          show(resting);
+        }, ms || 3500);
       },
       interrupt: function (text) {
         if (ahemTimer) { pending = text; return; }
@@ -1121,7 +1129,11 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
         hush();
         pending = text;
         show(AHEM, 'parla-wiggle');
-        ahemTimer = setTimeout(function () { var t = pending; ahemTimer = pending = null; show(t); }, AHEM_MS);
+        ahemTimer = setTimeout(function () {
+          var t = pending;
+          ahemTimer = pending = null;
+          show(t);
+        }, AHEM_MS);
       },
       rest: function () { hush(); show(resting); },
       wiggle: function () { animate('parla-wiggle'); },

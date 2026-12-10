@@ -37,7 +37,11 @@
         hush();
         quipping = true;
         show(text);
-        quipTimer = setTimeout(function () { quipping = false; quipTimer = null; show(resting); }, ms || 3500);
+        quipTimer = setTimeout(function () {
+          quipping = false;
+          quipTimer = null;
+          show(resting);
+        }, ms || 3500);
       },
       interrupt: function (text) {
         if (ahemTimer) { pending = text; return; }
@@ -45,7 +49,11 @@
         hush();
         pending = text;
         show(AHEM, 'parla-wiggle');
-        ahemTimer = setTimeout(function () { var t = pending; ahemTimer = pending = null; show(t); }, AHEM_MS);
+        ahemTimer = setTimeout(function () {
+          var t = pending;
+          ahemTimer = pending = null;
+          show(t);
+        }, AHEM_MS);
       },
       rest: function () { hush(); show(resting); },
       wiggle: function () { animate('parla-wiggle'); },
