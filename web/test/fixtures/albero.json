@@ -1,32 +1,104 @@
 {
-  "about": "albero, the command map's renderer, on invented cards and strokes. A card case gives the card spec and its box, and the element albero must draw: the article's classes, data-role and placement, the pick button's pressed state and the subline's parts in order, the summary, and the footer button. A lines case gives a laid-out graph and a selection, and the strokes, junction dots and arrow tips albero must draw.",
+  "about": "albero, the command map's renderer, on invented cards and strokes. A card case gives the card spec and its box, and the element albero must draw: the article's classes, data-role and placement, the pick button's pressed state and the subline's parts in order, the summary, and the footer button. A lines case gives a laid-out graph and a selection, and the strokes, junction dots and arrow tips albero must draw. A focus case focuses a card's pick or fold button, redraws, and names the card and button that must hold focus after.",
   "cards": [
     {
       "name": "a plain lead card: title, status square, subline and state, summary, no footer",
-      "spec": { "id": "c0de-lead", "title": "North Ward", "mark": "idle", "line": "warden-sable", "state": "idle", "summary": "Keeps the north gate" },
-      "box": { "kind": "lead", "x": 40, "y": 224, "width": 200, "height": 118 },
+      "spec": {
+        "id": "c0de-lead",
+        "title": "North Ward",
+        "mark": "idle",
+        "line": "warden-sable",
+        "state": "idle",
+        "summary": "Keeps the north gate"
+      },
+      "box": {
+        "kind": "lead",
+        "x": 40,
+        "y": 224,
+        "width": 200,
+        "height": 118
+      },
       "card": {
-        "classes": ["ordine-node", "ordine-lead"],
+        "classes": [
+          "ordine-node",
+          "ordine-lead"
+        ],
         "role": "c0de-lead",
-        "style": { "left": "40px", "top": "224px", "width": "200px", "height": "118px" },
+        "style": {
+          "left": "40px",
+          "top": "224px",
+          "width": "200px",
+          "height": "118px"
+        },
         "pressed": "false",
-        "subline": ["i.ordine-dot ordine-idle", "span:warden-sable", "span.ordine-state:idle"],
+        "subline": [
+          "i.ordine-dot ordine-idle",
+          "span:warden-sable",
+          "span.ordine-state:idle"
+        ],
         "summary": "Keeps the north gate",
         "footer": null
       }
     },
     {
       "name": "a flag replaces the state, the marks become classes, and a footer is a fold button",
-      "spec": { "id": "c0de-root", "title": "Crown", "mark": "", "line": "Visible root", "flag": { "text": "drift 2", "tone": "warn" }, "state": "idle", "summary": "", "picked": true, "open": true, "match": true, "quiet": true, "footer": { "text": "2 staff", "label": "Close Crown: 2 staff", "expanded": true, "tip": "Close this lead." } },
-      "box": { "kind": "root", "x": 450, "y": 32, "width": 224, "height": 104 },
+      "spec": {
+        "id": "c0de-root",
+        "title": "Crown",
+        "mark": "",
+        "line": "Visible root",
+        "flag": {
+          "text": "drift 2",
+          "tone": "warn"
+        },
+        "state": "idle",
+        "summary": "",
+        "picked": true,
+        "open": true,
+        "match": true,
+        "quiet": true,
+        "footer": {
+          "text": "2 staff",
+          "label": "Close Crown: 2 staff",
+          "expanded": true,
+          "tip": "Close this lead."
+        }
+      },
+      "box": {
+        "kind": "root",
+        "x": 450,
+        "y": 32,
+        "width": 224,
+        "height": 104
+      },
       "card": {
-        "classes": ["ordine-node", "ordine-root", "ordine-open", "ordine-picked", "ordine-match", "ordine-quiet"],
+        "classes": [
+          "ordine-node",
+          "ordine-root",
+          "ordine-open",
+          "ordine-picked",
+          "ordine-match",
+          "ordine-quiet"
+        ],
         "role": "c0de-root",
-        "style": { "left": "450px", "top": "32px", "width": "224px", "height": "104px" },
+        "style": {
+          "left": "450px",
+          "top": "32px",
+          "width": "224px",
+          "height": "104px"
+        },
         "pressed": "true",
-        "subline": ["span:Visible root", "span.ordine-drift ordine-drift-warn:drift 2"],
+        "subline": [
+          "span:Visible root",
+          "span.ordine-drift ordine-drift-warn:drift 2"
+        ],
         "summary": null,
-        "footer": { "expanded": "true", "label": "Close Crown: 2 staff", "text": "2 staff", "tip": "Close this lead." }
+        "footer": {
+          "expanded": "true",
+          "label": "Close Crown: 2 staff",
+          "text": "2 staff",
+          "tip": "Close this lead."
+        }
       }
     }
   ],
@@ -35,39 +107,209 @@
       "name": "unselected: every merged stroke, every junction and one tip per edge, nothing active",
       "selected": null,
       "graph": {
-        "width": 400, "height": 300, "nodes": [],
+        "width": 400,
+        "height": 300,
+        "nodes": [],
         "edges": [
-          { "from": "a", "to": "b", "points": [{ "x": 200, "y": 100 }, { "x": 200, "y": 150 }, { "x": 100, "y": 150 }, { "x": 100, "y": 200 }] },
-          { "from": "a", "to": "c", "points": [{ "x": 200, "y": 100 }, { "x": 200, "y": 150 }, { "x": 300, "y": 150 }, { "x": 300, "y": 200 }] }
+          {
+            "from": "a",
+            "to": "b",
+            "points": [
+              {
+                "x": 200,
+                "y": 100
+              },
+              {
+                "x": 200,
+                "y": 150
+              },
+              {
+                "x": 100,
+                "y": 150
+              },
+              {
+                "x": 100,
+                "y": 200
+              }
+            ]
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "points": [
+              {
+                "x": 200,
+                "y": 100
+              },
+              {
+                "x": 200,
+                "y": 150
+              },
+              {
+                "x": 300,
+                "y": 150
+              },
+              {
+                "x": 300,
+                "y": 200
+              }
+            ]
+          }
         ],
         "segments": [
-          { "x1": 200, "y1": 100, "x2": 200, "y2": 150 },
-          { "x1": 100, "y1": 150, "x2": 300, "y2": 150 },
-          { "x1": 100, "y1": 150, "x2": 100, "y2": 200 },
-          { "x1": 300, "y1": 150, "x2": 300, "y2": 200 }
+          {
+            "x1": 200,
+            "y1": 100,
+            "x2": 200,
+            "y2": 150
+          },
+          {
+            "x1": 100,
+            "y1": 150,
+            "x2": 300,
+            "y2": 150
+          },
+          {
+            "x1": 100,
+            "y1": 150,
+            "x2": 100,
+            "y2": 200
+          },
+          {
+            "x1": 300,
+            "y1": 150,
+            "x2": 300,
+            "y2": 200
+          }
         ],
-        "junctions": [{ "x": 200, "y": 150 }]
+        "junctions": [
+          {
+            "x": 200,
+            "y": 150
+          }
+        ]
       },
-      "draws": { "ordine-command": 4, "ordine-junction": 1, "ordine-command ordine-tip": 2, "ordine-active": 0, "ordine-active ordine-tip": 0 }
+      "draws": {
+        "ordine-command": 4,
+        "ordine-junction": 1,
+        "ordine-command ordine-tip": 2,
+        "ordine-active": 0,
+        "ordine-active ordine-tip": 0
+      }
     },
     {
       "name": "a selected node adds its own strokes and tips over the rest",
       "selected": "c",
       "graph": {
-        "width": 400, "height": 300, "nodes": [],
+        "width": 400,
+        "height": 300,
+        "nodes": [],
         "edges": [
-          { "from": "a", "to": "b", "points": [{ "x": 200, "y": 100 }, { "x": 200, "y": 150 }, { "x": 100, "y": 150 }, { "x": 100, "y": 200 }] },
-          { "from": "a", "to": "c", "points": [{ "x": 200, "y": 100 }, { "x": 200, "y": 150 }, { "x": 300, "y": 150 }, { "x": 300, "y": 200 }] }
+          {
+            "from": "a",
+            "to": "b",
+            "points": [
+              {
+                "x": 200,
+                "y": 100
+              },
+              {
+                "x": 200,
+                "y": 150
+              },
+              {
+                "x": 100,
+                "y": 150
+              },
+              {
+                "x": 100,
+                "y": 200
+              }
+            ]
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "points": [
+              {
+                "x": 200,
+                "y": 100
+              },
+              {
+                "x": 200,
+                "y": 150
+              },
+              {
+                "x": 300,
+                "y": 150
+              },
+              {
+                "x": 300,
+                "y": 200
+              }
+            ]
+          }
         ],
         "segments": [
-          { "x1": 200, "y1": 100, "x2": 200, "y2": 150 },
-          { "x1": 100, "y1": 150, "x2": 300, "y2": 150 },
-          { "x1": 100, "y1": 150, "x2": 100, "y2": 200 },
-          { "x1": 300, "y1": 150, "x2": 300, "y2": 200 }
+          {
+            "x1": 200,
+            "y1": 100,
+            "x2": 200,
+            "y2": 150
+          },
+          {
+            "x1": 100,
+            "y1": 150,
+            "x2": 300,
+            "y2": 150
+          },
+          {
+            "x1": 100,
+            "y1": 150,
+            "x2": 100,
+            "y2": 200
+          },
+          {
+            "x1": 300,
+            "y1": 150,
+            "x2": 300,
+            "y2": 200
+          }
         ],
-        "junctions": [{ "x": 200, "y": 150 }]
+        "junctions": [
+          {
+            "x": 200,
+            "y": 150
+          }
+        ]
       },
-      "draws": { "ordine-command": 4, "ordine-junction": 1, "ordine-command ordine-tip": 2, "ordine-active": 3, "ordine-active ordine-tip": 1 }
+      "draws": {
+        "ordine-command": 4,
+        "ordine-junction": 1,
+        "ordine-command ordine-tip": 2,
+        "ordine-active": 3,
+        "ordine-active ordine-tip": 1
+      }
+    }
+  ],
+  "focus": [
+    {
+      "name": "the pick button keeps focus across a redraw",
+      "card": "c0de-b",
+      "button": "ordine-pick",
+      "after": {
+        "card": "c0de-b",
+        "button": "ordine-pick"
+      }
+    },
+    {
+      "name": "the fold button keeps focus across a redraw",
+      "card": "c0de-b",
+      "button": "ordine-fold",
+      "after": {
+        "card": "c0de-b",
+        "button": "ordine-fold"
+      }
     }
   ]
 }
