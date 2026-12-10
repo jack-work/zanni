@@ -1130,9 +1130,9 @@ var ordine = (function () {
       const mine = ++generation;
       const shown = last === 'current' || last === 'stale';
       const holding = quiet === true && shown && orders.length > 0;
-      const request = {
+      const request = () => ({
         headers: options.headers || {}, credentials: 'same-origin', cache: 'no-store',
-      };
+      });
       if (!holding) {
         orders = [];
         show({ status: last === 'loading' ? 'loading' : 'resyncing' });
@@ -1140,7 +1140,7 @@ var ordine = (function () {
       const failed = () => show({ status: holding ? 'stale' : 'unavailable' });
       let res, body;
       try {
-        res = await fetchFn(url, request);
+        res = await fetchFn(url, request());
       } catch (_) {
         return mine === generation && !closed ? failed() : 'superseded';
       }
@@ -1162,7 +1162,7 @@ var ordine = (function () {
         driftBody = null;
         driftReason = '';
         try {
-          const d = await fetchFn(driftUrl, request);
+          const d = await fetchFn(driftUrl, request());
           if (mine !== generation || closed) return 'superseded';
           if (d.status !== 200) driftReason = 'HTTP ' + d.status;
           else driftBody = await d.json();
