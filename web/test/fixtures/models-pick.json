@@ -79,6 +79,31 @@
       }
     },
     {
+      "name": "after a written pick, attending another figaro shows its own model and no stale answer",
+      "tap": "acme:quill-fast",
+      "action": "confirm",
+      "then": {
+        "attend": "c0ffee02c0ffee02c0ffee02c0ffee02"
+      },
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
+        "said": "Written: this figaro now uses acme quill-fast.",
+        "after": {
+          "said": null,
+          "worn": "acme:quill-1"
+        },
+        "worn": "acme:quill-fast"
+      }
+    },
+    {
       "name": "under StrictMode's double effects a written pick still shows its answer",
       "strict": true,
       "tap": "acme:quill-fast",
@@ -355,7 +380,7 @@
       }
     },
     {
-      "name": "a hidden model has no row to tap",
+      "name": "guard, green before this lane: a hidden model has no row to tap",
       "tap": "acme:quill-secret",
       "action": "absent",
       "expect": {

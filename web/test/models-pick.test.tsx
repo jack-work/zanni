@@ -14,9 +14,10 @@ interface Row {
   open?: string[];
   link?: "down";
   strict?: boolean;
+  then?: { attend: string };
   tap: string;
   action: "confirm" | "held" | "cancel" | "none" | "absent";
-  expect: { offered: boolean; question?: string; bar?: string; calls: Record<string, string>[]; said?: string; asking?: string; expanded?: boolean; worn: string };
+  expect: { offered: boolean; question?: string; bar?: string; calls: Record<string, string>[]; said?: string; asking?: string; expanded?: boolean; worn: string; after?: { said: null; worn: string } };
 }
 
 const fixture = JSON.parse(readFileSync("test/fixtures/models-pick.json", "utf8")) as { aria: string; worn: { provider: string; model: string }; catalog: Record<string, unknown>; rows: Row[] };
@@ -119,6 +120,13 @@ describe("picking a model from the models view", () => {
       await waitFor(() => expect(worn()).toEqual([r.expect.worn]));
       await new Promise((ok) => setTimeout(ok, 30));
       expect(picks()).toEqual(r.expect.calls);
+      if (r.then) {
+        act(() => {
+          window.location.hash = "#/home/" + r.then!.attend;
+        });
+        await waitFor(() => expect(document.querySelector(".fw-pit-fact[data-key='system.model'] dd")?.textContent).toBe(r.expect.after!.worn.split(":")[1]));
+        expect(document.querySelector(".fw-model-said")).toBeNull();
+      }
     });
   }
 });
