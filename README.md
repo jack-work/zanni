@@ -83,9 +83,9 @@ box.
 `checks.line-length` (in both tiers) holds component sources (JS, TS, TSX
 and CSS under `assets/` and `web/src`) to 100 columns, the width most of the
 code already kept. `line-length.json` names the roots, the generated files it
-skips and the files still pending a cleanup; a pending file that comes clean
-fails until it leaves the list. `bin/zanni-line-length --all` shows every
-line still over.
+skips and, under pending, each file still owed with its count of long lines. A
+pending file fails if its count grows, and fails until its count is lowered
+when it shrinks. `bin/zanni-line-length --all` shows every line still over.
 
 ## Provenance
 

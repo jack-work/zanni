@@ -7,9 +7,10 @@ const USAGE = `usage: zanni-line-length [--config FILE] [--root DIR] [--all]
 
 Flags every line longer than the config's max in the component sources it names
 (roots and extensions), as path:line: columns. Files under "generated" are skipped.
-Files under "pending" are known debt: their lines are counted, not failed, and a
-pending file with nothing left to flag fails so the list only shrinks. --all fails
-on pending files too. Exit 0 clean, 1 on a flagged line or a stale list, 2 on usage.
+"pending" maps a file of known debt to its count of long lines: those lines are
+counted, not failed, but a file over its count fails, and one under it fails until
+the count is lowered, so the debt only shrinks. --all fails on pending files too.
+Exit 0 clean, 1 on a flagged line or a wrong count, 2 on usage.
 `;
 
 function parseArgs(argv) {
@@ -53,17 +54,19 @@ function longLines(text, max) {
 
 function lint(root, config, all) {
   const generated = new Set(config.generated || []);
-  const pending = new Set(config.pending || []);
-  const report = { failed: [], pending: [], stale: [], missing: [] };
+  const pending = new Map(Object.entries(config.pending || {}));
+  const report = { failed: [], pending: [], grown: [], shrunk: [], missing: [] };
   const files = sources(root, config).filter((f) => !generated.has(f));
-  for (const f of [...generated, ...pending]) {
+  for (const f of [...generated, ...pending.keys()]) {
     if (!fs.existsSync(path.join(root, f))) report.missing.push(f);
   }
   for (const file of files) {
     const hits = longLines(fs.readFileSync(path.join(root, file), 'utf8'), config.max)
       .map((h) => ({ file, ...h }));
     const owed = pending.has(file) && !all;
-    if (owed && hits.length === 0) report.stale.push(file);
+    const allowed = pending.get(file);
+    if (owed && hits.length > allowed) report.grown.push({ file, count: hits.length, allowed });
+    if (owed && hits.length < allowed) report.shrunk.push({ file, count: hits.length, allowed });
     (owed ? report.pending : report.failed).push(...hits);
   }
   return report;
@@ -72,7 +75,14 @@ function lint(root, config, all) {
 function print(report, max) {
   const out = [];
   for (const h of report.failed) out.push(`${h.file}:${h.line}: ${h.columns} > ${max}`);
-  for (const f of report.stale) out.push(`${f}: pending but clean, remove it from pending`);
+  for (const g of report.grown) {
+    out.push(`${g.file}: ${g.count} lines over ${max}, pending allows ${g.allowed}`);
+  }
+  for (const g of report.shrunk) {
+    out.push(g.count === 0
+      ? `${g.file}: pending but clean, remove it from pending`
+      : `${g.file}: ${g.count} lines over ${max}, lower its pending count from ${g.allowed}`);
+  }
   for (const f of report.missing) out.push(`${f}: listed in the config but missing`);
   const files = (hits) => new Set(hits.map((h) => h.file)).size;
   out.push(`zanni-line-length: ${report.failed.length} lines over ${max} ` +
@@ -97,7 +107,8 @@ function main() {
   const config = JSON.parse(fs.readFileSync(opts.config || path.join(root, 'line-length.json'), 'utf8'));
   const report = lint(root, config, opts.all);
   process.stdout.write(print(report, config.max));
-  const bad = report.failed.length + report.stale.length + report.missing.length;
+  const bad = report.failed.length + report.grown.length + report.shrunk.length
+    + report.missing.length;
   process.exit(bad ? 1 : 0);
 }
 
