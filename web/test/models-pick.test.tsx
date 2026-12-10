@@ -9,7 +9,7 @@ import { mock, type MockCore } from "./mock";
 
 interface Row {
   name: string;
-  door?: { refuse: string };
+  door?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number };
   open?: string[];
   tap: string;
   action: "confirm" | "cancel" | "none" | "absent";
@@ -22,9 +22,10 @@ let core: MockCore;
 let client: AriaClient;
 
 async function attend(door: Row["door"]) {
-  core = mock.create({ step: 1, pageBytes: 3000, forms: { "@models": fixture.catalog }, system: fixture.worn, ...(door ? { pick: door } : {}) });
+  const { callTimeoutMs, ...pick } = door ?? {};
+  core = mock.create({ step: 1, pageBytes: 3000, forms: { "@models": fixture.catalog }, system: fixture.worn, ...(door ? { pick } : {}) });
   expect(core.ids.main).toBe(fixture.aria);
-  client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+  client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40, ...(callTimeoutMs ? { callTimeoutMs } : {}) });
   window.location.hash = "#/home/" + core.ids.main;
   const store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });

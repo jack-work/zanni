@@ -1,7 +1,8 @@
 import { Button, PitList, PitRow, glyphs } from "../../index";
+import { RpcError } from "figaro-forms";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PICK_METHOD, catalogOf, displayName, isWorn, modelFacts, pickParams, pickQuestion, pickRefused, pickWritten, providerStatus, whyNotOffered, wornOf, type ModelEntry, type ProviderListing, type Worn } from "../lib/models";
+import { PICK_METHOD, catalogOf, displayName, isWorn, modelFacts, pickParams, pickQuestion, pickRefused, pickUnanswered, pickWritten, providerStatus, whyNotOffered, wornOf, type ModelEntry, type ProviderListing, type Worn } from "../lib/models";
 import { fmtTokens } from "../lib/status";
 import { boundStateAtom, modelsStateAtom } from "../state/pit";
 import { attendedAtom } from "../state/route";
@@ -115,9 +116,17 @@ export function ModelsView() {
   const use = (provider: string, model: string) => {
     if (!attended || asking) return;
     setAsking(true);
-    attended.client.connection.call(PICK_METHOD, pickParams(attended.aria, provider, model)).then(
-      () => live.current && (setAsking(false), setSaid(pickWritten(provider, model))),
-      (err: unknown) => live.current && (setAsking(false), setSaid(pickRefused(err))),
+    const { client, aria } = attended;
+    const done = (text: string) => live.current && (setAsking(false), setSaid(text));
+    client.connection.call(PICK_METHOD, pickParams(aria, provider, model)).then(
+      () => done(pickWritten(provider, model)),
+      (err: unknown) => {
+        if (err instanceof RpcError) return done(pickRefused(err));
+        client.connection.call<{ snapshot?: unknown }>("figaro.form", { figaro_id: aria }).then(
+          (form) => done(pickUnanswered(err, provider, model, wornOf(form?.snapshot))),
+          () => done(pickUnanswered(err, provider, model, undefined)),
+        );
+      },
     );
   };
   const pick: Pick | null = attended ? { asking, said, onUse: use, onCancel: () => setShown("") } : null;

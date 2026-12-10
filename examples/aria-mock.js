@@ -511,6 +511,7 @@
       },
       'figaro.models.pick': function (c, id, p) {
         if (o.pick && o.pick.refuse) { fail(c, id, -32020, o.pick.refuse); return; }
+        if (o.pick && o.pick.hold) return;
         var a = core.arias[p.figaro_id];
         if (!a) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
         if (!listedModel(p.provider, p.model)) { fail(c, id, -32000, 'models pick: ' + p.provider + ' has no listed model "' + p.model + '"'); return; }
@@ -518,6 +519,7 @@
         root.system = Object.assign({}, root.system, { provider: p.provider, model: p.model });
         a.edited = root;
         core.picks = (core.picks || []).concat([{ id: p.figaro_id, provider: p.provider, model: p.model }]);
+        if (o.pick && o.pick.drop) { core.drop(); return; }
         reply(c, id, { provider: p.provider, model: p.model });
         pushForm(p.figaro_id);
       },

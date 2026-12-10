@@ -165,6 +165,16 @@ export function pickWritten(provider: string, model: string): string {
 }
 
 export function pickRefused(err: unknown): string {
-  const reason = err instanceof Error && err.message ? err.message : typeof err === "string" && err ? err : "no answer from the door";
-  return "Refused: " + reason;
+  return "Refused: " + reasonOf(err);
+}
+
+export function reasonOf(err: unknown): string {
+  return err instanceof Error && err.message ? err.message : typeof err === "string" && err ? err : "no reason given";
+}
+
+export function pickUnanswered(err: unknown, provider: string, model: string, reread: Worn | undefined): string {
+  const head = "No answer (" + reasonOf(err) + ")";
+  if (!reread) return head + ": whether the pick was written is unknown.";
+  if (isWorn(reread, provider, model)) return head + ", but this figaro now uses " + provider + " " + model + ": the pick was written.";
+  return head + ": this figaro still uses " + (reread.provider || "no provider") + " " + (reread.model || "no model") + "; the pick may yet land.";
 }

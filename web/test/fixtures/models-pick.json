@@ -1,19 +1,63 @@
 {
   "aria": "c0ffee01c0ffee01c0ffee01c0ffee01",
-  "worn": { "provider": "acme", "model": "quill-1" },
+  "worn": {
+    "provider": "acme",
+    "model": "quill-1"
+  },
   "catalog": {
     "acme": {
       "ir": 3,
       "models": {
-        "quill-1": { "name": "Quill 1", "context": { "default": 200000 } },
-        "quill-fast": { "name": "Quill Fast" },
-        "quill-secret": { "name": "Quill Secret", "hidden": true }
+        "quill-1": {
+          "name": "Quill 1",
+          "context": {
+            "default": 200000
+          }
+        },
+        "quill-fast": {
+          "name": "Quill Fast"
+        },
+        "quill-secret": {
+          "name": "Quill Secret",
+          "hidden": true
+        }
       },
-      "upstreams": { "relay": { "models": { "quill-2": { "name": "Quill 2" } } } }
+      "upstreams": {
+        "relay": {
+          "models": {
+            "quill-2": {
+              "name": "Quill 2"
+            }
+          }
+        }
+      }
     },
-    "zeta": { "ir": 3, "error": "zeta: sign-in expired", "models": { "nimbus-2": { "name": "Nimbus 2" } } },
-    "olden": { "ir": 2, "models": { "relic-1": { "name": "Relic 1" } } },
-    "idle": { "ir": 3, "catalog_off": true, "models": { "dormant-1": { "name": "Dormant 1" } } }
+    "zeta": {
+      "ir": 3,
+      "error": "zeta: sign-in expired",
+      "models": {
+        "nimbus-2": {
+          "name": "Nimbus 2"
+        }
+      }
+    },
+    "olden": {
+      "ir": 2,
+      "models": {
+        "relic-1": {
+          "name": "Relic 1"
+        }
+      }
+    },
+    "idle": {
+      "ir": 3,
+      "catalog_off": true,
+      "models": {
+        "dormant-1": {
+          "name": "Dormant 1"
+        }
+      }
+    }
   },
   "rows": [
     {
@@ -23,33 +67,55 @@
       "expect": {
         "offered": true,
         "question": "Use acme quill-fast for this figaro?",
-        "calls": [{ "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01", "provider": "acme", "model": "quill-fast" }],
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
         "said": "Written: this figaro now uses acme quill-fast.",
         "worn": "acme:quill-fast"
       }
     },
     {
       "name": "an upstream model is picked by its slash id",
-      "open": ["acme"],
+      "open": [
+        "acme"
+      ],
       "tap": "acme:relay/quill-2",
       "action": "confirm",
       "expect": {
         "offered": true,
         "question": "Use acme relay/quill-2 for this figaro?",
-        "calls": [{ "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01", "provider": "acme", "model": "relay/quill-2" }],
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "relay/quill-2"
+          }
+        ],
         "said": "Written: this figaro now uses acme relay/quill-2.",
         "worn": "acme:relay/quill-2"
       }
     },
     {
       "name": "a provider whose last refresh failed still offers what it listed",
-      "open": ["zeta"],
+      "open": [
+        "zeta"
+      ],
       "tap": "zeta:nimbus-2",
       "action": "confirm",
       "expect": {
         "offered": true,
         "question": "Use zeta nimbus-2 for this figaro?",
-        "calls": [{ "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01", "provider": "zeta", "model": "nimbus-2" }],
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "zeta",
+            "model": "nimbus-2"
+          }
+        ],
         "said": "Written: this figaro now uses zeta nimbus-2.",
         "worn": "zeta:nimbus-2"
       }
@@ -58,59 +124,147 @@
       "name": "cancel asks nothing and closes the model",
       "tap": "acme:quill-fast",
       "action": "cancel",
-      "expect": { "offered": true, "question": "Use acme quill-fast for this figaro?", "calls": [], "expanded": false, "worn": "acme:quill-1" }
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [],
+        "expanded": false,
+        "worn": "acme:quill-1"
+      }
     },
     {
       "name": "a gateway that does not pass the method refuses once, in its own words, with no retry",
-      "door": { "refuse": "bridge: figaro.models.pick is not allowed" },
+      "door": {
+        "refuse": "bridge: figaro.models.pick is not allowed"
+      },
       "tap": "acme:quill-fast",
       "action": "confirm",
       "expect": {
         "offered": true,
         "question": "Use acme quill-fast for this figaro?",
-        "calls": [{ "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01", "provider": "acme", "model": "quill-fast" }],
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
         "said": "Refused: bridge: figaro.models.pick is not allowed",
         "worn": "acme:quill-1"
       }
     },
     {
       "name": "a daemon refusal is shown in the daemon's words",
-      "door": { "refuse": "models pick: set on c0ffee01c0ffee01c0ffee01c0ffee01 denied to this principal" },
+      "door": {
+        "refuse": "models pick: set on c0ffee01c0ffee01c0ffee01c0ffee01 denied to this principal"
+      },
       "tap": "acme:quill-fast",
       "action": "confirm",
       "expect": {
         "offered": true,
         "question": "Use acme quill-fast for this figaro?",
-        "calls": [{ "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01", "provider": "acme", "model": "quill-fast" }],
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
         "said": "Refused: models pick: set on c0ffee01c0ffee01c0ffee01c0ffee01 denied to this principal",
         "worn": "acme:quill-1"
+      }
+    },
+    {
+      "name": "a pick that gets no answer in time is not called refused: a re-read says the figaro still wears its old model",
+      "door": {
+        "hold": true,
+        "callTimeoutMs": 80
+      },
+      "tap": "acme:quill-fast",
+      "action": "confirm",
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
+        "said": "No answer (figaro.models.pick: no answer in 80 ms): this figaro still uses acme quill-1; the pick may yet land.",
+        "worn": "acme:quill-1"
+      }
+    },
+    {
+      "name": "a pick whose connection drops before the answer is not called refused: a re-read after reconnecting shows it was written",
+      "door": {
+        "drop": true
+      },
+      "tap": "acme:quill-fast",
+      "action": "confirm",
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
+        "said": "No answer (connection lost: connection dropped), but this figaro now uses acme quill-fast: the pick was written.",
+        "worn": "acme:quill-fast"
       }
     },
     {
       "name": "the worn model is not offered again",
       "tap": "acme:quill-1",
       "action": "none",
-      "expect": { "offered": false, "bar": "This figaro wears it now.", "calls": [], "worn": "acme:quill-1" }
+      "expect": {
+        "offered": false,
+        "bar": "This figaro wears it now.",
+        "calls": [],
+        "worn": "acme:quill-1"
+      }
     },
     {
       "name": "a provider listed in an older catalog form is not offered, since the daemon refuses it",
-      "open": ["olden"],
+      "open": [
+        "olden"
+      ],
       "tap": "olden:relic-1",
       "action": "none",
-      "expect": { "offered": false, "bar": "Not offered: the daemon lists this provider in a form this view does not read.", "calls": [], "worn": "acme:quill-1" }
+      "expect": {
+        "offered": false,
+        "bar": "Not offered: the daemon lists this provider in a form this view does not read.",
+        "calls": [],
+        "worn": "acme:quill-1"
+      }
     },
     {
       "name": "a provider with its catalog off is not offered",
-      "open": ["idle"],
+      "open": [
+        "idle"
+      ],
       "tap": "idle:dormant-1",
       "action": "none",
-      "expect": { "offered": false, "bar": "Not offered: this provider's catalog is off.", "calls": [], "worn": "acme:quill-1" }
+      "expect": {
+        "offered": false,
+        "bar": "Not offered: this provider's catalog is off.",
+        "calls": [],
+        "worn": "acme:quill-1"
+      }
     },
     {
       "name": "a hidden model has no row to tap",
       "tap": "acme:quill-secret",
       "action": "absent",
-      "expect": { "offered": false, "calls": [], "worn": "acme:quill-1" }
+      "expect": {
+        "offered": false,
+        "calls": [],
+        "worn": "acme:quill-1"
+      }
     }
   ]
 }
