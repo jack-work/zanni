@@ -53,7 +53,9 @@ const result = strati.layout({
    `{ id, partners: [a] | [a, b], children: [...] }`. Partners share a row
    (a married-in partner joins the other's row) and their children sit on the
    next one; rows do not wrap. Couples sit side by side, a person in two
-   couples between both spouses. Each couple gets a marriage line between the
+   couples between both spouses. Instead of the column grid, each row keeps
+   its order and slides: children centre under their family's port, parents
+   centre over their children, alternating down and up three times. Each couple gets a marriage line between the
    two cards and a port at its midpoint; a family of one (or a couple that
    cannot sit together) gets a port on its card's bottom edge. Every family
    drops from its port to a bus lane of its own in the gap below, and from the

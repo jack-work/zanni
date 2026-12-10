@@ -293,7 +293,7 @@ var strati = (function () {
   function stackLanes(plans) {
     const above = (a, b) => {
       let cost = a.lo < b.x && b.x < a.hi ? 1 : 0;
-      for (const x of a.xs) cost += x === b.x ? 1000 : b.lo < x && x < b.hi ? 1 : 0;
+      for (const x of a.xs) cost += Math.abs(x - b.x) < 8 ? 1000 : b.lo < x && x < b.hi ? 1 : 0;
       return cost;
     };
     const total = order => order.reduce((sum, a, i) => order.slice(i + 1).reduce((s, b) => s + above(a, b), sum), 0);
@@ -322,6 +322,81 @@ var strati = (function () {
     return best.length;
   }
 
+  function pool(items) {
+    const runs = [];
+    for (const item of items) {
+      runs.push({ weight: item.weight, value: item.want, size: 1 });
+      while (runs.length > 1 && runs.at(-2).value > runs.at(-1).value) {
+        const b = runs.pop(), a = runs.pop(), weight = a.weight + b.weight;
+        runs.push({ weight, value: (a.value * a.weight + b.value * b.weight) / weight, size: a.size + b.size });
+      }
+    }
+    return runs.flatMap(r => Array(r.size).fill(r.value));
+  }
+
+  function placeFamilies(families, byId, rows, gap, padding) {
+    const spouses = new Set(families.filter(f => f.partners.length === 2).map(f => [...f.partners].sort().join('\u0000')));
+    const married = (a, b) => spouses.has([a, b].sort().join('\u0000'));
+    const rowBlocks = rows.map(row => {
+      const blocks = [];
+      for (const id of row) {
+        const last = blocks.at(-1);
+        if (last && married(last.ids.at(-1), id)) last.ids.push(id);
+        else blocks.push({ ids: [id] });
+      }
+      for (const b of blocks) {
+        let at = 0;
+        b.offset = new Map(b.ids.map(id => { const o = at; at += byId.get(id).width + gap; return [id, o]; }));
+        b.width = at - gap;
+        b.left = byId.get(b.ids[0]).x;
+      }
+      return blocks;
+    });
+    const centre = id => byId.get(id).x + byId.get(id).width / 2;
+    const port = f => {
+      const ps = f.partners.map(id => byId.get(id)).sort((a, b) => a.x - b.x);
+      return ps.length === 2 ? (ps[0].x + ps[0].width + ps[1].x) / 2 : ps[0].x + ps[0].width / 2;
+    };
+    const parentOf = new Map();
+    for (const f of families) for (const c of f.children) parentOf.set(c, f);
+    function settle(blocks, wishes) {
+      let reach = 0;
+      const items = blocks.map(b => {
+        const list = wishes(b), shift = reach;
+        reach += b.width + gap;
+        return list.length
+          ? { want: list.reduce((s, w) => s + w, 0) / list.length - shift, weight: list.length }
+          : { want: b.left - shift, weight: 1e-3 };
+      });
+      reach = 0;
+      pool(items).forEach((y, i) => {
+        const b = blocks[i];
+        b.left = Math.round(y + reach);
+        reach += b.width + gap;
+        for (const id of b.ids) byId.get(id).x = b.left + b.offset.get(id);
+      });
+    }
+    const down = blocks => settle(blocks, b => b.ids.flatMap(id => {
+      const f = parentOf.get(id);
+      if (!f) return [];
+      const kin = f.children.slice().sort((a, c) => centre(a) - centre(c)), j = kin.indexOf(id);
+      const pitch = byId.get(id).width + gap;
+      return [port(f) + (j - (kin.length - 1) / 2) * pitch - byId.get(id).width / 2 - b.offset.get(id)];
+    }));
+    const up = blocks => settle(blocks, b => families.filter(f => f.children.length && f.partners.every(id => b.ids.includes(id))).map(f => {
+      const want = f.children.reduce((s, c) => s + centre(c), 0) / f.children.length;
+      return b.left + want - port(f);
+    }));
+    for (let round = 0; round < 3; round++) {
+      rowBlocks.slice(1).forEach(down);
+      rowBlocks.slice(0, -1).reverse().forEach(up);
+    }
+    const left = Math.min(...[...byId.values()].map(n => n.x));
+    for (const n of byId.values()) n.x += padding - left;
+    rows.forEach(row => row.forEach((id, i) => { byId.get(id).column = i; }));
+    return Math.max(...[...byId.values()].map(n => n.x + n.width)) + padding;
+  }
+
   function familyLanes(families, byId, rows, laneStep = 10, margin = 14) {
     const centre = n => n.x + n.width / 2;
     const plans = families.map(f => {
@@ -340,7 +415,7 @@ var strati = (function () {
       list.forEach((p, i) => {
         p.x = card.x + card.width * (i + 1) / (list.length + 1);
         const below = (rows[p.rank + 1] || []).map(id => byId.get(id));
-        if (below.some(n => !p.kids.includes(n) && centre(n) === p.x)) p.x += card.width / 8;
+        if (below.some(n => !p.kids.includes(n) && Math.abs(centre(n) - p.x) < 8)) p.x += card.width / 8;
       });
     }
     const count = [];
@@ -819,9 +894,7 @@ var strati = (function () {
     const usedCols = Math.max(1, ...orderedReal.map(l => l.length));
     const gridCols = Number.isFinite(wrapLimit) ? wrapLimit : usedCols;
     const contentWidth = gridCols * cellWidth + Math.max(0, gridCols - 1) * gap;
-    const outWidth = families.length
-      ? Math.max(requestedWidth ?? 0, contentWidth + padding * 2)
-      : requestedWidth ?? (contentWidth + padding * 2);
+    let outWidth = requestedWidth ?? (contentWidth + padding * 2);
     const origin = (outWidth - contentWidth) / 2;
     for (const [rank, layer] of orderedReal.entries()) {
       const start = Math.floor((gridCols - layer.length) / 2);
@@ -831,6 +904,12 @@ var strati = (function () {
         n.x = origin + n.column * (cellWidth + gap) + (cellWidth - n.width) / 2;
         if (rank === 0 && layer.length === 1) n.x = (outWidth - n.width) / 2;
       }
+    }
+    if (families.length) {
+      const spread = placeFamilies(families, byId, orderedReal, gap, padding);
+      const room = Math.max(0, (requestedWidth ?? 0) - spread);
+      for (const n of nodes) n.x += Math.round(room / 2);
+      outWidth = spread + room;
     }
     const lanes = familyLanes(families, byId, orderedReal);
     const rowTop = [], rowBottom = [];
