@@ -36,6 +36,9 @@ function usage(code) {
     'an error, not a no-op: a setting that quietly does nothing is worse than a\n' +
     'setting that fails.\n' +
     '\n' +
+    'A component brings the components its manifest entry requires, inlined just\n' +
+    'before it, when the page carries their marker.\n' +
+    '\n' +
     '  zanni-inline --set boil.driver=smil --set boil.text.scale=3 page.html\n');
   process.exit(code);
 }
@@ -47,6 +50,18 @@ const manifest = JSON.parse(fs.readFileSync(path.join(assets, 'manifest.json'), 
 if (components.length === 0) components = Object.keys(manifest.components).filter((n) => manifest.components[n].marker && !manifest.components[n].standalone);
 
 let html = fs.readFileSync(input === '-' ? 0 : input, 'utf8');
+
+const withRequired = [];
+const bring = (name) => {
+  if (withRequired.includes(name)) return;
+  for (const dep of (manifest.components[name] || {}).requires || []) {
+    const d = manifest.components[dep];
+    if (d && d.marker && html.includes(d.marker) && !components.includes(dep)) bring(dep);
+  }
+  withRequired.push(name);
+};
+components.forEach(bring);
+components = withRequired;
 
 const known = new Set(Object.keys(manifest.components));
 for (const k of Object.keys(sets)) {
