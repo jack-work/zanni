@@ -16,8 +16,6 @@ interface Family {
 const NODE_HEIGHT = 50;
 const KINDS = { child: { arrow: false }, union: { arrow: false } } as const;
 
-const root = document.getElementById("tree-root");
-
 function openCard(): HTMLElement | null {
   const id = decodeURIComponent(location.hash.slice(1));
   if (!id || id.startsWith("t-")) return null;
@@ -62,15 +60,6 @@ const island = document.getElementById("tree-data")?.textContent;
 const mount = document.getElementById("tree-canvas");
 if (island && mount) createRoot(mount).render(<Tree data={JSON.parse(island) as Family} />);
 
-function markPath(id: string | null) {
-  root?.querySelectorAll(".on-path, .is-sel").forEach((el) => el.classList.remove("on-path", "is-sel"));
-  if (!id) return;
-  const node = document.getElementById(`t-${id}`);
-  if (!node) return;
-  node.classList.add("is-sel");
-  for (let li = node.closest("li.kin"); li; li = li.parentElement?.closest("li.kin") ?? null) li.classList.add("on-path");
-}
-
 const boxOf = (id: string): SVGGElement | null => document.querySelector<SVGGElement>(`[data-node="${CSS.escape(id)}"]`);
 
 function above(id: string): void {
@@ -91,13 +80,12 @@ function sync(moved: boolean) {
   const card = openCard();
   document.documentElement.classList.toggle("card-open", card != null);
   const back = location.hash.startsWith("#t-") ? location.hash.slice(3) : null;
-  markPath(card?.id ?? back);
   if (!moved) return;
   if (card) {
     card.focus({ preventScroll: true });
     requestAnimationFrame(() => requestAnimationFrame(() => above(card.id)));
   }
-  else if (back) document.getElementById(`t-${back}`)?.focus({ preventScroll: true });
+  else if (back) boxOf(back)?.focus({ preventScroll: true });
 }
 
 function close() {
