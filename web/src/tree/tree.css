@@ -62,7 +62,7 @@ body.tree-page {
   background: var(--z-ground-2);
   border-top: 2px solid var(--z-accent);
   border-radius: 16px 16px 0 0;
-  box-shadow: 0 -12px 40px color-mix(in srgb, #000 28%, transparent);
+  box-shadow: 0 -12px 40px color-mix(in srgb, var(--z-shadow) 40%, transparent);
   animation: card-rise 180ms ease-out;
 }
 .card:focus { outline: none; }
@@ -119,7 +119,7 @@ body.tree-page {
     border-top: 0;
     border-left: 2px solid var(--z-accent);
     border-radius: 12px;
-    box-shadow: -12px 0 40px color-mix(in srgb, #000 24%, transparent);
+    box-shadow: -12px 0 40px color-mix(in srgb, var(--z-shadow) 34%, transparent);
     animation-name: card-slide;
   }
   .tree:has(.card:target)::before { background: color-mix(in srgb, var(--z-ground) 30%, transparent); }
