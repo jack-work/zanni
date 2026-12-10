@@ -1,12 +1,20 @@
 import { Button, PitList, PitRow, glyphs } from "../../index";
-import { useAtomValue } from "jotai";
+import { RpcError } from "figaro-forms";
+import { atom, useAtomValue } from "jotai";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PICK_METHOD, catalogOf, displayName, isWorn, modelFacts, pickParams, pickQuestion, pickRefused, pickWritten, providerStatus, whyNotOffered, wornOf, type ModelEntry, type ProviderListing, type Worn } from "../lib/models";
+import { PICK_METHOD, catalogOf, displayName, isWorn, modelFacts, pickParams, pickQuestion, pickRefused, pickUnanswered, pickWritten, providerStatus, whyNotOffered, wornOf, type ModelEntry, type ProviderListing, type Worn } from "../lib/models";
 import { fmtTokens } from "../lib/status";
 import { boundStateAtom, modelsStateAtom } from "../state/pit";
-import { attendedAtom } from "../state/route";
+import { connectionLinkAtom } from "../state/link";
+import { attendedAtom, clientAtom } from "../state/route";
+
+const linkLiveAtom = atom((get) => {
+  const client = get(clientAtom);
+  return client ? get(connectionLinkAtom(client)) === "live" : false;
+});
 
 interface Pick {
+  readonly live: boolean;
   readonly asking: boolean;
   readonly said: string;
   readonly onUse: (provider: string, model: string) => void;
@@ -20,7 +28,7 @@ function PickBar({ p, m, worn, pick }: { p: ProviderListing; m: ModelEntry; worn
         {pick.said}
       </p>
     );
-  const why = whyNotOffered(p, m, worn);
+  const why = whyNotOffered(p, m, worn, pick.live);
   if (why) return <p className="fw-note fw-model-pick" data-offered="false">{why}</p>;
   return (
     <div className="fw-model-pick" data-offered="true" role="group" aria-label="Use this model">
@@ -96,11 +104,15 @@ export function ModelsView() {
   const models = useAtomValue(modelsStateAtom);
   const bound = useAtomValue(boundStateAtom);
   const attended = useAtomValue(attendedAtom);
+  const live = useAtomValue(linkLiveAtom);
   const [shown, setShown] = useState("");
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState("");
-  const live = useRef(true);
-  useEffect(() => () => void (live.current = false), []);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => void (mounted.current = false);
+  }, []);
   const catalog = useMemo(() => catalogOf(models?.root), [models?.root]);
   const worn = wornOf(bound?.root);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(worn.provider ? [worn.provider] : []));
@@ -113,14 +125,22 @@ export function ModelsView() {
       return next;
     });
   const use = (provider: string, model: string) => {
-    if (!attended || asking) return;
+    if (!attended) return;
     setAsking(true);
-    attended.client.connection.call(PICK_METHOD, pickParams(attended.aria, provider, model)).then(
-      () => live.current && (setAsking(false), setSaid(pickWritten(provider, model))),
-      (err: unknown) => live.current && (setAsking(false), setSaid(pickRefused(err))),
+    const { client, aria } = attended;
+    const done = (text: string) => mounted.current && (setAsking(false), setSaid(text));
+    client.connection.call(PICK_METHOD, pickParams(aria, provider, model)).then(
+      () => done(pickWritten(provider, model)),
+      (err: unknown) => {
+        if (err instanceof RpcError) return done(pickRefused(err));
+        client.connection.call<{ snapshot?: unknown }>("figaro.form", { figaro_id: aria }).then(
+          (form) => done(pickUnanswered(err, provider, model, wornOf(form?.snapshot))),
+          () => done(pickUnanswered(err, provider, model, undefined)),
+        );
+      },
     );
   };
-  const pick: Pick | null = attended ? { asking, said, onUse: use, onCancel: () => setShown("") } : null;
+  const pick: Pick | null = attended ? { live, asking, said, onUse: use, onCancel: () => setShown("") } : null;
   const tap = (key: string) => {
     if (asking) return;
     setSaid("");

@@ -510,14 +510,23 @@
         core.conns.slice().forEach(function (k) { if (k.open && k.follows[p.figaro_id]) k.sink.text(text); });
       },
       'figaro.models.pick': function (c, id, p) {
-        if (o.pick && o.pick.refuse) { fail(c, id, -32020, o.pick.refuse); return; }
-        var a = core.arias[p.figaro_id];
-        if (!a) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
+        var pick = o.pick || {};
+        if (pick.gateway) { fail(c, id, -32020, pick.gateway); return; }
+        if (pick.hold) return;
         if (!listedModel(p.provider, p.model)) { fail(c, id, -32000, 'models pick: ' + p.provider + ' has no listed model "' + p.model + '"'); return; }
+        var a = core.arias[p.figaro_id];
+        if (!a) { fail(c, id, -32000, 'models pick: ' + p.figaro_id + ' is not an aria, and a model is picked only for an aria'); return; }
+        var as = pick.as;
+        if (as && !(as.box && (as.providers || []).indexOf(p.provider) >= 0)) {
+          var where = as.box ? 'is in box ' + as.box + ', whose providers (sandbox.boxes.' + as.box + '.providers) do not list it' : 'is in no box';
+          fail(c, id, -32000, 'models pick: ' + as.via + ' acts for ' + as.principal + ', who is not the owner, so it may pick only a provider the aria\'s box lists, and ' + p.figaro_id + ' ' + where);
+          return;
+        }
+        if ((o.writable && o.writable.indexOf(p.figaro_id) < 0) || core.denied[p.figaro_id]) { fail(c, id, -32020, 'models pick: figaro: set on ' + p.figaro_id + ' denied to this principal'); return; }
         var root = formRoot(p.figaro_id);
         root.system = Object.assign({}, root.system, { provider: p.provider, model: p.model });
         a.edited = root;
-        core.picks = (core.picks || []).concat([{ id: p.figaro_id, provider: p.provider, model: p.model }]);
+        if (pick.drop) { core.drop(); return; }
         reply(c, id, { provider: p.provider, model: p.model });
         pushForm(p.figaro_id);
       },
@@ -782,7 +791,11 @@
       return all.length;
     };
 
+    core.held = [];
+    core.cut = function () { core.down = true; return core.drop(); };
+    core.mend = function () { core.down = false; core.held.splice(0).forEach(function (go) { go(); }); };
     core.dial = function (events) {
+      if (core.down) return new Promise(function (resolve) { core.held.push(function () { resolve(core.dial(events)); }); });
       return new Promise(function (resolve) {
         var conn = core.attach({
           text: function (s) { setTimeout(function () { events.message(s); }, 0); },

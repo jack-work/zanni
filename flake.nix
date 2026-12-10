@@ -170,7 +170,7 @@
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-Y4fTottFn43v0b1K4/rBDfAKYaBU2eXPkhF0iJRe6No=";
+          npmDepsHash = "sha256-G6CZSIJYgnaoXNl8CUZRto3xpYDL4z9SxHArj7XfNuo=";
           makeCacheWritable = true;
           doCheck = false;
           installPhase = ''
@@ -253,7 +253,7 @@
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-Y4fTottFn43v0b1K4/rBDfAKYaBU2eXPkhF0iJRe6No=";
+          npmDepsHash = "sha256-G6CZSIJYgnaoXNl8CUZRto3xpYDL4z9SxHArj7XfNuo=";
           makeCacheWritable = true;
           dontNpmBuild = true;
           dontBuild = true;
