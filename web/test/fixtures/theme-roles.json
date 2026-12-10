@@ -1,0 +1,9 @@
+{
+  "about": "Every theme property (--z-* and --accent-ink) a themed component reads, and does not declare itself, must be declared by each theme it wears; a read listed as optional must carry a fallback. One row per consumer: its stylesheet (a path from web/, or inline css), the themes it wears, the optional reads, and the reads expected missing.",
+  "rows": [
+    { "name": "ordine under registro and tree", "css": "../assets/ordine/ordine.css", "themes": ["registro", "tree"], "optional": ["--z-card", "--z-radius-2"], "missing": [] },
+    { "name": "the family tree page", "css": "src/tree/tree.css", "themes": ["tree"], "optional": [], "missing": [] },
+    { "name": "a role no theme declares is named", "inline": ".x { color: var(--z-nope); background: var(--z-ground); }", "themes": ["registro", "tree"], "optional": [], "missing": ["--z-nope"] },
+    { "name": "an optional read without a fallback is named", "inline": ".x { background: var(--z-card); }", "themes": ["tree"], "optional": ["--z-card"], "missing": ["--z-card"] }
+  ]
+}
