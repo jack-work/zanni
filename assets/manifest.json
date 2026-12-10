@@ -497,6 +497,13 @@
       "files": ["strati.js"],
       "docs": "docs/strati.md"
     },
+    "albero": {
+      "summary": "Generic tree map: cards placed from a laid-out graph, orthogonal elbow strokes with junctions and arrow tips, a dotted grid, pan by drag or touch, pinch and button zoom with a percent readout, and Fit. Knows nodes, edges, groups and labels, nothing about what they stand for; ordine's command map and the family tree draw with it.",
+      "marker": "<!-- zanni:albero -->",
+      "standalone": true,
+      "files": ["albero.js"],
+      "docs": "docs/albero.md"
+    },
     "ordine": {
       "summary": "Read-only command chart from an authorized public projection or Figaro forms snapshot: the root above its leads on the approved three-column grid with shared command strokes, and one lead at a time opened into a grouped region of its lanes and live forks. Declared UI and deployment handoffs stay separate from hierarchy.",
       "marker": "<!-- zanni:ordine -->",
@@ -519,7 +526,8 @@
         "fontpack",
         "rotolo",
         "registro",
-        "strati"
+        "strati",
+        "albero"
       ],
       "constructed": true,
       "knobs": [

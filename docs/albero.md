@@ -1,0 +1,44 @@
+# Albero
+
+The tree map ordine's command map is drawn with, as a component of its own. It
+places cards on a sheet from a graph that is already laid out, draws its
+orthogonal strokes with junction dots and arrow tips, and gives the sheet a
+dotted grid, drag and touch pan, pinch, wheel and button zoom with a percent
+readout, and Fit. It knows nodes, edges, groups and labels, and nothing about
+what they stand for. Ordine (the order's command map) and the family tree
+(`web/src/tree/`) are its two users; each lays out its own graph (ordine its
+fixed sheet, the tree with `strati.layout`) and fills the cards.
+
+## Use
+
+Load `assets/albero/albero.js` (`window.albero` / `window.zanni.albero`) after
+`strati.js`. Its classes are the command map's own (`ordine-viewport`,
+`ordine-node`, `ordine-pick` and so on) and `ordine.css` styles them, so a page
+wraps the map in an element with class `ordine`.
+
+```js
+const map = albero.mount(document, { label: 'Family tree. Drag to pan.' });
+toolbar.append(...map.controls);          // zoom out, percent, zoom in, Fit
+stage.append(map.viewport);
+map.show(graph);                          // { width, height, nodes, edges, segments, junctions, groups?, labels? }
+map.drawCards(null, { node: box => map.card(spec, box) });
+map.drawLines(selectedId, strati.mergeSegments);
+map.fit();
+```
+
+- `graph.nodes` are boxes `{ id, kind, x, y, width, height }`; `kind` names the
+  card class (`ordine-root`, `ordine-lead`, `ordine-staff`). `graph.edges` carry
+  orthogonal `points`; `segments` and `junctions` are their merged strokes
+  (`strati.mergeSegments`, `strati.junctions`).
+- `map.card(spec, box)` is the card: `title`, a subline (`mark` for its status
+  square, `line`, then a `flag {text, tone}` or a `state`), a `summary` clipped
+  to two lines, an optional `footer {text, label, expanded, tip, onToggle}`, the
+  `picked`, `open`, `match` and `quiet` marks, `tip`, and `onPick`.
+- `drawCards(before, { node, group })` places the cards (and groups and labels),
+  animates moves from the boxes in `before`, and keeps keyboard focus on the
+  card it was on. `drawLines(selected, merge, extra)` draws the strokes, the
+  selected node's strokes over them, and lets `extra` add more.
+- Options: `label` (the sheet's accessible name), `ready()` (whether the map is
+  showing, so Fit can measure it), `sheet()` (the height Fit fits to), `fitTip`.
+- `map.detach()` removes every listener it added, including those a user added
+  with `map.listen`.
