@@ -5,57 +5,329 @@
       "name": "a couple and two children: the founder is the root card with no footer, the spouse is hollow-marked, the children's relation names both parents",
       "asOf": 2026,
       "people": [
-        { "id": "ada", "name": "Ada Pemberly", "given": "Ada", "born": { "date": "1850", "place": "Hollowmere" } },
-        { "id": "bo", "name": "Bo Quent", "given": "Bo", "died": { "date": "1920" } },
-        { "id": "cy", "name": "Cy Pemberly", "given": "Cy" },
-        { "id": "di", "name": "Di Pemberly", "given": "Di", "born": { "date": "1990", "place": "Ferncastle" } }
+        {
+          "id": "ada",
+          "name": "Ada Pemberly",
+          "given": "Ada",
+          "born": {
+            "date": "1850",
+            "place": "Hollowmere"
+          }
+        },
+        {
+          "id": "bo",
+          "name": "Bo Quent",
+          "given": "Bo",
+          "died": {
+            "date": "1920"
+          }
+        },
+        {
+          "id": "cy",
+          "name": "Cy Pemberly",
+          "given": "Cy"
+        },
+        {
+          "id": "di",
+          "name": "Di Pemberly",
+          "given": "Di",
+          "born": {
+            "date": "1990",
+            "place": "Ferncastle"
+          }
+        }
       ],
-      "unions": [{ "id": "u1", "partners": ["ada", "bo"], "children": ["cy", "di"] }],
+      "unions": [
+        {
+          "id": "u1",
+          "partners": [
+            "ada",
+            "bo"
+          ],
+          "children": [
+            "cy",
+            "di"
+          ]
+        }
+      ],
       "nodes": {
-        "ada": { "kind": "root", "title": "Ada Pemberly", "mark": "idle", "line": "b. 1850, Hollowmere", "summary": "Founder", "footer": "" },
-        "bo": { "kind": "lead", "title": "Bo Quent", "mark": "dormant", "line": "Generation I", "summary": "Married to Ada Pemberly", "footer": "2 children" },
-        "di": { "kind": "lead", "title": "Di Pemberly", "mark": "idle", "line": "Generation II", "summary": "Child of Ada Pemberly and Bo Quent", "footer": "" }
+        "ada": {
+          "kind": "root",
+          "title": "Ada Pemberly",
+          "mark": "idle",
+          "line": "b. 1850, Hollowmere",
+          "summary": "Founder",
+          "footer": ""
+        },
+        "bo": {
+          "kind": "lead",
+          "title": "Bo Quent",
+          "mark": "dormant",
+          "line": "Generation I",
+          "summary": "Married to Ada Pemberly",
+          "footer": "2 children"
+        },
+        "di": {
+          "kind": "lead",
+          "title": "Di Pemberly",
+          "mark": "idle",
+          "line": "Generation II",
+          "summary": "Child of Ada Pemberly and Bo Quent",
+          "footer": ""
+        }
       },
-      "edges": [["ada", "cy"], ["ada", "di"], ["bo", "cy"], ["bo", "di"]],
-      "couples": [["ada", "bo"]],
-      "absent": ["1990", "Ferncastle"]
+      "edges": [
+        [
+          "ada",
+          "cy"
+        ],
+        [
+          "ada",
+          "di"
+        ],
+        [
+          "bo",
+          "cy"
+        ],
+        [
+          "bo",
+          "di"
+        ]
+      ],
+      "couples": [
+        [
+          "ada",
+          "bo"
+        ]
+      ],
+      "absent": [
+        "1990",
+        "Ferncastle"
+      ]
     },
     {
       "name": "married twice: two marriage links, each union's children from both of its parents, one child counted once",
       "asOf": 2026,
       "people": [
-        { "id": "ez", "name": "Ez Fallow", "given": "Ez", "died": { "date": "1960" } },
-        { "id": "fa", "name": "Fa Lune", "given": "Fa" },
-        { "id": "gi", "name": "Gi Rook", "given": "Gi" },
-        { "id": "ha", "name": "Ha Fallow", "given": "Ha" },
-        { "id": "io", "name": "Io Fallow", "given": "Io" }
+        {
+          "id": "ez",
+          "name": "Ez Fallow",
+          "given": "Ez",
+          "died": {
+            "date": "1960"
+          }
+        },
+        {
+          "id": "fa",
+          "name": "Fa Lune",
+          "given": "Fa"
+        },
+        {
+          "id": "gi",
+          "name": "Gi Rook",
+          "given": "Gi"
+        },
+        {
+          "id": "ha",
+          "name": "Ha Fallow",
+          "given": "Ha"
+        },
+        {
+          "id": "io",
+          "name": "Io Fallow",
+          "given": "Io"
+        }
       ],
       "unions": [
-        { "id": "u1", "partners": ["ez", "fa"], "children": ["ha"] },
-        { "id": "u2", "partners": ["ez", "gi"], "children": ["io"] }
+        {
+          "id": "u1",
+          "partners": [
+            "ez",
+            "fa"
+          ],
+          "children": [
+            "ha"
+          ]
+        },
+        {
+          "id": "u2",
+          "partners": [
+            "ez",
+            "gi"
+          ],
+          "children": [
+            "io"
+          ]
+        }
       ],
       "nodes": {
-        "ez": { "kind": "root", "title": "Ez Fallow", "mark": "idle", "line": "Generation I", "summary": "Founder", "footer": "" },
-        "gi": { "kind": "lead", "title": "Gi Rook", "mark": "dormant", "line": "Generation I", "summary": "Married to Ez Fallow", "footer": "1 child" }
+        "ez": {
+          "kind": "root",
+          "title": "Ez Fallow",
+          "mark": "idle",
+          "line": "Generation I",
+          "summary": "Founder",
+          "footer": ""
+        },
+        "gi": {
+          "kind": "lead",
+          "title": "Gi Rook",
+          "mark": "dormant",
+          "line": "Generation I",
+          "summary": "Married to Ez Fallow",
+          "footer": "1 child"
+        }
       },
-      "edges": [["ez", "ha"], ["ez", "io"], ["fa", "ha"], ["gi", "io"]],
-      "couples": [["ez", "fa"], ["ez", "gi"]],
+      "edges": [
+        [
+          "ez",
+          "ha"
+        ],
+        [
+          "ez",
+          "io"
+        ],
+        [
+          "fa",
+          "ha"
+        ],
+        [
+          "gi",
+          "io"
+        ]
+      ],
+      "couples": [
+        [
+          "ez",
+          "fa"
+        ],
+        [
+          "ez",
+          "gi"
+        ]
+      ],
       "absent": []
     },
     {
       "name": "an unnamed child reads not recorded; notes and sources never reach the page",
       "asOf": 2026,
       "people": [
-        { "id": "jo", "name": "Jo Wick", "given": "Jo", "died": { "date": "1940" }, "notes": "a private note about Jo", "sources": ["src-ledger-9"] },
-        { "id": "ki", "name": "?" }
+        {
+          "id": "jo",
+          "name": "Jo Wick",
+          "given": "Jo",
+          "died": {
+            "date": "1940"
+          },
+          "notes": "a private note about Jo",
+          "sources": [
+            "src-ledger-9"
+          ]
+        },
+        {
+          "id": "ki",
+          "name": "?"
+        }
       ],
-      "unions": [{ "id": "u1", "partners": ["jo"], "children": ["ki"] }],
+      "unions": [
+        {
+          "id": "u1",
+          "partners": [
+            "jo"
+          ],
+          "children": [
+            "ki"
+          ]
+        }
+      ],
       "nodes": {
-        "ki": { "kind": "lead", "title": "Name not recorded", "mark": "idle", "line": "Generation II", "summary": "Child of Jo Wick", "footer": "" }
+        "ki": {
+          "kind": "lead",
+          "title": "Name not recorded",
+          "mark": "idle",
+          "line": "Generation II",
+          "summary": "Child of Jo Wick",
+          "footer": ""
+        }
       },
-      "edges": [["jo", "ki"]],
+      "edges": [
+        [
+          "jo",
+          "ki"
+        ]
+      ],
       "couples": [],
-      "absent": ["a private note about Jo", "src-ledger-9"]
+      "absent": [
+        "a private note about Jo",
+        "src-ledger-9"
+      ]
+    },
+    {
+      "name": "a birthplace without a date reads the place alone, never a null year",
+      "asOf": 2026,
+      "people": [
+        {
+          "id": "lu",
+          "name": "Lu Marrow",
+          "given": "Lu",
+          "born": {
+            "place": "Hollowmere"
+          },
+          "died": {
+            "date": "1901"
+          }
+        },
+        {
+          "id": "mo",
+          "name": "Mo Marrow",
+          "given": "Mo",
+          "born": {
+            "date": "~1880"
+          },
+          "died": {
+            "date": "1950"
+          }
+        }
+      ],
+      "unions": [
+        {
+          "id": "u1",
+          "partners": [
+            "lu"
+          ],
+          "children": [
+            "mo"
+          ]
+        }
+      ],
+      "nodes": {
+        "lu": {
+          "kind": "root",
+          "title": "Lu Marrow",
+          "mark": "idle",
+          "line": "Hollowmere",
+          "summary": "Founder",
+          "footer": ""
+        },
+        "mo": {
+          "kind": "lead",
+          "title": "Mo Marrow",
+          "mark": "idle",
+          "line": "b. 1880",
+          "summary": "Child of Lu Marrow",
+          "footer": ""
+        }
+      },
+      "edges": [
+        [
+          "lu",
+          "mo"
+        ]
+      ],
+      "couples": [],
+      "absent": [
+        "null"
+      ]
     }
   ]
 }
