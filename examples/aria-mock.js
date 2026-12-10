@@ -509,6 +509,18 @@
         var text = JSON.stringify({ jsonrpc: '2.0', method: 'form.delta', params: { schema: 2, figaro_id: p.figaro_id, version: v, incarnation: formInc[p.figaro_id] || 1, patch: p.patch, origin: p.client || '', seq: p.seq } });
         core.conns.slice().forEach(function (k) { if (k.open && k.follows[p.figaro_id]) k.sink.text(text); });
       },
+      'figaro.models.pick': function (c, id, p) {
+        if (o.pick && o.pick.refuse) { fail(c, id, -32020, o.pick.refuse); return; }
+        var a = core.arias[p.figaro_id];
+        if (!a) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
+        if (!listedModel(p.provider, p.model)) { fail(c, id, -32000, 'models pick: ' + p.provider + ' has no listed model "' + p.model + '"'); return; }
+        var root = formRoot(p.figaro_id);
+        root.system = Object.assign({}, root.system, { provider: p.provider, model: p.model });
+        a.edited = root;
+        core.picks = (core.picks || []).concat([{ id: p.figaro_id, provider: p.provider, model: p.model }]);
+        reply(c, id, { provider: p.provider, model: p.model });
+        pushForm(p.figaro_id);
+      },
       'figaro.follow': function (c, id, p) {
         if (core.denied[p.figaro_id]) { fail(c, id, -32020, core.denied[p.figaro_id]); return; }
         if (formRoot(p.figaro_id) && !core.arias[p.figaro_id]) { c.follows[p.figaro_id] = true; reply(c, id, { ok: true, figaro_id: p.figaro_id }); return; }
@@ -596,6 +608,15 @@
       },
       'figaro.list': function (c, id, p) { reply(c, id, listRows(p || {})); }
     };
+
+    function listedModel(provider, model) {
+      var node = (core.forms['@models'] || {})[provider];
+      if (!node || node.ir !== 3 || typeof model !== 'string' || !model) return false;
+      var segs = model.split('/');
+      for (var i = 0; i < segs.length - 1; i++) node = node && node.upstreams && node.upstreams[segs[i]];
+      var e = node && node.models && node.models[segs[segs.length - 1]];
+      return !!e && e.hidden !== true;
+    }
 
     var formInc = {};
     var formVer = {};
