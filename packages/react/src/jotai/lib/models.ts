@@ -2,6 +2,8 @@ import { fmtTokens } from "./status";
 
 export const MODELS_FORM = "@models";
 export const MODEL_KEY = "system.model";
+export const PICK_METHOD = "figaro.models.pick";
+export const CATALOG_IR = 3;
 
 const LEAVES = "models";
 const BRANCHES = "upstreams";
@@ -25,6 +27,7 @@ export interface ModelEntry {
 export interface ProviderListing {
   readonly provider: string;
   readonly off: boolean;
+  readonly current: boolean;
   readonly listedAt: number;
   readonly triedAt: number;
   readonly error: string;
@@ -81,7 +84,7 @@ export function catalogOf(root: unknown): ProviderListing[] {
     const models: ModelEntry[] = [];
     walk(raw, "", 1, models);
     models.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    out.push({ provider, off: raw.catalog_off === true, listedAt: num(raw.refreshed_at), triedAt: num(raw.attempted_at), error: str(raw.error), models });
+    out.push({ provider, off: raw.catalog_off === true, current: raw.ir === CATALOG_IR, listedAt: num(raw.refreshed_at), triedAt: num(raw.attempted_at), error: str(raw.error), models });
   }
   return out.sort((a, b) => (a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0));
 }
@@ -134,4 +137,34 @@ export function wornOf(bound: unknown): Worn {
 
 export function isWorn(worn: Worn, provider: string, model: string): boolean {
   return worn.provider === provider && worn.model === model;
+}
+
+export function whyNotOffered(p: ProviderListing, m: ModelEntry, worn: Worn): string {
+  if (isWorn(worn, p.provider, m.id)) return "This figaro wears it now.";
+  if (p.off) return "Not offered: this provider's catalog is off.";
+  if (!p.current) return "Not offered: the daemon lists this provider in a form this view does not read.";
+  return "";
+}
+
+export interface PickParams {
+  readonly figaro_id: string;
+  readonly provider: string;
+  readonly model: string;
+}
+
+export function pickParams(aria: string, provider: string, model: string): PickParams {
+  return { figaro_id: aria, provider, model };
+}
+
+export function pickQuestion(provider: string, model: string): string {
+  return "Use " + provider + " " + model + " for this figaro?";
+}
+
+export function pickWritten(provider: string, model: string): string {
+  return "Written: this figaro now uses " + provider + " " + model + ".";
+}
+
+export function pickRefused(err: unknown): string {
+  const reason = err instanceof Error && err.message ? err.message : typeof err === "string" && err ? err : "no answer from the door";
+  return "Refused: " + reason;
 }

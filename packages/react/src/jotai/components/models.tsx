@@ -1,9 +1,41 @@
-import { PitList, PitRow, glyphs } from "../../index";
+import { Button, PitList, PitRow, glyphs } from "../../index";
 import { useAtomValue } from "jotai";
-import { useMemo, useState } from "react";
-import { catalogOf, displayName, isWorn, modelFacts, providerStatus, wornOf, type ModelEntry, type ProviderListing, type Worn } from "../lib/models";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { PICK_METHOD, catalogOf, displayName, isWorn, modelFacts, pickParams, pickQuestion, pickRefused, pickWritten, providerStatus, whyNotOffered, wornOf, type ModelEntry, type ProviderListing, type Worn } from "../lib/models";
 import { fmtTokens } from "../lib/status";
 import { boundStateAtom, modelsStateAtom } from "../state/pit";
+import { attendedAtom } from "../state/route";
+
+interface Pick {
+  readonly asking: boolean;
+  readonly said: string;
+  readonly onUse: (provider: string, model: string) => void;
+  readonly onCancel: () => void;
+}
+
+function PickBar({ p, m, worn, pick }: { p: ProviderListing; m: ModelEntry; worn: Worn; pick: Pick }) {
+  if (pick.said)
+    return (
+      <p className="fw-note fw-model-pick fw-model-said" role="status">
+        {pick.said}
+      </p>
+    );
+  const why = whyNotOffered(p, m, worn);
+  if (why) return <p className="fw-note fw-model-pick" data-offered="false">{why}</p>;
+  return (
+    <div className="fw-model-pick" data-offered="true" role="group" aria-label="Use this model">
+      <p className="fw-model-pick-question">{pickQuestion(p.provider, m.id)}</p>
+      <div className="fw-model-pick-buttons">
+        <Button size="compact" variant="accent" className="fw-model-use" disabled={pick.asking} onClick={() => pick.onUse(p.provider, m.id)}>
+          {pick.asking ? "Asking…" : "Use"}
+        </Button>
+        <Button size="compact" variant="quiet" className="fw-model-cancel" disabled={pick.asking} onClick={pick.onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function ModelFacts({ m }: { m: ModelEntry }) {
   return (
@@ -18,8 +50,7 @@ function ModelFacts({ m }: { m: ModelEntry }) {
   );
 }
 
-function ProviderRows({ p, worn, now, open, onToggle }: { p: ProviderListing; worn: Worn; now: number; open: boolean; onToggle: () => void }) {
-  const [shown, setShown] = useState("");
+function ProviderRows({ p, worn, now, open, onToggle, shown, pick, onTap }: { p: ProviderListing; worn: Worn; now: number; open: boolean; onToggle: () => void; shown: string; pick: Pick | null; onTap: (key: string) => void }) {
   const status = providerStatus(p, now);
   return (
     <>
@@ -44,12 +75,17 @@ function ProviderRows({ p, worn, now, open, onToggle }: { p: ProviderListing; wo
             sub={displayName(m)}
             meta={m.context ? fmtTokens(m.context) : ""}
             current={isWorn(worn, p.provider, m.id)}
-            expanded={shown === m.id}
-            detail={<ModelFacts m={m} />}
+            expanded={shown === p.provider + ":" + m.id}
+            detail={
+              <>
+                <ModelFacts m={m} />
+                {pick && <PickBar p={p} m={m} worn={worn} pick={pick} />}
+              </>
+            }
             action="model"
             id={p.provider + ":" + m.id}
             className="fw-model-row"
-            onClick={() => setShown((s) => (s === m.id ? "" : m.id))}
+            onClick={() => onTap(p.provider + ":" + m.id)}
           />
         ))}
     </>
@@ -59,6 +95,12 @@ function ProviderRows({ p, worn, now, open, onToggle }: { p: ProviderListing; wo
 export function ModelsView() {
   const models = useAtomValue(modelsStateAtom);
   const bound = useAtomValue(boundStateAtom);
+  const attended = useAtomValue(attendedAtom);
+  const [shown, setShown] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [said, setSaid] = useState("");
+  const live = useRef(true);
+  useEffect(() => () => void (live.current = false), []);
   const catalog = useMemo(() => catalogOf(models?.root), [models?.root]);
   const worn = wornOf(bound?.root);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(worn.provider ? [worn.provider] : []));
@@ -70,6 +112,20 @@ export function ModelsView() {
       else next.add(name);
       return next;
     });
+  const use = (provider: string, model: string) => {
+    if (!attended || asking) return;
+    setAsking(true);
+    attended.client.connection.call(PICK_METHOD, pickParams(attended.aria, provider, model)).then(
+      () => live.current && (setAsking(false), setSaid(pickWritten(provider, model))),
+      (err: unknown) => live.current && (setAsking(false), setSaid(pickRefused(err))),
+    );
+  };
+  const pick: Pick | null = attended ? { asking, said, onUse: use, onCancel: () => setShown("") } : null;
+  const tap = (key: string) => {
+    if (asking) return;
+    setSaid("");
+    setShown((s) => (s === key ? "" : key));
+  };
   if (!models) return <p className="fw-note">No store.</p>;
   return (
     <>
@@ -88,7 +144,7 @@ export function ModelsView() {
       {catalog.length === 0 && <p className="fw-note">{models.error ? "No model catalog: " + models.error : models.ready ? "The catalog is empty." : "Loading the catalog."}</p>}
       <PitList label="Models" className="fw-models">
         {catalog.map((p) => (
-          <ProviderRows key={p.provider} p={p} worn={worn} now={now} open={open.has(p.provider)} onToggle={() => toggle(p.provider)} />
+          <ProviderRows key={p.provider} p={p} worn={worn} now={now} open={open.has(p.provider)} onToggle={() => toggle(p.provider)} shown={shown} pick={pick} onTap={tap} />
         ))}
       </PitList>
     </>
