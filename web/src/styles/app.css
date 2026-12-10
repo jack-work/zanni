@@ -30,8 +30,7 @@ body.fw-page {
   --figchat-bar: var(--fw-bar);
   --fw-width: 46rem;
   --fw-caret: polygon(0 0,14.286% 0,14.286% 14.286%,42.857% 14.286%,42.857% 28.571%,71.429% 28.571%,71.429% 42.857%,100% 42.857%,100% 57.143%,71.429% 57.143%,71.429% 71.429%,42.857% 71.429%,42.857% 85.714%,14.286% 85.714%,14.286% 100%,0 100%);
-  --top-clear: 15px;
-  --bottom-clear: 38px;
+  --fw-band: 44px;
   --fw-top: env(safe-area-inset-top);
   --zr-top: var(--fw-top);
   --fw-edge-l: max(var(--z-space-5, 16px), env(safe-area-inset-left));
@@ -50,7 +49,7 @@ body.fw-page {
   -webkit-tap-highlight-color: transparent;
 }
 @media (display-mode: standalone) {
-  .fw { --fw-top: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top) * 1000, var(--top-clear))); --zr-bottom-clear: var(--bottom-clear); }
+  .fw { --fw-top: calc(env(safe-area-inset-top) + min(env(safe-area-inset-top) * 1000, var(--fw-band))); }
 }
 .fw *, .fw *::before, .fw *::after { box-sizing: border-box; }
 .fw [hidden] { display: none !important; }
@@ -59,10 +58,8 @@ body.fw-page {
 .fw h1:focus { outline: none; }
 
 .fw-status {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  flex: none;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -116,7 +113,6 @@ body.fw-page {
 }
 .fw-ask-detail .fw-pit-fact dt { width: 4.5rem; }
 
-.fw-status + .fw-body { margin-top: calc(var(--fw-bar) + var(--fw-top)); }
 .fw-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .fw-note { color: var(--z-muted); font-size: 1rem; font-style: italic; overflow-wrap: anywhere; }
 .fw-topology-note { position: sticky; top: 0; z-index: 1; margin: 0; padding: 4px 2ch; background: var(--z-ground); }
