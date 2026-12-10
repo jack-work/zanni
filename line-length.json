@@ -12,8 +12,7 @@
     ".css"
   ],
   "generated": [
-    "assets/fontpack/fonts.css",
-    "web/src/styles/fonts.css"
+    "assets/fontpack/fonts.css"
   ],
   "pending": {
     "assets/albero/albero.js": 54,
