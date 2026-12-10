@@ -61,18 +61,9 @@ Link `v2/z2-scope.js` after `v2/z2.js` for thin-client Scope views:
   messages, expandable `<dl>` attributes, delta `prepend` and cursor `append`.
 - `z2.relTime(isoOrMs, nowMs)` and `z2.copyChip(command)`: relative horizon
   text and clipboard command chip.
-- `z2.tips(opts)`: one tooltip engine per page. `hoverIntent` is the rest
-  before a tip opens (110 ms unless set; Scope uses 250); `skipDelay` (500 ms)
-  is the window after a tip closes in which the next one opens at once, so a
-  sweep across a row of cards does not flash and a second look does not wait.
-  A tip opened by keyboard focus leaves when focus does, unless it is pinned
-  or the pointer is inside it. While open, a tip is its trigger's
-  `aria-describedby`. A trigger with only `data-tip-text` takes its own label
-  or text as the tip title; with neither, the tip has no title line.
-  `silent(fn)` runs a programmatic focus without opening a focus tip.
-  On touch, a tap on a term, heading or cell pins its tip and a tap elsewhere
-  closes it; a button, link or field acts on tap and shows its tip on a half
-  second press. Each depth has one positioning rule, reused for every tip.
+- `z2.tips(opts)` lives in its own component, `assets/tips` (docs/tips.md).
+  Link `tips/tips.css` and `tips/tips.js` beside `z2-scope.js`; the charts
+  take the engine as `opts.tipEngine`.
 - A chart drawn by `z2.uplotSync` is `role="img"` with a label that names the
   card (`opts.title`), each series with its latest, low and high, and the
   span. The plot is one tab stop: arrow keys walk the points and open the
@@ -172,7 +163,7 @@ runs it in Chromium. test/v2-usage.test.js covers the two rules in node.
 
 A page built with `zanni-inline` wears the same sheets through the `registro`
 component: `<!-- zanni:registro -->` inlines `z2-theme-registro.css`, `z2.css`,
-`z2-registro.css` and `z2-scope.js` (for `z2.tips`) from `assets/v2`, the files
-a linked page loads itself. `examples/order-site/index.html` is the first
+`z2-registro.css` and `z2-scope.js` from `assets/v2`, and `tips.css` and
+`tips.js` from `assets/tips`, the files a linked page loads itself. `examples/order-site/index.html` is the first
 wearer. A component that wants other faces than registro's sets `--z-font`,
 `--z-display` and `--z-mono` on its own host, as ordine does.
