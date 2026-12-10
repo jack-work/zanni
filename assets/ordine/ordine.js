@@ -449,24 +449,29 @@ var ordine = (function () {
         }
       } : null);
     }
+    function subline(role) {
+      const s = seat(role), parent = roles().get(role.manager);
+      return {
+        mark: s.state,
+        line: s.handle || (parent ? 'Reports to ' + parent.title : (role.kind || 'Visible root')),
+        flag: model.drift && model.drift.state === 'ok' ? driftTag(driftOf(role.id)) : null,
+        state: s.state
+      };
+    }
     function rank(role) {
-      const s = seat(role), n = el('span', undefined, 'ordine-rank'), parent = roles().get(role.manager);
-      if (s.state) n.append(el('i', undefined, 'ordine-dot ordine-' + s.state));
-      n.append(el('span', s.handle || (parent ? 'Reports to ' + parent.title : (role.kind || 'Visible root'))));
-      const tag = model.drift && model.drift.state === 'ok' ? driftTag(driftOf(role.id)) : null;
-      if (tag) n.append(el('span', tag.text, 'ordine-drift ordine-drift-' + tag.tone));
-      else if (s.state) n.append(el('span', s.state, 'ordine-state'));
+      const sub = subline(role), n = el('span', undefined, 'ordine-rank');
+      if (sub.mark) n.append(el('i', undefined, 'ordine-dot ordine-' + sub.mark));
+      n.append(el('span', sub.line));
+      if (sub.flag) n.append(el('span', sub.flag.text, 'ordine-drift ordine-drift-' + sub.flag.tone));
+      else if (sub.state) n.append(el('span', sub.state, 'ordine-state'));
       return n;
     }
     function roleCard(role, box) {
-      const s = seat(role), parent = roles().get(role.manager), inside = members(model, role.id), dr = driftOf(role.id), count = tally(inside);
+      const inside = members(model, role.id), dr = driftOf(role.id), count = tally(inside);
       return map.card({
         id: role.id,
         title: role.title,
-        mark: s.state,
-        line: s.handle || (parent ? 'Reports to ' + parent.title : (role.kind || 'Visible root')),
-        flag: model.drift && model.drift.state === 'ok' ? driftTag(dr) : null,
-        state: s.state,
+        ...subline(role),
         summary: role.summary,
         tip: [role.summary, role.occupant && role.occupant.mantra ? 'Holder says: ' + role.occupant.mantra : ''].filter(Boolean).join(' '),
         open: role.id === expanded,
