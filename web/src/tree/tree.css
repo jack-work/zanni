@@ -1,6 +1,7 @@
 @import "../styles/fonts.css";
 @import "../../../assets/v2/z2-theme-tree.css";
 @import "../order/frame.css";
+@import "../layered/layered.css";
 
 :where(.tree-html) { color-scheme: light dark; }
 
@@ -20,6 +21,24 @@
   letter-spacing: 0.04em;
   color: var(--z-muted);
 }
+
+.tree-canvas {
+  color-scheme: dark;
+  width: 100%;
+  min-width: 0;
+  background: var(--z-graph-ground);
+  color: var(--z-graph-ink);
+  border: 1px solid var(--z-graph-line);
+  border-top: 3px solid var(--z-graph-accent);
+}
+.tree-canvas .og-stage { max-height: calc(100dvh - var(--tree-bar) - 10rem); min-height: 18rem; }
+.card-open .tree-canvas .og-svg { margin: 0 var(--tree-card-room, 0px) 84dvh 0; }
+.og-kin rect { fill: var(--z-graph-node); stroke: var(--z-graph-ink); }
+.og-spouse rect { fill: var(--z-graph-ground-2); stroke: var(--z-graph-muted); }
+.og-tone-founder rect { stroke: var(--z-graph-accent); stroke-width: 3; }
+.og-tone-unknown .og-label { fill: var(--z-graph-muted); font-style: italic; font-weight: 400; }
+.og-e-child { stroke: var(--z-graph-under); }
+.og-e-union { stroke: var(--z-graph-accent); }
 
 .tree-scroll {
   width: 100%;
@@ -191,6 +210,7 @@
     animation-name: card-slide;
   }
   .tree:has(.card:target)::before { background: color-mix(in srgb, var(--z-ground) 30%, transparent); }
+  .tree { --tree-card-room: 28rem; }
   @keyframes card-slide { from { transform: translateX(16px); opacity: 0; } }
 }
 

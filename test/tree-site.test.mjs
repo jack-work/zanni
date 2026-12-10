@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [builderPath, fixturePath, built] = process.argv.slice(2);
-if (!built) throw new Error("usage: tree-site.test.mjs <bin/tree-site.mjs> <fixture.json> <built site>");
+const [builderPath, fixturePath, built, graphPath] = process.argv.slice(2);
+if (!graphPath) throw new Error("usage: tree-site.test.mjs <bin/tree-site.mjs> <fixture.json> <built site> <tree-graph.json>");
 const { renderSite, strayFiles } = await import(pathToFileURL(builderPath).href);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
 
@@ -105,6 +105,37 @@ check("a person outside the founder's tree is refused", () => {
   const doc = { ...fixture, people: [...fixture.people, { id: "stray", name: "Stray" }] };
   assert.throws(() => renderSite(doc, { asOf: 2026 }), /outside the founder's tree: stray/);
 });
+const graphCases = JSON.parse(readFileSync(graphPath, "utf8")).cases;
+for (const c of graphCases) {
+  check(`the canvas graph: ${c.name}`, () => {
+    const site = renderSite({ people: c.people, unions: c.unions }, { asOf: c.asOf });
+    const back = new Map([...site.ids].map(([data, k]) => [k, data]));
+    const named = (k) => back.get(k) ?? k;
+    const cellOf = new Map(site.graph.cells.map((x) => [x.id, x]));
+    assert.deepEqual(
+      site.graph.cells.map((x) => ({ anchor: named(x.anchor), partners: x.main.filter((k) => k !== x.anchor).map(named), parent: x.parent ? named(cellOf.get(x.parent).anchor) : null })),
+      c.cells,
+    );
+    assert.deepEqual(site.graph.edges.map((e) => [e.kind, named(e.a), named(e.b)]), c.edges);
+    assert.equal(site.graph.nodes.length, c.people.length);
+    for (const [who, want] of Object.entries(c.nodes)) {
+      const n = site.graph.nodes.find((x) => x.id === site.ids.get(who));
+      assert.deepEqual({ kind: n.kind, label: n.label, sub: n.sub, tone: n.tone }, want, who);
+    }
+  });
+}
+check("the canvas data carries no data id, note or source, and no living person's dates", () => {
+  const site = renderSite(edit("wren", { notes: "a private note", sources: ["s9"] }), { asOf: 2026 });
+  const island = JSON.stringify(site.graph);
+  for (const p of fixture.people) assert.doesNotMatch(island, new RegExp(`"${p.id}"`), p.id);
+  assert.doesNotMatch(island, /a private note|s9|1988/);
+});
+check("the canvas data island cannot close its script tag", () => {
+  const site = renderSite(edit("wren", { name: "</script><b>x" }), { asOf: 2026 });
+  const island = /<script type="application\/json" id="tree-data">([\s\S]*?)<\/script>/.exec(site.body)[1];
+  assert.doesNotMatch(island, /<|>/);
+  assert.ok(JSON.parse(island).nodes.some((n) => n.label === "</script><b>x"));
+});
 check("text from the data is escaped", () => {
   const site = renderSite(edit("wren", { name: "<img src=x onerror=alert(1)>" }), { asOf: 2026 });
   assert.doesNotMatch(site.body, /<img src=x/);
@@ -122,8 +153,9 @@ check("the built page asks not to be indexed", () => {
 check("the built page carries a strict content policy", () => {
   assert.match(index, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'/);
 });
-check("the built page has no inline script, style or handler", () => {
-  assert.doesNotMatch(index, /<script(?![^>]*\bsrc=)[^>]*>/i);
+check("the built page has no inline script, style or handler; its one data island is JSON, never run", () => {
+  assert.doesNotMatch(index, /<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>/i);
+  assert.equal(index.match(/<script type="application\/json"/g)?.length, 1);
   assert.doesNotMatch(index, /<style|\sstyle=|\son[a-z]+=/i);
 });
 check("every built file is reached by a relative path", () => {
