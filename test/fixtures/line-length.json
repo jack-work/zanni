@@ -31,6 +31,16 @@
       "output": ["zanni-line-length: 0 lines over 3 in 0 files; 0 pending in 0 files"]
     },
     {
+      "name": "only directories named dist or dist-* are skipped, not files whose name starts with dist",
+      "config": { "max": 3, "roots": ["assets"], "extensions": [".js"] },
+      "files": { "assets/distance.js": ["toolong"], "assets/dist/d.js": ["toolong"] },
+      "exit": 1,
+      "output": [
+        "assets/distance.js:1: 7 > 3",
+        "zanni-line-length: 1 lines over 3 in 1 files; 0 pending in 0 files"
+      ]
+    },
+    {
       "name": "a generated file is skipped",
       "config": { "max": 3, "roots": ["assets"], "extensions": [".css"], "generated": ["assets/fonts.css"] },
       "files": { "assets/fonts.css": ["toolong"] },
