@@ -111,7 +111,8 @@ const nameOf = (p) => p.name ?? "Name not recorded";
 
 function born(p) {
   if (!p.birth) return "";
-  return ["b. " + (p.birth.year ?? p.birth.date), p.birth.place].filter(Boolean).join(", ");
+  const when = p.birth.year ?? p.birth.date;
+  return [when ? "b. " + when : null, p.birth.place].filter(Boolean).join(", ");
 }
 
 export function mapOf(head, people, detail) {

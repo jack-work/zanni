@@ -1,0 +1,154 @@
+{
+  "about": "zanni-inline's requires pass, per case: the manifest's requires as edited for the case (component -> list), the markers the page carries in page order, the components asked for on the command line, and either the blocks written in page order or the exit code and the error. A requirement is brought along, must have its marker on the page before its dependent's, and a missing, unknown, late or looping requirement fails with its name.",
+  "cases": [
+    {
+      "name": "the order chart with kdev's list brings albero before ordine",
+      "requires": {},
+      "page": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "albero",
+        "ordine"
+      ],
+      "components": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "ordine"
+      ],
+      "blocks": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "albero",
+        "ordine"
+      ]
+    },
+    {
+      "name": "a requirement listed on the command line too is inlined once",
+      "requires": {},
+      "page": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "albero",
+        "ordine"
+      ],
+      "components": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "albero",
+        "ordine"
+      ],
+      "blocks": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "albero",
+        "ordine"
+      ]
+    },
+    {
+      "name": "a required marker after its dependent's is refused, not inlined in the wrong order",
+      "requires": {},
+      "page": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "ordine",
+        "albero"
+      ],
+      "components": [
+        "ordine"
+      ],
+      "exit": 2,
+      "error": "ordine requires albero, so <!-- zanni:albero --> must come before <!-- zanni:ordine --> in page.html"
+    },
+    {
+      "name": "a required component whose marker the page lacks is refused by name",
+      "requires": {},
+      "page": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "ordine"
+      ],
+      "components": [
+        "ordine"
+      ],
+      "exit": 2,
+      "error": "ordine requires albero, but page.html has no <!-- zanni:albero -->"
+    },
+    {
+      "name": "a requirement the manifest does not know is refused by name",
+      "requires": {
+        "ordine": [
+          "gesso",
+          "fontpack",
+          "rotolo",
+          "registro",
+          "strati",
+          "albero",
+          "telaio"
+        ]
+      },
+      "page": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "albero",
+        "ordine"
+      ],
+      "components": [
+        "ordine"
+      ],
+      "exit": 2,
+      "error": "ordine requires telaio, which the manifest does not know"
+    },
+    {
+      "name": "a loop among requirements is refused and named",
+      "requires": {
+        "albero": [
+          "strati"
+        ],
+        "strati": [
+          "albero"
+        ]
+      },
+      "page": [
+        "gesso",
+        "fontpack",
+        "rotolo",
+        "registro",
+        "strati",
+        "albero",
+        "ordine"
+      ],
+      "components": [
+        "ordine"
+      ],
+      "exit": 2,
+      "error": "requires loop: ordine -> strati -> albero -> strati"
+    }
+  ]
+}

@@ -36,8 +36,9 @@ function usage(code) {
     'an error, not a no-op: a setting that quietly does nothing is worse than a\n' +
     'setting that fails.\n' +
     '\n' +
-    'A component brings the components its manifest entry requires, inlined just\n' +
-    'before it, when the page carries their marker.\n' +
+    'A component brings the components its manifest entry requires that are\n' +
+    'inlined (have a marker): the page must carry their markers, before its own.\n' +
+    'An unknown requirement, a missing or late marker, or a loop is an error.\n' +
     '\n' +
     '  zanni-inline --set boil.driver=smil --set boil.text.scale=3 page.html\n');
   process.exit(code);
@@ -52,15 +53,22 @@ if (components.length === 0) components = Object.keys(manifest.components).filte
 let html = fs.readFileSync(input === '-' ? 0 : input, 'utf8');
 
 const withRequired = [];
-const bring = (name) => {
+const bring = (name, trail) => {
+  if (trail.includes(name)) die('requires loop: ' + trail.concat(name).join(' -> '));
   if (withRequired.includes(name)) return;
-  for (const dep of (manifest.components[name] || {}).requires || []) {
+  const c = manifest.components[name];
+  if (!c) die('no such component: ' + name + (trail.length ? ' (required by ' + trail[trail.length - 1] + ')' : ''));
+  for (const dep of c.requires || []) {
     const d = manifest.components[dep];
-    if (d && d.marker && html.includes(d.marker) && !components.includes(dep)) bring(dep);
+    if (!d) die(name + ' requires ' + dep + ', which the manifest does not know');
+    if (!d.marker) continue;
+    bring(dep, trail.concat(name));
+    if (!html.includes(d.marker)) die(name + ' requires ' + dep + ', but ' + input + ' has no ' + d.marker);
+    if (html.indexOf(d.marker) > html.indexOf(c.marker)) die(name + ' requires ' + dep + ', so ' + d.marker + ' must come before ' + c.marker + ' in ' + input);
   }
   withRequired.push(name);
 };
-components.forEach(bring);
+components.forEach((name) => bring(name, []));
 components = withRequired;
 
 const known = new Set(Object.keys(manifest.components));
