@@ -1,0 +1,79 @@
+{
+  "about": "zanni-line-length, per case: the config, the files (path -> lines) under the root, and the expected exit code and output lines. A file is flagged when a line is longer than max, counted in code points; only the config's roots and extensions are read; generated files are skipped; pending files are counted, not failed, unless --all; a clean pending file and a listed file that does not exist fail.",
+  "cases": [
+    {
+      "name": "a line at max passes and one past it fails with its file, line and width",
+      "config": { "max": 10, "roots": ["assets"], "extensions": [".js"] },
+      "files": { "assets/a/a.js": ["0123456789", "0123456789x"] },
+      "exit": 1,
+      "output": [
+        "assets/a/a.js:2: 11 > 10",
+        "zanni-line-length: 1 lines over 10 in 1 files; 0 pending in 0 files"
+      ]
+    },
+    {
+      "name": "width counts code points, so an accented line at max passes",
+      "config": { "max": 4, "roots": ["web/src"], "extensions": [".ts"] },
+      "files": { "web/src/x.ts": ["\u00e9\u00e9\u00e9\u00e9"] },
+      "exit": 0,
+      "output": ["zanni-line-length: 0 lines over 4 in 0 files; 0 pending in 0 files"]
+    },
+    {
+      "name": "other roots, other extensions, node_modules and dist are not read",
+      "config": { "max": 3, "roots": ["assets"], "extensions": [".css"] },
+      "files": {
+        "assets/a.js": ["toolong"],
+        "bin/b.css": ["toolong"],
+        "assets/node_modules/c.css": ["toolong"],
+        "assets/dist-x/d.css": ["toolong"]
+      },
+      "exit": 0,
+      "output": ["zanni-line-length: 0 lines over 3 in 0 files; 0 pending in 0 files"]
+    },
+    {
+      "name": "a generated file is skipped",
+      "config": { "max": 3, "roots": ["assets"], "extensions": [".css"], "generated": ["assets/fonts.css"] },
+      "files": { "assets/fonts.css": ["toolong"] },
+      "exit": 0,
+      "output": ["zanni-line-length: 0 lines over 3 in 0 files; 0 pending in 0 files"]
+    },
+    {
+      "name": "a pending file is counted, not failed",
+      "config": { "max": 3, "roots": ["assets"], "extensions": [".js"], "pending": ["assets/p.js"] },
+      "files": { "assets/p.js": ["toolong", "ok", "toolong"] },
+      "exit": 0,
+      "output": ["zanni-line-length: 0 lines over 3 in 0 files; 2 pending in 1 files"]
+    },
+    {
+      "name": "--all fails a pending file too",
+      "args": ["--all"],
+      "config": { "max": 3, "roots": ["assets"], "extensions": [".js"], "pending": ["assets/p.js"] },
+      "files": { "assets/p.js": ["toolong"] },
+      "exit": 1,
+      "output": [
+        "assets/p.js:1: 7 > 3",
+        "zanni-line-length: 1 lines over 3 in 1 files; 0 pending in 0 files"
+      ]
+    },
+    {
+      "name": "a pending file with nothing left to flag fails until it leaves the list",
+      "config": { "max": 3, "roots": ["assets"], "extensions": [".js"], "pending": ["assets/p.js"] },
+      "files": { "assets/p.js": ["ok"] },
+      "exit": 1,
+      "output": [
+        "assets/p.js: pending but clean, remove it from pending",
+        "zanni-line-length: 0 lines over 3 in 0 files; 0 pending in 0 files"
+      ]
+    },
+    {
+      "name": "a listed file that does not exist fails",
+      "config": { "max": 3, "roots": ["assets"], "extensions": [".js"], "generated": ["assets/gone.js"] },
+      "files": { "assets/p.js": ["ok"] },
+      "exit": 1,
+      "output": [
+        "assets/gone.js: listed in the config but missing",
+        "zanni-line-length: 0 lines over 3 in 0 files; 0 pending in 0 files"
+      ]
+    }
+  ]
+}

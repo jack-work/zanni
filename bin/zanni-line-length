@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const USAGE = `usage: zanni-line-length [--config FILE] [--root DIR] [--all]
+
+Flags every line longer than the config's max in the component sources it names
+(roots and extensions), as path:line: columns. Files under "generated" are skipped.
+Files under "pending" are known debt: their lines are counted, not failed, and a
+pending file with nothing left to flag fails so the list only shrinks. --all fails
+on pending files too. Exit 0 clean, 1 on a flagged line or a stale list, 2 on usage.
+`;
+
+function parseArgs(argv) {
+  const opts = { config: null, root: null, all: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--config') opts.config = argv[++i];
+    else if (a === '--root') opts.root = argv[++i];
+    else if (a === '--all') opts.all = true;
+    else if (a === '-h' || a === '--help') opts.help = true;
+    else throw new Error('unknown argument ' + a);
+  }
+  return opts;
+}
+
+function walk(dir, rel, out) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name.startsWith('dist')) continue;
+    const childRel = rel + '/' + entry.name;
+    if (entry.isDirectory()) walk(path.join(dir, entry.name), childRel, out);
+    else out.push(childRel);
+  }
+  return out;
+}
+
+function sources(root, config) {
+  return config.roots
+    .flatMap((r) => walk(path.join(root, r), r, []))
+    .filter((f) => config.extensions.includes(path.extname(f)))
+    .sort();
+}
+
+function longLines(text, max) {
+  return text.split('\n').flatMap((line, i) => {
+    const columns = [...line].length;
+    return columns > max ? [{ line: i + 1, columns }] : [];
+  });
+}
+
+function lint(root, config, all) {
+  const generated = new Set(config.generated || []);
+  const pending = new Set(config.pending || []);
+  const report = { failed: [], pending: [], stale: [], missing: [] };
+  const files = sources(root, config).filter((f) => !generated.has(f));
+  for (const f of [...generated, ...pending]) {
+    if (!fs.existsSync(path.join(root, f))) report.missing.push(f);
+  }
+  for (const file of files) {
+    const hits = longLines(fs.readFileSync(path.join(root, file), 'utf8'), config.max)
+      .map((h) => ({ file, ...h }));
+    const owed = pending.has(file) && !all;
+    if (owed && hits.length === 0) report.stale.push(file);
+    (owed ? report.pending : report.failed).push(...hits);
+  }
+  return report;
+}
+
+function print(report, max) {
+  const out = [];
+  for (const h of report.failed) out.push(`${h.file}:${h.line}: ${h.columns} > ${max}`);
+  for (const f of report.stale) out.push(`${f}: pending but clean, remove it from pending`);
+  for (const f of report.missing) out.push(`${f}: listed in the config but missing`);
+  const files = (hits) => new Set(hits.map((h) => h.file)).size;
+  out.push(`zanni-line-length: ${report.failed.length} lines over ${max} ` +
+    `in ${files(report.failed)} files; ${report.pending.length} pending ` +
+    `in ${files(report.pending)} files`);
+  return out.join('\n') + '\n';
+}
+
+function main() {
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    process.stderr.write('zanni-line-length: ' + e.message + '\n' + USAGE);
+    process.exit(2);
+  }
+  if (opts.help) {
+    process.stdout.write(USAGE);
+    process.exit(0);
+  }
+  const root = opts.root || path.join(__dirname, '..');
+  const config = JSON.parse(fs.readFileSync(opts.config || path.join(root, 'line-length.json'), 'utf8'));
+  const report = lint(root, config, opts.all);
+  process.stdout.write(print(report, config.max));
+  const bad = report.failed.length + report.stale.length + report.missing.length;
+  process.exit(bad ? 1 : 0);
+}
+
+if (require.main === module) main();
+
+module.exports = { lint, longLines };
