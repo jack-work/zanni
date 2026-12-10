@@ -1,6 +1,7 @@
 import { afterAll, expect, it } from "vitest";
-import { fixtureGraph } from "./support/order-door";
+import { fixture, settledPage } from "./support/order-door";
 
+const widgetWork = fixture.roles.find((r) => r.name === "Widget Work")!.id;
 const real = globalThis.setTimeout;
 let seed = 1;
 const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -9,10 +10,10 @@ afterAll(() => {
   globalThis.setTimeout = real;
 });
 
-it("builds the graph from the page that has every queue read, when the door's timers fire out of order", async () => {
+it("settles a page that has every queue read, when the door's timers fire out of order", async () => {
   for (const s of [1, 5, 7, 8]) {
     seed = s;
-    const g = await fixtureGraph();
-    expect(g.nodes.map((n) => n.label)).toContain("Widget Work");
+    const page = await settledPage();
+    expect(page.reads.find((r) => r.id === widgetWork)?.queue).toBeDefined();
   }
 }, 60000);

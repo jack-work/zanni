@@ -6,7 +6,7 @@ import { boardHash, parseBoardRoute, type BoardRoute } from "./board";
 import { ANSWERS_FORM, type Local } from "./answers";
 import { TOPOLOGY_FORM } from "./charter";
 import { canonFor, completeOf, readsOf, standingOf, viewOf, type OrderView, type Read, type Standing } from "./derive";
-import { orderHash, parseOrderRoute, type GraphView, type OrderRoute } from "./queue";
+import { orderHash, parseOrderRoute, type OrderRoute } from "./queue";
 
 export const orderClientAtom = atom<AriaClient | null>(null);
 
@@ -29,20 +29,11 @@ export const openAskAtom = atom(null, (_get, set, id: string | undefined) => {
   set(hashAtom, window.location.hash);
 });
 
-const askedAtom = atom((get) => get(orderRouteAtom).central);
+const askedAtom = atom((get) => (get(boardRouteAtom) ? undefined : get(orderRouteAtom).central));
 
-export const openAtom = atom(null, (get, set, to: { node?: string; entry?: string; view?: GraphView }) => {
-  const route = get(orderRouteAtom);
-  const central = route.central ?? get(viewAtom).central;
-  window.location.hash = orderHash(central, to.node, to.entry, to.view ?? route.view);
-  set(hashAtom, window.location.hash);
-});
-
-export const carryCentralAtom = atom(null, (get, set) => {
-  const central = get(viewAtom).central;
-  const route = get(orderRouteAtom);
-  if (!central || route.central) return;
-  window.history.replaceState(null, "", orderHash(central, undefined, undefined, route.view));
+export const openAtom = atom(null, (get, set, to: { node?: string; entry?: string }) => {
+  const central = get(orderRouteAtom).central ?? get(viewAtom).central;
+  window.location.hash = orderHash(central, to.node, to.entry);
   set(hashAtom, window.location.hash);
 });
 

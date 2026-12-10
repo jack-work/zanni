@@ -1,8 +1,7 @@
 # order issues
 
-Read-only. `#/issues` on the order page shows praxis issues as live trees,
-beside the graph and replacing nothing. It reads through the same
-`AriaClient` as the graph and holds no store: `boundFormAtom` gives each form,
+Read-only. `#/issues` on the order page shows praxis issues as live trees. It
+reads through the same `AriaClient` as the asks board and holds no store: `boundFormAtom` gives each form,
 `issue-tree.ts` folds them into nodes, and the page changes when a form does.
 The tree grows and nodes change status while it is open; nothing polls.
 
@@ -14,7 +13,7 @@ The tree grows and nodes change status while it is open; nothing polls.
   one issue can be opened before any roots form exists.
 - `#/issues/pending:<id>`: a split child that has no form yet. When its form
   appears the node is the real one and the address is rewritten to its form.
-- Every queue form the graph enumerates may name its roots forms in its
+- Every queue form the page enumerates may name its roots forms in its
   `issue_roots` key: one form (`"@<form>"`) or a list (`["@a", "@b"]`), one per
   repo it tracks. The page reads all of them. Nothing in this source names a
   roots form: the queue forms carry them at run time, so a private root stays
@@ -91,7 +90,7 @@ assignee, PRs, the path `[k-n]` of its ancestors and itself, form and parent,
 its pieces, and the leaf keys (files, verify, must_not_break, size, risks,
 needs, mutation, why, approach, and the rest of the quality keys) when the
 form carries them. Owner, lane, queue state, priority, attention and a link
-to the queue entry in the graph show when the form carries them, with
+to the queue entry show when the form carries them, with
 blocked by and blocks as links. A blocked row carries a dashed `⟵ n` tag; with
 a node selected, its blockers and the nodes it blocks are outlined. It sits beside the tree wider than 900px and in a sheet
 at 900px and below.
