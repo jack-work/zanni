@@ -434,6 +434,123 @@
    }
   },
   {
+   "name": "a person marries a first cousin once removed: one line is a generation longer, so a child hangs two rows below its parents",
+   "graph": {
+    "nodes": [
+     {
+      "id": "f1",
+      "band": 1,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "f2",
+      "band": 1,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "a",
+      "band": 2,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "b",
+      "band": 2,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "c",
+      "band": 3,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "e",
+      "band": 3,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "d",
+      "band": 4,
+      "width": 236,
+      "height": 132
+     },
+     {
+      "id": "z",
+      "band": 5,
+      "width": 236,
+      "height": 132
+     }
+    ],
+    "families": [
+     {
+      "id": "ff",
+      "partners": [
+       "f1",
+       "f2"
+      ],
+      "children": [
+       "a",
+       "b"
+      ]
+     },
+     {
+      "id": "fa",
+      "partners": [
+       "a"
+      ],
+      "children": [
+       "c"
+      ]
+     },
+     {
+      "id": "fc",
+      "partners": [
+       "c"
+      ],
+      "children": [
+       "d"
+      ]
+     },
+     {
+      "id": "fb",
+      "partners": [
+       "b"
+      ],
+      "children": [
+       "e"
+      ]
+     },
+     {
+      "id": "ed",
+      "partners": [
+       "e",
+       "d"
+      ],
+      "children": [
+       "z"
+      ]
+     }
+    ]
+   },
+   "options": {
+    "width": 1400,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   },
+   "engine": "strati"
+  },
+  {
    "name": "a single parent whose child sits under another family",
    "engine": "strati",
    "graph": {

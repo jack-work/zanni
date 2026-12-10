@@ -292,12 +292,13 @@ var strati = (function () {
 
   function stackLanes(plans) {
     const above = (a, b) => {
-      let cost = a.lo < b.x && b.x < a.hi ? 1 : 0;
-      for (const x of a.xs) cost += Math.abs(x - b.x) < 8 ? 1000 : b.lo < x && x < b.hi ? 1 : 0;
+      let cost = 0;
+      for (const x of b.ups) cost += a.lo < x && x < a.hi ? 1 : 0;
+      for (const x of a.downs) cost += b.ups.some(u => Math.abs(x - u) < 8) ? 1000 : b.lo < x && x < b.hi ? 1 : 0;
       return cost;
     };
     const total = order => order.reduce((sum, a, i) => order.slice(i + 1).reduce((s, b) => s + above(a, b), sum), 0);
-    let best = plans.slice().sort((a, b) => a.lo - b.lo || String(a.f.id).localeCompare(String(b.f.id)));
+    let best = plans.slice().sort((a, b) => a.lo - b.lo || String(a.id).localeCompare(String(b.id)));
     let least = total(best);
     if (best.length <= 7) {
       (function permute(row, rest) {
@@ -322,6 +323,14 @@ var strati = (function () {
     return best.length;
   }
 
+  const SLOT = '\u0000slot:';
+  const slotId = (family, child, rank) => `${SLOT}${family}:${child}:${rank}`;
+  function slotsOf(f, child, boxes) {
+    const out = [];
+    for (let r = boxes.get(f.partners[0]).rank + 1; r < boxes.get(child).rank; r++) out.push(boxes.get(slotId(f.id, child, r)));
+    return out;
+  }
+
   function pool(items) {
     const runs = [];
     for (const item of items) {
@@ -337,6 +346,11 @@ var strati = (function () {
   function placeFamilies(families, byId, rows, gap, padding) {
     const spouses = new Set(families.filter(f => f.partners.length === 2).map(f => [...f.partners].sort().join('\u0000')));
     const married = (a, b) => spouses.has([a, b].sort().join('\u0000'));
+    rows.forEach(row => row.reduce((x, id) => {
+      const n = byId.get(id);
+      if (id.startsWith(SLOT)) n.x = x;
+      return n.x + n.width + gap;
+    }, 0));
     const rowBlocks = rows.map(row => {
       const blocks = [];
       for (const id of row) {
@@ -357,8 +371,14 @@ var strati = (function () {
       const ps = f.partners.map(id => byId.get(id)).sort((a, b) => a.x - b.x);
       return ps.length === 2 ? (ps[0].x + ps[0].width + ps[1].x) / 2 : ps[0].x + ps[0].width / 2;
     };
-    const parentOf = new Map();
-    for (const f of families) for (const c of f.children) parentOf.set(c, f);
+    const parentOf = new Map(), chainOf = new Map();
+    for (const f of families) for (const c of f.children) {
+      parentOf.set(c, f);
+      const chain = slotsOf(f, c, byId);
+      chain.forEach((slot, k) => chainOf.set(slot.id, { f, above: chain[k - 1], below: chain[k + 1] ?? byId.get(c) }));
+      if (chain.length) chainOf.set(c, { f, above: chain.at(-1) });
+    }
+    const entry = (f, c) => slotsOf(f, c, byId)[0]?.x ?? centre(c);
     function settle(blocks, wishes) {
       let reach = 0;
       const items = blocks.map(b => {
@@ -377,16 +397,22 @@ var strati = (function () {
       });
     }
     const down = blocks => settle(blocks, b => b.ids.flatMap(id => {
+      const link = chainOf.get(id), w = byId.get(id).width;
+      if (link) return [(link.above ? link.above.x : port(link.f)) - w / 2 - b.offset.get(id)];
       const f = parentOf.get(id);
       if (!f) return [];
       const kin = f.children.slice().sort((a, c) => centre(a) - centre(c)), j = kin.indexOf(id);
       const pitch = byId.get(id).width + gap;
       return [port(f) + (j - (kin.length - 1) / 2) * pitch - byId.get(id).width / 2 - b.offset.get(id)];
     }));
-    const up = blocks => settle(blocks, b => families.filter(f => f.children.length && f.partners.every(id => b.ids.includes(id))).map(f => {
-      const want = f.children.reduce((s, c) => s + centre(c), 0) / f.children.length;
-      return b.left + want - port(f);
-    }));
+    const up = blocks => settle(blocks, b => {
+      const link = b.ids[0].startsWith(SLOT) && chainOf.get(b.ids[0]);
+      if (link) return [link.below.x + link.below.width / 2];
+      return families.filter(f => f.children.length && f.partners.every(id => b.ids.includes(id))).map(f => {
+        const want = f.children.reduce((s, c) => s + entry(f, c), 0) / f.children.length;
+        return b.left + want - port(f);
+      });
+    });
     for (let round = 0; round < 3; round++) {
       rowBlocks.slice(1).forEach(down);
       rowBlocks.slice(0, -1).reverse().forEach(up);
@@ -415,21 +441,28 @@ var strati = (function () {
       list.forEach((p, i) => {
         p.x = card.x + card.width * (i + 1) / (list.length + 1);
         const below = (rows[p.rank + 1] || []).map(id => byId.get(id));
-        if (below.some(n => !p.kids.includes(n) && Math.abs(centre(n) - p.x) < 8)) p.x += card.width / 8;
+        const own = n => p.kids.includes(n) || n.id.startsWith(`${SLOT}${p.f.id}:`);
+        if (below.some(n => !own(n) && Math.abs(centre(n) - p.x) < 8)) p.x += card.width / 8;
       });
     }
-    const count = [];
+    const runs = [];
+    const run = (id, gap, ups, downs) => {
+      const r = { id, gap, ups, downs, lo: Math.min(...ups, ...downs), hi: Math.max(...ups, ...downs) };
+      r.bus = r.lo < r.hi;
+      runs.push(r);
+      return r;
+    };
     for (const p of plans) {
-      p.xs = p.kids.map(centre);
-      p.lo = Math.min(p.x, ...p.xs);
-      p.hi = Math.max(p.x, ...p.xs);
-      p.bus = p.kids.length > 0 && p.lo < p.hi;
+      p.paths = p.kids.map(kid => [p.x, ...slotsOf(p.f, kid.id, byId).map(n => n.x), centre(kid)]);
+      if (p.kids.length) p.run = run(p.f.id, p.rank, [p.x], p.paths.map(xs => xs[1]));
+      p.legs = p.paths.map((xs, i) => xs.slice(1, -1).map((x, k) => run(`${p.f.id}:${p.kids[i].id}:${k}`, p.rank + k + 1, [x], [xs[k + 2]])));
     }
-    for (let rank = 0; rank < rows.length; rank++) count[rank] = stackLanes(plans.filter(p => p.bus && p.rank === rank));
+    const count = rows.map((_, gap) => stackLanes(runs.filter(r => r.bus && r.gap === gap)));
     return {
-      room: rank => count[rank] ? margin * 2 + (count[rank] - 1) * laneStep : 0,
+      room: gap => count[gap] ? margin * 2 + (count[gap] - 1) * laneStep : 0,
       route(rowTop, rowBottom) {
         const edges = [], unions = [], out = [];
+        const laneY = r => rowBottom[r.gap] + (rowTop[r.gap + 1] - rowBottom[r.gap] - (count[r.gap] - 1) * laneStep) / 2 + r.lane * laneStep;
         for (const p of plans) {
           const y = p.couple ? Math.min(...p.ps.map(n => n.y + n.height / 2)) : p.card.y + p.card.height;
           const port = { x: p.x, y };
@@ -437,15 +470,14 @@ var strati = (function () {
           if (p.couple) {
             unions.push({ id: p.f.id, from: p.f.id, family: p.f.id, partners: p.f.partners, points: [{ x: p.ps[0].x + p.ps[0].width, y }, { x: p.ps[1].x, y }] });
           }
-          const gap = rowTop[p.rank + 1] - rowBottom[p.rank];
-          const lane = p.bus ? rowBottom[p.rank] + (gap - (count[p.rank] - 1) * laneStep) / 2 + p.lane * laneStep : 0;
-          for (const kid of p.kids) {
-            const x = centre(kid);
-            const points = p.bus
-              ? simplify([port, { x: port.x, y: lane }, { x, y: lane }, { x, y: kid.y }])
-              : [port, { x, y: kid.y }];
-            edges.push({ id: `${p.f.id}:${kid.id}`, from: p.f.id, to: kid.id, family: p.f.id, via: p.f.partners, points, skippedLayers: 0, reversed: false });
-          }
+          p.kids.forEach((kid, i) => {
+            const xs = p.paths[i], points = [port];
+            [p.run, ...p.legs[i]].forEach((r, k) => {
+              if (r.bus) points.push({ x: xs[k], y: laneY(r) }, { x: xs[k + 1], y: laneY(r) });
+            });
+            points.push({ x: xs.at(-1), y: kid.y });
+            edges.push({ id: `${p.f.id}:${kid.id}`, from: p.f.id, to: kid.id, family: p.f.id, via: p.f.partners, points: simplify(points), skippedLayers: kid.rank - p.rank - 1, reversed: false });
+          });
         }
         return { edges, unions, families: out };
       }
@@ -579,8 +611,8 @@ var strati = (function () {
     layers.forEach((layer, rank) => layer.forEach(id => { byId.get(id).rank = rank; }));
     for (const f of families) {
       const r = byId.get(f.partners[0]).rank;
-      if (f.partners.some(id => byId.get(id).rank !== r) || f.children.some(id => byId.get(id).rank !== r + 1)) {
-        throw new Error('A family sits on one row and its children on the next');
+      if (f.partners.some(id => byId.get(id).rank !== r) || f.children.some(id => byId.get(id).rank <= r)) {
+        throw new Error('A family sits on one row and its children below it');
       }
     }
     const huddle = huddler(families, compare);
@@ -616,7 +648,7 @@ var strati = (function () {
       const step = rb > ra ? 1 : -1;
       const pts = [e.from];
       for (let r = ra + step; r !== rb; r += step) {
-        const dId = bundleDummies
+        const dId = e.family ? slotId(e.family, e.to, r) : bundleDummies
           ? `\u0000d:${step > 0 ? 'dn' : 'up'}:${e.to}:${r}`
           : `\u0000dummy-${i}-${r}`;
         if (!rankOf.has(dId)) {
@@ -905,13 +937,20 @@ var strati = (function () {
         if (rank === 0 && layer.length === 1) n.x = (outWidth - n.width) / 2;
       }
     }
+    const boxes = new Map(byId);
+    const slotted = best.map((layer, rank) => layer.filter(id => {
+      if (byId.has(id)) return true;
+      if (!id.startsWith(SLOT)) return false;
+      boxes.set(id, { id, width: 0, height: 0, x: 0, rank, parents: [] });
+      return true;
+    }));
     if (families.length) {
-      const spread = placeFamilies(families, byId, orderedReal, gap, padding);
+      const spread = placeFamilies(families, boxes, slotted, gap, padding);
       const room = Math.max(0, (requestedWidth ?? 0) - spread);
-      for (const n of nodes) n.x += Math.round(room / 2);
+      for (const n of boxes.values()) n.x += Math.round(room / 2);
       outWidth = spread + room;
     }
-    const lanes = familyLanes(families, byId, orderedReal);
+    const lanes = familyLanes(families, boxes, slotted);
     const rowTop = [], rowBottom = [];
     let y = padding;
     for (const [rank, layer] of orderedReal.entries()) {

@@ -51,8 +51,11 @@ const result = strati.layout({
      `waypoints`, cubic Bezier SVG path `d` and `mid` label anchors.
 5. **Families (`graph.families`, orthogonal only).** A family is
    `{ id, partners: [a] | [a, b], children: [...] }`. Partners share a row
-   (a married-in partner joins the other's row) and their children sit on the
-   next one; rows do not wrap. Couples sit side by side, a person in two
+   (a married-in partner joins the other's row) and their children sit below
+   it, usually on the next row; when two lines of different length marry, a
+   child sits further down and its stroke keeps a slot in each row it passes,
+   with a lane of its own in each gap where it moves sideways. Rows do not
+   wrap; a graph whose families cannot all be seated so throws. Couples sit side by side, a person in two
    couples between both spouses. Instead of the column grid, each row keeps
    its order and slides: children centre under their family's port, parents
    centre over their children, alternating down and up three times. Each couple gets a marriage line between the
