@@ -120,14 +120,13 @@ for (const c of JSON.parse(readFileSync(mapPath, "utf8")).cases) {
     assert.deepEqual(site.map.couples.map(([a, b]) => [named(a), named(b)]), c.couples);
     for (const p of c.people) assert.doesNotMatch(published, new RegExp(`"${p.id}"`), `the data id ${p.id}`);
     for (const text of c.absent) assert.ok(!published.includes(text), `the map carries ${text}`);
+    if (c.island) {
+      const island = /<script type="application\/json" id="tree-data">([\s\S]*?)<\/script>/.exec(site.body)[1];
+      assert.equal((island.match(/[<>]/g) ?? []).length, c.island.angles);
+      assert.deepEqual(JSON.parse(island).nodes.map((n) => n.title).sort(), [...c.island.titles].sort());
+    }
   });
 }
-check("the map's data island cannot close its script tag", () => {
-  const site = renderSite(edit("wren", { name: "</script><b>x" }), { asOf: 2026 });
-  const island = /<script type="application\/json" id="tree-data">([\s\S]*?)<\/script>/.exec(site.body)[1];
-  assert.doesNotMatch(island, /<|>/);
-  assert.ok(JSON.parse(island).nodes.some((n) => n.title === "</script><b>x"));
-});
 check("text from the data is escaped", () => {
   const site = renderSite(edit("wren", { name: "<img src=x onerror=alert(1)>" }), { asOf: 2026 });
   assert.doesNotMatch(site.body, /<img src=x/);
