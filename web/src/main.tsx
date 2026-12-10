@@ -12,7 +12,10 @@ if (!host) throw new Error("figaro web needs #app");
 const store = host.getAttribute("data-store") || "local";
 const endpoint = host.getAttribute("data-endpoint") || "rpc";
 const client = new TailClient({
-  dial: traceDial(webSocketDial({ url: () => sessionUrl(endpointUrl(endpoint)), credential: edgeSession() })),
+  dial: traceDial(webSocketDial({
+    url: () => sessionUrl(endpointUrl(endpoint)),
+    credential: edgeSession(),
+  })),
   pageBytes: 24000,
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });

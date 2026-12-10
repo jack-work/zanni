@@ -18,9 +18,6 @@
   "pending": [
     "assets/albero/albero.js",
     "assets/strati/strati.js",
-    "web/src/app.tsx",
-    "web/src/diag.tsx",
-    "web/src/main.tsx",
     "web/src/order/answers.ts",
     "web/src/order/app.tsx",
     "web/src/order/bar.tsx",
@@ -45,7 +42,6 @@
     "web/src/order/rows.tsx",
     "web/src/order/standing.tsx",
     "web/src/order/state.ts",
-    "web/src/styles/app.css",
     "web/src/tree/families.ts",
     "web/src/tree/main.ts",
     "web/src/tree/tree.css"

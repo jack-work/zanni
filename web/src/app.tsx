@@ -2,7 +2,10 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
 import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
-import { AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom, landAtom, linkAtom, voiceAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar } from "zanni-react/jotai";
+import {
+  AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
+  landAtom, linkAtom, voiceAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
+} from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
 
@@ -48,11 +51,21 @@ export function App() {
     () => session.phase(),
   );
   return (
-    <div className="fw zr-shell" data-link={link} data-route={kind} data-running={running ? "" : undefined} data-mic={mic.state} data-voice={voice ? "" : undefined} data-audio={phase}>
+    <div
+      className="fw zr-shell"
+      data-link={link}
+      data-route={kind}
+      data-running={running ? "" : undefined}
+      data-mic={mic.state}
+      data-voice={voice ? "" : undefined}
+      data-audio={phase}
+    >
       <StatusBar />
       <div className="fw-body">
         <div className="fw-pane">
-          {attended ? <AriaView key={attended.store + "/" + attended.aria} attended={attended} /> : route?.aria ? <NoStore store={route.store} /> : link === "signedout" ? <SignedOut /> : <ListHint />}
+          {attended ? <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
+            : route?.aria ? <NoStore store={route.store} />
+            : link === "signedout" ? <SignedOut /> : <ListHint />}
         </div>
       </div>
       <NewFigaro />
