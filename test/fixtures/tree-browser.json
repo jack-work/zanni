@@ -1,0 +1,41 @@
+{
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens.",
+  "setups": [
+    {
+      "name": "chromium phone",
+      "engine": "chromium",
+      "viewport": { "width": 390, "height": 844 },
+      "touch": true,
+      "cards": 20,
+      "rows": 5,
+      "zoom": "55%",
+      "founderInPanel": true,
+      "minTap": 44,
+      "cardOpens": "bottom"
+    },
+    {
+      "name": "webkit phone",
+      "engine": "webkit",
+      "viewport": { "width": 390, "height": 844 },
+      "touch": true,
+      "cards": 20,
+      "rows": 5,
+      "zoom": "55%",
+      "founderInPanel": true,
+      "minTap": 44,
+      "cardOpens": "bottom"
+    },
+    {
+      "name": "chromium desktop",
+      "engine": "chromium",
+      "viewport": { "width": 1440, "height": 900 },
+      "touch": false,
+      "cards": 20,
+      "rows": 5,
+      "zoom": "62%",
+      "founderInPanel": true,
+      "minTap": 0,
+      "cardOpens": "right"
+    }
+  ]
+}
