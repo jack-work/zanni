@@ -115,6 +115,10 @@ export function answersUnread(form: Pick<BoundFormState, "phase" | "refusal" | "
   return undefined;
 }
 
+export function answersLocked(form: Pick<BoundFormState, "phase"> | null | undefined): boolean {
+  return form?.phase === "failed" || form?.phase === "gone";
+}
+
 export function refusalText(r: EditResult): string {
   if (r.ok) return "";
   const { kind, reason } = r.refusal;

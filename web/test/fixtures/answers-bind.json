@@ -1,18 +1,29 @@
 {
-  "note": "What the order page shows on an ask when the answers form is bound by name: one reader's view per world. The page binds @asks-answers; the fake door resolves a name the way the daemon does (a name held by two forms is refused, a name held by none is not found). unread is a pattern the answers-unread note must match, or null for no note; yes says whether the Yes button may be tapped.",
+  "note": "What the order page shows on an ask when the answers form is bound by name: one reader's view per world. The page binds @asks-answers; the fake door resolves a name the way the daemon does (a name held by two forms is refused, a name held by none is not found). unread is a pattern the answers-unread note must match, or null for no note; yes says whether the Yes button may be tapped once the steps have run. The buttons wait only while the form cannot be read (failed or gone), never because a write was refused, and they come back on the next good read. steps run in order after the page shows the ask: tap <choice>; setForm adds a form to the door; drop cuts the connection so the page redials and re-binds. mock holds extra options for the fake door (writable: [] refuses every write).",
   "ask": "pending:c0de0001c0de0001c0de0001c0de0001:widget-keys",
   "cases": [
     {
       "name": "one form holds the name",
-      "forms": { "@c0deab1ec0deab1ec0deab1ec0deab1e": { "name": "asks-answers", "answers": {} } },
+      "forms": {
+        "@c0deab1ec0deab1ec0deab1ec0deab1e": {
+          "name": "asks-answers",
+          "answers": {}
+        }
+      },
       "unread": null,
       "yes": "enabled"
     },
     {
       "name": "two forms hold the name",
       "forms": {
-        "@c0deab1ec0deab1ec0deab1ec0deab1e": { "name": "asks-answers", "answers": {} },
-        "@c0deab2ec0deab2ec0deab2ec0deab2e": { "name": "asks-answers", "answers": {} }
+        "@c0deab1ec0deab1ec0deab1ec0deab1e": {
+          "name": "asks-answers",
+          "answers": {}
+        },
+        "@c0deab2ec0deab2ec0deab2ec0deab2e": {
+          "name": "asks-answers",
+          "answers": {}
+        }
       },
       "unread": "names 2 forms",
       "yes": "disabled"
@@ -22,6 +33,45 @@
       "forms": {},
       "unread": "not found",
       "yes": "disabled"
+    },
+    {
+      "name": "a refused write leaves the buttons live",
+      "forms": {
+        "@c0deab1ec0deab1ec0deab1ec0deab1e": {
+          "name": "asks-answers",
+          "answers": {}
+        }
+      },
+      "mock": {
+        "writable": []
+      },
+      "steps": [
+        {
+          "tap": "yes"
+        }
+      ],
+      "unread": "denied",
+      "yes": "enabled",
+      "state": "refused"
+    },
+    {
+      "name": "the form appears and the page binds it on the next read",
+      "forms": {},
+      "steps": [
+        {
+          "setForm": {
+            "@c0deab1ec0deab1ec0deab1ec0deab1e": {
+              "name": "asks-answers",
+              "answers": {}
+            }
+          }
+        },
+        {
+          "drop": true
+        }
+      ],
+      "unread": null,
+      "yes": "enabled"
     }
   ]
 }
