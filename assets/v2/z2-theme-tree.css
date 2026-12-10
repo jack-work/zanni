@@ -34,8 +34,6 @@
   --z-div-7: light-dark(#BC7A66, #8E5446);
   --z-div-8: light-dark(#AB5542, #BA6B58);
   --z-div-9: light-dark(#972C1D, #E8826A);
-  --z-tint: light-dark(rgba(126, 31, 34, 0.06), rgba(194, 154, 91, 0.08));
-  --z-shadow: light-dark(rgba(122, 88, 74, 0.25), rgba(10, 4, 5, 0.7));
   --z-control-h-compact: 26px;
   --z-control-h-default: 32px;
   --z-control-px-compact: 8px;
@@ -63,6 +61,8 @@
   --z-warn: light-dark(#7A4D0A, #E2B25C);
   --z-fail: light-dark(#9A2B22, #EC7A64);
   --z-hot: light-dark(#9A2B22, #EC7A64);
+  --z-tint: light-dark(rgba(118, 85, 16, 0.08), rgba(217, 169, 78, 0.08));
+  --z-shadow: light-dark(rgba(20, 36, 23, 0.2), rgba(5, 10, 6, 0.7));
   --z-gen-1: light-dark(#143A24, #3A8A4E);
   --z-gen-2: light-dark(#324725, #659955);
   --z-gen-3: light-dark(#4D5425, #8AA75D);
