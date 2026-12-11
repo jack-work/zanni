@@ -59,6 +59,7 @@
 :root, [data-theme="band"] {
   --z-ground: light-dark(#E7D4C4, #1A0D0F);
   --z-ground-2: light-dark(#DCC4B0, #2B1A15);
+  --z-card-spouse: light-dark(#DCC4B0, #2B1A15);
   --z-ink: light-dark(#1A0D0F, #E7D4C4);
   --z-muted: light-dark(#694B3F, #A5887B);
   --z-rule: light-dark(#CDB39F, #3B2620);
@@ -90,6 +91,7 @@
 [data-theme="figaro"] {
   --z-ground: light-dark(#E7D4C4, #1A0D0F);
   --z-ground-2: light-dark(#DCC4B0, #271215);
+  --z-card-spouse: light-dark(#DCC4B0, #271215);
   --z-ink: light-dark(#2B1A15, #F0DFC8);
   --z-muted: light-dark(#6B4A3D, #A5887B);
   --z-rule: light-dark(#CDB39F, #3B2620);
@@ -121,6 +123,7 @@
 [data-theme="registro"] {
   --z-ground: light-dark(#F6EDE2, #1A0D0F);
   --z-ground-2: light-dark(#ECDFD0, #271215);
+  --z-card-spouse: light-dark(#ECDFD0, #271215);
   --z-ink: light-dark(#2B1A15, #F0DFC8);
   --z-muted: light-dark(#5A3D32, #A5887B);
   --z-rule: light-dark(#D9C3AE, #3D2224);
@@ -157,6 +160,7 @@
   --z-graph-muted: #A3B096;
   --z-ground: light-dark(#EEF1E3, #0F1A12);
   --z-ground-2: light-dark(#E2E8D2, #172719);
+  --z-card-spouse: light-dark(#E3EAE6, #18262A);
   --z-ink: light-dark(#142417, #E8EBD6);
   --z-muted: light-dark(#4A5E45, #A3B096);
   --z-rule: light-dark(#C9D3B8, #2A3D2C);

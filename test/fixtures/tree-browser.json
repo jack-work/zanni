@@ -1,5 +1,6 @@
 {
-  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map.; per gesture row (touch through the browser's touch input, or a mouse), a move that starts on a card: whether it pans the canvas by exactly the move and whether the card is selected (a drift within 12 px is a tap; Enter right after a drag still selects); and on every setup, Tab from the map to the last card's button brings it to the lens's focus at full size, at least minTap px, with a focus ring at least minRing screen px.",
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map, a married-in person's card on the map; spouse: a married-in person's card against a blood relative's, its width and height as a share, its top rule's style, and whether that rule's colour is the blood card's gold or not (line).; per gesture row (touch through the browser's touch input, or a mouse), a move that starts on a card: whether it pans the canvas by exactly the move and whether the card is selected (a drift within 12 px is a tap; Enter right after a drag still selects); and on every setup, Tab from the map to the last card's button brings it to the lens's focus at full size, at least minTap px, with a focus ring at least minRing screen px.; per head row, the title block at rest, after a move that starts on a card, and after Fit: shown (no card's on-screen rect meets it) or away (faded to opacity 0, so it covers nothing, and still a heading to assistive tech); and the buttons: Fit opens the readable fit again, the whole-tree button (its accessible name, the text it shows on a phone and on a desktop, at least minTap px, reachable by Tab), the bar on one row on a phone at each oneRowAt width shows every card's rect inside the panel. uncutAtRest: at the first paint no card's rect crosses the panel's edge (each is whole or off screen). And full: the full screen button's label, that pressing it hides the title and relabels it, and that a second press brings the title back.",
+  "spouse": {"width": 0.86, "height": 0.86, "rule": "dashed", "ruleColour": "line"},
   "look": {
     "theme": "tree",
     "scheme": "dark",
@@ -8,7 +9,8 @@
       "ground": "ground",
       "ink": "ink",
       "accent": "accent",
-      "card": "ground-2"
+      "card": "ground-2",
+      "spouse": "card-spouse"
     },
     "switched": {
       "scheme": "light",
@@ -18,6 +20,21 @@
   "keyboard": {
     "minTap": 44,
     "minRing": 2
+  },
+  "full": {"enter": "Full screen", "exit": "Exit full screen"},
+  "buttons": {
+    "fit": "Fit",
+    "whole": "All: whole tree",
+    "shows": {
+      "phone": "All",
+      "desktop": "Whole tree"
+    },
+    "oneRowAt": [
+      320,
+      360,
+      390
+    ],
+    "minTap": 44
   },
   "gestures": [
     {
@@ -110,6 +127,44 @@
       "selects": false
     }
   ],
+  "head": [
+    {
+      "setup": "chromium phone",
+      "card": "Ignatius Quillfeather",
+      "input": "touch",
+      "move": {
+        "x": 0,
+        "y": -200
+      },
+      "atRest": "shown",
+      "afterMove": "away",
+      "afterFit": "shown"
+    },
+    {
+      "setup": "chromium phone",
+      "card": "Ignatius Quillfeather",
+      "input": "touch",
+      "move": {
+        "x": 0,
+        "y": 200
+      },
+      "atRest": "shown",
+      "afterMove": "shown",
+      "afterFit": "shown"
+    },
+    {
+      "setup": "chromium desktop",
+      "card": "Ignatius Quillfeather",
+      "input": "mouse",
+      "move": {
+        "x": 0,
+        "y": -200
+      },
+      "atRest": "shown",
+      "afterMove": "away",
+      "afterFit": "shown"
+    }
+  ],
   "setups": [
     {
       "name": "chromium phone",
@@ -121,10 +176,11 @@
       "touch": true,
       "cards": 20,
       "rows": 5,
-      "zoom": "55%",
+      "zoom": "50%",
       "founderInPanel": true,
       "minTap": 44,
-      "cardOpens": "bottom"
+      "cardOpens": "bottom",
+      "uncutAtRest": false
     },
     {
       "name": "webkit phone",
@@ -136,25 +192,27 @@
       "touch": true,
       "cards": 20,
       "rows": 5,
-      "zoom": "55%",
+      "zoom": "50%",
       "founderInPanel": true,
       "minTap": 44,
-      "cardOpens": "bottom"
+      "cardOpens": "bottom",
+      "uncutAtRest": false
     },
     {
       "name": "chromium desktop",
       "engine": "chromium",
       "viewport": {
-        "width": 1440,
-        "height": 900
+        "width": 1280,
+        "height": 800
       },
       "touch": false,
       "cards": 20,
       "rows": 5,
-      "zoom": "59%",
+      "zoom": "50%",
       "founderInPanel": true,
       "minTap": 0,
-      "cardOpens": "right"
+      "cardOpens": "right",
+      "uncutAtRest": true
     }
   ]
 }

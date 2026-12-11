@@ -5,7 +5,9 @@ a touch drag that starts on a card pans the canvas and a tap selects it; Tab
 brings the last card to the lens's focus, full size, with a visible ring;
 tapping a card opens the person's card, marks it on the map and focuses it;
 Escape and a tap outside close it and put focus back on the map; a name in the
-card opens that person's card; Fit shows every card; on a desktop the card sits
+card opens that person's card; the title block never covers a card (it goes
+away when a pan would put cards under it and returns after Fit); Fit opens the
+readable fit and Whole tree shows every card; on a desktop the card sits
 beside the tree; the page opens in its theme's dark scheme and a button switches
 to the light one."""
 import functools
@@ -19,12 +21,16 @@ from playwright.sync_api import sync_playwright
 ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
+HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
+SPOUSE = FIXTURE["spouse"]
+FULL = FIXTURE["full"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
     "ground": "getComputedStyle(document.body).backgroundColor",
     "ink": "getComputedStyle(document.body).color",
     "accent": "getComputedStyle(document.querySelector('.ordine-root')).backgroundColor",
-    "card": "getComputedStyle(document.querySelector('.ordine-node:not(.ordine-root)')).backgroundColor",
+    "card": "getComputedStyle(document.querySelector('.ordine-lead')).backgroundColor",
+    "spouse": "getComputedStyle(document.querySelector('.ordine-spouse')).backgroundColor",
 }
 
 
@@ -135,6 +141,98 @@ def mouse_drag(pg, start, by, steps=12):
     pg.mouse.up()
 
 
+HEAD = """(() => {
+  const h = document.querySelector('.tree-head'), hr = h.getBoundingClientRect();
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  const seen = [...document.querySelectorAll('.ordine-node')].map(n => n.getBoundingClientRect())
+    .map(r => ({ l: Math.max(r.left, v.left), t: Math.max(r.top, v.top), r: Math.min(r.right, v.right), b: Math.min(r.bottom, v.bottom) }))
+    .filter(r => r.r > r.l && r.b > r.t);
+  const away = getComputedStyle(h).opacity === '0';
+  const covered = away ? 0 : seen.filter(r => r.b > hr.top && r.t < hr.bottom && r.r > hr.left && r.l < hr.right).length;
+  return { state: away ? 'away' : 'shown', covered };
+})()"""
+
+WHOLE = """(() => {
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  return [...document.querySelectorAll('.ordine-node')].every(n => {
+    const r = n.getBoundingClientRect();
+    return r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top - 1 && r.bottom <= v.bottom + 1;
+  });
+})()"""
+
+
+CUT = """(() => {
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  return [...document.querySelectorAll('.ordine-node')].map(n => n.getBoundingClientRect())
+    .filter(r => r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top)
+    .filter(r => r.left < v.left - 1 || r.right > v.right + 1 || r.top < v.top - 1 || r.bottom > v.bottom + 1)
+    .map(r => [Math.round(r.left), Math.round(r.top)]);
+})()"""
+
+
+def press(pg, label):
+    pg.get_by_role("button", name=label, exact=True).click()
+    pg.wait_for_timeout(400)
+
+
+def head(pg, name, h):
+    def seen(when, want):
+        got = pg.evaluate(HEAD)
+        check(got["state"] == want and got["covered"] == 0, f"{name}: {when} the title is {want} and covers no card ({got})")
+        heads = pg.get_by_role("heading", level=1).count()
+        check(heads == 1, f"{name}: {when} the title is still a heading to assistive tech ({heads})")
+    seen("at rest", h["atRest"])
+    r = pg.locator(card(kin(pg, h["card"]))).bounding_box()
+    start = (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
+    (touch_drag if h["input"] == "touch" else mouse_drag)(pg, start, h["move"])
+    pg.wait_for_timeout(400)
+    seen(f"after a {h['input']} move of {h['move']}", h["afterMove"])
+    press(pg, BUTTONS["fit"])
+    seen("after Fit", h["afterFit"])
+
+
+BAR = "(() => { const b = document.querySelector('.ordine-bar'), rows = new Set([...b.querySelectorAll('button')].filter(n => n.getClientRects().length).map(n => Math.round(n.getBoundingClientRect().top))); return { rows: rows.size, fits: b.scrollWidth <= b.clientWidth }; })()"
+
+
+def buttons(pg, name, setup):
+    b = pg.get_by_role("button", name=BUTTONS["whole"], exact=True)
+    box = b.bounding_box()
+    shows = BUTTONS["shows"]["phone" if setup["touch"] else "desktop"]
+    check(b.inner_text() == shows, f"{name}: the whole-tree button shows {shows!r} ({b.inner_text()!r})")
+    check(shows.lower() in BUTTONS["whole"].lower(), f"{name}: its name {BUTTONS['whole']!r} holds the text it shows")
+    check(pg.evaluate(BAR) == {"rows": 1, "fits": True}, f"{name}: the controls sit on one row ({pg.evaluate(BAR)})")
+    if setup["touch"]:
+        for width in BUTTONS["oneRowAt"]:
+            pg.set_viewport_size({"width": width, "height": setup["viewport"]["height"]})
+            pg.wait_for_timeout(200)
+            check(pg.evaluate(BAR) == {"rows": 1, "fits": True}, f"{name}: at {width} px the controls sit on one row ({pg.evaluate(BAR)})")
+        pg.set_viewport_size(setup["viewport"])
+        pg.wait_for_timeout(200)
+    check(box["width"] >= BUTTONS["minTap"] and box["height"] >= BUTTONS["minTap"], f"{name}: {BUTTONS['whole']} is at least {BUTTONS['minTap']} px ({box})")
+    pg.focus(".tree-end > :first-child")
+    pg.keyboard.press("Shift+Tab")
+    check(pg.evaluate("document.activeElement.getAttribute('aria-label') || document.activeElement.textContent") == BUTTONS["whole"], f"{name}: Tab reaches {BUTTONS['whole']}")
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(400)
+    check(pg.evaluate(WHOLE), f"{name}: one press of {BUTTONS['whole']} shows every card inside the panel")
+    press(pg, BUTTONS["fit"])
+    zoom = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
+    check(zoom == setup["zoom"], f"{name}: Fit opens the readable fit again ({zoom}, the first paint's {setup['zoom']})")
+
+
+def full(pg, name):
+    b = pg.locator(".tree-full")
+    check(b.get_attribute("aria-label") == FULL["enter"], f"{name}: the full screen button reads {FULL['enter']}")
+    b.click()
+    until(pg, "document.documentElement.classList.contains('tree-full-on')")
+    on = pg.evaluate("[getComputedStyle(document.querySelector('.tree-head')).display, document.querySelector('.tree-full').getAttribute('aria-label')]")
+    check(on == ["none", FULL["exit"]], f"{name}: full screen hides the title and the button reads {FULL['exit']} ({on})")
+    b.click()
+    until(pg, "!document.documentElement.classList.contains('tree-full-on')")
+    off = pg.evaluate("getComputedStyle(document.querySelector('.tree-head')).display")
+    check(off != "none", f"{name}: a second press brings the title back ({off})")
+
+
 def gesture(pg, name, g):
     target = kin(pg, g["card"])
     r = pg.locator(card(target)).bounding_box()
@@ -155,8 +253,7 @@ def gesture(pg, name, g):
     if picked:
         pg.keyboard.press("Escape")
         until(pg, f"location.hash === '#t-{target}'")
-    pg.locator(".ordine-tools > button").last.click()
-    pg.wait_for_timeout(300)
+    press(pg, BUTTONS["whole"])
 
 
 with sync_playwright() as p:
@@ -179,10 +276,13 @@ with sync_playwright() as p:
         check(drawn == setup["cards"], f"{name}: the map draws one card per person ({drawn})")
         zoom = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
         check(zoom == setup["zoom"], f"{name}: the first paint opens at {setup['zoom']} ({zoom})")
-        rows = pg.evaluate("new Set([...document.querySelectorAll('.ordine-node')].map(c => c.style.top)).size")
+        rows = pg.evaluate("new Set([...document.querySelectorAll('.ordine-node')].map(c => parseFloat(c.style.top) + parseFloat(c.style.height) / 2)).size")
         check(rows == setup["rows"], f"{name}: one row per generation ({rows})")
         inside = pg.evaluate("(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()")
         check(inside == setup["founderInPanel"], f"{name}: the founder's card is inside the panel at the first paint")
+        if setup["uncutAtRest"]:
+            cut = pg.evaluate(CUT)
+            check(cut == [], f"{name}: at rest no card crosses the panel's edge ({cut})")
         if setup["minTap"]:
             small = pg.evaluate(SMALLEST_PICK)
             check(small["width"] >= setup["minTap"] and small["height"] >= setup["minTap"], f"{name}: every card's button is at least {setup['minTap']} px at the first paint (smallest {small})")
@@ -192,6 +292,13 @@ with sync_playwright() as p:
         shown = "({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, button: document.querySelector('.tree-scheme').textContent, " + ", ".join(f"{role}: {SHOWN[role]}" for role in LOOK["roles"]) + "})"
         look = lambda: pg.evaluate(shown)
         check(look() == expected(LOOK["scheme"], LOOK["button"]), f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        spouse = pg.evaluate("""(() => {
+          const s = document.querySelector('.ordine-spouse'), b = document.querySelector('.ordine-lead');
+          const cs = getComputedStyle(s), cb = getComputedStyle(b);
+          return { width: Math.round(s.offsetWidth / b.offsetWidth * 100) / 100, height: Math.round(s.offsetHeight / b.offsetHeight * 100) / 100,
+                   rule: cs.borderTopStyle, ruleColour: cs.borderTopColor === cb.borderTopColor ? 'gold' : 'line' };
+        })()""")
+        check(spouse == SPOUSE, f"{name}: a married-in person's card is {SPOUSE['width']} of a card, with a {SPOUSE['rule']} rule that is not the gold one ({spouse})")
         click(".tree-scheme")
         want = expected(LOOK["switched"]["scheme"], LOOK["switched"]["button"])
         until(pg, f"getComputedStyle(document.body).backgroundColor === '{want['ground']}'")
@@ -199,17 +306,20 @@ with sync_playwright() as p:
         click(".tree-scheme")
         until(pg, f"document.documentElement.dataset.scheme === '{LOOK['scheme']}'")
 
+        for h in (h for h in HEADS if h["setup"] == name):
+            head(pg, name, h)
+
+        buttons(pg, name, setup)
+
         keyboard(pg, name)
-        pg.locator(".ordine-tools > button").last.click()
-        pg.wait_for_timeout(300)
+        press(pg, BUTTONS["whole"])
 
         for g in (g for g in GESTURES if g["setup"] == name):
             gesture(pg, name, g)
 
-        pg.locator(".ordine-tools > button").last.click()
-        pg.wait_for_timeout(300)
-        whole = pg.evaluate("(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(); return [...document.querySelectorAll('.ordine-node')].every(n => { const r = n.getBoundingClientRect(); return r.left >= v.left - 1 && r.right <= v.right + 1; }); })()")
-        check(whole, f"{name}: Fit shows every card across the panel")
+        full(pg, name)
+
+        press(pg, BUTTONS["whole"])
         mabyn = kin(pg, "Mabyn")
         click(card(mabyn))
         until(pg, f"location.hash === '#{mabyn}'")
