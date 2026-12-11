@@ -61,7 +61,7 @@ map.fit();
   sheet like a fisheye around the focus, the viewport's centre: cards
   near it keep the zoom's size, cards further out move in and shrink, per axis
   and separably, so level and upright strokes stay level and upright. Strokes
-  are bent point by point and their ends snap to the bent cards' edges, so they
+  are bent point by point, a point on a card moving with the card, so they
   stay joined. The first fit keeps every card at least `readable` (an on-screen
   scale, 0 by default) and tunes the lens per axis to show as much as that
   allows, zooming out as far as `readable` itself if that keeps the whole
@@ -71,6 +71,13 @@ map.fit();
   motion turns the lens off. `lente.create({ ease: { from, to } })` fades the
   lens out as the zoom climbs from `from` to `to`: past `to` it is a plain
   zoom, since every card near the focus is readable already.
+- `graph.units` (arrays of node ids) are the lens's units: the cards of one
+  unit that sit side by side in a row bend as one block, one scale for all
+  and their spacing kept, instead of each card on its own distance from the
+  focus. A unit split by another card in its row becomes two blocks; a card
+  in no unit is a block alone. Strokes that leave a block follow it, and a
+  stroke between two blocks that bend differently takes a level jog midway.
+  The tree passes each family's children with their married-in spouses.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 

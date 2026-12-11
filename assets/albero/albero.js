@@ -131,11 +131,11 @@ var albero = (function () {
       const view = {
         zoom, pan: p, focus: focus(), width: viewport.clientWidth, height: viewport.clientHeight,
       };
-      const w = lensOn() ? lens.at(view) : lente.flat;
+      const w = bentBy(lensOn() ? lens.at(view) : lente.flat);
       const anchor = options.anchor?.();
       let cuts = 0;
       for (const b of graph.nodes) {
-        const c = w.box(b), mid = p[axis] + c[axis] * zoom, half = c.half[axis] * c.s * zoom;
+        const c = w.box(b.id), mid = p[axis] + c[axis] * zoom, half = c.half[axis] * c.s * zoom;
         const a = mid - half, z = mid + half, out = a < lo - .5 || z > hi + .5;
         if (out && b.id === anchor) return graph.nodes.length + 1;
         if (z > 0 && a < hi && out) cuts++;
@@ -179,31 +179,35 @@ var albero = (function () {
       scheduleBend();
       options.onCamera?.({ held });
     }
-    let bendFrame = 0, bentFlat = true;
+    let bendFrame = 0, bentFlat = true, planned = null;
     const shapes = new WeakMap();
+    function bentBy(w) {
+      planned ??= lente.plan(graph.nodes, graph.units || [], graph.segments || []);
+      return planned.bend(w);
+    }
     function scheduleBend() {
       if (!lens || bendFrame) return;
       bendFrame = win.requestAnimationFrame(() => { bendFrame = 0; bend(); });
     }
-    function shapeOf(n, boxes) {
+    function shapeOf(n) {
       let shape = shapes.get(n);
       if (shape) return shape;
-      const tie = p => ({ ...p, card: lente.anchor(p, boxes) });
       const d = n.getAttribute('d') || '',
         move = /^translate\(([-\d.e]+),([-\d.e]+)\)(.*)$/.exec(n.getAttribute('transform') || '');
       if (n.tagName === 'circle') {
         shape = {
           kind: 'dot',
-          points: [tie({ x: +n.getAttribute('cx'), y: +n.getAttribute('cy') })],
+          points: [{ x: +n.getAttribute('cx'), y: +n.getAttribute('cy') }],
         };
       } else if (move) {
-        shape = { kind: 'tip', rest: move[3], points: [tie({ x: +move[1], y: +move[2] })] };
+        shape = { kind: 'tip', rest: move[3], points: [{ x: +move[1], y: +move[2] }] };
       } else if (/^(\s*[ML]\s*[-\d.e]+[ ,][-\d.e]+)+\s*$/.test(d)) {
         shape = {
           kind: 'path',
-          points: [...d.matchAll(/[ML]\s*([-\d.e]+)[ ,]([-\d.e]+)/g)].map((m) =>
-            tie({ x: +m[1], y: +m[2] }),
-          ),
+          points: [...d.matchAll(/[ML]\s*([-\d.e]+)[ ,]([-\d.e]+)/g)].map((m) => ({
+            x: +m[1],
+            y: +m[2],
+          })),
         };
       } else shape = { kind: 'other', points: [] };
       shapes.set(n, shape);
@@ -220,8 +224,8 @@ var albero = (function () {
         width: viewport.clientWidth,
         height: viewport.clientHeight,
       };
-      const w = on ? lens.at(view) : lente.flat, warped = new Map();
-      for (const b of graph.nodes) warped.set(b.id, w.box(b));
+      const w = bentBy(on ? lens.at(view) : lente.flat), warped = new Map();
+      for (const b of graph.nodes) warped.set(b.id, w.box(b.id));
       for (const n of cards.children) {
         const b = graph.nodes.find((box) => box.id === (n.dataset.role || n.dataset.item)),
           c = b && warped.get(b.id);
@@ -232,10 +236,8 @@ var albero = (function () {
           : '';
       }
       for (const n of lines.children) {
-        const shape = shapeOf(n, graph.nodes);
-        const pts = shape.points.map((p) =>
-          w.point(p, p.card && { side: p.card.side, warp: warped.get(p.card.id) }),
-        );
+        const shape = shapeOf(n);
+        const pts = shape.kind === 'path' ? w.path(shape.points) : shape.points.map(w.point);
         if (shape.kind === 'dot') {
           n.setAttribute('cx', pts[0].x);
           n.setAttribute('cy', pts[0].y);
@@ -523,6 +525,7 @@ var albero = (function () {
     }
     function show(next) {
       graph = next;
+      planned = null;
       scene.style.width = graph.width + 'px'; scene.style.height = graph.height + 'px';
       lines.setAttribute('width', graph.width);
       lines.setAttribute('height', graph.height);

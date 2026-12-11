@@ -73,6 +73,7 @@ if (host && family && map) {
     nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })),
     groups: [],
     labels: [],
+    units: input.units,
   });
 }
 

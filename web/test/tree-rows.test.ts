@@ -17,6 +17,7 @@ interface Case {
   readonly joins: number;
   readonly apart?: [string, string, number][];
   readonly boxes?: Record<string, [number, number, number]>;
+  readonly units?: string[][];
 }
 
 interface Box {
@@ -57,6 +58,10 @@ describe("the family tree seats rows by lineage", () => {
     for (const [id, [width, height, drop]] of Object.entries(c.boxes ?? {})) {
       const n = at.get(id)!, top = Math.min(...laid.nodes.filter((m) => row(m) === row(n)).map((m) => m.y));
       expect([n.width, n.height, n.y - top], id).toEqual([width, height, drop]);
+    }
+    if (c.units) {
+      const sorted = (us: string[][]) => us.map((u) => [...u].sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
+      expect(sorted(input.units)).toEqual(sorted(c.units));
     }
   });
 });

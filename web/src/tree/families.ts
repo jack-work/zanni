@@ -47,6 +47,37 @@ interface Seat {
   readonly kind?: string;
 }
 
+export function unitsOf(
+  nodes: readonly Seat[],
+  edges: readonly (readonly [string, string])[],
+  couples: readonly (readonly [string, string])[],
+): string[][] {
+  const parents = new Map<string, string[]>();
+  for (const [from, to] of edges) parents.set(to, [...(parents.get(to) ?? []), from]);
+  const partners = new Map<string, string[]>();
+  for (const [a, b] of couples) {
+    partners.set(a, [...(partners.get(a) ?? []), b]);
+    partners.set(b, [...(partners.get(b) ?? []), a]);
+  }
+  const own = (id: string) => {
+    const of = parents.get(id);
+    return of ? pair([...of].sort()) : null;
+  };
+  const spouses = new Set(nodes.filter((p) => p.kind === "spouse").map((p) => p.id));
+  const key = (id: string): string => {
+    const blood = spouses.has(id)
+      ? (partners.get(id) ?? []).find((q) => !spouses.has(q))
+      : undefined;
+    return own(id) ?? (blood ? key(blood) : id);
+  };
+  const units = new Map<string, string[]>();
+  for (const p of nodes) {
+    const k = key(p.id);
+    units.set(k, [...(units.get(k) ?? []), p.id]);
+  }
+  return [...units.values()];
+}
+
 export function layoutInput(
   nodes: readonly Seat[],
   edges: readonly (readonly [string, string])[],
@@ -66,6 +97,7 @@ export function layoutInput(
       nodes: nodes.map((p) => ({ id: p.id, ...sized(p) })),
       hubs: asHubs(familiesOf(edges, couples)),
     },
+    units: unitsOf(nodes, edges, couples),
     options: {
       routing: "orthogonal",
       width: widest * (card.width + gap) + 48,

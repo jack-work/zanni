@@ -127,7 +127,7 @@ def keyboard(pg, name):
     pg.wait_for_timeout(300)
     k = pg.evaluate(LAST_PICK)
     check(k["focused"] and k["inside"], f"{name}: Tab reaches the last card and brings it into view ({k})")
-    check(k["scale"] == 1, f"{name}: the focused card sits at the lens's focus at full size ({k['scale']})")
+    check(k["scale"] >= KEYS["minScale"], f"{name}: the focused card sits at the lens's focus, at least {KEYS['minScale']} of its size ({k['scale']})")
     check(k["width"] >= KEYS["minTap"] and k["height"] >= KEYS["minTap"], f"{name}: the focused card's button is at least {KEYS['minTap']} px ({k})")
     check(k["ring"] >= KEYS["minRing"], f"{name}: its focus ring is at least {KEYS['minRing']} screen px ({k['ring']})")
 
