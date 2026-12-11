@@ -2,26 +2,9 @@ import "./tree.css";
 import "../../../assets/strati/strati.js";
 import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
+import { bootAuth, type TreeView } from "./auth";
+import type { Family } from "./island";
 import { layoutInput } from "./families";
-
-interface Person {
-  readonly id: string;
-  readonly gen: number;
-  readonly kind: string;
-  readonly title: string;
-  readonly mark: string;
-  readonly line: string;
-  readonly summary: string;
-  readonly footer: string;
-}
-
-interface Family {
-  readonly title: string;
-  readonly founder: string;
-  readonly nodes: readonly Person[];
-  readonly edges: readonly [string, string][];
-  readonly couples: readonly [string, string][];
-}
 
 const CARD = { width: 236, height: 164 };
 const LOOK = { card: CARD, gap: 30, branchGap: 96, spouse: 0.86 };
@@ -29,7 +12,7 @@ const { albero, strati } = globalThis as unknown as { albero: any; strati: any }
 const host = document.getElementById("tree-map");
 const head = document.querySelector<HTMLElement>(".tree-head");
 const island = document.getElementById("tree-data")?.textContent;
-const family = island ? (JSON.parse(island) as Family) : null;
+let family = island ? (JSON.parse(island) as Family) : null;
 const map =
   host && family
     ? albero.mount(document, {
@@ -40,7 +23,7 @@ const map =
         wholeFit: 0.05,
         fill: true,
         readable: 0.5,
-        anchor: () => family.founder,
+        anchor: () => family?.founder,
         whole: "Whole tree",
         uncut: () => matchMedia("(min-width: 64rem)").matches,
         wholeTip: "Zoom out to show every person.",
@@ -48,7 +31,7 @@ const map =
         onCamera: () => clearHead(),
       })
     : null;
-const people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
+let people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
 
 if (host && family && map) {
   const bar = document.createElement("div");
@@ -69,7 +52,11 @@ if (host && family && map) {
   stage.className = "ordine-stage";
   stage.append(map.viewport);
   host.append(bar, stage);
-  const input = layoutInput(family.nodes, family.edges, family.couples, LOOK);
+  lay(family);
+}
+
+function lay(next: Family): void {
+  const input = layoutInput(next.nodes, next.edges, next.couples, LOOK);
   const laid = strati.layout(input.graph, input.options);
   map.show({
     ...laid,
@@ -79,6 +66,25 @@ if (host && family && map) {
     units: input.units,
   });
 }
+
+const view: TreeView = {
+  head,
+  pick: null,
+  drawn: null,
+  repaint(next, cards, sub) {
+    family = next;
+    people = new Map(next.nodes.map((p) => [p.id, p]));
+    lay(next);
+    const deck = document.querySelector(".cards");
+    deck?.replaceChildren(...cards.map((c) => document.importNode(c, true)));
+    const title = head?.querySelector("h1");
+    if (title) title.textContent = next.title;
+    const line = head?.querySelector(".tree-sub");
+    if (line) line.textContent = sub;
+    sync(false);
+  },
+  redraw: () => sync(false),
+};
 
 let headFrame = 0;
 function clearHead(): void {
@@ -172,12 +178,12 @@ function draw(picked: string | undefined): void {
           summary: p.summary,
           tip: p.summary,
           picked: p.id === picked,
-          onPick: () => (location.hash = p.id),
+          onPick: () => view.pick?.(p.id) || (location.hash = p.id),
           footer: p.footer
             ? {
                 text: p.footer,
                 label: "Open " + p.title + ": " + p.footer,
-                onToggle: () => (location.hash = p.id),
+                onToggle: () => view.pick?.(p.id) || (location.hash = p.id),
               }
             : null,
         },
@@ -186,6 +192,7 @@ function draw(picked: string | undefined): void {
     },
   });
   map.drawLines(picked, strati.mergeSegments);
+  view.drawn?.();
   map.scheduleFit();
 }
 
@@ -263,3 +270,4 @@ document.addEventListener(
   true,
 );
 sync(openCard() != null);
+if (map) void bootAuth(view);

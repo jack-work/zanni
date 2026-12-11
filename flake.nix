@@ -229,7 +229,9 @@
             node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} ${./test/fixtures/tree-templates.json} 2>&1 | tee $TMPDIR/node.log
             env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
               timeout 600 python3 -u ${./test/tree.test.py} ${site} ${./test/fixtures/tree-browser.json} ${./assets/v2/tokens/theme/tree.tokens.json} 2>&1 | tee $TMPDIR/browser.log
-            cat $TMPDIR/node.log $TMPDIR/browser.log > $out
+            env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+              timeout 600 python3 -u ${./test/tree-edit.test.py} ${site} ${./test/fixtures/tree-edit-browser.json} 2>&1 | tee $TMPDIR/edit.log
+            cat $TMPDIR/node.log $TMPDIR/browser.log $TMPDIR/edit.log > $out
           '';
 
         checks.asks-page = pkgs.runCommand "zanni-asks-page-check" {
