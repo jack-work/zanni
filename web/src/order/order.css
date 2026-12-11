@@ -6,7 +6,7 @@
 @import "../../../packages/react/src/zanni-react.css";
 @import "./frame.css";
 
-:where(:root[data-theme="registro"]) { color-scheme: light dark; }
+:where(:root) { color-scheme: light dark; }
 
 .ord {
   --zr-mono: var(--ord-mono);

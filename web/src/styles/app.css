@@ -1,4 +1,4 @@
-:where(:root[data-theme="registro"]) { color-scheme: dark; }
+:where(:root) { color-scheme: dark; }
 
 html.fw-html {
   height: 100%;
