@@ -44,8 +44,7 @@ body.fw-page {
     71.429% 42.857%, 100% 42.857%, 100% 57.143%, 71.429% 57.143%, 71.429% 71.429%,
     42.857% 71.429%, 42.857% 85.714%, 14.286% 85.714%, 14.286% 100%, 0 100%
   );
-  --top-clear: 15px;
-  --bottom-clear: 38px;
+  --fw-band: 44px;
   --fw-top: env(safe-area-inset-top);
   --zr-top: var(--fw-top);
   --fw-edge-l: max(var(--z-space-5, 16px), env(safe-area-inset-left));
@@ -66,9 +65,8 @@ body.fw-page {
 @media (display-mode: standalone) {
   .fw {
     --fw-top: calc(
-      env(safe-area-inset-top) + min(env(safe-area-inset-top) * 1000, var(--top-clear))
+      env(safe-area-inset-top) + min(env(safe-area-inset-top) * 1000, var(--fw-band))
     );
-    --zr-bottom-clear: var(--bottom-clear);
   }
 }
 .fw *, .fw *::before, .fw *::after { box-sizing: border-box; }
@@ -81,10 +79,8 @@ body.fw-page {
 .fw h1:focus { outline: none; }
 
 .fw-status {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  flex: none;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -199,7 +195,6 @@ body.fw-page {
 }
 .fw-ask-detail .fw-pit-fact dt { width: 4.5rem; }
 
-.fw-status + .fw-body { margin-top: calc(var(--fw-bar) + var(--fw-top)); }
 .fw-body {
   flex: 1;
   display: flex;
