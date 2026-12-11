@@ -14,9 +14,5 @@
   "generated": [
     "assets/fontpack/fonts.css"
   ],
-  "pending": {
-    "web/src/tree/families.ts": 3,
-    "web/src/tree/main.ts": 6,
-    "web/src/tree/tree.css": 6
-  }
+  "pending": {}
 }
