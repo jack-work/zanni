@@ -74,12 +74,23 @@ function founder(people) {
 
 function placeGenerations(head) {
   head.gen = 1;
+  const placed = [head];
   const queue = [head];
-  while (queue.length) {
-    const p = queue.shift();
-    for (const q of partnersOf(p)) if (q.gen == null) { q.gen = p.gen; queue.push(q); }
-    for (const c of childrenOf(p)) if (c.gen == null) { c.gen = p.gen + 1; queue.push(c); }
+  const place = (q, gen) => { if (q.gen == null) { q.gen = gen; placed.push(q); queue.push(q); } };
+  const down = () => {
+    while (queue.length) {
+      const p = queue.shift();
+      for (const q of partnersOf(p)) place(q, p.gen);
+      for (const c of childrenOf(p)) place(c, p.gen + 1);
+    }
+  };
+  down();
+  for (let i = 0; i < placed.length; i++) {
+    for (const q of parentsOf(placed[i])) place(q, placed[i].gen - 1);
+    down();
   }
+  const top = Math.min(...placed.map((p) => p.gen));
+  if (top < 1) for (const p of placed) p.gen += 1 - top;
 }
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
@@ -129,7 +140,7 @@ export function mapOf(head, people, detail) {
     const kids = childrenOf(p);
     const parents = parentsOf(p);
     const partners = partnersOf(p);
-    const relation = p === head ? "Founder" : parents.length ? "Child of " + parents.map(nameOf).join(" and ") : partners.length ? "Married to " + partners.map(nameOf).join(" and ") : "";
+    const relation = p === head ? "Founder" : parents.length ? "Child of " + parents.map(nameOf).join(" and ") : partners.length ? "Married to " + partners.map(nameOf).join(" and ") : kids.length ? "Parent of " + kids.map(nameOf).join(" and ") : "";
     nodes.push({
       id: sid(p),
       gen: p.gen,
