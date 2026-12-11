@@ -263,7 +263,7 @@ var albero = (function () {
       const fitsOn = (axis, z) => {
         const at = middle[axis], whole = axis === 'x' ? graph.width : graph.height;
         const a = Math.max(at, whole - at) * z;
-        return (lensOn() ? lens.span(a, size, axis) : a) <= half[axis];
+        return (lensOn() ? lens.span(a, size, axis, z) : a) <= half[axis];
       };
       const fits = z => fitsOn('x', z) && fitsOn('y', z);
       const search = (lo, hi, ok) => {

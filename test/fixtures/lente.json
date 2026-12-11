@@ -1,5 +1,5 @@
 {
-  "about": "The fisheye lens on an invented three-generation graph: for each view (zoom, pan, focus, viewport size, lens strength per axis), the cards it warps never overlap, no card grows past its laid-out size, every stroke still starts on its parent's bottom edge and ends on its child's top edge with every segment upright or level, and the card at the focus keeps the scale given.",
+  "about": "The fisheye lens on an invented three-generation graph: for each view (zoom, pan, focus, viewport size, lens strength per axis, the zoom range it eases off over), the cards it warps never overlap, no card grows past its laid-out size, every stroke still starts on its parent's bottom edge and ends on its child's top edge with every segment upright or level, the card at the focus keeps the scale given, and past the ease range nothing bends.",
   "boxes": [
     { "id": "c0de-a", "x": 130, "y": 0, "width": 100, "height": 60 },
     { "id": "c0de-b", "x": 260, "y": 0, "width": 100, "height": 60 },
@@ -17,9 +17,11 @@
     { "from": "c0de-e", "to": "c0de-g", "points": [[310, 180], [310, 210], [180, 210], [180, 240]] }
   ],
   "views": [
-    { "name": "at rest on a phone", "zoom": 0.55, "pan": { "x": 60, "y": 300 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.1, "y": 0.6 }, "focusCard": "c0de-d", "focusScale": 1 },
-    { "name": "panned to the right edge", "zoom": 0.55, "pan": { "x": -75, "y": 300 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.1, "y": 0.6 }, "focusCard": "c0de-f", "focusScale": 1 },
-    { "name": "strong lens on a desktop", "zoom": 1, "pan": { "x": 390, "y": 250 }, "focus": { "x": 640, "y": 400 }, "width": 1280, "height": 800, "floor": { "x": 0.05, "y": 0.05 }, "focusCard": "c0de-e", "focusScale": 1 },
-    { "name": "zoomed out, no card at the focus at full size", "zoom": 0.2, "pan": { "x": 150, "y": 350 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.2, "y": 0.2 }, "focusCard": "c0de-d", "focusScale": 1 }
+    { "name": "at rest on a phone", "zoom": 0.55, "pan": { "x": 60, "y": 300 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.1, "y": 0.6 }, "focusCard": "c0de-d", "focusScale": 1, "bent": true },
+    { "name": "panned to the right edge", "zoom": 0.55, "pan": { "x": -75, "y": 300 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.1, "y": 0.6 }, "focusCard": "c0de-f", "focusScale": 1, "bent": true },
+    { "name": "strong lens on a desktop", "zoom": 1, "pan": { "x": 390, "y": 250 }, "focus": { "x": 640, "y": 400 }, "width": 1280, "height": 800, "floor": { "x": 0.05, "y": 0.05 }, "focusCard": "c0de-e", "focusScale": 1, "bent": true },
+    { "name": "zoomed out, no card at the focus at full size", "zoom": 0.2, "pan": { "x": 150, "y": 350 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.2, "y": 0.2 }, "focusCard": "c0de-d", "focusScale": 1, "bent": false },
+    { "name": "zoomed in past the ease range: plain zoom", "zoom": 1.2, "pan": { "x": -40, "y": 100 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.1, "y": 0.1 }, "ease": { "from": 0.6, "to": 0.95 }, "focusCard": "c0de-d", "focusScale": 1, "bent": false },
+    { "name": "halfway through the ease range: still bent, less", "zoom": 0.8, "pan": { "x": 20, "y": 200 }, "focus": { "x": 195, "y": 380 }, "width": 390, "height": 760, "floor": { "x": 0.1, "y": 0.1 }, "ease": { "from": 0.6, "to": 0.95 }, "focusCard": "c0de-d", "focusScale": 0.9526, "bent": true }
   ]
 }

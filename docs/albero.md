@@ -68,7 +68,9 @@ map.fit();
   sheet; when the sheet is still wider, `anchor()` (a node id) is centred and
   the sheet's top shown. The Fit button shows the whole sheet, however small.
   Only transforms and stroke coordinates change per frame; no layout. Reduced
-  motion turns the lens off.
+  motion turns the lens off. `lente.create({ ease: { from, to } })` fades the
+  lens out as the zoom climbs from `from` to `to`: past `to` it is a plain
+  zoom, since every card near the focus is readable already.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 

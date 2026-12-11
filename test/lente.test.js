@@ -6,14 +6,18 @@ const fixture = require('./fixtures/lente.json');
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
 for (const view of fixture.views) {
-  const lens = lente.create({ floor: view.floor.x });
+  const lens = lente.create({ floor: view.floor.x, ease: view.ease });
   lens.floor.y = view.floor.y;
   const w = lens.at(view);
   const cards = new Map(fixture.boxes.map(b => {
     const c = w.box(b);
     return [b.id, { ...c, left: c.x - c.half.x * c.s, right: c.x + c.half.x * c.s, top: c.y - c.half.y * c.s, bottom: c.y + c.half.y * c.s }];
   }));
+  const laid = new Map(fixture.boxes.map(b => [b.id, b]));
+  let moved = false;
   for (const [id, c] of cards) {
+    const b = laid.get(id);
+    if (!near(c.s, 1) || !near(c.x, b.x + b.width / 2) || !near(c.y, b.y + b.height / 2)) moved = true;
     assert.ok(c.s > 0 && c.s <= 1, `${view.name}: ${id} scales by ${c.s}`);
     for (const [other, d] of cards) {
       if (id >= other) continue;
@@ -21,7 +25,8 @@ for (const view of fixture.views) {
       assert.ok(apart, `${view.name}: ${id} overlaps ${other}`);
     }
   }
-  assert.ok(near(cards.get(view.focusCard).s, view.focusScale), `${view.name}: ${view.focusCard} at the focus scales by ${cards.get(view.focusCard).s}`);
+  assert.equal(moved, view.bent, `${view.name}: the lens ${moved ? 'bends' : 'is flat'}`);
+  assert.ok(Math.abs(cards.get(view.focusCard).s - view.focusScale) < 1e-3, `${view.name}: ${view.focusCard} at the focus scales by ${cards.get(view.focusCard).s}`);
   for (const stroke of fixture.strokes) {
     const pts = stroke.points.map(([x, y]) => {
       const p = { x, y }, tie = lente.anchor(p, fixture.boxes);

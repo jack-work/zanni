@@ -38,7 +38,7 @@ const map =
           family.title +
           ". Scroll or drag to pan. Use the buttons or pinch to zoom.",
         wholeFit: 0.2,
-        lens: lente.create(),
+        lens: lente.create({ ease: { from: 0.6, to: 0.95 } }),
         readable: 0.5,
         anchor: () => family.founder,
         whole: "Whole tree",

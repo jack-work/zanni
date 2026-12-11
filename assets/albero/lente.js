@@ -2,20 +2,30 @@ var lente = (function () {
   'use strict';
 
   function create(options = {}) {
-    const flat = options.flat ?? .18, reach = options.reach ?? .06;
+    const flat = options.flat ?? .18, reach = options.reach ?? .06, ease = options.ease || null;
     const floor = { x: options.floor ?? .5, y: options.floor ?? .5 };
-    function span(a, size, axis = 'x') {
+    function weight(zoom) {
+      if (!ease || zoom === undefined) return 1;
+      return Math.min(1, Math.max(0, (ease.to - zoom) / (ease.to - ease.from)));
+    }
+    function bent(a, size, axis) {
       const r0 = flat * size, k = reach * size, t = a - r0, m = floor[axis];
       return t <= 0 ? a : r0 + m * t + (1 - m) * k * Math.log1p(t / k);
     }
-    function bend(u, size, axis) { return u < 0 ? -span(-u, size, axis) : span(u, size, axis); }
+    function span(a, size, axis = 'x', zoom) {
+      const w = weight(zoom);
+      return w === 1 ? bent(a, size, axis) : w * bent(a, size, axis) + (1 - w) * a;
+    }
+    function bend(u, size, axis, zoom) {
+      return u < 0 ? -span(-u, size, axis, zoom) : span(u, size, axis, zoom);
+    }
     function at(view) {
       const { zoom, pan, focus } = view, size = Math.min(view.width, view.height);
-      const x = v => (bend(pan.x + v * zoom - focus.x, size, 'x') + focus.x - pan.x) / zoom;
-      const y = v => (bend(pan.y + v * zoom - focus.y, size, 'y') + focus.y - pan.y) / zoom;
+      const x = v => (bend(pan.x + v * zoom - focus.x, size, 'x', zoom) + focus.x - pan.x) / zoom;
+      const y = v => (bend(pan.y + v * zoom - focus.y, size, 'y', zoom) + focus.y - pan.y) / zoom;
       return warp(x, y);
     }
-    return { at, span, floor };
+    return { at, span, floor, weight };
   }
 
   function warp(x, y) {
