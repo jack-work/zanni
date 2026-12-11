@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="band">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>zanni · every component in every theme</title>
+<link rel="stylesheet" href="../assets/fontpack/fonts.css">
+<link rel="stylesheet" href="../assets/v2/z2-tokens.css">
+<link rel="stylesheet" href="../assets/v2/z2-control.css">
+<link rel="stylesheet" href="../assets/v2/z2.css">
+<link rel="stylesheet" href="../assets/sitenav/sitenav.css">
+<link rel="stylesheet" href="../assets/stilo/stilo.css">
+<link rel="stylesheet" href="../assets/scriba/scriba.css">
+<link rel="stylesheet" href="../assets/glyphmark/glyphmark.css">
+<link rel="stylesheet" href="../assets/v2/z2-registro.css">
+<link rel="stylesheet" href="themes.css">
+</head>
+<body>
+<h1 class="tg-title">Every component in every theme</h1>
+<p class="tg-note">One specimen per component, worn by each theme the tokens build (band, figaro, registro, tree) in light and dark. Colour comes only from the theme's roles; <code>bin/z2-build --check</code> holds each pair to its contrast rule and <code>test/themes.test.py</code> measures the rendered text.</p>
+<main class="tg-grid" id="grid"></main>
+<template id="specimen">
+  <header class="tg-head"><span class="tg-name"></span></header>
+  <section class="z2-panel" data-part="panel">
+    <header><h2>the fleet now</h2><p class="z2-stamp">z2 panel, registro heading</p></header>
+    <div class="z2-kpis">
+      <div class="z2-kpi"><span class="z2-kl">workers up</span><span class="z2-kv">6/6</span><span class="z2-kn">reporting</span></div>
+      <div class="z2-kpi warn"><span class="z2-kl">hottest load</span><span class="z2-kv">1.40</span><span class="z2-kn">/core</span></div>
+      <div class="z2-kpi bad"><span class="z2-kl">oldest ready</span><span class="z2-kv">25.8 h</span><span class="z2-kn">gate.change</span></div>
+    </div>
+  </section>
+  <section class="z2-panel" data-part="table">
+    <div class="z2-scroll"><table class="z2-table">
+      <thead><tr><th>node</th><th class="num">load</th><th class="num">disk GiB</th></tr></thead>
+      <tbody><tr><td>node-a</td><td class="num">0.31</td><td class="num">252</td></tr><tr><td>node-b</td><td class="num">0.12</td><td class="num">734</td></tr></tbody>
+    </table></div>
+  </section>
+  <section class="z2-panel z2-capacity" data-part="capacity">
+    <div class="z2-seg" role="radiogroup" aria-label="range"><button class="z2-seg-b" role="radio" aria-checked="true">7 days</button><button class="z2-seg-b" role="radio" aria-checked="false">14 days</button></div>
+    <p><span class="z2-capacity-state" data-state="fresh">Fresh</span> · <span class="z2-capacity-state" data-state="stale">Stale</span> · <span class="z2-capacity-state" data-state="error">Error</span></p>
+  </section>
+  <header class="sitenav" data-part="sitenav">
+    <span class="sitenav-mark"><b>k</b>kelliher</span>
+    <nav aria-label="Sites"><ul class="sitenav-links"><li><a href="#files" aria-current="page">Files</a></li><li><a href="#fig">Figaro</a></li></ul></nav>
+  </header>
+  <div class="stilo" data-part="stilo">
+    <div class="stilo-bar" role="tablist"><button class="stilo-tab" role="tab" aria-selected="true">Write</button><button class="stilo-tab" role="tab" aria-selected="false">Preview</button></div>
+    <p class="stilo-empty">Nothing to preview yet.</p>
+  </div>
+  <div class="scriba" data-part="scriba"><p>Prose with <a href="#link">a link</a> and <code>inline code</code>.</p><blockquote>A quoted line.</blockquote></div>
+</template>
+<script src="themes.js"></script>
+</body>
+</html>

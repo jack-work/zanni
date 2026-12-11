@@ -1,4 +1,4 @@
-:where(:root[data-theme="registro"]) { color-scheme: light dark; }
+:where(:root) { color-scheme: light dark; }
 
 body.placet-page { margin: 0; background: var(--z-ground); }
 

@@ -339,7 +339,7 @@
   inset: 0;
   pointer-events: none;
   background: radial-gradient(46% 52% at 50% 48%,
-    rgba(217, 169, 78, 0.13) 0%, rgba(217, 169, 78, 0) 72%);
+    color-mix(in srgb, var(--z-focus) 13%, transparent) 0%, transparent 72%);
   mix-blend-mode: screen;
   animation: phosphor-breathe 7s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
 }
@@ -422,8 +422,8 @@
 <style>
 .glyphmark {
   image-rendering: pixelated;
-  border: var(--glyphmark-border, 3px) solid var(--gold);
-  background: var(--paper);
+  border: var(--glyphmark-border, 3px) solid var(--z-focus);
+  background: var(--z-ground);
   width: var(--glyphmark-size, 120px);
   height: var(--glyphmark-size, 120px);
   object-fit: cover;
@@ -431,7 +431,7 @@
 
 .glyphmark-round {
   border-radius: 50%;
-  outline: var(--glyphmark-ring, 2px) solid rgba(162, 118, 42, 0.5);
+  outline: var(--glyphmark-ring, 2px) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
   outline-offset: var(--glyphmark-ring-gap, 5px);
 }
 </style>
@@ -575,22 +575,22 @@ body.hefting .heft-lift { z-index: 9999; }
 .scriba li { margin: 0.15em 0; }
 
 .scriba a {
-  color: var(--gold, #a2762a);
+  color: var(--z-focus);
   text-underline-offset: 2px;
 }
 
-.scriba a:hover { color: var(--gold-bright, #d9a94e); }
+.scriba a:hover { color: var(--accent-ink, var(--z-accent)); }
 
 .scriba code {
   font-family: var(--fontpack-mono, ui-monospace, monospace);
   font-size: max(13px, 0.92em);
-  background: var(--scriba-code-bg, rgba(43, 26, 21, 0.07));
+  background: var(--scriba-code-bg, color-mix(in srgb, var(--z-ink) 7%, transparent));
   padding: 0.05em 0.3em;
 }
 
 .scriba pre {
   font-family: var(--fontpack-mono, ui-monospace, monospace);
-  background: var(--scriba-code-bg, rgba(43, 26, 21, 0.07));
+  background: var(--scriba-code-bg, color-mix(in srgb, var(--z-ink) 7%, transparent));
   padding: 0.6em 0.8em;
   margin: 0 0 0.7em;
   overflow-x: auto;
@@ -604,15 +604,15 @@ body.hefting .heft-lift { z-index: 9999; }
 
 .scriba hr {
   border: 0;
-  border-top: 1px solid var(--rule, rgba(43, 26, 21, 0.2));
+  border-top: 1px solid var(--z-rule);
   margin: 1em 0;
 }
 
 .scriba blockquote {
   margin: 0 0 0.7em;
   padding-left: 0.8em;
-  border-left: 2px solid var(--rule, rgba(43, 26, 21, 0.2));
-  color: var(--muted, #7a584a);
+  border-left: 2px solid var(--z-rule);
+  color: var(--z-muted);
 }
 </style>
 <script>
@@ -777,14 +777,14 @@ body.hefting .heft-lift { z-index: 9999; }
 .stilo {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--rule, rgba(43, 26, 21, 0.2));
-  background: var(--stilo-field, rgba(43, 26, 21, 0.05));
+  border: 1px solid var(--z-rule);
+  background: var(--stilo-field, color-mix(in srgb, var(--z-ink) 5%, transparent));
 }
 
 .stilo-bar {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid var(--rule, rgba(43, 26, 21, 0.2));
+  border-bottom: 1px solid var(--z-rule);
 }
 
 .stilo-tab {
@@ -792,7 +792,7 @@ body.hefting .heft-lift { z-index: 9999; }
   font-size: max(13px, 0.85rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--muted, #7a584a);
+  color: var(--z-muted);
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -800,11 +800,11 @@ body.hefting .heft-lift { z-index: 9999; }
   cursor: pointer;
 }
 
-.stilo-tab:hover { color: var(--ink, #2b1a15); }
+.stilo-tab:hover { color: var(--z-ink); }
 
 .stilo-tab[aria-selected='true'] {
-  color: var(--ink, #2b1a15);
-  border-bottom-color: var(--gold, #a2762a);
+  color: var(--z-ink);
+  border-bottom-color: var(--z-focus);
 }
 
 .stilo-input {
@@ -812,7 +812,7 @@ body.hefting .heft-lift { z-index: 9999; }
   font-size: max(14px, 1rem);
   line-height: 1.45;
   letter-spacing: 0.03em;
-  color: var(--ink, #2b1a15);
+  color: var(--z-ink);
   background: transparent;
   border: 0;
   padding: 0.55rem 0.6rem;
@@ -825,7 +825,7 @@ body.hefting .heft-lift { z-index: 9999; }
 
 .stilo-input:focus { outline: none; }
 
-.stilo:focus-within { border-color: var(--gold, #a2762a); }
+.stilo:focus-within { border-color: var(--z-focus); }
 
 .stilo-preview {
   padding: 0.55rem 0.6rem;
@@ -836,7 +836,7 @@ body.hefting .heft-lift { z-index: 9999; }
 .stilo-empty {
   font-family: var(--fontpack-mono, ui-monospace, monospace);
   font-size: max(13px, 0.9rem);
-  color: var(--muted, #7a584a);
+  color: var(--z-muted);
   margin: 0;
 }
 </style>
@@ -1180,13 +1180,13 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
   --filo-face: var(--fontpack-mono, ui-monospace, monospace);
   --filo-prose: var(--fontpack-prose, Georgia, serif);
   --filo-display: var(--fontpack-display, var(--fontpack-prose, Georgia, serif));
-  --filo-ink: var(--z-ink, #2b1a15);
-  --filo-ground: var(--z-ground, #f2e6d8);
-  --filo-accent: var(--z-accent, #7d2e2e);
-  --filo-line: var(--z-line, #c2a690);
-  --filo-muted: var(--z-muted, #6b4a3d);
-  --filo-focus: var(--z-focus, #b8862b);
-  --filo-shadow: var(--z-shadow, rgba(43, 26, 21, 0.3));
+  --filo-ink: var(--z-ink);
+  --filo-ground: var(--z-ground);
+  --filo-accent: var(--z-accent);
+  --filo-line: var(--z-line);
+  --filo-muted: var(--z-muted);
+  --filo-focus: var(--z-focus);
+  --filo-shadow: var(--z-shadow);
   --filo-fade: 0.25s;
   color: var(--filo-ink);
   font-family: var(--filo-prose);
@@ -4139,15 +4139,15 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
   --bacchetta-face: var(--fontpack-mono, ui-monospace, monospace);
   --bacchetta-prose: var(--fontpack-prose, Georgia, serif);
   --bacchetta-display: var(--fontpack-display, var(--fontpack-prose, Georgia, serif));
-  --bacchetta-ink: var(--z-ink, #2b1a15);
-  --bacchetta-ground: var(--z-ground, #f2e6d8);
-  --bacchetta-accent: var(--z-accent, #7d2e2e);
-  --bacchetta-on-accent: var(--z-on-accent, var(--z-ground, #f2e6d8));
-  --bacchetta-line: var(--z-line, #c2a690);
-  --bacchetta-muted: var(--z-muted, #6b4a3d);
-  --bacchetta-focus: var(--z-focus, #b8862b);
-  --bacchetta-shadow: var(--z-shadow, rgba(43, 26, 21, 0.3));
-  --bacchetta-fail: var(--z-fail, #a8322a);
+  --bacchetta-ink: var(--z-ink);
+  --bacchetta-ground: var(--z-ground);
+  --bacchetta-accent: var(--z-accent);
+  --bacchetta-on-accent: var(--z-on-accent);
+  --bacchetta-line: var(--z-line);
+  --bacchetta-muted: var(--z-muted);
+  --bacchetta-focus: var(--z-focus);
+  --bacchetta-shadow: var(--z-shadow);
+  --bacchetta-fail: var(--z-fail);
 }
 
 .bacchetta {
@@ -4435,10 +4435,10 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
   z-index: 10;
   min-width: 250px;
   padding: 4px 0;
-  background: var(--z-ground, #f2e6d8);
-  color: var(--z-ink, #2b1a15);
-  border: 2px solid var(--z-ink, #2b1a15);
-  box-shadow: 4px 4px 0 var(--z-shadow, rgba(43, 26, 21, 0.3));
+  background: var(--z-ground);
+  color: var(--z-ink);
+  border: 2px solid var(--z-ink);
+  box-shadow: 4px 4px 0 var(--z-shadow);
 }
 
 .bacchetta-screens[hidden] { display: none; }
@@ -4459,10 +4459,10 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
 }
 
 .bacchetta-screen:hover {
-  background: color-mix(in srgb, var(--z-accent, #7d2e2e) 20%, transparent);
+  background: color-mix(in srgb, var(--z-accent) 20%, transparent);
 }
 .bacchetta-screen:focus-visible {
-  outline: 3px solid var(--z-focus, #b8862b);
+  outline: 3px solid var(--z-focus);
   outline-offset: -3px;
 }
 
@@ -4470,16 +4470,16 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
 .bacchetta-screen-name { flex: 1; }
 .bacchetta-screen-kind {
   font: 14px var(--fontpack-mono, ui-monospace, monospace);
-  color: var(--z-muted, #6b4a3d);
+  color: var(--z-muted);
 }
-.bacchetta-dot { width: 8px; height: 8px; background: var(--z-ok, #3d6b2a); }
-.bacchetta-offline { color: var(--z-muted, #6b4a3d); }
-.bacchetta-offline .bacchetta-dot { background: var(--z-line, #c2a690); }
+.bacchetta-dot { width: 8px; height: 8px; background: var(--z-ok); }
+.bacchetta-offline { color: var(--z-muted); }
+.bacchetta-offline .bacchetta-dot { background: var(--z-line); }
 
 .bacchetta-empty {
   padding: 8px 14px;
   font: 16px var(--fontpack-mono, ui-monospace, monospace);
-  color: var(--z-muted, #6b4a3d);
+  color: var(--z-muted);
 }
 
 @media (min-width: 900px) {
@@ -5096,12 +5096,12 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
   --proscenio-bar: 44px;
   --proscenio-hit: var(--z-control-hit, 44px);
   --proscenio-scale: 1;
-  --proscenio-ground: var(--z-ground-2, var(--z-ground, #f2e6d8));
-  --proscenio-ink: var(--z-ink, #2b1a15);
-  --proscenio-muted: var(--z-muted, #6b4a3d);
-  --proscenio-accent: var(--z-accent, #7d2e2e);
-  --proscenio-focus: var(--z-focus, #b8862b);
-  --proscenio-shadow: var(--z-shadow, rgba(43, 26, 21, 0.3));
+  --proscenio-ground: var(--z-ground-2, var(--z-ground));
+  --proscenio-ink: var(--z-ink);
+  --proscenio-muted: var(--z-muted);
+  --proscenio-accent: var(--z-accent);
+  --proscenio-focus: var(--z-focus);
+  --proscenio-shadow: var(--z-shadow);
   --proscenio-rule: 2px solid var(--proscenio-ink);
   --proscenio-display: var(--fontpack-display, var(--fontpack-prose, Georgia, serif));
   --proscenio-face: var(--fontpack-mono, ui-monospace, monospace);
