@@ -39,7 +39,7 @@ body.tree-page {
   inset: 0 0 auto 0;
   z-index: 2;
   pointer-events: none;
-  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  transition: opacity 260ms ease-out, transform 260ms cubic-bezier(.2, .7, .2, 1);
 }
 .tree-head.tree-head-away {
   opacity: 0;

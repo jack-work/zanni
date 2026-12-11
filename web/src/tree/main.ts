@@ -45,7 +45,7 @@ const map =
         uncut: () => matchMedia("(min-width: 64rem)").matches,
         wholeTip: "Zoom out to show every person.",
         inset: () => ({ top: head?.offsetHeight ?? 0 }),
-        onCamera: () => clearHead(),
+        onCamera: ({ held }: { held: boolean }) => clearHead(held),
       })
     : null;
 const people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
@@ -80,17 +80,36 @@ if (host && family && map) {
   });
 }
 
+const HEAD = { enter: 0, leave: 24, settle: 140 };
 let headFrame = 0;
-function clearHead(): void {
+let headTimer = 0;
+let headHeld = false;
+function clearHead(held: boolean): void {
+  headHeld = held;
   if (!head || headFrame) return;
   headFrame = requestAnimationFrame(() => {
     headFrame = 0;
-    const h = head.getBoundingClientRect();
-    const covers = [...document.querySelectorAll(".ordine-node")].some((n) => {
+    const room = (head.offsetParent ?? document.body).getBoundingClientRect();
+    const top = room.top + head.offsetTop, left = room.left + head.offsetLeft;
+    const bottom = top + head.offsetHeight, right = left + head.offsetWidth;
+    let clear = Infinity;
+    for (const n of document.querySelectorAll(".ordine-node")) {
       const r = n.getBoundingClientRect();
-      return r.bottom > h.top && r.top < h.bottom && r.right > h.left && r.left < h.right;
-    });
-    head.classList.toggle("tree-head-away", covers);
+      const apart = Math.max(r.top - bottom, top - r.bottom, r.left - right, left - r.right);
+      clear = Math.min(clear, apart);
+    }
+    const away = head.classList.contains("tree-head-away");
+    if (!away && clear < HEAD.enter) {
+      head.classList.add("tree-head-away");
+    } else if (away && clear > (headHeld ? HEAD.leave : HEAD.enter)) {
+      headTimer ||= window.setTimeout(() => {
+        headTimer = 0;
+        head.classList.remove("tree-head-away");
+      }, HEAD.settle);
+      return;
+    }
+    clearTimeout(headTimer);
+    headTimer = 0;
   });
 }
 

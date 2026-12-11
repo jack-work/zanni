@@ -23,7 +23,7 @@ FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
 HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
 SPOUSE = FIXTURE["spouse"]
-FULL = FIXTURE["full"]
+FULL, FLICKER = FIXTURE["full"], FIXTURE["flicker"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
     "ground": "getComputedStyle(document.body).backgroundColor",
@@ -220,6 +220,66 @@ def buttons(pg, name, setup):
     check(zoom == setup["zoom"], f"{name}: Fit opens the readable fit again ({zoom}, the first paint's {setup['zoom']})")
 
 
+CLEAR = """(() => {
+  const h = document.querySelector('.tree-head'), room = h.offsetParent.getBoundingClientRect();
+  const top = room.top + h.offsetTop, bottom = top + h.offsetHeight, left = room.left + h.offsetLeft, right = left + h.offsetWidth;
+  return Math.min(...[...document.querySelectorAll('.ordine-node')].map(n => n.getBoundingClientRect())
+    .map(r => Math.max(r.top - bottom, top - r.bottom, r.left - right, left - r.right)));
+})()"""
+
+OPEN_GROUND = """(() => {
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  for (let y = v.bottom - 140; y > v.top + v.height / 2; y -= 10) for (let x = v.left + 20; x < v.right - 20; x += 10) {
+    const e = document.elementFromPoint(x, y);
+    if (e && e.closest('.ordine-viewport') && !e.closest('.ordine-node')) return [x, y];
+  }
+  return null;
+})()"""
+
+
+def flicker(pg, name, f):
+    press(pg, BUTTONS["fit"])
+    pg.wait_for_timeout(400)
+    pg.evaluate("""() => { window.__toggles = { away: 0, shown: 0 }; const h = document.querySelector('.tree-head');
+      let was = h.classList.contains('tree-head-away');
+      new MutationObserver(() => { const now = h.classList.contains('tree-head-away'); if (now !== was) { window.__toggles[now ? 'away' : 'shown']++; was = now; } })
+        .observe(h, { attributes: true, attributeFilter: ['class'] }); }""")
+    gap = pg.evaluate(CLEAR)
+    moves = [-(gap + FLICKER["overshoot"])]
+    for _ in range(FLICKER["times"]):
+        moves += [FLICKER["jiggle"], -FLICKER["jiggle"]]
+    moves.append(gap + FLICKER["overshoot"] + FLICKER["back"])
+    if f["input"] == "wheel":
+        pg.mouse.move(*pg.evaluate(OPEN_GROUND))
+        for dy in moves:
+            pg.mouse.wheel(0, -dy)
+            pg.wait_for_timeout(FLICKER["pause"])
+    else:
+        x, y = pg.evaluate(OPEN_GROUND)
+        if f["input"] == "touch":
+            cdp = pg.context.new_cdp_session(pg)
+            touch = lambda kind, y: cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": 1}] if kind != "touchEnd" else []})
+            touch("touchStart", y)
+        else:
+            pg.mouse.move(x, y)
+            pg.mouse.down()
+        for dy in moves:
+            for k in range(1, 7):
+                at = y + dy * k / 6
+                touch("touchMove", at) if f["input"] == "touch" else pg.mouse.move(x, at)
+            y += dy
+            pg.wait_for_timeout(FLICKER["pause"])
+        if f["input"] == "touch":
+            touch("touchEnd", y)
+            cdp.detach()
+        else:
+            pg.mouse.up()
+    pg.wait_for_timeout(600)
+    toggles = pg.evaluate("window.__toggles")
+    want = {"away": FLICKER["maxAway"], "shown": FLICKER["maxShown"]}
+    check(toggles == want, f"{name}: a {f['input']} scroll {moves} past the title and back toggles it once each way ({toggles})")
+
+
 def full(pg, name):
     b = pg.locator(".tree-full")
     check(b.get_attribute("aria-label") == FULL["enter"], f"{name}: the full screen button reads {FULL['enter']}")
@@ -318,6 +378,8 @@ with sync_playwright() as p:
             gesture(pg, name, g)
 
         full(pg, name)
+        for f in (f for f in FLICKER["rows"] if f["setup"] == name):
+            flicker(pg, name, f)
 
         press(pg, BUTTONS["whole"])
         mabyn = kin(pg, "Mabyn")
