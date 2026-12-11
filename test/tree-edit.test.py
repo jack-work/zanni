@@ -68,6 +68,8 @@ SCREEN = """() => {
     undoText: all('.tree-commit .tree-reason').map((n) => n.textContent).join(' '),
     diff: text('.tree-diff'),
     count: text('.tree-pick-count'),
+    chips: all('.tree-chip').map((n) => n.textContent.trim()),
+    dimmed: all('.ordine-node.tree-dim').length,
   };
 }"""
 
@@ -135,6 +137,9 @@ def step(pg, s, tap):
         for k, who in s["addTo"].items():
             pg.select_option(f".tree-sheet .tree-{k} select", label=who)
         return True
+    if "chip" in s:
+        tap(f".tree-chip:text-is('{s['chip']}')")
+        return until(pg, "document.querySelectorAll('.ordine-node.tree-dim').length > 0")
     if "undo" in s:
         n = s["undo"]
         before = pg.evaluate("document.querySelector('.tree-strip-sha')?.textContent")
@@ -152,7 +157,7 @@ def screen_matches(name, got, want):
         c = want["control"]
         seen = {"signin": got["signin"], "user": got["user"], "edit": got["edit"]}
         check(seen == c, f"{name}: the control by the title ({seen})")
-    for key in ("head", "toggle", "sheet", "fix"):
+    for key in ("head", "toggle", "sheet", "fix", "chips", "dimmed"):
         if key in want:
             w = want[key]
             if key == "fix":

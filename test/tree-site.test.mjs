@@ -108,7 +108,7 @@ check("a person outside the founder's tree is refused", () => {
 });
 for (const c of JSON.parse(readFileSync(mapPath, "utf8")).cases) {
   check(`the map: ${c.name}`, () => {
-    const site = renderSite({ people: c.people, unions: c.unions }, { asOf: c.asOf });
+    const site = renderSite({ people: c.people, unions: c.unions, collections: c.collections }, { asOf: c.asOf });
     const back = new Map([...site.ids].map(([data, k]) => [k, data]));
     const named = (k) => back.get(k);
     const published = JSON.stringify(site.map);
@@ -121,6 +121,10 @@ for (const c of JSON.parse(readFileSync(mapPath, "utf8")).cases) {
     assert.deepEqual(site.map.couples.map(([a, b]) => [named(a), named(b)]), c.couples);
     for (const p of c.people) assert.doesNotMatch(published, new RegExp(`"${p.id}"`), `the data id ${p.id}`);
     for (const text of c.absent) assert.ok(!published.includes(text), `the map carries ${text}`);
+    if (c.chips) {
+      const chips = site.collections.map((x) => ({ ...x, members: x.members.map(named).sort() }));
+      assert.deepEqual(chips, c.chips.map((x) => ({ ...x, members: [...x.members].sort() })));
+    }
     if (c.island) {
       const island = /<script type="application\/json" id="tree-data">([\s\S]*?)<\/script>/.exec(site.body)[1];
       assert.equal((island.match(/[<>]/g) ?? []).length, c.island.angles);

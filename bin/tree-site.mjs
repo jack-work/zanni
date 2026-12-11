@@ -176,6 +176,24 @@ function renderCard(p, detail) {
     `</article>`;
 }
 
+export function collectionsOf(doc, people) {
+  const out = [];
+  for (const c of doc.collections ?? []) {
+    const chosen = new Set();
+    if (c.kind === "branch") {
+      const walk = (p) => {
+        if (!p || chosen.has(p)) return;
+        chosen.add(p);
+        for (const q of partnersOf(p)) chosen.add(q);
+        for (const k of childrenOf(p)) walk(k);
+      };
+      walk(people.get(c.root));
+    } else for (const id of c.members ?? []) if (people.has(id)) chosen.add(people.get(id));
+    if (chosen.size) out.push({ title: String(c.title ?? ""), kind: c.kind, members: [...chosen].map(sid) });
+  }
+  return out;
+}
+
 export function renderSite(doc, { asOf, livingDetail = false, title = null } = {}) {
   if (!Number.isInteger(asOf)) throw new Error("asOf must be a year");
   const { people } = readFamily(doc);
@@ -188,6 +206,7 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
   order.forEach((p, i) => ids.set(p, `k${i + 1}`));
   const detail = (p) => livingDetail || !p.living;
   const map = mapOf(head, people, detail);
+  const collections = collectionsOf(doc, people);
   const depth = Math.max(...order.map((p) => p.gen));
   const surname = head.name && head.given && head.name.startsWith(head.given) ? head.name.slice(head.given.length).trim() : null;
   const family = title ?? (surname || head.name || "Family tree");
@@ -197,10 +216,10 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
     `<header class="tree-head"><h1>${esc(family)}</h1><p class="tree-sub">${span} generations from ${head.name ? esc(head.name) : "an unnamed founder"}</p>` +
     `<p class="tree-hint">Select a name to see their parents, spouse and children.</p></header>` +
     `<section class="ordine tree-map" id="tree-map" aria-label="Family tree"></section>` +
-    `<script type="application/json" id="tree-data">${island({ title: family, ...map })}</script>` +
+    `<script type="application/json" id="tree-data">${island({ title: family, ...map, ...(collections.length ? { collections } : {}) })}</script>` +
     `<div class="cards">${order.map((p) => renderCard(p, detail)).join("")}</div>` +
     `</main>`;
-  return { body, title: family, map, ids: new Map(order.map((p) => [p.id, sid(p)])) };
+  return { body, title: family, map, collections, ids: new Map(order.map((p) => [p.id, sid(p)])) };
 }
 
 export function strayFiles(root) {

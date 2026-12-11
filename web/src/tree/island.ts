@@ -15,4 +15,11 @@ export interface Family {
   readonly nodes: readonly Person[];
   readonly edges: readonly [string, string][];
   readonly couples: readonly [string, string][];
+  readonly collections?: readonly Collection[];
+}
+
+export interface Collection {
+  readonly title: string;
+  readonly kind: string;
+  readonly members: readonly string[];
 }

@@ -3,6 +3,7 @@ import "../../../assets/strati/strati.js";
 import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
 import { bootAuth, type TreeView } from "./auth";
+import { dimOutside, showChips } from "./chips";
 import type { Family } from "./island";
 import { layoutInput } from "./families";
 
@@ -53,6 +54,7 @@ if (host && family && map) {
   stage.append(map.viewport);
   host.append(bar, stage);
   lay(family);
+  showChips(head, family.collections, () => sync(false));
 }
 
 function lay(next: Family): void {
@@ -81,6 +83,7 @@ const view: TreeView = {
     if (title) title.textContent = next.title;
     const line = head?.querySelector(".tree-sub");
     if (line) line.textContent = sub;
+    showChips(head, next.collections, () => sync(false));
     sync(false);
   },
   redraw: () => sync(false),
@@ -192,6 +195,7 @@ function draw(picked: string | undefined): void {
     },
   });
   map.drawLines(picked, strati.mergeSegments);
+  dimOutside();
   view.drawn?.();
   map.scheduleFit();
 }
