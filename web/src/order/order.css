@@ -154,6 +154,7 @@
   --z-line: var(--z-graph-line);
   --z-rule: var(--z-graph-line);
   --z-accent: var(--z-graph-accent);
+  --accent-ink: var(--z-graph-accent);
   --z-ok: var(--z-graph-formunder);
   --z-warn: var(--z-graph-lease);
   --z-fail: var(--z-graph-target);

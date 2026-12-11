@@ -1,5 +1,6 @@
 {
-  "about": "Every theme property (--z-* and --accent-ink) a themed component reads, and does not declare itself, must be declared by each theme it wears; a read listed as optional must carry a fallback. One row per consumer: its stylesheet (a path from web/, or inline css), the themes it wears, the optional reads, and the reads expected missing.",
+  "about": "Every theme property (--z-* and --accent-ink) a themed component reads, and does not declare itself, must be declared by each theme it wears; a read listed as optional must carry a fallback. A rule that re-declares the first role of a pair (a stage that swaps the fill) re-declares the second too, or text in it keeps the page's colour. One row per consumer: its stylesheet (a path from web/, or inline css), the themes it wears, the optional reads, and the reads expected missing.",
+  "pairs": [["--z-accent", "--accent-ink"]],
   "rows": [
     {"name": "ordine under registro and tree", "css": "../assets/ordine/ordine.css", "themes": ["registro", "tree"], "optional": ["--z-card", "--z-radius-2"], "missing": []},
     {"name": "the family tree page", "css": "src/tree/tree.css", "themes": ["tree"], "optional": [], "missing": []},
@@ -18,6 +19,7 @@
     {"name": "order frame under every theme", "css": "src/order/frame.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
     {"name": "the Scope look under every theme", "css": "../assets/v2/z2-registro.css", "themes": ["band", "figaro", "registro", "tree"], "optional": ["--z-sticky-h"], "missing": []},
     {"name": "a role no theme declares is named", "inline": ".x { color: var(--z-nope); background: var(--z-ground); }", "themes": ["registro", "tree"], "optional": [], "missing": ["--z-nope"]},
+    {"name": "a stage that swaps the fill and not the text colour is named", "inline": ".stage { --z-accent: var(--z-graph-accent); } .x { color: var(--accent-ink); }", "themes": ["tree"], "optional": [], "missing": ["unpaired --z-accent"]},
     {"name": "an optional read without a fallback is named", "inline": ".x { background: var(--z-card); }", "themes": ["tree"], "optional": ["--z-card"], "missing": ["--z-card"]}
   ]
 }
