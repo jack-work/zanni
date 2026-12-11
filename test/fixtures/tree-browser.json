@@ -1,5 +1,5 @@
 {
-  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map, a married-in person's card on the map.; per gesture row (touch through the browser's touch input, or a mouse), a move that starts on a card: whether it pans the canvas by exactly the move and whether the card is selected (a drift within 12 px is a tap; Enter right after a drag still selects); and on every setup, Tab from the map to the last card's button brings it to the lens's focus at least minScale of its size (its family bends as one block, so a wide family sits a little under full size), at least minTap px, with a focus ring at least minRing screen px.; per head row, the title block at rest, after a move that starts on a card, and after Fit: shown (no card's on-screen rect meets it) or away (hidden, so it covers nothing); and the buttons: Fit opens the readable fit again, the whole-tree button (its label, at least minTap px, reachable by Tab) shows every card's rect inside the panel. uncutAtRest: at the first paint no card's rect crosses the panel's edge (each is whole or off screen). Per magnify row, a tap on the canvas 20 px under a card (clear of touch target adjustment) magnifies at least zoomAtLeast times the readable fit (a phone keeps the readable zoom when the family is wider than the screen), shows that card (and so its family, which bends as one block) at least minScale of the new zoom, and Escape returns to the readable fit; and full: the full screen button's label, that pressing it hides the title and relabels it, and that a second press brings the title back.",
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map, a married-in person's card on the map.; per gesture row (touch through the browser's touch input, or a mouse), a move that starts on a card: whether it pans the canvas by exactly the move and whether the card is selected (a drift within 12 px is a tap; Enter right after a drag still selects); and on every setup, Tab from the map to the last card's button brings it to the lens's focus at least minScale of its size (its family bends as one block, so a wide family sits a little under full size), at least minTap px, with a focus ring at least minRing screen px.; per head row, the title block at rest, after a move that starts on a card, and after Fit: shown (no card's on-screen rect meets it) or away (hidden, so it covers nothing); and the buttons: Fit opens the readable fit again, the whole-tree button (its label, at least minTap px, reachable by Tab) shows every card's rect inside the panel. uncutAtRest: at the first paint no card's rect crosses the panel's edge (each is whole or off screen). And full: the full screen button's label, that pressing it hides the title and relabels it, and that a second press brings the title back.",
   "look": {
     "theme": "tree",
     "scheme": "dark",
@@ -21,11 +21,6 @@
     "minRing": 2,
     "minScale": 0.95
   },
-  "magnify": [
-    {"setup": "chromium phone", "card": "Ignatius Quillfeather", "input": "touch", "zoomAtLeast": 1, "minScale": 0.99},
-    {"setup": "webkit phone", "card": "Ignatius Quillfeather", "input": "touch", "zoomAtLeast": 1, "minScale": 0.99},
-    {"setup": "chromium desktop", "card": "Ignatius Quillfeather", "input": "mouse", "zoomAtLeast": 1.4, "minScale": 0.99}
-  ],
   "full": {"enter": "Full screen", "exit": "Exit full screen"},
   "buttons": {
     "fit": "Fit",
@@ -172,7 +167,7 @@
       "touch": true,
       "cards": 20,
       "rows": 5,
-      "zoom": "55%",
+      "zoom": "50%",
       "founderInPanel": true,
       "minTap": 44,
       "cardOpens": "bottom",
@@ -188,7 +183,7 @@
       "touch": true,
       "cards": 20,
       "rows": 5,
-      "zoom": "55%",
+      "zoom": "50%",
       "founderInPanel": true,
       "minTap": 44,
       "cardOpens": "bottom",

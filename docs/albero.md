@@ -43,7 +43,8 @@ map.fit();
   selected node's strokes over them, and lets `extra` add more.
 - Options: `label` (the sheet's accessible name), `ready()` (whether the map is
   showing, so Fit can measure it), `sheet()` (the height Fit fits to), `minFit` (the smallest zoom the
-  first fit goes to, .55 by default, so cards stay readable), `wholeFit` (the
+  first fit goes to, .55 by default, so cards stay readable; in `fill` mode
+  without a lens the first fit is at least `readable`), `wholeFit` (the
   smallest zoom the Fit button goes to, `minFit` by default), `fitTip`,
   `whole` (a label: Fit then goes back to the readable first fit and a second
   button with this label zooms out to `wholeFit`; `wholeTip`), `inset()`

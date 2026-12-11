@@ -309,7 +309,10 @@ var albero = (function () {
             if (tune(smaller) || whole || !readable) zoom = smaller;
             else tune(zoom);
           }
-        } else zoom = search(Math.min(wholeFit, plain), 1, fits);
+        } else {
+          zoom = search(Math.min(wholeFit, plain), 1, fits);
+          if (floor !== wholeFit && readable) zoom = Math.max(zoom, Math.min(1, readable));
+        }
         const aim = () => {
           const head =
             !fitsOn('x', zoom) &&
@@ -525,7 +528,7 @@ var albero = (function () {
     function zoomAt(value, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
       const old = zoom;
       held = true;
-      zoom = Math.max(.2, Math.min(2, value));
+      zoom = Math.max(Math.min(.2, wholeFit), Math.min(2, value));
       pan = { x: x - (x - pan.x) * zoom / old, y: y - (y - pan.y) * zoom / old };
       applyCamera();
     }
