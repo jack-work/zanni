@@ -22,7 +22,7 @@ ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
 HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
-SPOUSE, ROTATE = FIXTURE["spouse"], FIXTURE["rotate"]
+SPOUSE, ROTATE, FOCUS_CUT = FIXTURE["spouse"], FIXTURE["rotate"], FIXTURE["focusCut"]
 FULL, FLICKER, POPUP = FIXTURE["full"], FIXTURE["flicker"], FIXTURE["popup"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
@@ -284,57 +284,84 @@ def setup_touch(pg):
     return pg.evaluate("matchMedia('(pointer: coarse)').matches")
 
 
+CAMERA = "[document.querySelector('.ordine-scene').style.transform, scrollX, scrollY, document.querySelector('.ordine-viewport').scrollLeft, document.querySelector('.ordine-viewport').scrollTop]"
+
+CUT_CARD = """(whole) => {
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  for (const n of document.querySelectorAll('.ordine-node')) {
+    const r = n.querySelector('.ordine-pick').getBoundingClientRect();
+    const l = Math.max(r.left, v.left), w = Math.min(r.right, v.right) - l;
+    if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && r.right > v.right && w >= 40)
+      return { id: n.dataset.role, x: l + w / 2, y: r.top + 20 };
+  }
+  for (const n of whole ? document.querySelectorAll('.ordine-node') : []) {
+    const r = n.querySelector('.ordine-pick').getBoundingClientRect();
+    if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && r.left > v.left && r.right < v.right)
+      return { id: n.dataset.role, x: r.left + r.width / 2, y: r.top + 20 };
+  }
+  return null;
+}"""
+
+
 def popup(pg, name, click):
     press(pg, BUTTONS["fit"])
     if POPUP["scroll"]:
         mouse_drag(pg, pg.evaluate(OPEN_GROUND), {"x": 0, "y": -POPUP["scroll"]})
-    pg.wait_for_timeout(300)
-    camera = "[document.querySelector('.ordine-scene').style.transform, scrollX, scrollY, document.querySelector('.ordine-viewport').scrollTop]"
-    cut = pg.evaluate("""(() => {
-      const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
-      for (const n of document.querySelectorAll('.ordine-node')) {
-        const r = n.querySelector('.ordine-pick').getBoundingClientRect();
-        const l = Math.max(r.left, v.left), w = Math.min(r.right, v.right) - l;
-        if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && (r.left < v.left || r.right > v.right) && w >= 40)
-          return { id: n.dataset.role, x: l + w / 2, y: r.top + 20 };
-      }
-      for (const n of document.querySelectorAll('.ordine-node')) {
-        const r = n.querySelector('.ordine-pick').getBoundingClientRect();
-        if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && r.left > v.left && r.right < v.right)
-          return { id: n.dataset.role, x: r.left + r.width / 2, y: r.top + 20 };
-      }
-      return null;
-    })()""")
+    size = pg.viewport_size
+    pg.set_viewport_size({"width": size["width"], "height": size["height"] - POPUP["bar"]})
+    pg.wait_for_timeout(400)
+    cut = pg.evaluate(CUT_CARD, True)
     check(cut is not None, f"{name}: a card to tap ({cut})")
     if cut is None:
+        pg.set_viewport_size(size)
         return
     one = cut["id"]
-    before = pg.evaluate(camera)
+    before = pg.evaluate(CAMERA)
     if setup_touch(pg):
         pg.touchscreen.tap(cut["x"], cut["y"])
     else:
         pg.mouse.click(cut["x"], cut["y"])
     until(pg, f"location.hash === '#{one}'")
     pg.wait_for_timeout(300)
-    size = pg.viewport_size
-    pg.set_viewport_size({"width": size["width"], "height": size["height"] - POPUP["bar"]})
-    pg.wait_for_timeout(300)
-    pg.set_viewport_size(size)
-    pg.wait_for_timeout(300)
-    opened = pg.evaluate(camera)
+    opened = pg.evaluate(CAMERA)
     other = pg.evaluate(f"document.getElementById('{one}').querySelector('.card-kin a').getAttribute('href').slice(1)")
     click(f"#{one} a[href='#{other}']")
     until(pg, f"location.hash === '#{other}'")
     pg.wait_for_timeout(300)
-    moved = pg.evaluate(camera)
+    moved = pg.evaluate(CAMERA)
     if setup_touch(pg):
         pg.touchscreen.tap(size["width"] / 2, 20)
     else:
-        pg.mouse.click(8, size["height"] / 2)
+        pg.mouse.click(8, (size["height"] - POPUP["bar"]) / 2)
     until(pg, f"location.hash === '#t-{other}'")
     pg.wait_for_timeout(300)
-    closed = pg.evaluate(camera)
-    check(opened == before and moved == before and closed == before, f"{name}: opening a card, a name in it and closing it leave the map where it was ({before} / {opened} / {moved} / {closed})")
+    closed = pg.evaluate(CAMERA)
+    pg.set_viewport_size(size)
+    pg.wait_for_timeout(400)
+    back = pg.evaluate(CAMERA)
+    check(opened == before and moved == before and closed == before and back == before, f"{name}: with the URL bar moved, opening a card, a name in it, closing it and the bar moving back leave the map where it was ({before} / {opened} / {moved} / {closed} / {back})")
+
+
+def focus_cut(pg, name):
+    press(pg, BUTTONS["fit"])
+    pg.mouse.click(*pg.evaluate(OPEN_GROUND))
+    pg.wait_for_timeout(200)
+    cut = pg.evaluate("""(() => {
+      const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+      for (const n of document.querySelectorAll('.ordine-node')) {
+        const r = n.querySelector('.ordine-pick').getBoundingClientRect();
+        if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && r.left > v.right) return { id: n.dataset.role };
+      }
+      return null;
+    })()""")
+    check(cut is not None, f"{name}: a card beyond the panel's right edge ({cut})")
+    if cut is None:
+        return
+    before = pg.evaluate(CAMERA)
+    pg.evaluate(f"document.querySelector(\".ordine-node[data-role='{cut['id']}'] .ordine-pick\").focus()")
+    pg.wait_for_timeout(300)
+    after = pg.evaluate(CAMERA)
+    check(after == before, f"{name}: focusing the button of a card beyond the edge does not scroll the panel or move the map ({before} / {after})")
 
 
 INSIDE = "(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()"
@@ -453,6 +480,8 @@ with sync_playwright() as p:
         if name in ROTATE["setups"]:
             rotate(pg, name, setup)
         popup(pg, name, click)
+        if name in FOCUS_CUT:
+            focus_cut(pg, name)
         for f in (f for f in FLICKER["rows"] if f["setup"] == name):
             flicker(pg, name, f)
 
