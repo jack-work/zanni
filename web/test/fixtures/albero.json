@@ -1,5 +1,5 @@
 {
-  "about": "albero, the command map's renderer, on invented cards and strokes. A card case gives the card spec and its box, and the element albero must draw: the article's classes, data-role and placement, the pick button's pressed state and the subline's parts in order, the summary, and the footer button. A lines case gives a laid-out graph and a selection, and the strokes, junction dots and arrow tips albero must draw. A focus case focuses a card's pick or fold button, redraws, and names the card and button that must hold focus after; and, per fit row, a sheet shown through the lens in a viewport of a given size: the zoom the first fit opens at and whether every bent card is then wholly on screen.",
+  "about": "albero, the command map's renderer, on invented cards and strokes. A card case gives the card spec and its box, and the element albero must draw: the article's classes, data-role and placement, the pick button's pressed state and the subline's parts in order, the summary, and the footer button. A lines case gives a laid-out graph and a selection, and the strokes, junction dots and arrow tips albero must draw. A focus case focuses a card's pick or fold button, redraws, and names the card and button that must hold focus after; and, per fit row, a sheet shown through the lens in a viewport of a given size: the zoom the first fit opens at and whether every bent card is then wholly on screen. Per camera row, a change albero is told of or sees (a first show, a new pick, or a resize from one viewport size to another, with or without fill) and whether the camera is kept or refits: a pick never refits, a height-only resize under 120 px in fill mode (a phone's URL bar) keeps it, any other resize refits; a row with a mounted viewport drives the change through the resize observer on a fill map at its first fit and checks the scene's transform is the same (kept) or not (refit).",
   "cards": [
     {
       "name": "a plain lead card: title, status square, subline and state, summary, no footer",
@@ -393,6 +393,114 @@
         "zoom": "44%",
         "whole": true
       }
+    }
+  ],
+  "camera": [
+    {
+      "name": "a first show fits",
+      "change": {
+        "kind": "show"
+      },
+      "camera": "fit"
+    },
+    {
+      "name": "a new pick keeps the camera",
+      "change": {
+        "kind": "pick"
+      },
+      "camera": "keep"
+    },
+    {
+      "name": "a phone's URL bar: the height shrinks by 60 px, the width stays: kept",
+      "change": {
+        "kind": "resize",
+        "from": {
+          "width": 390,
+          "height": 780
+        },
+        "to": {
+          "width": 390,
+          "height": 720
+        },
+        "fill": true
+      },
+      "camera": "keep"
+    },
+    {
+      "name": "a height change of 120 px refits",
+      "change": {
+        "kind": "resize",
+        "from": {
+          "width": 390,
+          "height": 780
+        },
+        "to": {
+          "width": 390,
+          "height": 660
+        },
+        "fill": true
+      },
+      "camera": "fit"
+    },
+    {
+      "name": "a rotation (the width changes) refits",
+      "change": {
+        "kind": "resize",
+        "from": {
+          "width": 390,
+          "height": 780
+        },
+        "to": {
+          "width": 780,
+          "height": 390
+        },
+        "fill": true
+      },
+      "camera": "fit"
+    },
+    {
+      "name": "without fill (ordine's panel) a height-only resize refits",
+      "change": {
+        "kind": "resize",
+        "from": {
+          "width": 390,
+          "height": 780
+        },
+        "to": {
+          "width": 390,
+          "height": 720
+        },
+        "fill": false
+      },
+      "camera": "fit"
+    },
+    {
+      "name": "mounted: the URL bar moving keeps the scene where it was",
+      "mounted": {
+        "from": {
+          "width": 390,
+          "height": 780
+        },
+        "to": {
+          "width": 390,
+          "height": 720
+        }
+      },
+      "camera": "keep"
+    },
+    {
+      "name": "mounted: a rotation refits the scene",
+      "mounted": {
+        "from": {
+          "width": 390,
+          "height": 780
+        },
+        "to": {
+          "width": 780,
+          "height": 390
+        }
+      },
+      "camera": "fit"
     }
   ]
 }
