@@ -1,7 +1,8 @@
 import "./tree.css";
 import "../../../assets/strati/strati.js";
+import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
-import { familiesOf } from "./families";
+import { layoutInput } from "./families";
 
 interface Person {
   readonly id: string;
@@ -22,13 +23,22 @@ interface Family {
   readonly couples: readonly [string, string][];
 }
 
-const CARD = { width: 236, height: 132 };
+const CARD = { width: 236, height: 164 };
 const GAP = 30;
-const { albero, strati } = globalThis as unknown as { albero: any; strati: any };
+const { albero, strati, lente } = globalThis as unknown as { albero: any; strati: any; lente: any };
 const host = document.getElementById("tree-map");
 const island = document.getElementById("tree-data")?.textContent;
 const family = island ? (JSON.parse(island) as Family) : null;
-const map = host && family ? albero.mount(document, { label: "Family tree of " + family.title + ". Drag to pan. Use the buttons or pinch to zoom.", wholeFit: 0.2 }) : null;
+const map =
+  host && family
+    ? albero.mount(document, {
+        label: "Family tree of " + family.title + ". Scroll or drag to pan. Use the buttons or pinch to zoom.",
+        wholeFit: 0.2,
+        lens: lente.create(),
+        readable: 0.5,
+        anchor: () => family.founder,
+      })
+    : null;
 const people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
 
 if (host && family && map) {
@@ -42,13 +52,8 @@ if (host && family && map) {
   stage.className = "ordine-stage";
   stage.append(map.viewport);
   host.append(bar, stage);
-  const perGen = new Map<number, number>();
-  for (const p of family.nodes) perGen.set(p.gen, (perGen.get(p.gen) ?? 0) + 1);
-  const widest = Math.max(...perGen.values());
-  const laid = strati.layout(
-    { nodes: family.nodes.map((p) => ({ id: p.id, ...CARD, band: p.gen })), families: familiesOf(family.edges, family.couples) },
-    { routing: "orthogonal", width: widest * (CARD.width + GAP) + 48, maxColumns: Infinity, nodeGap: GAP },
-  );
+  const input = layoutInput(family.nodes, family.edges, family.couples, CARD, GAP);
+  const laid = strati.layout(input.graph, input.options);
   map.show({ ...laid, nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })), groups: [], labels: [] });
 }
 

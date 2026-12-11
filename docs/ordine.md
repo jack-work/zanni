@@ -168,6 +168,14 @@ fontpack's three faces and no other: Jacquard 24 for names and titles, Source
 Serif 4 for prose, VT323 for handles, states and labels. Ordine overrides
 registro's text face inside its host and in the tooltips it raises.
 
+Every colour is a theme role, with no fallback palette, so any theme restyles
+it (the family tree wears `tree`): `--z-ground`, `--z-ground-2` (behind an
+optional `--z-card`), `--z-ink`, `--z-muted`, `--z-rule`, `--z-line`,
+`--z-accent`, `--accent-ink`, `--z-on-accent`, `--z-focus`, `--z-ok`,
+`--z-warn`, `--z-fail`, `--z-tint` and `--z-shadow`. A theme ordine wears must
+declare each; `web/test/fixtures/theme-roles.json` lists the themes and the
+check fails on a role one of them lacks.
+
 `examples/ordine.html` is synthetic and has no backend connection.
 
 ## Order capability boundary

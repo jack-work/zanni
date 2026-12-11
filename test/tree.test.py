@@ -1,6 +1,8 @@
 """The tree page in real browsers, on the invented fixture. Phone (Chromium and
 WebKit, touch) and desktop: no page errors; the command map draws one card per
 person, one row per generation, with arrow-tipped strokes, and opens readable;
+a touch drag that starts on a card pans the canvas and a tap selects it; Tab
+brings the last card to the lens's focus, full size, with a visible ring;
 tapping a card opens the person's card, marks it on the map and focuses it;
 Escape and a tap outside close it and put focus back on the map; a name in the
 card opens that person's card; Fit shows every card; on a desktop the card sits
@@ -16,7 +18,23 @@ from playwright.sync_api import sync_playwright
 
 ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
-SETUPS, LOOK = FIXTURE["setups"], FIXTURE["look"]
+SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
+PALETTE = json.load(open(sys.argv[3]))["palette"]
+SHOWN = {
+    "ground": "getComputedStyle(document.body).backgroundColor",
+    "ink": "getComputedStyle(document.body).color",
+    "accent": "getComputedStyle(document.querySelector('.ordine-root')).backgroundColor",
+    "card": "getComputedStyle(document.querySelector('.ordine-node:not(.ordine-root)')).backgroundColor",
+}
+
+
+def rgb(hex):
+    return "rgb(" + ", ".join(str(int(hex[i:i + 2], 16)) for i in (1, 3, 5)) + ")"
+
+
+def expected(scheme, button):
+    colours = {role: rgb(PALETTE[scheme][name]["$value"]["hex"]) for role, name in LOOK["roles"].items()}
+    return {"theme": LOOK["theme"], "scheme": scheme, "button": button, **colours}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -66,6 +84,70 @@ def card(id):
     return f".ordine-node[data-role='{id}'] .ordine-pick"
 
 
+FOCUSED_PICK = """(() => {
+  const picks = [...document.querySelectorAll('.ordine-pick')].map(b => b.getBoundingClientRect());
+  const r = picks.sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  return { width: Math.round(r.width), height: Math.round(r.height) };
+})()"""
+
+PAN = "(() => { const m = /translate\\(([-\\d.e]+)px, ?([-\\d.e]+)px\\)/.exec(document.querySelector('.ordine-scene').style.transform); return { x: +m[1], y: +m[2] }; })()"
+
+
+def touch_drag(pg, start, by, steps=12):
+    cdp = pg.context.new_cdp_session(pg)
+    point = lambda x, y: [{"x": x, "y": y, "id": 1}]
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": point(*start)})
+    for i in range(1, steps + 1):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": point(start[0] + by["x"] * i / steps, start[1] + by["y"] * i / steps)})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    cdp.detach()
+
+
+LAST_PICK = """(() => {
+  const picks = [...document.querySelectorAll('.ordine-pick')], last = picks.at(-1), r = last.getBoundingClientRect();
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  const ring = parseFloat(getComputedStyle(last).outlineWidth) * r.width / last.offsetWidth;
+  const zoom = parseFloat(document.querySelector('.ordine-scene').style.getPropertyValue('--ordine-zoom'));
+  const scale = Math.round(r.width / (last.offsetWidth * zoom) * 100) / 100;
+  return { focused: document.activeElement === last, scale, width: Math.round(r.width), height: Math.round(r.height), ring: Math.round(ring * 10) / 10,
+    inside: r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom };
+})()"""
+
+
+def keyboard(pg, name):
+    last = pg.evaluate("[...document.querySelectorAll('.ordine-pick')].at(-1).closest('.ordine-node').dataset.role")
+    pg.focus(".ordine-viewport")
+    for _ in range(200):
+        pg.keyboard.press("Tab")
+        if pg.evaluate(f"document.activeElement?.closest('.ordine-node')?.dataset.role === '{last}' && document.activeElement.classList.contains('ordine-pick')"):
+            break
+    pg.wait_for_timeout(300)
+    k = pg.evaluate(LAST_PICK)
+    check(k["focused"] and k["inside"], f"{name}: Tab reaches the last card and brings it into view ({k})")
+    check(k["scale"] == 1, f"{name}: the focused card sits at the lens's focus at full size ({k['scale']})")
+    check(k["width"] >= KEYS["minTap"] and k["height"] >= KEYS["minTap"], f"{name}: the focused card's button is at least {KEYS['minTap']} px ({k})")
+    check(k["ring"] >= KEYS["minRing"], f"{name}: its focus ring is at least {KEYS['minRing']} screen px ({k['ring']})")
+
+
+def gesture(pg, name, g):
+    target = kin(pg, g["card"])
+    r = pg.locator(card(target)).bounding_box()
+    start = (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
+    before = pg.evaluate(PAN)
+    touch_drag(pg, start, g["drag"])
+    pg.wait_for_timeout(300)
+    after = pg.evaluate(PAN)
+    moved = {"x": round(after["x"] - before["x"]), "y": round(after["y"] - before["y"])}
+    check(moved == g["pans"], f"{name}: a touch drag that starts on {g['card']} pans the canvas by {g['pans']} ({moved})")
+    check(pg.evaluate("location.hash") == "", f"{name}: the drag does not select the card ({pg.evaluate('location.hash')})")
+    if g["tapSelects"]:
+        pg.tap(card(target))
+        until(pg, f"location.hash === '#{target}'")
+        check(pg.evaluate("location.hash") == f"#{target}", f"{name}: a tap on {g['card']} selects it")
+        pg.keyboard.press("Escape")
+        until(pg, f"location.hash === '#t-{target}'")
+
+
 with sync_playwright() as p:
     for setup in SETUPS:
         name, touch = setup["name"], setup["touch"]
@@ -91,19 +173,29 @@ with sync_playwright() as p:
         inside = pg.evaluate("(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()")
         check(inside == setup["founderInPanel"], f"{name}: the founder's card is inside the panel at the first paint")
         if setup["minTap"]:
-            small = pg.evaluate(f"[...document.querySelectorAll('.ordine-pick')].map(b => b.getBoundingClientRect()).filter(r => r.height < {setup['minTap']} || r.width < {setup['minTap']}).length")
-            check(small == 0, f"{name}: every card's button is at least {setup['minTap']} px at the first paint ({small} smaller)")
+            near = pg.evaluate(FOCUSED_PICK)
+            check(near["width"] >= setup["minTap"] and near["height"] >= setup["minTap"], f"{name}: the button of the card at the focus is at least {setup['minTap']} px at the first paint ({near})")
         tips = pg.evaluate("document.querySelectorAll('.ordine-lines .ordine-tip').length")
         check(tips > 0, f"{name}: strokes end in arrow tips ({tips})")
 
-        look = lambda: pg.evaluate("({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, ground: getComputedStyle(document.body).backgroundColor, button: document.querySelector('.tree-scheme').textContent})")
-        check(look() == {k: LOOK[k] for k in ("theme", "scheme", "ground", "button")}, f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        shown = "({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, button: document.querySelector('.tree-scheme').textContent, " + ", ".join(f"{role}: {SHOWN[role]}" for role in LOOK["roles"]) + "})"
+        look = lambda: pg.evaluate(shown)
+        check(look() == expected(LOOK["scheme"], LOOK["button"]), f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
         click(".tree-scheme")
-        want = {"theme": LOOK["theme"], **LOOK["switched"]}
+        want = expected(LOOK["switched"]["scheme"], LOOK["switched"]["button"])
         until(pg, f"getComputedStyle(document.body).backgroundColor === '{want['ground']}'")
         check(look() == want, f"{name}: the scheme button switches to {want['scheme']} ({look()})")
         click(".tree-scheme")
         until(pg, f"document.documentElement.dataset.scheme === '{LOOK['scheme']}'")
+
+        keyboard(pg, name)
+        pg.locator(".ordine-tools > button").last.click()
+        pg.wait_for_timeout(300)
+
+        for g in (g for g in GESTURES if g["setup"] == name):
+            gesture(pg, name, g)
+            pg.locator(".ordine-tools > button").last.click()
+            pg.wait_for_timeout(300)
 
         pg.locator(".ordine-tools > button").last.click()
         pg.wait_for_timeout(300)
@@ -138,7 +230,7 @@ with sync_playwright() as p:
             pg.touchscreen.tap(opts["viewport"]["width"] / 2, 20)
         else:
             check(box["left"] > opts["viewport"]["width"] / 2, f"{name}: the card sits beside the tree ({box})")
-            pg.mouse.click(40, opts["viewport"]["height"] - 20)
+            pg.mouse.click(8, opts["viewport"]["height"] / 2)
         until(pg, f"location.hash === '#t-{ros}'")
         check(state(pg)["card"] is None, f"{name}: a tap outside the card closes it")
 

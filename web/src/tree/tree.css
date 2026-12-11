@@ -24,11 +24,17 @@ body.tree-page {
 :where(.tree) :where(h1, h2, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
 .tree a:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 
+.tree:has(.tree-map) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
 .tree-head {
-  padding: max(28px, env(safe-area-inset-top)) var(--tree-edge) 8px;
+  flex: none;
+  padding: max(20px, env(safe-area-inset-top)) var(--tree-edge) 8px;
 }
 .tree-head h1 {
-  font: 400 clamp(64px, 19vw, 132px) / 0.86 "Jacquard 24", Georgia, serif;
+  font: 400 clamp(52px, 15vw, 112px) / 0.86 "Jacquard 24", Georgia, serif;
   letter-spacing: 0.01em;
 }
 .tree-sub {
@@ -45,8 +51,24 @@ body.tree-page {
 
 .kin-unknown { font-style: italic; color: var(--z-muted); }
 
-.tree-map { margin: 0 var(--tree-edge) 24px; border: 1px solid var(--ordine-rule); box-shadow: var(--ordine-shadow); }
-.card-open .tree-map { margin-bottom: 90dvh; }
+.tree-map { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tree-map .ordine-stage { flex: 1; min-height: 0; }
+.tree-map .ordine-viewport { height: 100%; background-color: var(--z-ground); touch-action: none; }
+.tree-map .ordine-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 26px; flex: none; }
+.tree-map .ordine-rank { font-size: 19px; flex: none; }
+.tree-map .ordine-summary { font-size: 16px; }
+.tree-map .ordine-bar {
+  order: 2;
+  flex: none;
+  padding: 8px var(--tree-edge) max(12px, env(safe-area-inset-bottom));
+  border: 0;
+  background: none;
+}
+.tree-map .ordine-node { will-change: transform; }
+.tree-map .ordine-pick:focus-visible, .tree-map .ordine-fold:focus-visible {
+  outline-width: calc(3px / var(--ordine-zoom, 1));
+  outline-offset: calc(-3px / var(--ordine-zoom, 1));
+}
 
 .cards { display: contents; }
 .card { display: none; }

@@ -38,42 +38,42 @@ function shareLength(a, b) {
 
 function violations(result, wanted) {
   const byId = new Map(result.nodes.map(n => [n.id, n]));
-  const families = new Map((result.families || []).map(f => [f.id, f]));
-  const unions = new Map((result.unions || []).map(u => [u.family, u]));
+  const hubs = new Map((result.hubs || []).map(h => [h.id, h]));
+  const joins = new Map((result.joins || []).map(j => [j.hub, j]));
   const found = { shared: [], throughCards: [], offPort: [], unjoined: [], apart: [] };
-  const segments = strati.mergeSegments([...result.edges, ...(result.unions || [])]);
+  const segments = strati.mergeSegments([...result.edges, ...(result.joins || [])]);
   segments.forEach((a, i) => segments.slice(i + 1).forEach(b => {
     if (a.owner !== b.owner && shareLength(a, b) > 0) found.shared.push(`${a.owner} and ${b.owner}`);
   }));
   for (const s of segments) for (const n of result.nodes) if (through(s, n)) found.throughCards.push(`${s.owner} through ${n.id}`);
   for (const e of result.edges) {
     const pts = e.points, first = pts[0], last = pts.at(-1), to = byId.get(e.to);
-    const family = e.family && families.get(e.family);
-    if (family) {
-      if (!same(first.x, family.port.x) || !same(first.y, family.port.y)) found.offPort.push(`${e.family}>${e.to} leaves off the family port`);
-      if (!same(last.x, to.x + to.width / 2) || !same(last.y, to.y)) found.offPort.push(`${e.family}>${e.to} lands off ${e.to}'s top centre`);
-      if (!(pts.at(-2).y < last.y && same(pts.at(-2).x, last.x))) found.offPort.push(`${e.family}>${e.to} does not come down onto ${e.to}`);
+    const hub = e.hub && hubs.get(e.hub);
+    if (hub) {
+      if (!same(first.x, hub.port.x) || !same(first.y, hub.port.y)) found.offPort.push(`${e.hub}>${e.to} leaves off the hub's port`);
+      if (!same(last.x, to.x + to.width / 2) || !same(last.y, to.y)) found.offPort.push(`${e.hub}>${e.to} lands off ${e.to}'s top centre`);
+      if (!(pts.at(-2).y < last.y && same(pts.at(-2).x, last.x))) found.offPort.push(`${e.hub}>${e.to} does not come down onto ${e.to}`);
       continue;
     }
     const from = byId.get(e.from), out = side(first, from), into = side(last, to);
     if (!out || !outward(out, first, pts[1])) found.offPort.push(`${e.from}>${e.to} does not leave ${e.from}'s border`);
     if (!into || !outward(into, last, pts.at(-2))) found.offPort.push(`${e.from}>${e.to} does not land on ${e.to}'s border`);
   }
-  for (const w of wanted) if (!families.has(w.id)) found.unjoined.push(`${w.id} has no port`);
-  for (const f of families.values()) {
-    for (const child of f.children) {
-      const strokes = result.edges.filter(e => e.family === f.id && e.to === child).length;
-      if (strokes !== 1) found.unjoined.push(`${f.id}>${child} has ${strokes} strokes`);
+  for (const w of wanted) if (!hubs.has(w.id)) found.unjoined.push(`${w.id} has no port`);
+  for (const h of hubs.values()) {
+    for (const target of h.targets) {
+      const strokes = result.edges.filter(e => e.hub === h.id && e.to === target).length;
+      if (strokes !== 1) found.unjoined.push(`${h.id}>${target} has ${strokes} strokes`);
     }
-    const partners = f.partners.map(id => byId.get(id)).sort((a, b) => a.x - b.x);
-    const union = unions.get(f.id);
-    if (partners.length === 2 && !union) found.apart.push(f.id);
-    if (union) {
-      const [a, b] = union.points, [left, right] = partners;
-      if (side(a, left) !== 'right' || side(b, right) !== 'left') found.unjoined.push(`${f.id} marriage line misses a partner`);
-      if (!same(f.port.x, (a.x + b.x) / 2) || !same(f.port.y, a.y)) found.unjoined.push(`${f.id} port is off its marriage line`);
-    } else if (!f.partners.some(id => side(f.port, byId.get(id)) === 'bottom')) {
-      found.offPort.push(`${f.id} port is not on a partner's bottom edge`);
+    const sources = h.sources.map(id => byId.get(id)).sort((a, b) => a.x - b.x);
+    const join = joins.get(h.id);
+    if (sources.length === 2 && !join) found.apart.push(h.id);
+    if (join) {
+      const [a, b] = join.points, [left, right] = sources;
+      if (side(a, left) !== 'right' || side(b, right) !== 'left') found.unjoined.push(`${h.id} join misses a source`);
+      if (!same(h.port.x, (a.x + b.x) / 2) || !same(h.port.y, a.y)) found.unjoined.push(`${h.id} port is off its join`);
+    } else if (!h.sources.some(id => side(h.port, byId.get(id)) === 'bottom')) {
+      found.offPort.push(`${h.id} port is not on a source's bottom edge`);
     }
   }
   return found;
@@ -86,5 +86,5 @@ function run(c) {
   return strati.layout(c.graph, options);
 }
 
-for (const c of fixture.cases) assert.deepEqual(violations(run(c), c.graph?.families || []), c.expect, c.name);
+for (const c of fixture.cases) assert.deepEqual(violations(run(c), c.graph?.hubs || []), c.expect, c.name);
 console.log(`strati edges: ${fixture.cases.length} graphs, no shared segment, every stroke on its ports`);

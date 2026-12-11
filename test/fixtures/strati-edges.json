@@ -1,5 +1,5 @@
 {
- "about": "Edge invariants: graph in, strokes out. No two owners share a segment, no stroke crosses a card, every stroke starts on its source card's border or its family's port and ends on its target's border (a family child at its top centre), every couple sits side by side.",
+ "about": "Edge invariants: graph in, strokes out. No two owners share a segment, no stroke crosses a card, every stroke starts on its source card's border or its hub's port and ends on its target's border (a hub's target at its top centre), and every pair of sources sits side by side.",
  "cases": [
   {
    "name": "the tree demo family (five generations, a remarriage)",
@@ -127,14 +127,14 @@
       "band": 5
      }
     ],
-    "families": [
+    "hubs": [
      {
       "id": "u1",
-      "partners": [
+      "sources": [
        "ambrose",
        "marrowby"
       ],
-      "children": [
+      "targets": [
        "cuthbert",
        "wren",
        "barnaby"
@@ -142,63 +142,63 @@
      },
      {
       "id": "u2",
-      "partners": [
+      "sources": [
        "cuthbert",
        "odile"
       ],
-      "children": [
+      "targets": [
        "tamsin",
        "ignatius"
       ]
      },
      {
       "id": "u3",
-      "partners": [
+      "sources": [
        "tamsin",
        "tamsin-spouse"
       ],
-      "children": [
+      "targets": [
        "hollis",
        "juniper"
       ]
      },
      {
       "id": "u4",
-      "partners": [
+      "sources": [
        "ignatius",
        "perpetua"
       ],
-      "children": [
+      "targets": [
        "ottoline"
       ]
      },
      {
       "id": "u5",
-      "partners": [
+      "sources": [
        "ignatius",
        "rosalind"
       ],
-      "children": [
+      "targets": [
        "fitz"
       ]
      },
      {
       "id": "u6",
-      "partners": [
+      "sources": [
        "juniper",
        "juniper-spouse"
       ],
-      "children": [
+      "targets": [
        "mabyn"
       ]
      },
      {
       "id": "u7",
-      "partners": [
+      "sources": [
        "fitz",
        "fitz-spouse"
       ],
-      "children": [
+      "targets": [
        "fitz-child-1",
        "fitz-child-2"
       ]
@@ -273,25 +273,25 @@
       "band": 2
      }
     ],
-    "families": [
+    "hubs": [
      {
       "id": "ab",
-      "partners": [
+      "sources": [
        "a",
        "b"
       ],
-      "children": [
+      "targets": [
        "r",
        "s"
       ]
      },
      {
       "id": "cd",
-      "partners": [
+      "sources": [
        "c",
        "d"
       ],
-      "children": [
+      "targets": [
        "p",
        "q"
       ]
@@ -376,46 +376,46 @@
       "band": 3
      }
     ],
-    "families": [
+    "hubs": [
      {
       "id": "ab",
-      "partners": [
+      "sources": [
        "a",
        "b"
       ],
-      "children": [
+      "targets": [
        "p",
        "r"
       ]
      },
      {
       "id": "cd",
-      "partners": [
+      "sources": [
        "c",
        "d"
       ],
-      "children": [
+      "targets": [
        "q",
        "s"
       ]
      },
      {
       "id": "pq",
-      "partners": [
+      "sources": [
        "p",
        "q"
       ],
-      "children": [
+      "targets": [
        "x"
       ]
      },
      {
       "id": "rs",
-      "partners": [
+      "sources": [
        "r",
        "s"
       ],
-      "children": [
+      "targets": [
        "y"
       ]
      }
@@ -486,52 +486,52 @@
       "height": 132
      }
     ],
-    "families": [
+    "hubs": [
      {
       "id": "ff",
-      "partners": [
+      "sources": [
        "f1",
        "f2"
       ],
-      "children": [
+      "targets": [
        "a",
        "b"
       ]
      },
      {
       "id": "fa",
-      "partners": [
+      "sources": [
        "a"
       ],
-      "children": [
+      "targets": [
        "c"
       ]
      },
      {
       "id": "fc",
-      "partners": [
+      "sources": [
        "c"
       ],
-      "children": [
+      "targets": [
        "d"
       ]
      },
      {
       "id": "fb",
-      "partners": [
+      "sources": [
        "b"
       ],
-      "children": [
+      "targets": [
        "e"
       ]
      },
      {
       "id": "ed",
-      "partners": [
+      "sources": [
        "e",
        "d"
       ],
-      "children": [
+      "targets": [
        "z"
       ]
      }
@@ -549,6 +549,209 @@
     "apart": []
    },
    "engine": "strati"
+  },
+  {
+   "name": "two crossed couples share a partner: a household's place follows its members with parents, so no hub's drop lands on another's port",
+   "engine": "strati",
+   "graph": {
+    "nodes": [
+     {
+      "id": "n0",
+      "width": 120,
+      "height": 60,
+      "band": 1
+     },
+     {
+      "id": "n1",
+      "width": 120,
+      "height": 60,
+      "band": 1
+     },
+     {
+      "id": "n2",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n3",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n4",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n5",
+      "width": 120,
+      "height": 60,
+      "band": 2
+     },
+     {
+      "id": "n6",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n7",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n8",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n9",
+      "width": 120,
+      "height": 60,
+      "band": 3
+     },
+     {
+      "id": "n10",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     },
+     {
+      "id": "n11",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     },
+     {
+      "id": "n12",
+      "width": 120,
+      "height": 60,
+      "band": 5
+     },
+     {
+      "id": "n13",
+      "width": 120,
+      "height": 60,
+      "band": 5
+     },
+     {
+      "id": "n14",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     },
+     {
+      "id": "n15",
+      "width": 120,
+      "height": 60,
+      "band": 4
+     }
+    ],
+    "hubs": [
+     {
+      "id": "f0",
+      "sources": [
+       "n0",
+       "n1"
+      ],
+      "targets": [
+       "n2",
+       "n4"
+      ]
+     },
+     {
+      "id": "f1",
+      "sources": [
+       "n2",
+       "n3"
+      ],
+      "targets": [
+       "n8"
+      ]
+     },
+     {
+      "id": "f2",
+      "sources": [
+       "n4",
+       "n5"
+      ],
+      "targets": [
+       "n6"
+      ]
+     },
+     {
+      "id": "f3",
+      "sources": [
+       "n6",
+       "n7"
+      ],
+      "targets": [
+       "n14"
+      ]
+     },
+     {
+      "id": "f4",
+      "sources": [
+       "n8",
+       "n9"
+      ],
+      "targets": [
+       "n10",
+       "n11"
+      ]
+     },
+     {
+      "id": "f5",
+      "sources": [
+       "n10",
+       "n4"
+      ],
+      "targets": []
+     },
+     {
+      "id": "f6",
+      "sources": [
+       "n11",
+       "n7"
+      ],
+      "targets": [
+       "n12"
+      ]
+     },
+     {
+      "id": "f7",
+      "sources": [
+       "n12",
+       "n13"
+      ],
+      "targets": []
+     },
+     {
+      "id": "f8",
+      "sources": [
+       "n14",
+       "n15"
+      ],
+      "targets": []
+     }
+    ]
+   },
+   "options": {
+    "width": 2000,
+    "maxColumns": "Infinity"
+   },
+   "expect": {
+    "shared": [],
+    "throughCards": [],
+    "offPort": [],
+    "unjoined": [],
+    "apart": []
+   }
   },
   {
    "name": "a single parent whose child sits under another family",
@@ -592,24 +795,24 @@
       "band": 2
      }
     ],
-    "families": [
+    "hubs": [
      {
       "id": "mn",
-      "partners": [
+      "sources": [
        "m",
        "n"
       ],
-      "children": [
+      "targets": [
        "x",
        "z"
       ]
      },
      {
       "id": "o",
-      "partners": [
+      "sources": [
        "o"
       ],
-      "children": [
+      "targets": [
        "y"
       ]
      }
@@ -653,23 +856,23 @@
       "height": 60
      }
     ],
-    "families": [
+    "hubs": [
      {
       "id": "f1",
-      "partners": [
+      "sources": [
        "root"
       ],
-      "children": [
+      "targets": [
        "kid"
       ]
      },
      {
       "id": "f2",
-      "partners": [
+      "sources": [
        "kid",
        "spouse"
       ],
-      "children": [
+      "targets": [
        "grandkid"
       ]
      }
@@ -711,14 +914,14 @@
       "band": 1
      }
     ],
-    "families": [
+    "hubs": [
      {
       "id": "hw",
-      "partners": [
+      "sources": [
        "h",
        "w"
       ],
-      "children": []
+      "targets": []
      }
     ]
    },

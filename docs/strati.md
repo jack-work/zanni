@@ -49,24 +49,27 @@ const result = strati.layout({
    - `'bundled'`: isotonic block coordinate solver (weighted toward straight
      dummy chains), distributed side ports (`t`, `b`, `l`, `r`), dummy-chain
      `waypoints`, cubic Bezier SVG path `d` and `mid` label anchors.
-5. **Families (`graph.families`, orthogonal only).** A family is
-   `{ id, partners: [a] | [a, b], children: [...] }`. Partners share a row
-   (a married-in partner joins the other's row) and their children sit below
-   it, usually on the next row; when two lines of different length marry, a
-   child sits further down and its stroke keeps a slot in each row it passes,
-   with a lane of its own in each gap where it moves sideways. Rows do not
-   wrap; a graph whose families cannot all be seated so throws. Couples sit side by side, a person in two
-   couples between both spouses. Instead of the column grid, each row keeps
-   its order and slides: children centre under their family's port, parents
-   centre over their children, alternating down and up three times. Each couple gets a marriage line between the
-   two cards and a port at its midpoint; a family of one (or a couple that
-   cannot sit together) gets a port on its card's bottom edge. Every family
-   drops from its port to a bus lane of its own in the gap below, and from the
-   bus onto each child's top centre, so no two families share a segment. The
-   result adds `families` (`{ id, partners, children, port }`) and `unions`
-   (the marriage lines, `{ family, partners, points }`); a family's strokes
-   are edges `{ from: family id, to: child, family, via: partners }`, and
-   `segments` merges each family's strokes, marriage line included.
+5. **Hubs (`graph.hubs`, orthogonal only).** A hub is
+   `{ id, sources: [a] | [a, b], targets: [...] }`: one or two sources whose
+   strokes leave together and reach every target. Sources share a row (a
+   source with no incoming edge joins the other's row) and targets sit below
+   it, usually on the next row; a target further down keeps a slot in each
+   row its stroke passes, with a lane of its own in each gap where it moves
+   sideways. Rows do not wrap; a graph whose hubs cannot all be seated so
+   throws. Two sources sit side by side, a node that is a source of two
+   hubs between the two others. Instead of the column grid, each row keeps
+   its order and slides: targets centre under their hub's port, sources over
+   their targets, alternating down and up three times. Two sources side by
+   side get a join between their cards and a port at its midpoint; a hub of
+   one source (or two that cannot sit together) gets a port on the card's
+   bottom edge. Every hub drops from its port to a bus lane of its own in the
+   gap below, then onto each target's top centre, so no two hubs share a
+   segment. The result adds `hubs` (`{ id, sources, targets, port }`) and
+   `joins` (`{ hub, sources, points }`); a hub's strokes are edges
+   `{ from: hub id, to: target, hub, via: sources }`, and `segments` merges
+   each hub's strokes, its join included. The family tree feeds its couples
+   and children as hubs (`web/src/tree/families.ts`): a couple is a hub's two
+   sources, its children the targets, the join the marriage line.
 6. **Secondary obstacle-avoiding routing.** `strati.routeOrthogonal(graph, edge)`
    routes peer or handoff edges orthogonally around placed node boxes using A*.
 
@@ -104,6 +107,6 @@ node test/strati-edges.test.js
 `test/fixtures/strati-edges.json` states graphs (the tree's demo family,
 cousins marrying across two families, a single parent, ordine's specimen) and
 what their strokes must satisfy: no two owners share a segment, no stroke
-crosses a card, every stroke leaves its source's border or its family's port
-and lands on its target's border (a family child at its top centre), and
-every couple sits side by side.
+crosses a card, every stroke leaves its source's border or its hub's port
+and lands on its target's border (a hub's target at its top centre), and
+every pair of sources sits side by side.

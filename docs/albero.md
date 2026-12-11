@@ -29,10 +29,10 @@ map.fit();
 - `graph.nodes` are boxes `{ id, kind, x, y, width, height }`; `kind` names the
   card class (`ordine-root`, `ordine-lead`, `ordine-staff`). `graph.edges` carry
   orthogonal `points`; `segments` and `junctions` are their merged strokes
-  (`strati.mergeSegments`, `strati.junctions`). A graph with families
-  (`strati.layout` with `families`) also carries `unions`, the marriage
-  lines; picking a card lights every edge that names it in `from`, `to` or
-  `via`, and the unions it is a partner of.
+  (`strati.mergeSegments`, `strati.junctions`). A graph laid out with hubs
+  (`strati.layout` with `hubs`) also carries `joins`, the strokes between a
+  hub's two sources; picking a card lights every edge that names it in
+  `from`, `to` or `via`, and the joins it is a source of.
 - `map.card(spec, box)` is the card: `title`, a subline (`mark` for its status
   square, `line`, then a `flag {text, tone}` or a `state`), a `summary` clipped
   to two lines, an optional `footer {text, label, expanded, tip, onToggle}`, the
@@ -45,6 +45,21 @@ map.fit();
   showing, so Fit can measure it), `sheet()` (the height Fit fits to), `minFit` (the smallest zoom the
   first fit goes to, .55 by default, so cards stay readable), `wholeFit` (the
   smallest zoom the Fit button goes to, `minFit` by default), `fitTip`.
+- `fill: true` makes the map fill its container: Fit fits into the viewport,
+  a plain wheel pans, pan stops when the focus reaches the sheet's
+  edge, and a drag that starts on a card pans once it moves 10 px (a shorter
+  touch is still a tap; no click follows a drag).
+- `lens: lente.create()` (`assets/albero/lente.js`, implies `fill`) bends the
+  sheet like a fisheye around the focus, the viewport's centre: cards
+  near it keep the zoom's size, cards further out move in and shrink, per axis
+  and separably, so level and upright strokes stay level and upright. Strokes
+  are bent point by point and their ends snap to the bent cards' edges, so they
+  stay joined. The first fit keeps every card at least `readable` (an on-screen
+  scale, 0 by default) and tunes the lens per axis to show as much as that
+  allows; when the sheet is still wider, `anchor()` (a node id) is centred and
+  the sheet's top shown. The Fit button shows the whole sheet, however small.
+  Only transforms and stroke coordinates change per frame; no layout. Reduced
+  motion turns the lens off.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 
@@ -57,6 +72,7 @@ map.fit();
 - `drawCards(before, { node, group })` and `drawLines(selected, merge, extra)`
   draw; `extra` receives `{ lines, svg, tip, polyline }` to add strokes of its
   own (ordine's handoffs).
+- `bend()` reapplies the lens now (it runs on every camera move).
 - `fit()` fits now, `scheduleFit()` on the next frame (call it after a redraw);
   `clear()` empties the sheet; `detach()` removes every listener.
 - The helpers it builds with, for a consumer's own elements: `el`, `svg`,
