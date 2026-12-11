@@ -368,7 +368,7 @@ INSIDE = "(() => { const v = document.querySelector('.ordine-viewport').getBound
 
 
 def rotate(pg, name, setup):
-    press(pg, BUTTONS["fit"])
+    was = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
     size = pg.viewport_size
     pg.set_viewport_size({"width": size["height"], "height": size["width"]})
     pg.wait_for_timeout(400)
@@ -376,7 +376,7 @@ def rotate(pg, name, setup):
     pg.set_viewport_size(size)
     pg.wait_for_timeout(400)
     back = [pg.evaluate("document.querySelector('.ordine-zoom').textContent"), pg.evaluate(INSIDE)]
-    check(turned and back == [setup["zoom"], True], f"{name}: turned to {size['height']}x{size['width']} and back, the map refits: the founder in the panel both ways, the first paint's {setup['zoom']} again ({turned}, {back})")
+    check(turned and back == [was, True], f"{name}: turned to {size['height']}x{size['width']} and back, the map refits: the founder in the panel both ways, the zoom it had ({was}) again ({turned}, {back})")
 
 
 def full(pg, name):

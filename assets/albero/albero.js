@@ -779,8 +779,9 @@ var albero = (function () {
       const size = { width: viewport.clientWidth, height: viewport.clientHeight };
       const change = { kind: 'resize', from: seen, to: size, fill };
       seen = size;
-      if (reframe(change) === 'keep') applyCamera();
-      else scheduleFit();
+      if (reframe(change) === 'keep') return applyCamera();
+      if (change.from) held = false;
+      scheduleFit();
     }
     const observer = new win.ResizeObserver(resized);
     observer.observe(viewport);
