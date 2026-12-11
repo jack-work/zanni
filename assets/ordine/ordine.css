@@ -529,10 +529,58 @@ body:has(> .ordine) { margin: 0; }
   height: 100dvh;
 }
 .ordine:has(> .ordine-shell .ordine-fill:not([hidden])) > :not(.ordine-shell) { flex: none; }
-.ordine:has(> .ordine-shell .ordine-fill:not([hidden])) > .ordine-mast,
-.ordine:has(> .ordine-shell .ordine-fill:not([hidden])) > .ordine-head,
-.ordine:has(> .ordine-shell .ordine-fill:not([hidden])) .ordine-legend,
+.ordine-menu-button { display: none; }
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])) .ordine-menu-button {
+  display: inline-flex;
+  position: relative;
+}
+.ordine:has(.ordine-live:not([data-state=live])) .ordine-menu-button::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--z-warn);
+}
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])):not(.ordine-menu) > .ordine-mast,
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])) > .ordine-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])):not(.ordine-menu)
+  > .ordine-mast > :not(.ordine-live) {
+  visibility: hidden;
+}
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])):not(.ordine-menu):has(
+    .ordine-live:not([data-state=live])) > .ordine-mast {
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  clip-path: none;
+  padding: 4px 10px;
+}
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])):not(.ordine-menu):has(
+    .ordine-live:not([data-state=live])) > .ordine-mast > :not(.ordine-live) {
+  display: none;
+}
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])):not(.ordine-menu) .ordine-legend,
 .ordine-shell:has(.ordine-fill:not([hidden])) .ordine-tools > :not(:last-child) { display: none; }
+.ordine:has(> .ordine-shell .ordine-fill:not([hidden])).ordine-menu .ordine-legend {
+  flex: none;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+@media (pointer: coarse) {
+  .ordine-shell .ordine-fill .ordine-fold { pointer-events: none; }
+  .ordine-shell .ordine-fill .ordine-pick::after { content: ""; position: absolute; inset: 0; }
+}
 .ordine-shell:has(.ordine-fill:not([hidden])) {
   flex: 1;
   min-height: 0;
@@ -547,7 +595,25 @@ body:has(> .ordine) { margin: 0; }
   flex-wrap: nowrap;
   padding: max(6px, env(safe-area-inset-top)) 8px 6px;
 }
-.ordine-shell:has(.ordine-fill:not([hidden])) .ordine-tabs { width: auto; flex: 1; min-width: 0; }
+.ordine-shell:has(.ordine-fill:not([hidden])) .ordine-tabs {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.ordine-shell:has(.ordine-fill:not([hidden])) .ordine-tabs .z2-seg-b {
+  flex: 1 1 auto;
+  min-height: 44px;
+  font-size: 15px;
+  white-space: nowrap;
+  padding-inline: 8px;
+}
+.ordine-shell:has(.ordine-fill:not([hidden])) .ordine-bar > .z2-btn,
+.ordine-shell:has(.ordine-fill:not([hidden])) .ordine-tools > .z2-btn {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
 .ordine-shell:has(.ordine-fill:not([hidden])) .ordine-body,
 .ordine-shell:has(.ordine-fill:not([hidden])) .ordine-stage {
   flex: 1;

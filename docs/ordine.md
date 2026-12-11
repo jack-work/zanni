@@ -166,9 +166,16 @@ mast and the bar, the way the family tree does: albero's `fillWhen` turns on
 its fill mode and the `lente` fisheye there, so the root opens in the middle
 at a readable size, cards further out shrink toward the edges, a drag that
 starts on a card pans, a tap selects, and Fit shows the whole sheet. The
-inspector rises as a sheet from the bottom. The mast, the heading and the
-legend give way to the map, and the bar is one slim row: the view tabs and
-Fit (pinch zooms). Wider than that the map keeps its framed
+inspector rises as a sheet from the bottom, and the selected card is panned
+to the middle of the map left above it (albero's `inset` and `centreOn`);
+closing the sheet keeps that card centred. The bar is one slim row of 44 px
+targets: the view tabs, Fit (pinch zooms) and a menu button that opens the
+mast (Find and the live status) and the legend; a warning dot on it marks a
+status other than live. While the menu is closed the heading and the status
+stay in the page for screen readers, visually hidden. On a touch screen the
+whole card is the target that selects it (at rest at least 56 px each way in
+the specimen); its footer, too small to tap, no longer catches taps, and
+selecting a lead opens it. Wider than that the map keeps its framed
 panel, unbent, as before.
 
 The page wears the Scope registro: its tokens, buttons, segments, fields and
