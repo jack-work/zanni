@@ -148,12 +148,21 @@ var albero = (function () {
       if (!held) {
         const plain = Math.max(floor, Math.min(1, 2 * half.x / graph.width, 2 * half.y / graph.height));
         if (lensOn()) {
+          const whole = floor === wholeFit;
+          const tune = z => {
+            const least = whole ? .05 : Math.min(1, readable / z);
+            for (const axis of ['x', 'y']) {
+              lens.floor[axis] = search(Math.max(.05, least), Math.max(.6, least), m => { lens.floor[axis] = m; return fitsOn(axis, z); });
+            }
+            return fits(z);
+          };
           zoom = plain;
-          const whole = floor === wholeFit, least = whole ? .05 : Math.min(1, readable / zoom);
-          for (const axis of ['x', 'y']) {
-            lens.floor[axis] = search(Math.max(.05, least), Math.max(.6, least), m => { lens.floor[axis] = m; return fitsOn(axis, zoom); });
+          if (!tune(zoom)) {
+            const lowest = whole || !readable ? wholeFit : Math.min(zoom, readable);
+            const smaller = search(lowest, zoom, tune);
+            if (tune(smaller) || whole || !readable) zoom = smaller;
+            else tune(zoom);
           }
-          if (!fits(zoom) && (whole || !readable)) zoom = search(wholeFit, zoom, fits);
         } else zoom = search(Math.min(wholeFit, plain), 1, fits);
         const head = !fitsOn('x', zoom) && options.anchor && graph.nodes.find(b => b.id === options.anchor());
         pan = {
@@ -297,11 +306,12 @@ var albero = (function () {
     }
 
     const pointers = new Map();
-    let drag = null, pinch = null, swallowClick = false;
+    let drag = null, pinch = null, draggedAt = 0;
+    const tapSlop = 12;
     listen(viewport, 'pointerdown', e => {
       const onNode = !!e.target.closest('.ordine-node');
       if ((onNode && !fill) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      swallowClick = false;
+      draggedAt = 0;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (!onNode) viewport.setPointerCapture(e.pointerId);
       if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, onNode, moved: false };
@@ -317,7 +327,7 @@ var albero = (function () {
       if (pointers.size === 2 && pinch?.distance) {
         const [a, b] = [...pointers.values()], r = viewport.getBoundingClientRect();
         zoomAt(pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.distance, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
-      } else if (drag && (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > (drag.onNode ? 10 : 3) || (held && !drag.onNode) || drag.moved)) {
+      } else if (drag && (travelled(e) || (held && !drag.onNode) || drag.moved)) {
         if (drag.onNode && !drag.moved) viewport.setPointerCapture(e.pointerId);
         drag.moved = true;
         held = true;
@@ -325,14 +335,19 @@ var albero = (function () {
         applyCamera();
       }
     });
+    function travelled(e) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      return drag.onNode ? Math.hypot(dx, dy) > tapSlop : Math.abs(dx) + Math.abs(dy) > 3;
+    }
     function endPointer(e) { pointers.delete(e.pointerId); drag = null; pinch = null; }
     listen(viewport, 'pointerup', e => {
-      if (drag?.onNode && drag.moved) swallowClick = true;
+      if (drag?.onNode && drag.moved) draggedAt = e.timeStamp;
       endPointer(e);
     });
     listen(viewport, 'click', e => {
-      if (!swallowClick) return;
-      swallowClick = false;
+      const fromDrag = draggedAt && e.detail > 0 && e.timeStamp - draggedAt < 500;
+      draggedAt = 0;
+      if (!fromDrag) return;
       e.preventDefault();
       e.stopPropagation();
     }, true);

@@ -1,5 +1,5 @@
 {
-  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the pick button of the card at the lens's focus (the largest) on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map.; per gesture row, a touch drag that starts on a card pans the canvas by the drag distance without selecting it, and a tap on the same card selects it; and on every setup, Tab from the map to the last card's button brings it to the lens's focus at full size, at least minTap px, with a focus ring at least minRing screen px.",
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map.; per gesture row (touch through the browser's touch input, or a mouse), a move that starts on a card: whether it pans the canvas by exactly the move and whether the card is selected (a drift within 12 px is a tap; Enter right after a drag still selects); and on every setup, Tab from the map to the last card's button brings it to the lens's focus at full size, at least minTap px, with a focus ring at least minRing screen px.",
   "look": {
     "theme": "tree",
     "scheme": "dark",
@@ -23,15 +23,91 @@
     {
       "setup": "chromium phone",
       "card": "Ignatius Quillfeather",
-      "drag": {
+      "input": "touch",
+      "move": {
         "x": -90,
         "y": -40
       },
-      "pans": {
+      "pans": true,
+      "selects": false
+    },
+    {
+      "setup": "chromium phone",
+      "card": "Ignatius Quillfeather",
+      "input": "touch",
+      "move": {
+        "x": 0,
+        "y": 0
+      },
+      "pans": false,
+      "selects": true
+    },
+    {
+      "setup": "chromium phone",
+      "card": "Ignatius Quillfeather",
+      "input": "touch",
+      "move": {
+        "x": 7,
+        "y": 7
+      },
+      "pans": false,
+      "selects": true
+    },
+    {
+      "setup": "chromium phone",
+      "card": "Ignatius Quillfeather",
+      "input": "touch",
+      "move": {
+        "x": 10,
+        "y": 10
+      },
+      "pans": true,
+      "selects": false
+    },
+    {
+      "setup": "chromium phone",
+      "card": "Ignatius Quillfeather",
+      "input": "touch",
+      "move": {
         "x": -90,
         "y": -40
       },
-      "tapSelects": true
+      "enterAfter": true,
+      "pans": true,
+      "selects": true
+    },
+    {
+      "setup": "webkit phone",
+      "card": "Ignatius Quillfeather",
+      "input": "mouse",
+      "move": {
+        "x": -90,
+        "y": -40
+      },
+      "pans": true,
+      "selects": false
+    },
+    {
+      "setup": "webkit phone",
+      "card": "Ignatius Quillfeather",
+      "input": "mouse",
+      "move": {
+        "x": 0,
+        "y": 0
+      },
+      "pans": false,
+      "selects": true
+    },
+    {
+      "setup": "chromium desktop",
+      "card": "Ignatius Quillfeather",
+      "input": "mouse",
+      "move": {
+        "x": -90,
+        "y": -40
+      },
+      "pans": true,
+      "selects": false
     }
   ],
   "setups": [

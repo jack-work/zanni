@@ -47,8 +47,9 @@ map.fit();
   smallest zoom the Fit button goes to, `minFit` by default), `fitTip`.
 - `fill: true` makes the map fill its container: Fit fits into the viewport,
   a plain wheel pans, pan stops when the focus reaches the sheet's
-  edge, and a drag that starts on a card pans once it moves 10 px (a shorter
-  touch is still a tap; no click follows a drag).
+  edge, and a drag that starts on a card pans once it moves more than 12 px
+  in any direction (a shorter drift is still a tap). The pointer click that
+  ends a drag is dropped; a keyboard click is never dropped.
 - `lens: lente.create()` (`assets/albero/lente.js`, implies `fill`) bends the
   sheet like a fisheye around the focus, the viewport's centre: cards
   near it keep the zoom's size, cards further out move in and shrink, per axis
@@ -56,7 +57,8 @@ map.fit();
   are bent point by point and their ends snap to the bent cards' edges, so they
   stay joined. The first fit keeps every card at least `readable` (an on-screen
   scale, 0 by default) and tunes the lens per axis to show as much as that
-  allows; when the sheet is still wider, `anchor()` (a node id) is centred and
+  allows, zooming out as far as `readable` itself if that keeps the whole
+  sheet; when the sheet is still wider, `anchor()` (a node id) is centred and
   the sheet's top shown. The Fit button shows the whole sheet, however small.
   Only transforms and stroke coordinates change per frame; no layout. Reduced
   motion turns the lens off.
