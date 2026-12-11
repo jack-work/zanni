@@ -57,6 +57,7 @@
   --z-mono: ui-monospace, "SF Mono", "Consolas", monospace;
   --z-ground: light-dark(#F6EDE2, #1A0D0F);
   --z-ground-2: light-dark(#ECDFD0, #271215);
+  --z-card-spouse: light-dark(#ECDFD0, #271215);
   --z-ink: light-dark(#2B1A15, #F0DFC8);
   --z-muted: light-dark(#5A3D32, #A5887B);
   --z-rule: light-dark(#D9C3AE, #3D2224);
