@@ -46,7 +46,12 @@ DRAG = """async ({ x, y, dy, steps, gap }) => {
   window.dispatchEvent(new PointerEvent('pointerup', init('pointerup', y + dy)));
   phase = 'settle';
   sample('up');
-  const reading = () => JSON.stringify([getComputedStyle(scrim).opacity, pit.getBoundingClientRect().top, pit.dataset.snap, pit.hasAttribute('data-dragging')]);
+  const reading = () => JSON.stringify([
+    getComputedStyle(scrim).opacity,
+    pit.getBoundingClientRect().top,
+    pit.dataset.snap,
+    pit.hasAttribute('data-dragging'),
+  ]);
   const began = performance.now();
   let last = reading();
   let since = began;
@@ -55,12 +60,16 @@ DRAG = """async ({ x, y, dy, steps, gap }) => {
     await frames();
     const now = reading();
     if (now !== last) { last = now; since = performance.now(); }
-    else if (performance.now() - since >= 500 && performance.now() - began >= 600) { settled = true; break; }
+    else if (performance.now() - since >= 500 && performance.now() - began >= 600) {
+      settled = true;
+      break;
+    }
   }
   sample('rest');
   cancelAnimationFrame(loop);
   const view = window.visualViewport ? window.visualViewport.height : innerHeight;
-  return { rows, reach: view / 2 - pit.offsetHeight, snap: pit.dataset.snap, settled, rest: rows[rows.length - 1] };
+  const reach = view / 2 - pit.offsetHeight;
+  return { rows, reach, snap: pit.dataset.snap, settled, rest: rows[rows.length - 1] };
 }"""
 
 FIXED = """() => [...document.querySelectorAll('body *')].filter((n) => getComputedStyle(n).position === 'fixed').map((n) => {
@@ -165,17 +174,30 @@ def check_follows(pg, engine, label, dy, open_after, from_snap="closed"):
     out = pg.evaluate(DRAG, {"x": x, "y": y, "dy": dy, "steps": 14, "gap": 34})
     rows = out["rows"]
     assert all(r["same"] for r in rows), "%s %s: the veil is the same element all through the gesture" % (engine, label)
-    assert out["settled"], "%s %s: the drawer and its veil stop moving within 12 s of release: %s" % (engine, label, out["rest"])
+    assert out["settled"], (
+        "%s %s: the drawer and its veil stop moving within 12 s of release: %s"
+        % (engine, label, out["rest"])
+    )
     target = 1 if open_after else 0
-    assert (out["snap"] != "closed") == open_after, "%s %s: the drawer settles %s, got %s" % (engine, label, "open" if open_after else "shut", out["snap"])
-    assert abs(out["rest"]["opacity"] - target) <= 0.01, "%s %s: the veil rests at %s, got %s" % (engine, label, target, out["rest"]["opacity"])
+    assert (out["snap"] != "closed") == open_after, (
+        "%s %s: the drawer settles %s, got %s"
+        % (engine, label, "open" if open_after else "shut", out["snap"])
+    )
+    assert abs(out["rest"]["opacity"] - target) <= 0.01, (
+        "%s %s: the veil rests at %s, got %s" % (engine, label, target, out["rest"]["opacity"])
+    )
     drags = [r for r in rows if r["phase"] == "drag" and r["tag"].startswith("move")]
     first = drags[0]["opacity"]
     print("veil first move: %s %s: %.2f" % (engine, label, first))
     if from_snap == "closed":
-        assert first < 0.5, "%s %s: the first move does not flash the veil, got %.2f of 1" % (engine, label, first)
+        assert first < 0.5, (
+            "%s %s: the first move does not flash the veil, got %.2f of 1" % (engine, label, first)
+        )
     else:
-        assert first > 0.5, "%s %s: the first move does not drop the veil of an open drawer, got %.2f of 1" % (engine, label, first)
+        assert first > 0.5, (
+            "%s %s: the first move does not drop the veil of an open drawer, got %.2f of 1"
+            % (engine, label, first)
+        )
     after = [r for r in rows if r["phase"] == "settle" and r["tag"] == "raf"]
     base = 0 if from_snap == "closed" else out["reach"]
     late = []
@@ -194,7 +216,12 @@ def check_follows(pg, engine, label, dy, open_after, from_snap="closed"):
     back = max([(a - b) * step for a, b in zip(series, series[1:])] or [0.0])
     if back > 0.02:
         late.append("veil settles back by %.2f" % back)
-    print("veil timing (report-only): %s %s: first move %.2f, worst follow error %.2f, release jump %.2f, worst step back %.2f, rests at %.2f%s" % (engine, label, drags[0]["opacity"], worst, jump, back, out["rest"]["opacity"], "; late: " + "; ".join(late) if late else ""))
+    late_note = "; late: " + "; ".join(late) if late else ""
+    print(
+        "veil timing (report-only): %s %s: first move %.2f, worst follow error %.2f, "
+        "release jump %.2f, worst step back %.2f, rests at %.2f%s"
+        % (engine, label, first, worst, jump, back, out["rest"]["opacity"], late_note)
+    )
     return out
 
 
