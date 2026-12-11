@@ -134,8 +134,11 @@ for (const c of JSON.parse(readFileSync(templatesPath, "utf8")).cases) {
     mkdirSync(join(dir, "template"));
     writeFileSync(join(dir, "template", "index.html"), c.index);
     const out = join(dir, "out");
-    const run = spawnSync(process.execPath, [builderPath, "--template", join(dir, "template"), "--data", fixturePath, "--as-of", "2026", "--out", out], { encoding: "utf8" });
+    const run = spawnSync(process.execPath, [builderPath, "--template", join(dir, "template"), "--data", fixturePath, "--as-of", "2026", "--out", out, ...(c.args ?? [])], { encoding: "utf8" });
     assert.equal(run.status, c.exit, run.stderr);
+    const page = c.exit ? "" : readFileSync(join(out, "index.html"), "utf8");
+    for (const text of c.carries ?? []) assert.ok(page.includes(text), `the page carries ${text}`);
+    for (const text of c.lacks ?? []) assert.ok(!page.includes(text), `the page lacks ${text}`);
     if (c.exit) {
       assert.ok(run.stderr.includes(c.message), run.stderr);
       assert.ok(!existsSync(out), "a refused run leaves no out directory");

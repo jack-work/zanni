@@ -59,6 +59,7 @@
           livingDetail ? false,
           noindex ? true,
           title ? null,
+          editBase ? null,
           name ? "tree-site",
         }:
         pkgs.runCommand name { nativeBuildInputs = [ pkgs.nodejs ]; } ''
@@ -69,7 +70,8 @@
             --as-of ${toString asOf} \
             --living-detail ${if livingDetail then "keep" else "drop"} \
             --noindex ${if noindex then "on" else "off"} \
-            ${pkgs.lib.optionalString (title != null) "--title ${pkgs.lib.escapeShellArg title}"}
+            ${pkgs.lib.optionalString (title != null) "--title ${pkgs.lib.escapeShellArg title}"} \
+            ${pkgs.lib.optionalString (editBase != null) "--edit-base ${pkgs.lib.escapeShellArg editBase}"}
         '';
 
       lib.mkBoiledSite =
