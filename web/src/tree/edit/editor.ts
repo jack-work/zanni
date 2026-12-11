@@ -76,7 +76,7 @@ function render(session: Session): void {
   session.back = new Map([...site.ids].map(([id, k]) => [k, id]));
   const parsed = new DOMParser().parseFromString(site.body, "text/html");
   session.view.repaint(
-    { title: site.title, ...site.map },
+    { title: site.title, ...site.map, collections: site.collections },
     [...(parsed.querySelector(".cards")?.children ?? [])],
     parsed.querySelector(".tree-sub")?.textContent ?? "",
   );

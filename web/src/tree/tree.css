@@ -221,6 +221,29 @@ body.tree-page {
   @keyframes card-slide { from { transform: translateX(24px); opacity: 0; } }
 }
 
+.tree-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+.tree-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--z-line);
+  border-radius: 18px;
+  background: var(--z-ground-2);
+  color: var(--z-ink);
+  font: 16px / 1 var(--tree-mono);
+  cursor: pointer;
+}
+.tree-chip[aria-pressed="true"] {
+  border-color: var(--z-accent);
+  background: color-mix(in srgb, var(--z-accent) 22%, var(--z-ground-2));
+}
+.tree-map .ordine-node.tree-dim { opacity: 0.28; }
+
 .tree-auth {
   position: absolute;
   top: max(4px, env(safe-area-inset-top));

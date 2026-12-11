@@ -16,6 +16,7 @@ export interface Site {
     edges: [string, string][];
     couples: [string, string][];
   };
+  collections: { title: string; kind: string; members: string[] }[];
   ids: Map<string, string>;
 }
 
