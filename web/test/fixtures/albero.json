@@ -1,5 +1,5 @@
 {
-  "about": "albero, the command map's renderer, on invented cards and strokes. A card case gives the card spec and its box, and the element albero must draw: the article's classes, data-role and placement, the pick button's pressed state and the subline's parts in order, the summary, and the footer button. A lines case gives a laid-out graph and a selection, and the strokes, junction dots and arrow tips albero must draw. A focus case focuses a card's pick or fold button, redraws, and names the card and button that must hold focus after; and, per fit row, a sheet shown through the lens in a viewport of a given size: the zoom the first fit opens at and whether every bent card is then wholly on screen; a fit row may carry media (which media queries match) and options.fillWhen, and names whether the viewport is then marked ordine-fill and whether any card is bent, and how many group regions and labels the lens moved.",
+  "about": "albero, the command map's renderer, on invented cards and strokes. A card case gives the card spec and its box, and the element albero must draw: the article's classes, data-role and placement, the pick button's pressed state and the subline's parts in order, the summary, and the footer button. A lines case gives a laid-out graph and a selection, and the strokes, junction dots and arrow tips albero must draw. A focus case focuses a card's pick or fold button, redraws, and names the card and button that must hold focus after; and, per fit row, a sheet shown through the lens in a viewport of a given size: the zoom the first fit opens at and whether every bent card is then wholly on screen; a fit row may carry media (which media queries match) and options.fillWhen, and names whether the viewport is then marked ordine-fill and whether any card is bent, and how many group regions and labels the lens moved; options.inset is the room the fit keeps clear.",
   "cards": [
     {
       "name": "a plain lead card: title, status square, subline and state, summary, no footer",
@@ -672,6 +672,97 @@
         "fill": true,
         "bent": true,
         "regions": 2
+      },
+      "media": {
+        "(max-width: 680px)": true
+      }
+    },
+    {
+      "name": "a sheet laid over the bottom 300 px (inset bottom) and no readable floor: the fit puts every card in the 300 px left above it",
+      "viewport": {
+        "width": 400,
+        "height": 600
+      },
+      "options": {
+        "readable": 0,
+        "minFit": 0.55,
+        "wholeFit": 0.2,
+        "fillWhen": "(max-width: 680px)",
+        "inset": {
+          "bottom": 300
+        }
+      },
+      "graph": {
+        "width": 100,
+        "height": 1630,
+        "nodes": [
+          {
+            "id": "c0de-0",
+            "kind": "lead",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 190
+          },
+          {
+            "id": "c0de-1",
+            "kind": "lead",
+            "x": 0,
+            "y": 240,
+            "width": 100,
+            "height": 190
+          },
+          {
+            "id": "c0de-2",
+            "kind": "lead",
+            "x": 0,
+            "y": 480,
+            "width": 100,
+            "height": 190
+          },
+          {
+            "id": "c0de-3",
+            "kind": "lead",
+            "x": 0,
+            "y": 720,
+            "width": 100,
+            "height": 190
+          },
+          {
+            "id": "c0de-4",
+            "kind": "lead",
+            "x": 0,
+            "y": 960,
+            "width": 100,
+            "height": 190
+          },
+          {
+            "id": "c0de-5",
+            "kind": "lead",
+            "x": 0,
+            "y": 1200,
+            "width": 100,
+            "height": 190
+          },
+          {
+            "id": "c0de-6",
+            "kind": "lead",
+            "x": 0,
+            "y": 1440,
+            "width": 100,
+            "height": 190
+          }
+        ],
+        "edges": [],
+        "segments": [],
+        "junctions": []
+      },
+      "opens": {
+        "zoom": "38%",
+        "whole": true,
+        "fill": true,
+        "bent": true,
+        "regions": 0
       },
       "media": {
         "(max-width: 680px)": true

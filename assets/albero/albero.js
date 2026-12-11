@@ -123,12 +123,14 @@ var albero = (function () {
     marked();
 
     function room() {
-      const top = Math.max(0, Math.min(viewport.clientHeight - 1, options.inset?.().top || 0));
+      const inset = options.inset?.() || {}, h = viewport.clientHeight;
+      const top = Math.max(0, Math.min(h - 1, inset.top || 0));
+      const bottom = Math.max(0, Math.min(h - 1 - top, inset.bottom || 0));
       return {
         x: 0,
         y: top,
         w: Math.max(1, viewport.clientWidth),
-        h: Math.max(1, viewport.clientHeight - top),
+        h: Math.max(1, h - top - bottom),
       };
     }
     function focus() {
@@ -823,6 +825,14 @@ var albero = (function () {
       viewport, scene, cards, lines, controls,
       el, svg, button, tipped, place, listen,
       card, show, clear, fit, scheduleFit, bend,
+      centreOn(id) {
+        const box = graph && graph.nodes.find(b => b.id === id);
+        if (!box || !viewport.clientWidth) return;
+        settle();
+        centre(box);
+        applyCamera();
+        bend();
+      },
       drawCards: (before, draw) => drawCards(before, draw),
       drawLines,
       graph: () => graph,

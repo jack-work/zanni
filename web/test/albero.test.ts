@@ -29,7 +29,7 @@ interface FocusCase {
 interface FitCase {
   readonly name: string;
   readonly viewport: { width: number; height: number };
-  readonly options: Record<string, number | string>;
+  readonly options: Record<string, number | string | object>;
   readonly media?: Record<string, boolean>;
   readonly graph: { width: number; height: number; groups?: object[]; labels?: object[]; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
   readonly opens: { zoom: string; whole: boolean; fill: boolean; bent: boolean; regions: number };
@@ -105,7 +105,8 @@ describe("albero's first fit through the lens", () => {
   it.each(fit)("$name", ({ viewport, options, media: matching, graph, opens }) => {
     media = matching ?? {};
     (globalThis as unknown as { lente: unknown }).lente = lente;
-    const map = albero.mount(document, { ...options, lens: lente.create() });
+    const inset = (options as { inset?: object }).inset;
+    const map = albero.mount(document, { ...options, ...(inset ? { inset: () => inset } : {}), lens: lente.create() });
     Object.defineProperty(map.viewport, "clientWidth", { value: viewport.width });
     Object.defineProperty(map.viewport, "clientHeight", { value: viewport.height });
     map.show(graph);
@@ -121,7 +122,7 @@ describe("albero's first fit through the lens", () => {
       const [tx, ty, s] = bent ? bent.slice(1).map(Number) : [0, 0, 1];
       const cx = px + (b.x + b.width / 2 + tx!) * zoom, cy = py + (b.y + b.height / 2 + ty!) * zoom;
       const hx = (b.width / 2) * s! * zoom, hy = (b.height / 2) * s! * zoom;
-      return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height;
+      return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height - ((inset as { bottom?: number } | undefined)?.bottom ?? 0);
     });
     const scene = map.scene.firstElementChild as HTMLElement;
     const regions = [...scene.children].filter((n) => (n as HTMLElement).style.transform !== "").length;
