@@ -26,7 +26,21 @@ interface FocusCase {
   readonly after: { card: string; button: string };
 }
 
-const { cards, lines, focus } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as { cards: CardCase[]; lines: LineCase[]; focus: FocusCase[] };
+interface FitCase {
+  readonly name: string;
+  readonly viewport: { width: number; height: number };
+  readonly options: Record<string, number>;
+  readonly graph: { width: number; height: number; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
+  readonly opens: { zoom: string; whole: boolean };
+}
+
+const { cards, lines, focus, fit } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as {
+  cards: CardCase[];
+  lines: LineCase[];
+  focus: FocusCase[];
+  fit: FitCase[];
+};
+const lente = require("../../assets/albero/lente.js") as { create(options?: object): object };
 
 beforeAll(() => {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
@@ -81,6 +95,31 @@ describe("albero keeps keyboard focus on the card it was on when it redraws", ()
     const held = document.activeElement as HTMLElement;
     expect({ card: held.closest<HTMLElement>("[data-role]")?.dataset.role, button: held.className }).toEqual(after);
     map.viewport.remove();
+    map.detach();
+  });
+});
+
+describe("albero's first fit through the lens", () => {
+  it.each(fit)("$name", ({ viewport, options, graph, opens }) => {
+    (globalThis as unknown as { lente: unknown }).lente = lente;
+    const map = albero.mount(document, { ...options, lens: lente.create() });
+    Object.defineProperty(map.viewport, "clientWidth", { value: viewport.width });
+    Object.defineProperty(map.viewport, "clientHeight", { value: viewport.height });
+    map.show(graph);
+    map.drawCards(null, { node: (box: { id: string }) => map.card({ id: box.id, title: box.id, line: "", onPick: () => {} }, box) });
+    map.fit();
+    map.bend();
+    const camera = /translate\(([-\d.e]+)px, ?([-\d.e]+)px\) scale\(([-\d.e]+)\)/.exec(map.scene.style.transform)!.slice(1).map(Number);
+    const [px, py, zoom] = camera as [number, number, number];
+    const whole = graph.nodes.every((b) => {
+      const n = map.cards.querySelector(`[data-role="${b.id}"]`) as HTMLElement;
+      const bent = /translate\(([-\d.e]+)px, ?([-\d.e]+)px\) scale\(([-\d.e]+)\)/.exec(n.style.transform);
+      const [tx, ty, s] = bent ? bent.slice(1).map(Number) : [0, 0, 1];
+      const cx = px + (b.x + b.width / 2 + tx!) * zoom, cy = py + (b.y + b.height / 2 + ty!) * zoom;
+      const hx = (b.width / 2) * s! * zoom, hy = (b.height / 2) * s! * zoom;
+      return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height;
+    });
+    expect({ zoom: map.controls[1].textContent, whole }).toEqual(opens);
     map.detach();
   });
 });
