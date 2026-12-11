@@ -31,8 +31,8 @@ interface FitCase {
   readonly viewport: { width: number; height: number };
   readonly options: Record<string, number | string>;
   readonly media?: Record<string, boolean>;
-  readonly graph: { width: number; height: number; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
-  readonly opens: { zoom: string; whole: boolean; fill: boolean; bent: boolean };
+  readonly graph: { width: number; height: number; groups?: object[]; labels?: object[]; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
+  readonly opens: { zoom: string; whole: boolean; fill: boolean; bent: boolean; regions: number };
 }
 
 const { cards, lines, focus, fit } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as {
@@ -123,7 +123,9 @@ describe("albero's first fit through the lens", () => {
       const hx = (b.width / 2) * s! * zoom, hy = (b.height / 2) * s! * zoom;
       return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height;
     });
-    expect({ zoom: map.controls[1].textContent, whole, fill: map.viewport.classList.contains("ordine-fill"), bent }).toEqual(opens);
+    const scene = map.scene.firstElementChild as HTMLElement;
+    const regions = [...scene.children].filter((n) => (n as HTMLElement).style.transform !== "").length;
+    expect({ zoom: map.controls[1].textContent, whole, fill: map.viewport.classList.contains("ordine-fill"), bent, regions }).toEqual(opens);
     map.detach();
   });
 });

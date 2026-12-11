@@ -70,7 +70,14 @@ const result = strati.layout({
    each hub's strokes, its join included. The family tree feeds its couples
    and children as hubs (`web/src/tree/families.ts`): a couple is a hub's two
    sources, its children the targets, the join the marriage line.
-6. **Secondary obstacle-avoiding routing.** `strati.routeOrthogonal(graph, edge)`
+   `branchGap` (default `nodeGap`) is the space between two neighbours in a
+   row that hang from different hubs (cousins), so each family's row reads
+   as one block; neighbours from one hub keep `nodeGap`. A married-in source
+   counts with its partner's family.
+7. **Row alignment (`rowAlign`).** `'top'` (default) puts every card's top on
+   its row's top; `'middle'` centres smaller cards on the row, so a
+   marriage line between a full card and a smaller one stays level.
+8. **Secondary obstacle-avoiding routing.** `strati.routeOrthogonal(graph, edge)`
    routes peer or handoff edges orthogonally around placed node boxes using A*.
 
 ## Deriving from Figaro forms

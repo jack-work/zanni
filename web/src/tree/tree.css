@@ -25,6 +25,7 @@ body.tree-page {
 .tree a:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 
 .tree:has(.tree-map) {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -32,6 +33,18 @@ body.tree-page {
 .tree-head {
   flex: none;
   padding: max(20px, env(safe-area-inset-top)) var(--tree-edge) 8px;
+}
+.tree:has(.tree-map) .tree-head {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+.tree-head.tree-head-away {
+  opacity: 0;
+  transform: translateY(-16px);
+  transition: opacity 160ms ease-in, transform 160ms ease-in;
 }
 .tree-head h1 {
   font: 400 clamp(52px, 15vw, 112px) / 0.86 "Jacquard 24", Georgia, serif;
@@ -71,7 +84,37 @@ body.tree-page {
   border: 0;
   background: none;
 }
+.tree-map .ordine-bar .z2-btn { min-height: 44px; min-width: 44px; }
+.tree-map .tree-short { display: none; }
+.tree-map .tree-end { display: flex; gap: 8px; }
+.tree-map .tree-full svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.tree-full-on .tree:has(.tree-map) .tree-head { display: none; }
+@media (max-width: 22rem) { .tree-map .tree-full { display: none; } }
+@media (max-width: 30rem) {
+  .tree-map .ordine-bar { flex-wrap: nowrap; gap: 8px; }
+  .tree-map .ordine-tools { flex-wrap: nowrap; }
+  .tree-map .ordine-zoom { display: none; }
+  .tree-map .tree-long { display: none; }
+  .tree-map .tree-short { display: inline; }
+}
 .tree-map .ordine-node { will-change: transform; }
+.tree-map .ordine-spouse {
+  background: var(--z-card-spouse);
+  border-style: dashed;
+  border-color: var(--z-line);
+  box-shadow: var(--ordine-shadow);
+}
+.tree-map .ordine-spouse .ordine-pick { padding: 6px 10px 3px; }
+.tree-map .ordine-spouse .ordine-name { font-size: 22px; color: var(--z-ink); }
+.tree-map .ordine-spouse .ordine-rank { font-size: 16px; }
+.tree-map .ordine-spouse .ordine-summary { font-size: 14px; }
+.tree-map .ordine-spouse .ordine-fold { font-size: 13px; }
 .tree-map .ordine-pick:focus-visible, .tree-map .ordine-fold:focus-visible {
   outline-width: calc(3px / var(--ordine-zoom, 1));
   outline-offset: calc(-3px / var(--ordine-zoom, 1));
@@ -180,4 +223,5 @@ body.tree-page {
 
 @media (prefers-reduced-motion: reduce) {
   .card:target { animation: none; }
+  .tree-head, .tree-head.tree-head-away { transition: none; }
 }
