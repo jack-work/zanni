@@ -774,9 +774,17 @@ var albero = (function () {
       zoomAt(zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
     if (lens) listen(still, 'change', () => { held = false; fit(); bend(); });
-    const observer = new win.ResizeObserver(scheduleFit);
+    let seen = { w: 0, h: 0 };
+    function resized() {
+      const w = viewport.clientWidth, h = viewport.clientHeight;
+      const bar = fill && seen.w && w === seen.w && Math.abs(h - seen.h) < 120;
+      seen = { w, h };
+      if (bar) applyCamera();
+      else scheduleFit();
+    }
+    const observer = new win.ResizeObserver(resized);
     observer.observe(viewport);
-    listen(win, 'resize', scheduleFit);
+    listen(win, 'resize', resized);
 
     return {
       viewport, scene, cards, lines, controls,

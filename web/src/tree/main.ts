@@ -177,6 +177,7 @@ function schemeButton(): HTMLButtonElement {
 const cardOf = (id: string): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.ordine-node[data-role="${CSS.escape(id)}"]`);
 
+let fitted = false;
 function draw(picked: string | undefined): void {
   if (!map) return;
   map.drawCards(null, {
@@ -205,6 +206,8 @@ function draw(picked: string | undefined): void {
     },
   });
   map.drawLines(picked, strati.mergeSegments);
+  if (fitted) return;
+  fitted = true;
   map.scheduleFit();
 }
 
