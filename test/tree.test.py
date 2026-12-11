@@ -22,6 +22,7 @@ ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
 HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
+SPOUSE = FIXTURE["spouse"]
 FULL = FIXTURE["full"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
@@ -291,6 +292,13 @@ with sync_playwright() as p:
         shown = "({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, button: document.querySelector('.tree-scheme').textContent, " + ", ".join(f"{role}: {SHOWN[role]}" for role in LOOK["roles"]) + "})"
         look = lambda: pg.evaluate(shown)
         check(look() == expected(LOOK["scheme"], LOOK["button"]), f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        spouse = pg.evaluate("""(() => {
+          const s = document.querySelector('.ordine-spouse'), b = document.querySelector('.ordine-lead');
+          const cs = getComputedStyle(s), cb = getComputedStyle(b);
+          return { width: Math.round(s.offsetWidth / b.offsetWidth * 100) / 100, height: Math.round(s.offsetHeight / b.offsetHeight * 100) / 100,
+                   rule: cs.borderTopStyle, ruleColour: cs.borderTopColor === cb.borderTopColor ? 'gold' : 'line' };
+        })()""")
+        check(spouse == SPOUSE, f"{name}: a married-in person's card is {SPOUSE['width']} of a card, with a {SPOUSE['rule']} rule that is not the gold one ({spouse})")
         click(".tree-scheme")
         want = expected(LOOK["switched"]["scheme"], LOOK["switched"]["button"])
         until(pg, f"getComputedStyle(document.body).backgroundColor === '{want['ground']}'")
