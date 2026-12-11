@@ -87,6 +87,15 @@ body.tree-page {
 }
 .tree-map .ordine-bar .z2-btn { min-height: 44px; min-width: 44px; }
 .tree-map .tree-short { display: none; }
+.tree-map .tree-end { display: flex; gap: 8px; }
+.tree-map .tree-full svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.tree-full-on .tree:has(.tree-map) .tree-head { display: none; }
 @media (max-width: 30rem) {
   .tree-map .ordine-bar { flex-wrap: nowrap; gap: 8px; }
   .tree-map .ordine-tools { flex-wrap: nowrap; }

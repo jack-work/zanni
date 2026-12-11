@@ -22,6 +22,7 @@ ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
 HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
+MAGNIFY, FULL = FIXTURE["magnify"], FIXTURE["full"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
     "ground": "getComputedStyle(document.body).backgroundColor",
@@ -194,7 +195,7 @@ def buttons(pg, name, setup):
     bar = pg.evaluate("(() => { const b = document.querySelector('.ordine-bar'), rows = new Set([...b.querySelectorAll('button')].map(n => Math.round(n.getBoundingClientRect().top))); return { rows: rows.size, fits: b.scrollWidth <= b.clientWidth }; })()")
     check(bar == {"rows": 1, "fits": True}, f"{name}: the controls sit on one row ({bar})")
     check(box["width"] >= BUTTONS["minTap"] and box["height"] >= BUTTONS["minTap"], f"{name}: {BUTTONS['whole']} is at least {BUTTONS['minTap']} px ({box})")
-    pg.focus(".tree-scheme")
+    pg.focus(".tree-end > :first-child")
     pg.keyboard.press("Shift+Tab")
     check(pg.evaluate("document.activeElement.getAttribute('aria-label') || document.activeElement.textContent") == BUTTONS["whole"], f"{name}: Tab reaches {BUTTONS['whole']}")
     pg.keyboard.press("Enter")
@@ -203,6 +204,50 @@ def buttons(pg, name, setup):
     press(pg, BUTTONS["fit"])
     zoom = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
     check(zoom == rest, f"{name}: Fit opens the readable fit again ({zoom}, at rest {rest})")
+
+
+def magnify(pg, name, m):
+    press(pg, BUTTONS["fit"])
+    rest = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
+    r = pg.locator(f".ordine-node[data-role='{kin(pg, m['card'])}']").bounding_box()
+    at = (r["x"] + r["width"] / 2, r["y"] + r["height"] + 20)
+    if m["input"] == "touch":
+        pg.touchscreen.tap(*at)
+    else:
+        pg.mouse.click(*at)
+    scale = """n => {
+      const node = [...document.querySelectorAll('.ordine-node')].find(c => c.querySelector('.ordine-name').textContent === n);
+      const zoom = parseFloat(document.querySelector('.ordine-scene').style.getPropertyValue('--ordine-zoom'));
+      return node.getBoundingClientRect().width / (parseFloat(node.style.width) * zoom);
+    }"""
+    until(pg, f"({scale})({json.dumps(m['card'])}) >= {m['minScale']}", 3000)
+    got = pg.evaluate("""n => {
+      const node = [...document.querySelectorAll('.ordine-node')].find(c => c.querySelector('.ordine-name').textContent === n);
+      const zoom = parseFloat(document.querySelector('.ordine-scene').style.getPropertyValue('--ordine-zoom'));
+      return { magnified: document.querySelector('.ordine-viewport').dataset.magnified,
+               zoom: document.querySelector('.ordine-zoom').textContent,
+               scale: Math.round(node.getBoundingClientRect().width / (parseFloat(node.style.width) * zoom) * 100) / 100 };
+    }""", m["card"])
+    what = f"{name}: a {m['input']} tap under {m['card']}"
+    check(got["magnified"] == "true" and int(got["zoom"][:-1]) >= int(rest[:-1]) * m["zoomAtLeast"], f"{what} magnifies by at least {m['zoomAtLeast']} ({got}, at rest {rest})")
+    check(got["scale"] >= m["minScale"], f"{what} shows its family at least {m['minScale']} of the zoom ({got['scale']})")
+    pg.keyboard.press("Escape")
+    until(pg, "document.querySelector('.ordine-viewport').dataset.magnified === ''", 3000)
+    back = pg.evaluate("[document.querySelector('.ordine-viewport').dataset.magnified, document.querySelector('.ordine-zoom').textContent]")
+    check(back == ["", rest], f"{name}: Escape returns to the view before ({back})")
+
+
+def full(pg, name):
+    b = pg.locator(".tree-full")
+    check(b.get_attribute("aria-label") == FULL["enter"], f"{name}: the full screen button reads {FULL['enter']}")
+    b.click()
+    until(pg, "document.documentElement.classList.contains('tree-full-on')")
+    on = pg.evaluate("[getComputedStyle(document.querySelector('.tree-head')).display, document.querySelector('.tree-full').getAttribute('aria-label')]")
+    check(on == ["none", FULL["exit"]], f"{name}: full screen hides the title and the button reads {FULL['exit']} ({on})")
+    b.click()
+    until(pg, "!document.documentElement.classList.contains('tree-full-on')")
+    off = pg.evaluate("getComputedStyle(document.querySelector('.tree-head')).display")
+    check(off != "none", f"{name}: a second press brings the title back ({off})")
 
 
 def gesture(pg, name, g):
@@ -281,6 +326,10 @@ with sync_playwright() as p:
 
         for g in (g for g in GESTURES if g["setup"] == name):
             gesture(pg, name, g)
+
+        for m in (m for m in MAGNIFY if m["setup"] == name):
+            magnify(pg, name, m)
+        full(pg, name)
 
         press(pg, BUTTONS["whole"])
         mabyn = kin(pg, "Mabyn")

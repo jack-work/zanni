@@ -46,6 +46,7 @@ const map =
         wholeTip: "Zoom out to show every person.",
         inset: () => ({ top: head?.offsetHeight ?? 0 }),
         onCamera: () => clearHead(),
+        magnify: 1.6,
       })
     : null;
 const people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
@@ -61,7 +62,10 @@ if (host && family && map) {
     whole.setAttribute("aria-label", whole.textContent ?? "");
     whole.replaceChildren(label(whole.textContent ?? "", "tree-long"), label("All", "tree-short"));
   }
-  bar.append(tools, schemeButton());
+  const end = document.createElement("div");
+  end.className = "tree-end";
+  end.append(fullButton(), schemeButton());
+  bar.append(tools, end);
   const stage = document.createElement("div");
   stage.className = "ordine-stage";
   stage.append(map.viewport);
@@ -96,6 +100,42 @@ function label(text: string, cls: string): HTMLSpanElement {
   span.className = cls;
   span.textContent = text;
   return span;
+}
+
+function fullButton(): HTMLButtonElement {
+  const root = document.documentElement;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "z2-btn tree-full";
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 20 20");
+  icon.setAttribute("aria-hidden", "true");
+  icon.classList.add("tree-short");
+  const corners = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  corners.setAttribute("d", "M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5");
+  icon.append(corners);
+  const long = label("", "tree-long");
+  button.append(long, icon);
+  const native = () => document.fullscreenEnabled && !!root.requestFullscreen;
+  const on = () => root.classList.contains("tree-full-on");
+  const show = () => {
+    long.textContent = on() ? "Exit full screen" : "Full screen";
+    button.setAttribute("aria-label", long.textContent);
+    button.setAttribute("aria-pressed", String(on()));
+  };
+  const set = (full: boolean) => {
+    root.classList.toggle("tree-full-on", full);
+    show();
+    map?.scheduleFit();
+  };
+  document.addEventListener("fullscreenchange", () => set(document.fullscreenElement != null));
+  button.addEventListener("click", () => {
+    if (!native()) return set(!on());
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void root.requestFullscreen().catch(() => set(!on()));
+  });
+  show();
+  return button;
 }
 
 function schemeButton(): HTMLButtonElement {
