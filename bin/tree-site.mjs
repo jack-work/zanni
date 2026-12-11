@@ -237,11 +237,14 @@ function main() {
       "living-detail": { type: "string", default: "drop" },
       noindex: { type: "string", default: "on" },
       title: { type: "string" },
+      "edit-base": { type: "string" },
     },
   });
   for (const k of ["template", "data", "out", "as-of"]) if (!values[k]) throw new Error(`--${k} is required`);
   if (!["drop", "keep"].includes(values["living-detail"])) throw new Error("--living-detail is drop or keep");
   if (!["on", "off"].includes(values.noindex)) throw new Error("--noindex is on or off");
+  const editBase = values["edit-base"];
+  if (editBase != null && !/^(\/|https:\/\/[a-z0-9.-]+)$/.test(editBase)) throw new Error("--edit-base is / or an https origin");
   const doc = JSON.parse(readFileSync(values.data, "utf8"));
   const site = renderSite(doc, { asOf: Number(values["as-of"]), livingDetail: values["living-detail"] === "keep", title: values.title ?? null });
   let html = readFileSync(join(values.template, "index.html"), "utf8");
@@ -250,10 +253,11 @@ function main() {
   cpSync(values.template, values.out, { recursive: true });
   writable(values.out);
   html = html.replace(PLACEHOLDER, () => site.body).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(site.title)}</title>`);
+  if (editBase != null) html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="tree-edit-base" content="${esc(editBase)}">`);
   if (values.noindex === "on") html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="robots" content="noindex, nofollow">`);
   writeFileSync(join(values.out, "index.html"), html);
   const stray = strayFiles(values.out);
   if (stray.length) throw new Error(`the site root may hold only index.html and assets/*.{js,css,woff2}; found ${stray.join(", ")}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (import.meta.url === `file://${globalThis.process?.argv?.[1]}`) main();
