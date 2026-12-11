@@ -22,7 +22,8 @@ ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
 HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
-FULL = FIXTURE["full"]
+SPOUSE, ROTATE, FOCUS_CUT = FIXTURE["spouse"], FIXTURE["rotate"], FIXTURE["focusCut"]
+FULL, FLICKER, POPUP = FIXTURE["full"], FIXTURE["flicker"], FIXTURE["popup"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
     "ground": "getComputedStyle(document.body).backgroundColor",
@@ -219,6 +220,165 @@ def buttons(pg, name, setup):
     check(zoom == setup["zoom"], f"{name}: Fit opens the readable fit again ({zoom}, the first paint's {setup['zoom']})")
 
 
+CLEAR = """(() => {
+  const h = document.querySelector('.tree-head'), room = h.offsetParent.getBoundingClientRect();
+  const top = room.top + h.offsetTop, bottom = top + h.offsetHeight, left = room.left + h.offsetLeft, right = left + h.offsetWidth;
+  return Math.min(...[...document.querySelectorAll('.ordine-node')].map(n => n.getBoundingClientRect())
+    .map(r => Math.max(r.top - bottom, top - r.bottom, r.left - right, left - r.right)));
+})()"""
+
+OPEN_GROUND = """(() => {
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  for (let y = v.bottom - 140; y > v.top + v.height / 2; y -= 10) for (let x = v.left + 20; x < v.right - 20; x += 10) {
+    const e = document.elementFromPoint(x, y);
+    if (e && e.closest('.ordine-viewport') && !e.closest('.ordine-node')) return [x, y];
+  }
+  return null;
+})()"""
+
+
+def flicker(pg, name, f):
+    press(pg, BUTTONS["fit"])
+    pg.wait_for_timeout(400)
+    pg.evaluate("""() => { window.__toggles = { away: 0, shown: 0 }; const h = document.querySelector('.tree-head');
+      let was = h.classList.contains('tree-head-away');
+      new MutationObserver(() => { const now = h.classList.contains('tree-head-away'); if (now !== was) { window.__toggles[now ? 'away' : 'shown']++; was = now; } })
+        .observe(h, { attributes: true, attributeFilter: ['class'] }); }""")
+    gap = pg.evaluate(CLEAR)
+    moves = [-(gap + FLICKER["overshoot"])]
+    for _ in range(FLICKER["times"]):
+        moves += [FLICKER["jiggle"], -FLICKER["jiggle"]]
+    moves.append(gap + FLICKER["overshoot"] + FLICKER["back"])
+    if f["input"] == "wheel":
+        pg.mouse.move(*pg.evaluate(OPEN_GROUND))
+        for dy in moves:
+            pg.mouse.wheel(0, -dy)
+            pg.wait_for_timeout(FLICKER["pause"])
+    else:
+        x, y = pg.evaluate(OPEN_GROUND)
+        if f["input"] == "touch":
+            cdp = pg.context.new_cdp_session(pg)
+            touch = lambda kind, y: cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": 1}] if kind != "touchEnd" else []})
+            touch("touchStart", y)
+        else:
+            pg.mouse.move(x, y)
+            pg.mouse.down()
+        for dy in moves:
+            for k in range(1, 7):
+                at = y + dy * k / 6
+                touch("touchMove", at) if f["input"] == "touch" else pg.mouse.move(x, at)
+            y += dy
+            pg.wait_for_timeout(FLICKER["pause"])
+        if f["input"] == "touch":
+            touch("touchEnd", y)
+            cdp.detach()
+        else:
+            pg.mouse.up()
+    pg.wait_for_timeout(600)
+    toggles = pg.evaluate("window.__toggles")
+    want = {"away": FLICKER["maxAway"], "shown": FLICKER["maxShown"]}
+    check(toggles == want, f"{name}: a {f['input']} scroll {moves} past the title and back toggles it once each way ({toggles})")
+
+
+def setup_touch(pg):
+    return pg.evaluate("matchMedia('(pointer: coarse)').matches")
+
+
+CAMERA = "[document.querySelector('.ordine-scene').style.transform, scrollX, scrollY, document.querySelector('.ordine-viewport').scrollLeft, document.querySelector('.ordine-viewport').scrollTop]"
+
+CUT_CARD = """(whole) => {
+  const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+  for (const n of document.querySelectorAll('.ordine-node')) {
+    const r = n.querySelector('.ordine-pick').getBoundingClientRect();
+    const l = Math.max(r.left, v.left), w = Math.min(r.right, v.right) - l;
+    if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && r.right > v.right && w >= 40)
+      return { id: n.dataset.role, x: l + w / 2, y: r.top + 20 };
+  }
+  for (const n of whole ? document.querySelectorAll('.ordine-node') : []) {
+    const r = n.querySelector('.ordine-pick').getBoundingClientRect();
+    if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && r.left > v.left && r.right < v.right)
+      return { id: n.dataset.role, x: r.left + r.width / 2, y: r.top + 20 };
+  }
+  return null;
+}"""
+
+
+def popup(pg, name, click):
+    press(pg, BUTTONS["fit"])
+    if POPUP["scroll"]:
+        mouse_drag(pg, pg.evaluate(OPEN_GROUND), {"x": 0, "y": -POPUP["scroll"]})
+    size = pg.viewport_size
+    pg.set_viewport_size({"width": size["width"], "height": size["height"] - POPUP["bar"]})
+    pg.wait_for_timeout(400)
+    cut = pg.evaluate(CUT_CARD, True)
+    check(cut is not None, f"{name}: a card to tap ({cut})")
+    if cut is None:
+        pg.set_viewport_size(size)
+        return
+    one = cut["id"]
+    before = pg.evaluate(CAMERA)
+    if setup_touch(pg):
+        pg.touchscreen.tap(cut["x"], cut["y"])
+    else:
+        pg.mouse.click(cut["x"], cut["y"])
+    until(pg, f"location.hash === '#{one}'")
+    pg.wait_for_timeout(300)
+    opened = pg.evaluate(CAMERA)
+    other = pg.evaluate(f"document.getElementById('{one}').querySelector('.card-kin a').getAttribute('href').slice(1)")
+    click(f"#{one} a[href='#{other}']")
+    until(pg, f"location.hash === '#{other}'")
+    pg.wait_for_timeout(300)
+    moved = pg.evaluate(CAMERA)
+    if setup_touch(pg):
+        pg.touchscreen.tap(size["width"] / 2, 20)
+    else:
+        pg.mouse.click(8, (size["height"] - POPUP["bar"]) / 2)
+    until(pg, f"location.hash === '#t-{other}'")
+    pg.wait_for_timeout(300)
+    closed = pg.evaluate(CAMERA)
+    pg.set_viewport_size(size)
+    pg.wait_for_timeout(400)
+    back = pg.evaluate(CAMERA)
+    check(opened == before and moved == before and closed == before and back == before, f"{name}: with the URL bar moved, opening a card, a name in it, closing it and the bar moving back leave the map where it was ({before} / {opened} / {moved} / {closed} / {back})")
+
+
+def focus_cut(pg, name):
+    press(pg, BUTTONS["fit"])
+    pg.mouse.click(*pg.evaluate(OPEN_GROUND))
+    pg.wait_for_timeout(200)
+    cut = pg.evaluate("""(() => {
+      const v = document.querySelector('.ordine-viewport').getBoundingClientRect();
+      for (const n of document.querySelectorAll('.ordine-node')) {
+        const r = n.querySelector('.ordine-pick').getBoundingClientRect();
+        if (r.top > v.top + 150 && r.bottom < v.bottom - 20 && r.left > v.right) return { id: n.dataset.role };
+      }
+      return null;
+    })()""")
+    check(cut is not None, f"{name}: a card beyond the panel's right edge ({cut})")
+    if cut is None:
+        return
+    before = pg.evaluate(CAMERA)
+    pg.evaluate(f"document.querySelector(\".ordine-node[data-role='{cut['id']}'] .ordine-pick\").focus()")
+    pg.wait_for_timeout(300)
+    after = pg.evaluate(CAMERA)
+    check(after == before, f"{name}: focusing the button of a card beyond the edge does not scroll the panel or move the map ({before} / {after})")
+
+
+INSIDE = "(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()"
+
+
+def rotate(pg, name, setup):
+    was = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
+    size = pg.viewport_size
+    pg.set_viewport_size({"width": size["height"], "height": size["width"]})
+    pg.wait_for_timeout(400)
+    turned = pg.evaluate(INSIDE)
+    pg.set_viewport_size(size)
+    pg.wait_for_timeout(400)
+    back = [pg.evaluate("document.querySelector('.ordine-zoom').textContent"), pg.evaluate(INSIDE)]
+    check(turned and back == [was, True], f"{name}: turned to {size['height']}x{size['width']} and back, the map refits: the founder in the panel both ways, the zoom it had ({was}) again ({turned}, {back})")
+
+
 def full(pg, name):
     b = pg.locator(".tree-full")
     check(b.get_attribute("aria-label") == FULL["enter"], f"{name}: the full screen button reads {FULL['enter']}")
@@ -291,6 +451,13 @@ with sync_playwright() as p:
         shown = "({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, button: document.querySelector('.tree-scheme').textContent, " + ", ".join(f"{role}: {SHOWN[role]}" for role in LOOK["roles"]) + "})"
         look = lambda: pg.evaluate(shown)
         check(look() == expected(LOOK["scheme"], LOOK["button"]), f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        spouse = pg.evaluate("""(() => {
+          const s = document.querySelector('.ordine-spouse'), b = document.querySelector('.ordine-lead');
+          const cs = getComputedStyle(s), cb = getComputedStyle(b);
+          return { width: Math.round(s.offsetWidth / b.offsetWidth * 100) / 100, height: Math.round(s.offsetHeight / b.offsetHeight * 100) / 100,
+                   rule: cs.borderTopStyle, ruleColour: cs.borderTopColor === cb.borderTopColor ? 'gold' : 'line' };
+        })()""")
+        check(spouse == SPOUSE, f"{name}: a married-in person's card is {SPOUSE['width']} of a card, with a {SPOUSE['rule']} rule that is not the gold one ({spouse})")
         click(".tree-scheme")
         want = expected(LOOK["switched"]["scheme"], LOOK["switched"]["button"])
         until(pg, f"getComputedStyle(document.body).backgroundColor === '{want['ground']}'")
@@ -310,6 +477,13 @@ with sync_playwright() as p:
             gesture(pg, name, g)
 
         full(pg, name)
+        if name in ROTATE["setups"]:
+            rotate(pg, name, setup)
+        popup(pg, name, click)
+        if name in FOCUS_CUT:
+            focus_cut(pg, name)
+        for f in (f for f in FLICKER["rows"] if f["setup"] == name):
+            flicker(pg, name, f)
 
         press(pg, BUTTONS["whole"])
         mabyn = kin(pg, "Mabyn")

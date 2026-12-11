@@ -1,14 +1,14 @@
 .stilo {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--rule, rgba(43, 26, 21, 0.2));
-  background: var(--stilo-field, rgba(43, 26, 21, 0.05));
+  border: 1px solid var(--z-rule);
+  background: var(--stilo-field, color-mix(in srgb, var(--z-ink) 5%, transparent));
 }
 
 .stilo-bar {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid var(--rule, rgba(43, 26, 21, 0.2));
+  border-bottom: 1px solid var(--z-rule);
 }
 
 .stilo-tab {
@@ -16,7 +16,7 @@
   font-size: max(13px, 0.85rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--muted, #7a584a);
+  color: var(--z-muted);
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -24,11 +24,11 @@
   cursor: pointer;
 }
 
-.stilo-tab:hover { color: var(--ink, #2b1a15); }
+.stilo-tab:hover { color: var(--z-ink); }
 
 .stilo-tab[aria-selected='true'] {
-  color: var(--ink, #2b1a15);
-  border-bottom-color: var(--gold, #a2762a);
+  color: var(--z-ink);
+  border-bottom-color: var(--z-focus);
 }
 
 .stilo-input {
@@ -36,7 +36,7 @@
   font-size: max(14px, 1rem);
   line-height: 1.45;
   letter-spacing: 0.03em;
-  color: var(--ink, #2b1a15);
+  color: var(--z-ink);
   background: transparent;
   border: 0;
   padding: 0.55rem 0.6rem;
@@ -49,7 +49,7 @@
 
 .stilo-input:focus { outline: none; }
 
-.stilo:focus-within { border-color: var(--gold, #a2762a); }
+.stilo:focus-within { border-color: var(--z-focus); }
 
 .stilo-preview {
   padding: 0.55rem 0.6rem;
@@ -60,6 +60,6 @@
 .stilo-empty {
   font-family: var(--fontpack-mono, ui-monospace, monospace);
   font-size: max(13px, 0.9rem);
-  color: var(--muted, #7a584a);
+  color: var(--z-muted);
   margin: 0;
 }

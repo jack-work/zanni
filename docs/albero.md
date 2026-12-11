@@ -99,6 +99,11 @@ map.fit();
   outside it the map keeps the framed fit, unbent. The viewport carries the
   class `ordine-fill` while filling, so a page can lay itself out around it.
   Ordine passes `(max-width: 680px)`.
+- `albero.reframe(change)` is the camera's rule after a change: `{ kind: 'show' }`
+  fits, `{ kind: 'pick' }` keeps the camera, and `{ kind: 'resize', from, to,
+  fill }` keeps it only for a fill map whose width is unchanged and whose
+  height moved under 120 px (a phone's URL bar), else refits. The map applies
+  it to every resize it sees; a page asks it before refitting on a redraw.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 

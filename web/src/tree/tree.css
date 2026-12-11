@@ -39,7 +39,7 @@ body.tree-page {
   inset: 0 0 auto 0;
   z-index: 2;
   pointer-events: none;
-  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  transition: opacity 260ms ease-out, transform 260ms cubic-bezier(.2, .7, .2, 1);
 }
 .tree-head.tree-head-away {
   opacity: 0;
@@ -66,7 +66,12 @@ body.tree-page {
 
 .tree-map { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tree-map .ordine-stage { flex: 1; min-height: 0; }
-.tree-map .ordine-viewport { height: 100%; background-color: var(--z-ground); touch-action: none; }
+.tree-map .ordine-viewport {
+  height: 100%;
+  overflow: clip;
+  background-color: var(--z-ground);
+  touch-action: none;
+}
 .tree-map .ordine-name {
   white-space: normal;
   display: -webkit-box;

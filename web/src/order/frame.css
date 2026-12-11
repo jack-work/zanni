@@ -39,7 +39,7 @@ body.ord-page {
   background: var(--z-ground);
   border-bottom: 1px solid var(--z-line);
 }
-.ord-mark { font: 400 1.75rem / 1 var(--ord-display); color: var(--z-accent); }
+.ord-mark { font: 400 1.75rem / 1 var(--ord-display); color: var(--accent-ink); }
 .ord-h1 {
   flex: 1 1 auto;
   min-width: 0;

@@ -10,7 +10,7 @@ interface Row {
   readonly missing: readonly string[];
 }
 
-const { rows } = JSON.parse(readFileSync("test/fixtures/theme-roles.json", "utf8")) as { rows: Row[] };
+const { rows, pairs } = JSON.parse(readFileSync("test/fixtures/theme-roles.json", "utf8")) as { rows: Row[]; pairs: [string, string][] };
 
 const declared = (css: string): Set<string> => new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
 
@@ -28,6 +28,10 @@ function missing(row: Row): string[] {
     for (const theme of row.themes) {
       if (!declared(readFileSync(`../assets/v2/z2-theme-${theme}.css`, "utf8")).has(name)) out.add(name);
     }
+  }
+  for (const [, body] of css.matchAll(/\{([^{}]*)\}/g)) {
+    const own = declared(body!);
+    for (const [first, second] of pairs) if (own.has(first) && !own.has(second)) out.add(`unpaired ${first}`);
   }
   return [...out].sort();
 }

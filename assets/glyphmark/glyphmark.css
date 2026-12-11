@@ -1,7 +1,7 @@
 .glyphmark {
   image-rendering: pixelated;
-  border: var(--glyphmark-border, 3px) solid var(--gold);
-  background: var(--paper);
+  border: var(--glyphmark-border, 3px) solid var(--z-focus);
+  background: var(--z-ground);
   width: var(--glyphmark-size, 120px);
   height: var(--glyphmark-size, 120px);
   object-fit: cover;
@@ -9,6 +9,6 @@
 
 .glyphmark-round {
   border-radius: 50%;
-  outline: var(--glyphmark-ring, 2px) solid rgba(162, 118, 42, 0.5);
+  outline: var(--glyphmark-ring, 2px) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
   outline-offset: var(--glyphmark-ring-gap, 5px);
 }

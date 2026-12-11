@@ -817,9 +817,18 @@ var albero = (function () {
       fit();
       bend();
     });
-    const observer = new win.ResizeObserver(scheduleFit);
+    let seen = null;
+    function resized() {
+      const size = { width: viewport.clientWidth, height: viewport.clientHeight };
+      const change = { kind: 'resize', from: seen, to: size, fill: fill() };
+      seen = size;
+      if (reframe(change) === 'keep') return applyCamera();
+      if (fill() && change.from) held = false;
+      scheduleFit();
+    }
+    const observer = new win.ResizeObserver(resized);
     observer.observe(viewport);
-    listen(win, 'resize', scheduleFit);
+    listen(win, 'resize', resized);
 
     return {
       viewport, scene, cards, lines, controls,
@@ -846,7 +855,15 @@ var albero = (function () {
     };
   }
 
-  return { mount };
+  function reframe(change) {
+    if (change.kind === 'pick') return 'keep';
+    if (change.kind !== 'resize' || !change.from) return 'fit';
+    const { from, to } = change;
+    const bar = to.width === from.width && Math.abs(to.height - from.height) < 120;
+    return change.fill && bar ? 'keep' : 'fit';
+  }
+
+  return { mount, reframe };
 }());
 if (typeof self !== 'undefined') {
   self.albero = albero;
