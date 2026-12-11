@@ -1,0 +1,11 @@
+:root { color-scheme: light; }
+body { margin: 0; padding: 16px; background: #fff; color: #111; font: 16px/1.4 system-ui, sans-serif; }
+.tg-title { margin: 0 0 4px; font-size: 22px; }
+.tg-note { margin: 0 0 16px; max-width: 60rem; }
+.tg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 12px; }
+.tg-cell { display: grid; gap: 10px; align-content: start; padding: 12px; background: var(--z-ground); color: var(--z-ink); font-family: var(--z-font); }
+.tg-cell[data-scheme="light"] { color-scheme: light; }
+.tg-cell[data-scheme="dark"] { color-scheme: dark; }
+.tg-head { font: 600 var(--z-fs-sm) var(--z-mono); color: var(--z-muted); }
+.tg-cell .z2-panel { padding: 10px; }
+.tg-cell .sitenav { position: static; }
