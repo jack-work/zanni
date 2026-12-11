@@ -1,5 +1,5 @@
 .sitenav {
-  --sitenav-rule: light-dark(var(--gold, #a2762a), var(--gold-bright, #d9a94e));
+  --sitenav-rule: var(--z-focus);
   --sitenav-ground: var(--z-ground-2);
   --sitenav-ink: var(--z-ink);
   --sitenav-height: 52px;
