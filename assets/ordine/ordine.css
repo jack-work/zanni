@@ -279,6 +279,7 @@ body:has(> .ordine) { margin: 0; }
 }
 .ordine-root .ordine-pick { padding: 10px 14px; gap: 5px; }
 .ordine-root .ordine-summary { -webkit-line-clamp: 1; }
+.ordine-shell .ordine-node:has(.ordine-fold) .ordine-summary { -webkit-line-clamp: 1; }
 .ordine-root .ordine-name { font-size: 31px; color: inherit; }
 .ordine-root .ordine-rank { color: inherit; opacity: .9; }
 .ordine-root .ordine-dot { background: currentColor; border-color: currentColor; }
