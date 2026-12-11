@@ -78,6 +78,17 @@ map.fit();
   in no unit is a block alone. Strokes that leave a block follow it, and a
   stroke between two blocks that bend differently takes a level jog midway.
   The tree passes each family's children with their married-in spouses.
+- `magnify` (a factor, with a lens): a tap or click on the canvas, not on a
+  card, magnifies the family of the nearest card: the hub it is a source of
+  (or, for a childless card, the hub it is a target of), its sources and
+  targets (`graph.hubs`). The camera glides (260 ms) to the factor times the
+  zoom, no more than fits the family in `magnifyShare` (.8) of the room and
+  `magnifyZoom` (1), and never below the zoom it had; the family is centred,
+  or, when wider than the room, laid edge to edge with its parents in the
+  middle. The family bends as one block kept flat at full size, while the
+  lens bends everything else hard (floor `magnifyFloor`, .2). A second tap or
+  Escape glides back. `viewport.dataset.magnified` is `'true'` meanwhile; Fit
+  and the whole button drop it.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 
