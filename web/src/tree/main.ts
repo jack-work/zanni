@@ -58,7 +58,7 @@ if (host && family && map) {
   tools.append(...map.controls);
   const whole = tools.querySelector<HTMLButtonElement>(".ordine-whole");
   if (whole) {
-    whole.setAttribute("aria-label", whole.textContent ?? "");
+    whole.setAttribute("aria-label", "All: " + (whole.textContent ?? "").toLowerCase());
     whole.replaceChildren(label(whole.textContent ?? "", "tree-long"), label("All", "tree-short"));
   }
   bar.append(tools, schemeButton());

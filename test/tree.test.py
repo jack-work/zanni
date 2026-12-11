@@ -144,7 +144,7 @@ HEAD = """(() => {
   const seen = [...document.querySelectorAll('.ordine-node')].map(n => n.getBoundingClientRect())
     .map(r => ({ l: Math.max(r.left, v.left), t: Math.max(r.top, v.top), r: Math.min(r.right, v.right), b: Math.min(r.bottom, v.bottom) }))
     .filter(r => r.r > r.l && r.b > r.t);
-  const away = getComputedStyle(h).visibility === 'hidden';
+  const away = getComputedStyle(h).opacity === '0';
   const covered = away ? 0 : seen.filter(r => r.b > hr.top && r.t < hr.bottom && r.r > hr.left && r.l < hr.right).length;
   return { state: away ? 'away' : 'shown', covered };
 })()"""
@@ -176,6 +176,8 @@ def head(pg, name, h):
     def seen(when, want):
         got = pg.evaluate(HEAD)
         check(got["state"] == want and got["covered"] == 0, f"{name}: {when} the title is {want} and covers no card ({got})")
+        heads = pg.get_by_role("heading", level=1).count()
+        check(heads == 1, f"{name}: {when} the title is still a heading to assistive tech ({heads})")
     seen("at rest", h["atRest"])
     r = pg.locator(card(kin(pg, h["card"]))).bounding_box()
     start = (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
@@ -186,12 +188,23 @@ def head(pg, name, h):
     seen("after Fit", h["afterFit"])
 
 
+BAR = "(() => { const b = document.querySelector('.ordine-bar'), rows = new Set([...b.querySelectorAll('button')].map(n => Math.round(n.getBoundingClientRect().top))); return { rows: rows.size, fits: b.scrollWidth <= b.clientWidth }; })()"
+
+
 def buttons(pg, name, setup):
-    rest = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
     b = pg.get_by_role("button", name=BUTTONS["whole"], exact=True)
     box = b.bounding_box()
-    bar = pg.evaluate("(() => { const b = document.querySelector('.ordine-bar'), rows = new Set([...b.querySelectorAll('button')].map(n => Math.round(n.getBoundingClientRect().top))); return { rows: rows.size, fits: b.scrollWidth <= b.clientWidth }; })()")
-    check(bar == {"rows": 1, "fits": True}, f"{name}: the controls sit on one row ({bar})")
+    shows = BUTTONS["shows"]["phone" if setup["touch"] else "desktop"]
+    check(b.inner_text() == shows, f"{name}: the whole-tree button shows {shows!r} ({b.inner_text()!r})")
+    check(shows.lower() in BUTTONS["whole"].lower(), f"{name}: its name {BUTTONS['whole']!r} holds the text it shows")
+    check(pg.evaluate(BAR) == {"rows": 1, "fits": True}, f"{name}: the controls sit on one row ({pg.evaluate(BAR)})")
+    if setup["touch"]:
+        for width in BUTTONS["oneRowAt"]:
+            pg.set_viewport_size({"width": width, "height": setup["viewport"]["height"]})
+            pg.wait_for_timeout(200)
+            check(pg.evaluate(BAR) == {"rows": 1, "fits": True}, f"{name}: at {width} px the controls sit on one row ({pg.evaluate(BAR)})")
+        pg.set_viewport_size(setup["viewport"])
+        pg.wait_for_timeout(200)
     check(box["width"] >= BUTTONS["minTap"] and box["height"] >= BUTTONS["minTap"], f"{name}: {BUTTONS['whole']} is at least {BUTTONS['minTap']} px ({box})")
     pg.focus(".tree-scheme")
     pg.keyboard.press("Shift+Tab")
@@ -201,7 +214,7 @@ def buttons(pg, name, setup):
     check(pg.evaluate(WHOLE), f"{name}: one press of {BUTTONS['whole']} shows every card inside the panel")
     press(pg, BUTTONS["fit"])
     zoom = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
-    check(zoom == rest, f"{name}: Fit opens the readable fit again ({zoom}, at rest {rest})")
+    check(zoom == setup["zoom"], f"{name}: Fit opens the readable fit again ({zoom}, the first paint's {setup['zoom']})")
 
 
 def gesture(pg, name, g):
