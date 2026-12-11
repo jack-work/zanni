@@ -57,7 +57,8 @@ map.fit();
   are bent point by point and their ends snap to the bent cards' edges, so they
   stay joined. The first fit keeps every card at least `readable` (an on-screen
   scale, 0 by default) and tunes the lens per axis to show as much as that
-  allows; when the sheet is still wider, `anchor()` (a node id) is centred and
+  allows, zooming out as far as `readable` itself if that keeps the whole
+  sheet; when the sheet is still wider, `anchor()` (a node id) is centred and
   the sheet's top shown. The Fit button shows the whole sheet, however small.
   Only transforms and stroke coordinates change per frame; no layout. Reduced
   motion turns the lens off.

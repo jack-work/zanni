@@ -148,12 +148,21 @@ var albero = (function () {
       if (!held) {
         const plain = Math.max(floor, Math.min(1, 2 * half.x / graph.width, 2 * half.y / graph.height));
         if (lensOn()) {
+          const whole = floor === wholeFit;
+          const tune = z => {
+            const least = whole ? .05 : Math.min(1, readable / z);
+            for (const axis of ['x', 'y']) {
+              lens.floor[axis] = search(Math.max(.05, least), Math.max(.6, least), m => { lens.floor[axis] = m; return fitsOn(axis, z); });
+            }
+            return fits(z);
+          };
           zoom = plain;
-          const whole = floor === wholeFit, least = whole ? .05 : Math.min(1, readable / zoom);
-          for (const axis of ['x', 'y']) {
-            lens.floor[axis] = search(Math.max(.05, least), Math.max(.6, least), m => { lens.floor[axis] = m; return fitsOn(axis, zoom); });
+          if (!tune(zoom)) {
+            const lowest = whole || !readable ? wholeFit : Math.min(zoom, readable);
+            const smaller = search(lowest, zoom, tune);
+            if (tune(smaller) || whole || !readable) zoom = smaller;
+            else tune(zoom);
           }
-          if (!fits(zoom) && (whole || !readable)) zoom = search(wholeFit, zoom, fits);
         } else zoom = search(Math.min(wholeFit, plain), 1, fits);
         const head = !fitsOn('x', zoom) && options.anchor && graph.nodes.find(b => b.id === options.anchor());
         pan = {
