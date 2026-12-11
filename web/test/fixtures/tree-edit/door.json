@@ -1648,7 +1648,7 @@
    "pad": 70000
   },
   {
-   "name": "the store down answers 502",
+   "name": "the store down: a write answers 502 store",
    "user": "ada",
    "method": "POST",
    "path": "/_edit/person",
@@ -1668,6 +1668,65 @@
    "status": 502,
    "body": {
     "error": "store"
+   }
+  },
+  {
+   "name": "the store down: reads still answer from the last fetch (me)",
+   "user": "ada",
+   "method": "GET",
+   "path": "/_edit/me",
+   "setup": {
+    "store": "down"
+   },
+   "status": 200,
+   "body": {
+    "editor": true,
+    "head": "c0de000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "the store down: reads still answer from the last fetch (tree)",
+   "user": "ada",
+   "method": "GET",
+   "path": "/_edit/tree",
+   "setup": {
+    "store": "down"
+   },
+   "status": 200,
+   "body": {
+    "head": "c0de000000000000000000000000000000000000"
+   }
+  },
+  {
+   "name": "the store down: reads still answer from the last fetch (status)",
+   "user": "ada",
+   "method": "GET",
+   "path": "/_edit/status",
+   "setup": {
+    "store": "down"
+   },
+   "status": 200,
+   "body": {
+    "data": {
+     "sha": "c0de000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "name": "the store down: reads still answer from the last fetch (history)",
+   "user": "ada",
+   "method": "GET",
+   "path": "/_edit/history",
+   "setup": {
+    "store": "down"
+   },
+   "status": 200,
+   "body": {
+    "commits": [
+     {
+      "sha": "c0de000000000000000000000000000000000000"
+     }
+    ]
    }
   },
   {
