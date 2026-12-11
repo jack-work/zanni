@@ -32,7 +32,10 @@ const family = island ? (JSON.parse(island) as Family) : null;
 const map =
   host && family
     ? albero.mount(document, {
-        label: "Family tree of " + family.title + ". Scroll or drag to pan. Use the buttons or pinch to zoom.",
+        label:
+          "Family tree of " +
+          family.title +
+          ". Scroll or drag to pan. Use the buttons or pinch to zoom.",
         wholeFit: 0.2,
         lens: lente.create(),
         readable: 0.5,
@@ -54,7 +57,12 @@ if (host && family && map) {
   host.append(bar, stage);
   const input = layoutInput(family.nodes, family.edges, family.couples, CARD, GAP);
   const laid = strati.layout(input.graph, input.options);
-  map.show({ ...laid, nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })), groups: [], labels: [] });
+  map.show({
+    ...laid,
+    nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })),
+    groups: [],
+    labels: [],
+  });
 }
 
 function schemeButton(): HTMLButtonElement {
@@ -75,7 +83,8 @@ function schemeButton(): HTMLButtonElement {
   return button;
 }
 
-const cardOf = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`.ordine-node[data-role="${CSS.escape(id)}"]`);
+const cardOf = (id: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`.ordine-node[data-role="${CSS.escape(id)}"]`);
 
 function draw(picked: string | undefined): void {
   if (!map) return;
@@ -92,7 +101,13 @@ function draw(picked: string | undefined): void {
           tip: p.summary,
           picked: p.id === picked,
           onPick: () => (location.hash = p.id),
-          footer: p.footer ? { text: p.footer, label: "Open " + p.title + ": " + p.footer, onToggle: () => (location.hash = p.id) } : null,
+          footer: p.footer
+            ? {
+                text: p.footer,
+                label: "Open " + p.title + ": " + p.footer,
+                onToggle: () => (location.hash = p.id),
+              }
+            : null,
         },
         box,
       );
@@ -125,8 +140,9 @@ function sync(moved: boolean) {
   if (!moved) return;
   if (card) {
     card.focus({ preventScroll: true });
+  } else if (back) {
+    cardOf(back)?.querySelector<HTMLElement>(".ordine-pick")?.focus({ preventScroll: true });
   }
-  else if (back) cardOf(back)?.querySelector<HTMLElement>(".ordine-pick")?.focus({ preventScroll: true });
 }
 
 function close() {
@@ -144,7 +160,13 @@ addEventListener("keydown", (e) => {
 let press: { x: number; y: number } | null = null;
 const outside = (e: PointerEvent) => {
   const card = openCard();
-  if (!card || !(e.target instanceof Element) || card.contains(e.target) || e.target.closest("a[href^='#'], .ordine-node")) return null;
+  if (
+    !card ||
+    !(e.target instanceof Element) ||
+    card.contains(e.target) ||
+    e.target.closest("a[href^='#'], .ordine-node")
+  )
+    return null;
   return card;
 };
 document.addEventListener("pointerdown", (e) => {

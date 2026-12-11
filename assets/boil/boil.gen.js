@@ -36,7 +36,8 @@ function filter(id, p, driver) {
     ` yChannelSelector="G" scale="${p.scale}"${p.blur ? ' result="d"' : ''}/>\n`;
   const tail = p.blur
     ? `    <feGaussianBlur in="d" stdDeviation="${p.blur}" result="b"/>\n` +
-      `    <feComponentTransfer in="b"><feFuncA type="table" tableValues="${p.alpha}"/></feComponentTransfer>\n`
+      `    <feComponentTransfer in="b">` +
+      `<feFuncA type="table" tableValues="${p.alpha}"/></feComponentTransfer>\n`
     : '';
   return head + disp + tail + '  </filter>';
 }

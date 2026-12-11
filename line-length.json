@@ -1,0 +1,18 @@
+{
+  "max": 100,
+  "roots": [
+    "assets",
+    "web/src"
+  ],
+  "extensions": [
+    ".js",
+    ".mjs",
+    ".ts",
+    ".tsx",
+    ".css"
+  ],
+  "generated": [
+    "assets/fontpack/fonts.css"
+  ],
+  "pending": {}
+}

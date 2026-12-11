@@ -59,20 +59,30 @@ var strati = (function () {
       const x = b.x1, y = a.y1;
       if (x < a.x1 || x > a.x2 || y < b.y1 || y > b.y2) continue;
       const key = JSON.stringify([a.owner, x, y]);
-      if (!candidates.has(key)) candidates.set(key, { owner: a.owner, x, y, directions: new Set() });
+      if (!candidates.has(key)) {
+        candidates.set(key, { owner: a.owner, x, y, directions: new Set() });
+      }
       const p = candidates.get(key);
       if (x > a.x1) p.directions.add('left');
       if (x < a.x2) p.directions.add('right');
       if (y > b.y1) p.directions.add('up');
       if (y < b.y2) p.directions.add('down');
     }
-    return [...candidates.values()].filter(p => p.directions.size > 2).map(({ owner, x, y }) => ({ owner, x, y }));
+    return [...candidates.values()]
+      .filter((p) => p.directions.size > 2)
+      .map(({ owner, x, y }) => ({ owner, x, y }));
   }
 
   function hits(a, b, box) {
     return a.x === b.x
-      ? a.x > box.x && a.x < box.x + box.width && Math.max(a.y, b.y) > box.y && Math.min(a.y, b.y) < box.y + box.height
-      : a.y > box.y && a.y < box.y + box.height && Math.max(a.x, b.x) > box.x && Math.min(a.x, b.x) < box.x + box.width;
+      ? a.x > box.x &&
+          a.x < box.x + box.width &&
+          Math.max(a.y, b.y) > box.y &&
+          Math.min(a.y, b.y) < box.y + box.height
+      : a.y > box.y &&
+          a.y < box.y + box.height &&
+          Math.max(a.x, b.x) > box.x &&
+          Math.min(a.x, b.x) < box.x + box.width;
   }
 
   class Heap {
@@ -108,20 +118,39 @@ var strati = (function () {
   function routeOrthogonal(graph, edge, options = {}) {
     const clearance = options.clearance ?? 12;
     const bendPenalty = options.bendPenalty ?? 24;
-    const from = graph.nodes.find(n => n.id === edge.from), to = graph.nodes.find(n => n.id === edge.to);
+    const from = graph.nodes.find((n) => n.id === edge.from),
+      to = graph.nodes.find((n) => n.id === edge.to);
     if (!from || !to || from === to) return null;
     function ports(n) {
       return [
         [{ x: n.x, y: n.y + n.height / 2 }, { x: n.x - clearance, y: n.y + n.height / 2 }, 0],
-        [{ x: n.x + n.width, y: n.y + n.height / 2 }, { x: n.x + n.width + clearance, y: n.y + n.height / 2 }, 0],
+        [
+          { x: n.x + n.width, y: n.y + n.height / 2 },
+          { x: n.x + n.width + clearance, y: n.y + n.height / 2 },
+          0,
+        ],
         [{ x: n.x + n.width / 2, y: n.y }, { x: n.x + n.width / 2, y: n.y - clearance }, 1],
-        [{ x: n.x + n.width / 2, y: n.y + n.height }, { x: n.x + n.width / 2, y: n.y + n.height + clearance }, 1]
-      ].filter(([a, b]) => !graph.nodes.some(n => hits(a, b, n)));
+        [
+          { x: n.x + n.width / 2, y: n.y + n.height },
+          { x: n.x + n.width / 2, y: n.y + n.height + clearance },
+          1,
+        ],
+      ].filter(([a, b]) => !graph.nodes.some((n) => hits(a, b, n)));
     }
     const starts = ports(from), ends = ports(to);
     if (!starts.length || !ends.length) return null;
-    const xs = [...new Set([...graph.nodes.flatMap(n => [n.x - clearance, n.x + n.width + clearance]), ...starts.concat(ends).map(p => p[1].x)])].sort((a, b) => a - b);
-    const ys = [...new Set([...graph.nodes.flatMap(n => [n.y - clearance, n.y + n.height + clearance]), ...starts.concat(ends).map(p => p[1].y)])].sort((a, b) => a - b);
+    const xs = [
+      ...new Set([
+        ...graph.nodes.flatMap((n) => [n.x - clearance, n.x + n.width + clearance]),
+        ...starts.concat(ends).map((p) => p[1].x),
+      ]),
+    ].sort((a, b) => a - b);
+    const ys = [
+      ...new Set([
+        ...graph.nodes.flatMap((n) => [n.y - clearance, n.y + n.height + clearance]),
+        ...starts.concat(ends).map((p) => p[1].y),
+      ]),
+    ].sort((a, b) => a - b);
     const key = (x, y, axis) => (y * xs.length + x) * 2 + axis;
     const best = new Map(), queue = new Heap();
     for (const port of starts) {
@@ -145,7 +174,12 @@ var strati = (function () {
         if (x < 0 || x >= xs.length || y < 0 || y >= ys.length) continue;
         const b = { x: xs[x], y: ys[y] };
         if (graph.nodes.some(n => hits(a, b, n))) continue;
-        const id = key(x, y, axis), cost = state.cost + Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + (state.axis === axis ? 0 : bendPenalty);
+        const id = key(x, y, axis),
+          cost =
+            state.cost +
+            Math.abs(a.x - b.x) +
+            Math.abs(a.y - b.y) +
+            (state.axis === axis ? 0 : bendPenalty);
         if (best.has(id) && best.get(id).cost <= cost) continue;
         const next = { x, y, axis, cost, previous: state, id };
         best.set(id, next);
@@ -166,7 +200,9 @@ var strati = (function () {
     order.forEach(layer => layer.forEach((id, idx) => pos.set(id, idx)));
     let count = 0;
     for (let r = 0; r + 1 < order.length; r++) {
-      const segs = segmentsByRank[r].map(seg => [pos.get(seg.from), pos.get(seg.to)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const segs = segmentsByRank[r]
+        .map((seg) => [pos.get(seg.from), pos.get(seg.to)])
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       const tree = new Array(order[r + 1].length + 2).fill(0);
       let inserted = 0;
       for (let i = 0; i < segs.length;) {
@@ -177,7 +213,9 @@ var strati = (function () {
           for (let at = segs[k][1] + 1; at > 0; at -= at & -at) upto += tree[at];
           count += inserted - upto;
         }
-        for (let k = i; k < end; k++) for (let at = segs[k][1] + 1; at < tree.length; at += at & -at) tree[at]++;
+        for (let k = i; k < end; k++) {
+          for (let at = segs[k][1] + 1; at < tree.length; at += at & -at) tree[at]++;
+        }
         inserted += end - i;
         i = end;
       }
@@ -198,7 +236,9 @@ var strati = (function () {
       state.set(u, 2);
     }
     for (const id of ids.slice().sort(compare)) if (!state.has(id)) dfs(id);
-    if (back.size && !allowCycles) throw new Error('Command graph contains a cycle; authority edges are not reversed');
+    if (back.size && !allowCycles) {
+      throw new Error('Command graph contains a cycle; authority edges are not reversed');
+    }
     const dagParents = new Map(ids.map(id => [id, 0]));
     const dagChildren = new Map(ids.map(id => [id, []]));
     for (const [i, e] of links.entries()) {
@@ -223,7 +263,9 @@ var strati = (function () {
         }
       }
     }
-    if (ordered.length !== ids.length) throw new Error('Command graph contains a cycle; authority edges are not reversed');
+    if (ordered.length !== ids.length) {
+      throw new Error('Command graph contains a cycle; authority edges are not reversed');
+    }
     return { depth, backCount: back.size, backIndices: back };
   }
 
@@ -240,7 +282,9 @@ var strati = (function () {
         for (const id of f.sources) lift(id, depth);
         for (const id of f.targets) lift(id, depth + 1);
       }
-      for (const e of edges) if (!reversed.has(e.id) && e.from !== e.to) lift(e.to, byId.get(e.from).depth + 1);
+      for (const e of edges) {
+        if (!reversed.has(e.id) && e.from !== e.to) lift(e.to, byId.get(e.from).depth + 1);
+      }
     }
   }
 
@@ -269,10 +313,14 @@ var strati = (function () {
       let row;
       if (ends.length === 2 && members.every(id => degree(id) <= 2)) {
         row = [ends[0]];
-        while (row.length < members.length) row.push(pairs.get(row.at(-1)).find(v => set.has(v) && !row.includes(v)));
+        while (row.length < members.length) {
+          row.push(pairs.get(row.at(-1)).find((v) => set.has(v) && !row.includes(v)));
+        }
       } else {
         const hub = members.slice().sort((a, b) => degree(b) - degree(a) || compare(a, b))[0];
-        const rest = members.filter(id => id !== hub).sort((a, b) => score(a) - score(b) || compare(a, b));
+        const rest = members
+          .filter((id) => id !== hub)
+          .sort((a, b) => score(a) - score(b) || compare(a, b));
         const half = Math.floor(rest.length / 2);
         row = [...rest.slice(0, half), hub, ...rest.slice(half)];
       }
@@ -295,11 +343,16 @@ var strati = (function () {
     const above = (a, b) => {
       let cost = 0;
       for (const x of b.ups) cost += a.lo < x && x < a.hi ? 1 : 0;
-      for (const x of a.downs) cost += b.ups.some(u => Math.abs(x - u) < 8) ? 1000 : b.lo < x && x < b.hi ? 1 : 0;
+      for (const x of a.downs) {
+        cost += b.ups.some((u) => Math.abs(x - u) < 8) ? 1000 : b.lo < x && x < b.hi ? 1 : 0;
+      }
       return cost;
     };
-    const total = order => order.reduce((sum, a, i) => order.slice(i + 1).reduce((s, b) => s + above(a, b), sum), 0);
-    let best = plans.slice().sort((a, b) => a.lo - b.lo || String(a.id).localeCompare(String(b.id)));
+    const total = (order) =>
+      order.reduce((sum, a, i) => order.slice(i + 1).reduce((s, b) => s + above(a, b), sum), 0);
+    let best = plans
+      .slice()
+      .sort((a, b) => a.lo - b.lo || String(a.id).localeCompare(String(b.id)));
     let least = total(best);
     if (best.length <= 7) {
       (function permute(row, rest) {
@@ -328,7 +381,9 @@ var strati = (function () {
   const slotId = (hub, target, rank) => `${SLOT}${hub}:${target}:${rank}`;
   function slotsOf(f, target, boxes) {
     const out = [];
-    for (let r = boxes.get(f.sources[0]).rank + 1; r < boxes.get(target).rank; r++) out.push(boxes.get(slotId(f.id, target, r)));
+    for (let r = boxes.get(f.sources[0]).rank + 1; r < boxes.get(target).rank; r++) {
+      out.push(boxes.get(slotId(f.id, target, r)));
+    }
     return out;
   }
 
@@ -338,14 +393,20 @@ var strati = (function () {
       runs.push({ weight: item.weight, value: item.want, size: 1 });
       while (runs.length > 1 && runs.at(-2).value > runs.at(-1).value) {
         const b = runs.pop(), a = runs.pop(), weight = a.weight + b.weight;
-        runs.push({ weight, value: (a.value * a.weight + b.value * b.weight) / weight, size: a.size + b.size });
+        runs.push({
+          weight,
+          value: (a.value * a.weight + b.value * b.weight) / weight,
+          size: a.size + b.size,
+        });
       }
     }
     return runs.flatMap(r => Array(r.size).fill(r.value));
   }
 
   function placeHubs(hubs, byId, rows, gap, padding) {
-    const pairs = new Set(hubs.filter(f => f.sources.length === 2).map(f => [...f.sources].sort().join('\u0000')));
+    const pairs = new Set(
+      hubs.filter((f) => f.sources.length === 2).map((f) => [...f.sources].sort().join('\u0000')),
+    );
     const paired = (a, b) => pairs.has([a, b].sort().join('\u0000'));
     rows.forEach(row => row.reduce((x, id) => {
       const n = byId.get(id);
@@ -361,7 +422,13 @@ var strati = (function () {
       }
       for (const b of blocks) {
         let at = 0;
-        b.offset = new Map(b.ids.map(id => { const o = at; at += byId.get(id).width + gap; return [id, o]; }));
+        b.offset = new Map(
+          b.ids.map((id) => {
+            const o = at;
+            at += byId.get(id).width + gap;
+            return [id, o];
+          }),
+        );
         b.width = at - gap;
         b.left = byId.get(b.ids[0]).x;
       }
@@ -376,7 +443,9 @@ var strati = (function () {
     for (const f of hubs) for (const c of f.targets) {
       hubOf.set(c, f);
       const chain = slotsOf(f, c, byId);
-      chain.forEach((slot, k) => chainOf.set(slot.id, { f, above: chain[k - 1], below: chain[k + 1] ?? byId.get(c) }));
+      chain.forEach((slot, k) =>
+        chainOf.set(slot.id, { f, above: chain[k - 1], below: chain[k + 1] ?? byId.get(c) }),
+      );
       if (chain.length) chainOf.set(c, { f, above: chain.at(-1) });
     }
     const entry = (f, c) => slotsOf(f, c, byId)[0]?.x ?? centre(c);
@@ -404,15 +473,19 @@ var strati = (function () {
       if (!f) return [];
       const peers = f.targets.slice().sort((a, c) => centre(a) - centre(c)), j = peers.indexOf(id);
       const pitch = byId.get(id).width + gap;
-      return [port(f) + (j - (peers.length - 1) / 2) * pitch - byId.get(id).width / 2 - b.offset.get(id)];
+      return [
+        port(f) + (j - (peers.length - 1) / 2) * pitch - byId.get(id).width / 2 - b.offset.get(id),
+      ];
     }));
     const up = blocks => settle(blocks, b => {
       const link = b.ids[0].startsWith(SLOT) && chainOf.get(b.ids[0]);
       if (link) return [link.below.x + link.below.width / 2];
-      return hubs.filter(f => f.targets.length && f.sources.every(id => b.ids.includes(id))).map(f => {
-        const want = f.targets.reduce((s, c) => s + entry(f, c), 0) / f.targets.length;
-        return b.left + want - port(f);
-      });
+      return hubs
+        .filter((f) => f.targets.length && f.sources.every((id) => b.ids.includes(id)))
+        .map((f) => {
+          const want = f.targets.reduce((s, c) => s + entry(f, c), 0) / f.targets.length;
+          return b.left + want - port(f);
+        });
     });
     for (let round = 0; round < 3; round++) {
       rowBlocks.slice(1).forEach(down);
@@ -435,9 +508,12 @@ var strati = (function () {
       return { f, ps, joined, targets, card, x, rank: ps[0].rank };
     });
     const byCard = new Map();
-    for (const p of plans) if (p.card) (byCard.get(p.card) ?? byCard.set(p.card, []).get(p.card)).push(p);
+    for (const p of plans) {
+      if (p.card) (byCard.get(p.card) ?? byCard.set(p.card, []).get(p.card)).push(p);
+    }
     for (const [card, list] of byCard) {
-      const mean = p => p.targets.reduce((sum, k) => sum + centre(k), 0) / Math.max(1, p.targets.length);
+      const mean = (p) =>
+        p.targets.reduce((sum, k) => sum + centre(k), 0) / Math.max(1, p.targets.length);
       list.sort((a, b) => mean(a) - mean(b) || String(a.f.id).localeCompare(String(b.f.id)));
       list.forEach((p, i) => {
         p.x = card.x + card.width * (i + 1) / (list.length + 1);
@@ -448,28 +524,59 @@ var strati = (function () {
     }
     const runs = [];
     const run = (id, gap, ups, downs) => {
-      const r = { id, gap, ups, downs, lo: Math.min(...ups, ...downs), hi: Math.max(...ups, ...downs) };
+      const r = {
+        id,
+        gap,
+        ups,
+        downs,
+        lo: Math.min(...ups, ...downs),
+        hi: Math.max(...ups, ...downs),
+      };
       r.bus = r.lo < r.hi;
       runs.push(r);
       return r;
     };
     for (const p of plans) {
-      p.paths = p.targets.map(target => [p.x, ...slotsOf(p.f, target.id, byId).map(n => n.x), centre(target)]);
+      p.paths = p.targets.map((target) => [
+        p.x,
+        ...slotsOf(p.f, target.id, byId).map((n) => n.x),
+        centre(target),
+      ]);
       if (p.targets.length) p.run = run(p.f.id, p.rank, [p.x], p.paths.map(xs => xs[1]));
-      p.legs = p.paths.map((xs, i) => xs.slice(1, -1).map((x, k) => run(`${p.f.id}:${p.targets[i].id}:${k}`, p.rank + k + 1, [x], [xs[k + 2]])));
+      p.legs = p.paths.map((xs, i) =>
+        xs
+          .slice(1, -1)
+          .map((x, k) =>
+            run(`${p.f.id}:${p.targets[i].id}:${k}`, p.rank + k + 1, [x], [xs[k + 2]]),
+          ),
+      );
     }
     const count = rows.map((_, gap) => stackLanes(runs.filter(r => r.bus && r.gap === gap)));
     return {
       room: gap => count[gap] ? margin * 2 + (count[gap] - 1) * laneStep : 0,
       route(rowTop, rowBottom) {
         const edges = [], joins = [], out = [];
-        const laneY = r => rowBottom[r.gap] + (rowTop[r.gap + 1] - rowBottom[r.gap] - (count[r.gap] - 1) * laneStep) / 2 + r.lane * laneStep;
+        const laneY = (r) =>
+          rowBottom[r.gap] +
+          (rowTop[r.gap + 1] - rowBottom[r.gap] - (count[r.gap] - 1) * laneStep) / 2 +
+          r.lane * laneStep;
         for (const p of plans) {
-          const y = p.joined ? Math.min(...p.ps.map(n => n.y + n.height / 2)) : p.card.y + p.card.height;
+          const y = p.joined
+            ? Math.min(...p.ps.map((n) => n.y + n.height / 2))
+            : p.card.y + p.card.height;
           const port = { x: p.x, y };
           out.push({ id: p.f.id, sources: p.f.sources, targets: p.f.targets, port });
           if (p.joined) {
-            joins.push({ id: p.f.id, from: p.f.id, hub: p.f.id, sources: p.f.sources, points: [{ x: p.ps[0].x + p.ps[0].width, y }, { x: p.ps[1].x, y }] });
+            joins.push({
+              id: p.f.id,
+              from: p.f.id,
+              hub: p.f.id,
+              sources: p.f.sources,
+              points: [
+                { x: p.ps[0].x + p.ps[0].width, y },
+                { x: p.ps[1].x, y },
+              ],
+            });
           }
           p.targets.forEach((target, i) => {
             const xs = p.paths[i], points = [port];
@@ -477,7 +584,16 @@ var strati = (function () {
               if (r.bus) points.push({ x: xs[k], y: laneY(r) }, { x: xs[k + 1], y: laneY(r) });
             });
             points.push({ x: xs.at(-1), y: target.y });
-            edges.push({ id: `${p.f.id}:${target.id}`, from: p.f.id, to: target.id, hub: p.f.id, via: p.f.sources, points: simplify(points), skippedLayers: target.rank - p.rank - 1, reversed: false });
+            edges.push({
+              id: `${p.f.id}:${target.id}`,
+              from: p.f.id,
+              to: target.id,
+              hub: p.f.id,
+              via: p.f.sources,
+              points: simplify(points),
+              skippedLayers: target.rank - p.rank - 1,
+              reversed: false,
+            });
           });
         }
         return { edges, joins, hubs: out };
@@ -515,7 +631,15 @@ var strati = (function () {
         layers: [],
         width: emptyW,
         height: 0,
-        metrics: { crossingsBefore: 0, crossingsAfter: 0, dummyCount: 0, columns: 0, physicalLayers: 0, logicalLayers: 0, reversedEdges: 0 }
+        metrics: {
+          crossingsBefore: 0,
+          crossingsAfter: 0,
+          dummyCount: 0,
+          columns: 0,
+          physicalLayers: 0,
+          logicalLayers: 0,
+          reversedEdges: 0,
+        },
       };
     }
     for (const n of nodes) {
@@ -528,7 +652,9 @@ var strati = (function () {
     const hubs = (graph.hubs || []).map((f, i) => {
       const sources = [...new Set(f.sources || [])], targets = [...new Set(f.targets || [])];
       if (sources.length < 1 || sources.length > 2) throw new Error('A hub has one or two sources');
-      for (const id of [...sources, ...targets]) if (!byId.has(id)) throw new Error('Unknown hub member');
+      for (const id of [...sources, ...targets]) {
+        if (!byId.has(id)) throw new Error('Unknown hub member');
+      }
       return { id: f.id ?? `hub-${i}`, sources, targets };
     });
     if (hubs.length && routing === 'bundled') throw new Error('Hubs route orthogonally');
@@ -538,7 +664,9 @@ var strati = (function () {
     }
     for (const e of edges) {
       if (!byId.has(e.from) || !byId.has(e.to)) throw new Error('Unknown layout endpoint');
-      if (e.from === e.to && !allowCycles) throw new Error('Command graph contains a cycle; authority edges are not reversed');
+      if (e.from === e.to && !allowCycles) {
+        throw new Error('Command graph contains a cycle; authority edges are not reversed');
+      }
       if (e.from !== e.to) {
         byId.get(e.from).children.push(e.to);
         byId.get(e.to).parents.push(e.from);
@@ -578,7 +706,9 @@ var strati = (function () {
       for (const e of edges) {
         const a = byId.get(e.from), b = byId.get(e.to);
         if (a.depth > b.depth && !reversedSet.has(e.id)) {
-          if (!allowCycles) throw new Error('Command graph contains a cycle; authority edges are not reversed');
+          if (!allowCycles) {
+            throw new Error('Command graph contains a cycle; authority edges are not reversed');
+          }
           reversedSet.add(e.id);
           reversedEdges++;
         }
@@ -604,7 +734,9 @@ var strati = (function () {
       if (!layer) continue;
       layer.sort(compare);
       if (Number.isFinite(wrapLimit)) {
-        for (let i = 0; i < layer.length; i += wrapLimit) layers.push(layer.slice(i, i + wrapLimit));
+        for (let i = 0; i < layer.length; i += wrapLimit) {
+          layers.push(layer.slice(i, i + wrapLimit));
+        }
       } else {
         layers.push(layer.slice());
       }
@@ -612,7 +744,10 @@ var strati = (function () {
     layers.forEach((layer, rank) => layer.forEach(id => { byId.get(id).rank = rank; }));
     for (const f of hubs) {
       const r = byId.get(f.sources[0]).rank;
-      if (f.sources.some(id => byId.get(id).rank !== r) || f.targets.some(id => byId.get(id).rank <= r)) {
+      if (
+        f.sources.some((id) => byId.get(id).rank !== r) ||
+        f.targets.some((id) => byId.get(id).rank <= r)
+      ) {
         throw new Error('A hub sits on one row and its targets below it');
       }
     }
@@ -692,10 +827,17 @@ var strati = (function () {
         const old = new Map(expanded[r].map((id, idx) => [id, idx]));
         const scores = new Map(expanded[r].map(id => {
           const adj = (downward ? up : down).get(id) ?? [];
-          return [id, adj.length ? adj.reduce((s, m) => s + pos.get(m), 0) / adj.length : old.get(id)];
+          return [
+            id,
+            adj.length ? adj.reduce((s, m) => s + pos.get(m), 0) / adj.length : old.get(id),
+          ];
         }));
         expanded[r].sort((a, b) => scores.get(a) - scores.get(b) || old.get(a) - old.get(b));
-        expanded[r] = cluster(expanded[r], id => scores.get(id), id => ((downward ? up : down).get(id) ?? []).length > 0);
+        expanded[r] = cluster(
+          expanded[r],
+          (id) => scores.get(id),
+          (id) => ((downward ? up : down).get(id) ?? []).length > 0,
+        );
         expanded[r].forEach((id, idx) => pos.set(id, idx));
       }
       const score = crossingCount(expanded);
@@ -707,7 +849,9 @@ var strati = (function () {
 
     const orderedReal = best.map(layer => layer.filter(id => byId.has(id)));
     const maxRowLen = Math.max(1, ...orderedReal.map(l => l.length));
-    const columns = Number.isFinite(wrapLimit) ? Math.min(wrapLimit, Math.max(maxRowLen, wrapLimit)) : maxRowLen;
+    const columns = Number.isFinite(wrapLimit)
+      ? Math.min(wrapLimit, Math.max(maxRowLen, wrapLimit))
+      : maxRowLen;
 
     if (routing === 'bundled') {
       const work = best.map(layer => {
@@ -813,7 +957,10 @@ var strati = (function () {
         const a = p[0], b = p[p.length - 1];
         if (a === b) {
           const na = byId.get(a);
-          const pt = { x: Math.round((na.x + na.width) * 10) / 10, y: Math.round((na.y + na.height / 2) * 10) / 10 };
+          const pt = {
+            x: Math.round((na.x + na.width) * 10) / 10,
+            y: Math.round((na.y + na.height / 2) * 10) / 10,
+          };
           return { ...c, sa: 'r', sb: 'r', portA: pt, portB: pt };
         }
         const first = p[1], last = p[p.length - 2];
@@ -822,8 +969,16 @@ var strati = (function () {
         const sb = rl < rb ? 't' : rl > rb ? 'b' : (xCenter.get(b) > xCenter.get(a) ? 'l' : 'r');
         const rec = { ...c, sa, sb, portA: null, portB: null };
         const keyA = `${a}\u0000${sa}`, keyB = `${b}\u0000${sb}`;
-        (portBuckets.get(keyA) ?? portBuckets.set(keyA, []).get(keyA)).push({ sortX: xCenter.get(first), rec, end: 'portA' });
-        (portBuckets.get(keyB) ?? portBuckets.set(keyB, []).get(keyB)).push({ sortX: xCenter.get(last), rec, end: 'portB' });
+        (portBuckets.get(keyA) ?? portBuckets.set(keyA, []).get(keyA)).push({
+          sortX: xCenter.get(first),
+          rec,
+          end: 'portA',
+        });
+        (portBuckets.get(keyB) ?? portBuckets.set(keyB, []).get(keyB)).push({
+          sortX: xCenter.get(last),
+          rec,
+          end: 'portB',
+        });
         return rec;
       });
 
@@ -890,7 +1045,17 @@ var strati = (function () {
       });
 
       return {
-        nodes: nodes.map(n => ({ id: n.id, x: n.x, y: n.y, width: n.width, height: n.height, rank: n.rank, depth: n.depth, column: n.column, band: n.band })),
+        nodes: nodes.map((n) => ({
+          id: n.id,
+          x: n.x,
+          y: n.y,
+          width: n.width,
+          height: n.height,
+          rank: n.rank,
+          depth: n.depth,
+          column: n.column,
+          band: n.band,
+        })),
         edges: routed,
         segments: [],
         junctions: [],
@@ -904,8 +1069,8 @@ var strati = (function () {
           columns: maxRowLen,
           physicalLayers: orderedReal.length,
           logicalLayers: depthLayers.filter(Boolean).length,
-          reversedEdges
-        }
+          reversedEdges,
+        },
       };
     }
 
@@ -962,13 +1127,19 @@ var strati = (function () {
       const sx = n.x + n.width / 2;
       const targets = relevant.map(t => t.x + t.width / 2);
       const score = x => Math.abs(sx - x) + targets.reduce((sum, tx) => sum + Math.abs(tx - x), 0);
-      trunks.set(n.id, channels.reduce((bestCh, x) => score(x) < score(bestCh) ? x : bestCh, channels[0]));
+      trunks.set(
+        n.id,
+        channels.reduce((bestCh, x) => (score(x) < score(bestCh) ? x : bestCh), channels[0]),
+      );
     }
     const trunkGroups = new Map();
     for (const [id, x] of trunks) (trunkGroups.get(x) ?? trunkGroups.set(x, []).get(x)).push(id);
     for (const [x, ids] of trunkGroups) {
       ids.sort(compare);
-      const clearance = Math.min(gap - 12, (x < origin ? x * 2 : x > rightEdge ? (outWidth - x) * 2 : gap) - 8);
+      const clearance = Math.min(
+        gap - 12,
+        (x < origin ? x * 2 : x > rightEdge ? (outWidth - x) * 2 : gap) - 8,
+      );
       const localSpread = Math.max(0, Math.min(20, clearance));
       const step = ids.length > 1 ? Math.min(6, localSpread / (ids.length - 1)) : 0;
       ids.forEach((id, i) => trunks.set(id, x + (i - (ids.length - 1) / 2) * step));
@@ -1016,25 +1187,69 @@ var strati = (function () {
         const exitUp = rowTop[a.rank] - trackOffset(sourceRows, a.rank, a.id);
         const entryUp = rowBottom[b.rank] + trackOffset(targetRows, b.rank, a.id);
         const channel = trunks.get(a.id);
-        const pts = a.rank === b.rank + 1
-          ? [{ x: sx, y: a.y }, { x: sx, y: exitUp }, { x: tx, y: exitUp }, { x: tx, y: b.y + b.height }]
-          : [{ x: sx, y: a.y }, { x: sx, y: exitUp }, { x: channel, y: exitUp }, { x: channel, y: entryUp }, { x: tx, y: entryUp }, { x: tx, y: b.y + b.height }];
+        const pts =
+          a.rank === b.rank + 1
+            ? [
+                { x: sx, y: a.y },
+                { x: sx, y: exitUp },
+                { x: tx, y: exitUp },
+                { x: tx, y: b.y + b.height },
+              ]
+            : [
+                { x: sx, y: a.y },
+                { x: sx, y: exitUp },
+                { x: channel, y: exitUp },
+                { x: channel, y: entryUp },
+                { x: tx, y: entryUp },
+                { x: tx, y: b.y + b.height },
+              ];
         return { ...e, points: simplify(pts), skippedLayers: a.rank - b.rank - 1, reversed: true };
       }
       const exit = rowBottom[a.rank] + trackOffset(sourceRows, a.rank, a.id);
       const entry = rowTop[b.rank] - trackOffset(targetRows, b.rank, a.id);
       const channel = trunks.get(a.id);
-      const pts = b.rank === a.rank + 1
-        ? [{ x: sx, y: a.y + a.height }, { x: sx, y: exit }, { x: tx, y: exit }, { x: tx, y: b.y }]
-        : [{ x: sx, y: a.y + a.height }, { x: sx, y: exit }, { x: channel, y: exit }, { x: channel, y: entry }, { x: tx, y: entry }, { x: tx, y: b.y }];
-      return { ...e, points: simplify(pts), skippedLayers: b.rank - a.rank - 1, reversed: reversedSet.has(e.id) };
+      const pts =
+        b.rank === a.rank + 1
+          ? [
+              { x: sx, y: a.y + a.height },
+              { x: sx, y: exit },
+              { x: tx, y: exit },
+              { x: tx, y: b.y },
+            ]
+          : [
+              { x: sx, y: a.y + a.height },
+              { x: sx, y: exit },
+              { x: channel, y: exit },
+              { x: channel, y: entry },
+              { x: tx, y: entry },
+              { x: tx, y: b.y },
+            ];
+      return {
+        ...e,
+        points: simplify(pts),
+        skippedLayers: b.rank - a.rank - 1,
+        reversed: reversedSet.has(e.id),
+      };
     });
 
     const hung = lanes.route(rowTop, rowBottom);
     const segments = mergeSegments([...routed, ...hung.edges, ...hung.joins]);
-    const totalHeight = Math.max(y - layerGap + padding, ...routed.flatMap(e => e.points.map(p => p.y + padding)));
+    const totalHeight = Math.max(
+      y - layerGap + padding,
+      ...routed.flatMap((e) => e.points.map((p) => p.y + padding)),
+    );
     return {
-      nodes: nodes.map(n => ({ id: n.id, x: n.x, y: n.y, width: n.width, height: n.height, rank: n.rank, depth: n.depth, column: n.column, band: n.band })),
+      nodes: nodes.map((n) => ({
+        id: n.id,
+        x: n.x,
+        y: n.y,
+        width: n.width,
+        height: n.height,
+        rank: n.rank,
+        depth: n.depth,
+        column: n.column,
+        band: n.band,
+      })),
       edges: [...routed, ...hung.edges],
       ...(hubs.length ? { joins: hung.joins, hubs: hung.hubs } : {}),
       segments,
@@ -1049,8 +1264,8 @@ var strati = (function () {
         columns: usedCols,
         physicalLayers: orderedReal.length,
         logicalLayers: depthLayers.filter(Boolean).length,
-        reversedEdges
-      }
+        reversedEdges,
+      },
     };
   }
 
@@ -1061,17 +1276,23 @@ var strati = (function () {
   function summarizeCharter(text) {
     if (!text || typeof text !== 'string') return '';
     const listed = /^\*\*([^*\n]+?):?\*\*:?\s*\n[-*] ([^\n]+)/.exec(text);
-    const line = (listed ? listed[1] + ' ' + listed[2].replace(/[;,.]$/, '') + '. ' : text).replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim();
+    const line = (listed ? listed[1] + ' ' + listed[2].replace(/[;,.]$/, '') + '. ' : text)
+      .replace(/[*_`#>]+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const stop = line.indexOf('. ');
     const first = stop > 0 && stop <= 120 ? line.slice(0, stop + 1) : line;
     return first.length > 120 ? first.slice(0, 117).trimEnd() + '...' : first;
   }
 
   function charterList(text, heading) {
-    const lines = String(text || '').split('\n'), start = lines.findIndex(l => l.replace(/[*_:]/g, '').trim() === heading);
+    const lines = String(text || '').split('\n'),
+      start = lines.findIndex((l) => l.replace(/[*_:]/g, '').trim() === heading);
     if (start < 0) return [];
     const items = [];
-    for (let i = start + 1; i < lines.length && /^[-*] /.test(lines[i]); i++) items.push(lines[i].slice(2).replace(/[*_`]/g, '').replace(/[;.]$/, '').trim());
+    for (let i = start + 1; i < lines.length && /^[-*] /.test(lines[i]); i++) {
+      items.push(lines[i].slice(2).replace(/[*_`]/g, '').replace(/[;.]$/, '').trim());
+    }
     return items;
   }
 
@@ -1098,15 +1319,31 @@ var strati = (function () {
       const state = item.state && typeof item.state === 'object' ? item.state : item;
       const id = String(item.id);
       if (sanitized.has(id)) { if (!duplicates.includes(id)) duplicates.push(id); continue; }
-      const title = String(state['role-name'] || state.name || item.name || state.title || item.handle || id).trim();
+      const title = String(
+        state['role-name'] || state.name || item.name || state.title || item.handle || id,
+      ).trim();
       const targetAria = cleanParent(item.target_aria ?? state['target-aria'] ?? state.target_aria);
       const rawParent = cleanParent(item.parent ?? state.parent);
-      const reportsTo = includeReportsTo ? cleanParent(state['reports-to'] ?? item['reports-to']) : null;
+      const reportsTo = includeReportsTo
+        ? cleanParent(state['reports-to'] ?? item['reports-to'])
+        : null;
       const lc = state.lifecycle ?? item.lifecycle;
-      const lifecycleStatus = typeof lc === 'string' ? lc : (lc && typeof lc === 'object' ? String(lc.status || '') : '');
-      const charter = typeof state.charter === 'string' ? state.charter.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim() : '';
-      const summary = typeof state.summary === 'string' ? state.summary.trim() : summarizeCharter(charter);
-      const owns = Array.isArray(state.owns) ? state.owns.map(String) : charterList(charter, 'Owns');
+      const lifecycleStatus =
+        typeof lc === 'string' ? lc : lc && typeof lc === 'object' ? String(lc.status || '') : '';
+      const charter =
+        typeof state.charter === 'string'
+          ? state.charter
+              .split('\n')
+              .map((line) => line.replace(/\s+/g, ' ').trim())
+              .join('\n')
+              .replace(/\n{3,}/g, '\n\n')
+              .trim()
+          : '';
+      const summary =
+        typeof state.summary === 'string' ? state.summary.trim() : summarizeCharter(charter);
+      const owns = Array.isArray(state.owns)
+        ? state.owns.map(String)
+        : charterList(charter, 'Owns');
       sanitized.set(id, {
         id,
         handle: item.handle ? String(item.handle) : '',
@@ -1120,14 +1357,19 @@ var strati = (function () {
         owns,
         boundary: typeof state.boundary === 'string' ? state.boundary.trim() : '',
         kind: typeof state.kind === 'string' ? state.kind.trim() : '',
-        lanes: state.lanes && typeof state.lanes === 'object' && !Array.isArray(state.lanes)
-          ? Object.entries(state.lanes).filter(([k, v]) => typeof v === 'string' && k).map(([k, v]) => [String(k), v.trim()])
-          : []
+        lanes:
+          state.lanes && typeof state.lanes === 'object' && !Array.isArray(state.lanes)
+            ? Object.entries(state.lanes)
+                .filter(([k, v]) => typeof v === 'string' && k)
+                .map(([k, v]) => [String(k), v.trim()])
+            : [],
       });
     }
 
     const byHandle = new Map();
-    for (const f of sanitized.values()) if (f.handle && !byHandle.has(f.handle)) byHandle.set(f.handle, f.id);
+    for (const f of sanitized.values()) {
+      if (f.handle && !byHandle.has(f.handle)) byHandle.set(f.handle, f.id);
+    }
     function resolveKnownId(ref) {
       if (!ref) return null;
       if (sanitized.has(ref)) return ref;
@@ -1204,7 +1446,9 @@ var strati = (function () {
         const primary = sorted[0];
         for (let i = 1; i < sorted.length; i++) {
           aliasRedirect.set(sorted[i].id, primary.id);
-          (aliasesOnPrimary.get(primary.id) ?? aliasesOnPrimary.set(primary.id, []).get(primary.id)).push(sorted[i]);
+          (
+            aliasesOnPrimary.get(primary.id) ?? aliasesOnPrimary.set(primary.id, []).get(primary.id)
+          ).push(sorted[i]);
         }
       }
       for (const f of candidates) {
@@ -1265,22 +1509,34 @@ var strati = (function () {
         handle: f.handle || undefined,
         title: f.title,
         manager,
-        summary: f.summary || (f.handle || undefined),
+        summary: f.summary || f.handle || undefined,
         owns: owns.length ? owns : undefined,
         boundary: f.boundary || undefined,
         charter: f.charter || undefined,
-        kind: f.id === rootId ? (f.kind || 'Visible root') : (f.kind || undefined),
+        kind: f.id === rootId ? f.kind || 'Visible root' : f.kind || undefined,
         lifecycle: lifecycleLabel,
         occupant: occ
           ? { handle: occ.handle || occ.id.slice(0, 8), mantra: occ.mantra || '' }
-          : (f.targetAria ? { handle: f.targetAria.slice(0, 8), mantra: '' } : undefined),
-        aliases: aliasForms.length ? aliasForms.map(a => ({ id: a.id, handle: a.handle, title: a.title })) : undefined,
-        lanes: f.lanes.length && options.includeLanes !== false ? f.lanes.map(([name, handle]) => ({ name, handle })) : undefined
+          : f.targetAria
+            ? { handle: f.targetAria.slice(0, 8), mantra: '' }
+            : undefined,
+        aliases: aliasForms.length
+          ? aliasForms.map((a) => ({ id: a.id, handle: a.handle, title: a.title }))
+          : undefined,
+        lanes:
+          f.lanes.length && options.includeLanes !== false
+            ? f.lanes.map(([name, handle]) => ({ name, handle }))
+            : undefined,
       });
     }
 
     const tier = new Map(candidates.map(f => [f.id, f.treeDepth]));
-    roles.sort((a, b) => tier.get(a.id) - tier.get(b.id) || a.title.localeCompare(b.title, 'en') || (a.id < b.id ? -1 : 1));
+    roles.sort(
+      (a, b) =>
+        tier.get(a.id) - tier.get(b.id) ||
+        a.title.localeCompare(b.title, 'en') ||
+        (a.id < b.id ? -1 : 1),
+    );
 
     const holderToRole = new Map();
     for (const f of candidates) {
@@ -1300,7 +1556,12 @@ var strati = (function () {
       const eligible = arias.filter(a => {
         if (!a || !a.id || holderToRole.has(a.id)) return false;
         if (a.state === 'retired' || a.state === 'reaped') return false;
-        if (!options.includeSucceeded && typeof a.mantra === 'string' && a.mantra.startsWith('SUCCEEDED:')) return false;
+        if (
+          !options.includeSucceeded &&
+          typeof a.mantra === 'string' &&
+          a.mantra.startsWith('SUCCEEDED:')
+        )
+          return false;
         return true;
       });
       const byAria = new Map(eligible.map(a => [a.id, a]));
@@ -1347,7 +1608,12 @@ var strati = (function () {
     for (const c of rawComms) {
       const from = canonicalId(resolveKnownId(c.from) || c.from);
       const to = canonicalId(resolveKnownId(c.to) || c.to);
-      if (visibleIds.has(from) && visibleIds.has(to) && from !== to && (c.kind === 'ui' || c.kind === 'deployment')) {
+      if (
+        visibleIds.has(from) &&
+        visibleIds.has(to) &&
+        from !== to &&
+        (c.kind === 'ui' || c.kind === 'deployment')
+      ) {
         communications.push({ from, to, kind: c.kind, label: c.label });
       }
     }
@@ -1355,15 +1621,35 @@ var strati = (function () {
     const deployOwner = canonicalId(resolveKnownId(options.deploymentOwner) || '');
     if (visibleIds.has(uiOwner)) {
       for (const r of roles) {
-        if (r.id !== rootId && r.id !== uiOwner && !communications.some(c => c.from === r.id && c.to === uiOwner && c.kind === 'ui')) {
-          communications.push({ from: r.id, to: uiOwner, kind: 'ui', label: 'Declared UI handoff' });
+        if (
+          r.id !== rootId &&
+          r.id !== uiOwner &&
+          !communications.some((c) => c.from === r.id && c.to === uiOwner && c.kind === 'ui')
+        ) {
+          communications.push({
+            from: r.id,
+            to: uiOwner,
+            kind: 'ui',
+            label: 'Declared UI handoff',
+          });
         }
       }
     }
     if (visibleIds.has(deployOwner)) {
       for (const r of roles) {
-        if (r.id !== rootId && r.id !== deployOwner && !communications.some(c => c.from === r.id && c.to === deployOwner && c.kind === 'deployment')) {
-          communications.push({ from: r.id, to: deployOwner, kind: 'deployment', label: 'Declared deployment handoff' });
+        if (
+          r.id !== rootId &&
+          r.id !== deployOwner &&
+          !communications.some(
+            (c) => c.from === r.id && c.to === deployOwner && c.kind === 'deployment',
+          )
+        ) {
+          communications.push({
+            from: r.id,
+            to: deployOwner,
+            kind: 'deployment',
+            label: 'Declared deployment handoff',
+          });
         }
       }
     }
@@ -1378,13 +1664,15 @@ var strati = (function () {
 
     return {
       root: rootId,
-      expandedTeam: options.expandedTeam ? canonicalId(resolveKnownId(options.expandedTeam) || options.expandedTeam) : undefined,
+      expandedTeam: options.expandedTeam
+        ? canonicalId(resolveKnownId(options.expandedTeam) || options.expandedTeam)
+        : undefined,
       roles,
       workers,
       communications,
       duplicates,
       nodes: graphNodes,
-      edges: graphEdges
+      edges: graphEdges,
     };
   }
 

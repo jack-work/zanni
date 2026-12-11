@@ -80,6 +80,13 @@ to `$ZANNI_PERF_OUT` (default the current directory), and exits non-zero when
 a budget is over or a fuzz campaign finds a real failure. Run it on a quiet
 box.
 
+`checks.line-length` (in both tiers) holds component sources (JS, TS, TSX
+and CSS under `assets/` and `web/src`) to 100 columns, the width most of the
+code already kept. `line-length.json` names the roots, the generated files it
+skips and, under pending, each file still owed with its count of long lines. A
+pending file fails if its count grows, and fails until its count is lowered
+when it shrinks. `bin/zanni-line-length --all` shows every line still over.
+
 ## Provenance
 
 Source of truth is keel at `git@spain:jack/zanni.git`, browsable at

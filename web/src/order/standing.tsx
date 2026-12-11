@@ -5,7 +5,9 @@ import type { Link } from "zanni-react/jotai/state/link";
 export function standingText(standing: Standing, link: Link): string {
   if (standing === "current") return "";
   if (standing === "resyncing") return "Resyncing: showing the last known state.";
-  if (link === "closed") return "Connection closed: showing the last known state. Reload to reconnect.";
+  if (link === "closed") {
+    return "Connection closed: showing the last known state. Reload to reconnect.";
+  }
   if (link === "live") return "Out of date: showing the last known state.";
   return "Offline: showing the last known state, retrying.";
 }

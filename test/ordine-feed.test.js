@@ -130,5 +130,19 @@ const current = { status: 'current', observed_at: '2026-11-17T04:00:00Z', orders
   assert.deepEqual(doubled.last().model.duplicates, ['@eng']);
   dupFeed.close();
 
+  const requests = require('./fixtures/ordine-feed-requests.json');
+  for (const c of requests.cases) {
+    const seen = [];
+    const fetch = async (url, init) => {
+      seen.push({ url, init: JSON.parse(JSON.stringify(init)) });
+      Object.assign(init, c.mutate);
+      return url === c.options.url ? reply(200, current) : reply(200, { roles: [] });
+    };
+    const probe = ordine.feed(fakeView(), { ...c.options, immediate: false, fetch });
+    await probe.refresh();
+    probe.close();
+    assert.deepEqual(seen, c.calls, c.name);
+  }
+
   console.log('Order feed: current projection, No owned orders, refusals, malformed replies, stale replies and quiet polls pass');
 })().catch(e => { console.error(e); process.exit(1); });

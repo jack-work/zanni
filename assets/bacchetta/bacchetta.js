@@ -10,23 +10,58 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 
   var SVG = 'http://www.w3.org/2000/svg';
+  var SUBTITLE_STATES = {
+    off: 'Off', loading: 'Loading on screen', ready: 'Loaded on screen',
+    error: 'Unavailable on screen', suppressed: 'Hidden during audio playback'
+  };
   var ICONS = {
-    cast: 'M1 1h14v1h-14zM1 2h1v2h-1zM14 2h1v11h-1zM0 5h2v1h-2zM2 6h2v1h-2zM4 7h1v1h-1zM0 8h2v1h-2zM5 8h1v1h-1zM2 9h2v1h-2zM6 9h1v2h-1zM4 10h1v3h-1zM0 11h2v2h-2zM7 11h1v2h-1zM9 12h5v1h-5z',
-    play: 'M3 1h1v1h-1zM3 2h3v1h-3zM3 3h4v1h-4zM3 4h6v1h-6zM3 5h7v1h-7zM3 6h9v1h-9zM3 7h11v1h-11zM3 8h9v1h-9zM3 9h7v1h-7zM3 10h6v1h-6zM3 11h4v1h-4zM3 12h3v1h-3zM3 13h1v1h-1z',
+    cast: [
+      'M1 1h14v1h-14zM1 2h1v2h-1zM14 2h1v11h-1zM0 5h2v1h-2zM2 6h2v1h-2zM4 7h1v1h-1zM0 8h2v1h-2z',
+      'M5 8h1v1h-1zM2 9h2v1h-2zM6 9h1v2h-1zM4 10h1v3h-1zM0 11h2v2h-2zM7 11h1v2h-1zM9 12h5v1h-5z'
+    ].join(''),
+    play: [
+      'M3 1h1v1h-1zM3 2h3v1h-3zM3 3h4v1h-4zM3 4h6v1h-6zM3 5h7v1h-7zM3 6h9v1h-9zM3 7h11v1h-11z',
+      'M3 8h9v1h-9zM3 9h7v1h-7zM3 10h6v1h-6zM3 11h4v1h-4zM3 12h3v1h-3zM3 13h1v1h-1z'
+    ].join(''),
     pause: 'M3 2h4v12h-4zM9 2h4v12h-4z',
-    back: 'M6 1h1v1h-1zM5 2h2v1h-2zM4 3h10v1h-10zM5 4h2v1h-2zM14 4h1v1h-1zM6 5h1v1h-1zM15 5h1v6h-1zM1 7h1v4h-1zM2 11h1v1h-1zM14 11h1v1h-1zM3 12h1v1h-1zM13 12h1v1h-1zM4 13h2v1h-2zM11 13h2v1h-2zM6 14h5v1h-5z',
-    fwd: 'M9 1h1v1h-1zM9 2h2v1h-2zM2 3h10v1h-10zM1 4h1v1h-1zM9 4h2v1h-2zM0 5h1v6h-1zM9 5h1v1h-1zM14 7h1v4h-1zM1 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM3 13h2v1h-2zM10 13h2v1h-2zM5 14h5v1h-5z',
+    back: [
+      'M6 1h1v1h-1zM5 2h2v1h-2zM4 3h10v1h-10zM5 4h2v1h-2zM14 4h1v1h-1zM6 5h1v1h-1zM15 5h1v6h-1z',
+      'M1 7h1v4h-1zM2 11h1v1h-1zM14 11h1v1h-1zM3 12h1v1h-1zM13 12h1v1h-1zM4 13h2v1h-2z',
+      'M11 13h2v1h-2zM6 14h5v1h-5z'
+    ].join(''),
+    fwd: [
+      'M9 1h1v1h-1zM9 2h2v1h-2zM2 3h10v1h-10zM1 4h1v1h-1zM9 4h2v1h-2zM0 5h1v6h-1zM9 5h1v1h-1z',
+      'M14 7h1v4h-1zM1 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM3 13h2v1h-2z',
+      'M10 13h2v1h-2zM5 14h5v1h-5z'
+    ].join(''),
     up: 'M7 4h2v1h-2zM6 5h4v1h-4zM5 6h6v1h-6zM4 7h8v1h-8zM3 8h10v1h-10z',
     down: 'M3 7h10v1h-10zM4 8h8v1h-8zM5 9h6v1h-6zM6 10h4v1h-4zM7 11h2v1h-2z',
     left: 'M8 3h1v10h-1zM7 4h1v8h-1zM6 5h1v6h-1zM5 6h1v4h-1zM4 7h1v2h-1z',
     right: 'M7 3h1v10h-1zM8 4h1v8h-1zM9 5h1v6h-1zM10 6h1v4h-1zM11 7h1v2h-1z',
     prev: 'M2 3h2v10h-2zM11 3h1v10h-1zM10 4h1v8h-1zM9 5h1v6h-1zM8 6h1v4h-1zM7 7h1v2h-1z',
     next: 'M12 3h2v10h-2zM4 3h1v10h-1zM5 4h1v8h-1zM6 5h1v6h-1zM7 6h1v4h-1zM8 7h1v2h-1z',
-    shrink: 'M1 5h2v1h-2zM13 5h2v1h-2zM2 6h2v1h-2zM12 6h2v1h-2zM3 7h2v1h-2zM11 7h2v1h-2zM4 8h2v1h-2zM10 8h2v1h-2zM5 9h2v1h-2zM9 9h2v1h-2zM6 10h4v1h-4zM7 11h2v1h-2z',
-    grow: 'M7 4h2v1h-2zM6 5h4v1h-4zM5 6h2v1h-2zM9 6h2v1h-2zM4 7h2v1h-2zM10 7h2v1h-2zM3 8h2v1h-2zM11 8h2v1h-2zM2 9h2v1h-2zM12 9h2v1h-2zM1 10h2v1h-2zM13 10h2v1h-2z',
-    home: 'M7 1h2v1h-2zM6 2h4v1h-4zM5 3h2v1h-2zM9 3h2v1h-2zM4 4h2v1h-2zM10 4h2v1h-2zM3 5h2v1h-2zM11 5h2v1h-2zM2 6h2v1h-2zM12 6h2v1h-2zM1 7h2v1h-2zM13 7h2v1h-2zM2 8h1v5h-1zM13 8h1v5h-1zM6 9h4v1h-4zM6 10h1v3h-1zM9 10h1v3h-1zM2 13h12v1h-12z',
-    ret: 'M5 1h1v1h-1zM4 2h2v1h-2zM3 3h9v1h-9zM2 4h10v1h-10zM3 5h2v1h-2zM11 5h2v1h-2zM4 6h1v1h-1zM12 6h2v3h-2zM11 9h2v1h-2zM2 10h9v1h-9zM2 11h8v1h-8z',
-    close: 'M2 2h2v1h-2zM12 2h2v1h-2zM3 3h2v1h-2zM11 3h2v1h-2zM4 4h2v1h-2zM10 4h2v1h-2zM5 5h2v1h-2zM9 5h2v1h-2zM6 6h4v1h-4zM7 7h2v1h-2zM6 8h4v1h-4zM5 9h2v1h-2zM9 9h2v1h-2zM4 10h2v1h-2zM10 10h2v1h-2zM3 11h2v1h-2zM11 11h2v1h-2zM2 12h2v1h-2zM12 12h2v1h-2z'
+    shrink: [
+      'M1 5h2v1h-2zM13 5h2v1h-2zM2 6h2v1h-2zM12 6h2v1h-2zM3 7h2v1h-2zM11 7h2v1h-2zM4 8h2v1h-2z',
+      'M10 8h2v1h-2zM5 9h2v1h-2zM9 9h2v1h-2zM6 10h4v1h-4zM7 11h2v1h-2z'
+    ].join(''),
+    grow: [
+      'M7 4h2v1h-2zM6 5h4v1h-4zM5 6h2v1h-2zM9 6h2v1h-2zM4 7h2v1h-2zM10 7h2v1h-2zM3 8h2v1h-2z',
+      'M11 8h2v1h-2zM2 9h2v1h-2zM12 9h2v1h-2zM1 10h2v1h-2zM13 10h2v1h-2z'
+    ].join(''),
+    home: [
+      'M7 1h2v1h-2zM6 2h4v1h-4zM5 3h2v1h-2zM9 3h2v1h-2zM4 4h2v1h-2zM10 4h2v1h-2zM3 5h2v1h-2z',
+      'M11 5h2v1h-2zM2 6h2v1h-2zM12 6h2v1h-2zM1 7h2v1h-2zM13 7h2v1h-2zM2 8h1v5h-1zM13 8h1v5h-1z',
+      'M6 9h4v1h-4zM6 10h1v3h-1zM9 10h1v3h-1zM2 13h12v1h-12z'
+    ].join(''),
+    ret: [
+      'M5 1h1v1h-1zM4 2h2v1h-2zM3 3h9v1h-9zM2 4h10v1h-10zM3 5h2v1h-2zM11 5h2v1h-2zM4 6h1v1h-1z',
+      'M12 6h2v3h-2zM11 9h2v1h-2zM2 10h9v1h-9zM2 11h8v1h-8z'
+    ].join(''),
+    close: [
+      'M2 2h2v1h-2zM12 2h2v1h-2zM3 3h2v1h-2zM11 3h2v1h-2zM4 4h2v1h-2zM10 4h2v1h-2zM5 5h2v1h-2z',
+      'M9 5h2v1h-2zM6 6h4v1h-4zM7 7h2v1h-2zM6 8h4v1h-4zM5 9h2v1h-2zM9 9h2v1h-2zM4 10h2v1h-2z',
+      'M10 10h2v1h-2zM3 11h2v1h-2zM11 11h2v1h-2zM2 12h2v1h-2zM12 12h2v1h-2z'
+    ].join('')
   };
 
   function el(tag, cls, attrs, text) {
@@ -56,14 +91,16 @@
   }
 
   function key(cls, label, iconName, text) {
-    var b = el('button', 'bacchetta-key ' + cls, { type: 'button', 'aria-label': label, title: label });
+    var b = el('button', 'bacchetta-key ' + cls,
+      { type: 'button', 'aria-label': label, title: label });
     if (iconName) b.appendChild(icon(iconName));
     if (text != null) b.appendChild(el('span', 'bacchetta-label', null, text));
     return b;
   }
 
   function ring(cls, dir, n) {
-    var b = key('bacchetta-ring ' + cls, (dir < 0 ? 'Back ' : 'Forward ') + n + ' seconds', dir < 0 ? 'back' : 'fwd');
+    var label = (dir < 0 ? 'Back ' : 'Forward ') + n + ' seconds';
+    var b = key('bacchetta-ring ' + cls, label, dir < 0 ? 'back' : 'fwd');
     b.appendChild(el('span', 'bacchetta-n', { 'aria-hidden': 'true' }, String(n)));
     return b;
   }
@@ -80,9 +117,12 @@
     var html = document.documentElement;
     if (html.hasAttribute('data-zanni-modality')) return;
     html.setAttribute('data-zanni-modality', '');
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) html.classList.add('zanni-pointing');
-    document.addEventListener('pointerdown', function () { html.classList.add('zanni-pointing'); }, true);
-    document.addEventListener('keydown', function () { html.classList.remove('zanni-pointing'); }, true);
+    var point = function () { html.classList.add('zanni-pointing'); };
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) point();
+    document.addEventListener('pointerdown', point, true);
+    document.addEventListener('keydown', function () {
+      html.classList.remove('zanni-pointing');
+    }, true);
   }
 
   function hasBoil() {
@@ -99,7 +139,9 @@
     button.classList.add('bacchetta-key', 'bacchetta-cast');
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-expanded', 'false');
-    if (!button.querySelector('.bacchetta-icon')) button.insertBefore(icon('cast'), button.firstChild);
+    if (!button.querySelector('.bacchetta-icon')) {
+      button.insertBefore(icon('cast'), button.firstChild);
+    }
     var menu = el('div', 'bacchetta-screens', { role: 'menu', hidden: '' });
     wrap.appendChild(menu);
     var listeners = [];
@@ -118,11 +160,13 @@
         item.appendChild(icon('cast'));
         item.appendChild(el('span', 'bacchetta-screen-name', null, s.name || s.id));
         item.appendChild(el('span', 'bacchetta-screen-kind', null, s.kind || ''));
-        item.appendChild(el('span', 'bacchetta-dot', { 'aria-label': s.online === false ? 'offline' : 'online' }));
+        var online = s.online === false ? 'offline' : 'online';
+        item.appendChild(el('span', 'bacchetta-dot', { 'aria-label': online }));
         item.addEventListener('click', function (e) {
           e.stopPropagation();
           close();
-          button.dispatchEvent(new CustomEvent('bacchetta:cast', { bubbles: true, detail: { screen: s } }));
+          var cast = new CustomEvent('bacchetta:cast', { bubbles: true, detail: { screen: s } });
+          button.dispatchEvent(cast);
         });
         menu.appendChild(item);
       });
@@ -144,13 +188,20 @@
       if (had) button.focus({ preventScroll: true });
     }
 
-    on(button, 'click', function (e) { e.stopPropagation(); if (menu.hidden) open(); else close(); });
+    on(button, 'click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) open();
+      else close();
+    });
     on(document, 'pointerdown', function (e) { if (!wrap.contains(e.target)) close(); });
     on(menu, 'keydown', function (e) {
       var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
       var i = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown') { (items[i + 1] || items[0]).focus(); e.preventDefault(); }
-      else if (e.key === 'ArrowUp') { (items[i - 1] || items[items.length - 1]).focus(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') {
+        (items[i - 1] || items[items.length - 1]).focus();
+        e.preventDefault();
+      }
       else if (e.key === 'Escape') { close(); e.preventDefault(); }
     });
 
@@ -174,11 +225,13 @@
     var o = { step: opts.step || 10, big: opts.big || 30 };
     var host = opts.host || document.body;
     var now = { title: '', chapter: '', position: 0, duration: 0, playing: false, at: 0 };
-    var screen = null, minimised = false, shown = false, boiled = !!opts.boil, dragging = false, ticker = null;
+    var screen = null, minimised = false, shown = false, boiled = !!opts.boil;
+    var dragging = false, ticker = null;
     var subtitleItemId = null, subtitleList = [], subtitleId = null, subtitleKey = '';
 
     var $ = {
-      root: el('section', 'bacchetta', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Remote', hidden: '' }),
+      root: el('section', 'bacchetta',
+        { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Remote', hidden: '' }),
       sheet: el('div', 'bacchetta-sheet'),
       grip: el('div', 'bacchetta-grip', { 'aria-hidden': 'true' }),
       head: el('header', 'bacchetta-head'),
@@ -190,9 +243,11 @@
       title: el('div', 'bacchetta-title'),
       chapter: el('div', 'bacchetta-chapter'),
       subtitleLabel: el('label', 'bacchetta-subtitles', { hidden: '' }),
-      subtitleSelect: el('select', 'bacchetta-subtitle-select', { 'aria-label': 'Subtitles on screen' }),
+      subtitleSelect: el('select', 'bacchetta-subtitle-select',
+        { 'aria-label': 'Subtitles on screen' }),
       subtitleStatus: el('span', 'bacchetta-subtitle-status', { role: 'status' }),
-      track: el('div', 'bacchetta-track', { role: 'slider', tabindex: '0', 'aria-label': 'Seek', 'aria-valuemin': '0' }),
+      track: el('div', 'bacchetta-track',
+        { role: 'slider', tabindex: '0', 'aria-label': 'Seek', 'aria-valuemin': '0' }),
       rail: el('div', 'bacchetta-rail'),
       fill: el('div', 'bacchetta-fill'),
       head2: el('div', 'bacchetta-head-at'),
@@ -219,12 +274,16 @@
       side: el('div', 'bacchetta-side'),
       prev: key('bacchetta-wide bacchetta-prev', 'Previous chapter', 'prev', 'chapter'),
       next: key('bacchetta-wide bacchetta-next', 'Next chapter', 'next', 'chapter'),
-      bar: key('bacchetta-wide bacchetta-bar', 'Show or hide the controls on the screen', null, 'controls'),
+      bar: key('bacchetta-wide bacchetta-bar', 'Show or hide the controls on the screen', null,
+        'controls'),
       stop: key('bacchetta-wide bacchetta-stop', 'Stop', null, 'stop'),
       more: el('details', 'bacchetta-more'),
       summary: el('summary', null, null, 'more'),
       form: el('form', 'bacchetta-path'),
-      path: el('input', 'bacchetta-path-input', { type: 'text', placeholder: 'cast a files path', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Cast a files path' }),
+      path: el('input', 'bacchetta-path-input', {
+        type: 'text', placeholder: 'cast a files path', autocomplete: 'off',
+        autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Cast a files path'
+      }),
       send: el('button', 'bacchetta-key bacchetta-path-send', { type: 'submit' }, 'cast'),
       boilLabel: el('label', 'bacchetta-boil'),
       boilBox: el('input', null, { type: 'checkbox' }),
@@ -312,7 +371,9 @@
     function setHeight() {
       var h = shown ? (minimised ? $.mini : $.sheet).getBoundingClientRect().height : 0;
       var wide = window.matchMedia && window.matchMedia('(min-width: 900px)').matches;
-      if (shown && (minimised || !wide)) document.documentElement.style.setProperty('--bacchetta-height', Math.round(h) + 'px');
+      if (shown && (minimised || !wide)) {
+        document.documentElement.style.setProperty('--bacchetta-height', Math.round(h) + 'px');
+      }
       else document.documentElement.style.removeProperty('--bacchetta-height');
     }
 
@@ -357,18 +418,26 @@
         var signature = JSON.stringify([subtitleItemId, list]);
         if (signature !== subtitleKey) {
           subtitleKey = signature;
-          subtitleList = list.filter(function (s) { return s && typeof s.id === 'string' && s.id && typeof s.label === 'string'; });
+          subtitleList = list.filter(function (s) {
+            return s && typeof s.id === 'string' && s.id && typeof s.label === 'string';
+          });
           $.subtitleSelect.textContent = '';
           $.subtitleSelect.appendChild(el('option', null, { value: '' }, 'Off'));
-          subtitleList.forEach(function (s) { $.subtitleSelect.appendChild(el('option', null, { value: s.id }, s.label + (s.language ? ' (' + s.language + ')' : ''))); });
+          subtitleList.forEach(function (s) {
+            var label = s.label + (s.language ? ' (' + s.language + ')' : '');
+            $.subtitleSelect.appendChild(el('option', null, { value: s.id }, label));
+          });
         }
       }
       $.subtitleLabel.hidden = !subtitleItemId || !subtitleList.length;
       $.subtitleSelect.value = subtitleId == null ? '' : subtitleId;
-      if ('subtitleState' in n) $.subtitleStatus.textContent = ({ off: 'Off', loading: 'Loading on screen', ready: 'Loaded on screen', error: 'Unavailable on screen', suppressed: 'Hidden during audio playback' })[n.subtitleState] || '';
+      if ('subtitleState' in n) {
+        $.subtitleStatus.textContent = SUBTITLE_STATES[n.subtitleState] || '';
+      }
       $.title.textContent = now.title || 'Nothing playing';
       $.chapter.textContent = now.chapter;
-      $.miniNow.textContent = now.title ? now.title + (now.chapter ? ' \u00B7 ' + now.chapter : '') : 'Nothing playing';
+      var chapter = now.chapter ? ' \u00B7 ' + now.chapter : '';
+      $.miniNow.textContent = now.title ? now.title + chapter : 'Nothing playing';
       paintPlay();
       paint();
       tick();
@@ -409,7 +478,11 @@
     on($.goBack, 'click', function () { control('back'); });
     on($.home, 'click', function () { control('home'); });
     on($.stop, 'click', function () { control('stop'); });
-    [['up', 'ArrowUp'], ['down', 'ArrowDown'], ['left', 'ArrowLeft'], ['right', 'ArrowRight'], ['ok', 'Enter']].forEach(function (k) {
+    var KEYS = [
+      ['up', 'ArrowUp'], ['down', 'ArrowDown'], ['left', 'ArrowLeft'], ['right', 'ArrowRight'],
+      ['ok', 'Enter']
+    ];
+    KEYS.forEach(function (k) {
       on($[k[0]], 'click', function () { control('key', k[1]); });
     });
     on($.form, 'submit', function (e) {
@@ -421,8 +494,10 @@
     });
     on($.subtitleSelect, 'change', function () {
       var id = $.subtitleSelect.value || null;
-      if (!subtitleItemId || id !== null && !subtitleList.some(function (s) { return s.id === id; })) return;
-      emit('bacchetta:control', { action: 'subtitle', value: id, itemId: subtitleItemId, screen: screen });
+      var known = id === null || subtitleList.some(function (s) { return s.id === id; });
+      if (!subtitleItemId || !known) return;
+      emit('bacchetta:control',
+        { action: 'subtitle', value: id, itemId: subtitleItemId, screen: screen });
       $.subtitleSelect.value = subtitleId == null ? '' : subtitleId;
       $.subtitleStatus.textContent = 'Waiting for screen';
     });

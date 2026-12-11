@@ -1,0 +1,14 @@
+{
+  "about": "The init each feed fetch receives, per case: the feed options (url, driftUrl, headers), what the mock fetch does to the init it is handed after recording it (mutate: a map of fields to overwrite), and the inits recorded in call order. Each fetch must get an init of its own, so a fetch that changes its init cannot change the next one's.",
+  "cases": [
+    {
+      "name": "a fetch that rewrites its init does not reach the drift fetch",
+      "options": { "url": "hierarchy", "driftUrl": "drift", "headers": { "x-feed": "c0ffee" } },
+      "mutate": { "cache": "reload", "credentials": "omit" },
+      "calls": [
+        { "url": "hierarchy", "init": { "headers": { "x-feed": "c0ffee" }, "credentials": "same-origin", "cache": "no-store" } },
+        { "url": "drift", "init": { "headers": { "x-feed": "c0ffee" }, "credentials": "same-origin", "cache": "no-store" } }
+      ]
+    }
+  ]
+}

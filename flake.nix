@@ -295,6 +295,16 @@
           touch $out
         '';
 
+        checks.line-length = pkgs.runCommand "zanni-line-length" {
+          nativeBuildInputs = [ pkgs.nodejs ];
+        } ''
+          set -o pipefail
+          mkdir web
+          cp -r ${./assets} assets
+          cp -r ${./web/src} web/src
+          node ${./bin/zanni-line-length} --root . --config ${./line-length.json} | tee $out
+        '';
+
         checks.signin = pkgs.runCommand "zanni-signin-drift" {
           nativeBuildInputs = [ pkgs.bash pkgs.diffutils ];
         } ''
@@ -707,7 +717,7 @@
           python3 ${./test/rotolo.test.py} examples/rotolo.html 2>&1 | tee $out
         '';
 
-        checks.quick = tier "quick" { inherit (everyCheck) unit web-unit fontpack-stylesheet example; };
+        checks.quick = tier "quick" { inherit (everyCheck) unit web-unit fontpack-stylesheet example line-length; };
         checks.release = tier "release" everyCheck;
 
         apps.inline = flake-utils.lib.mkApp {

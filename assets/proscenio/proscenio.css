@@ -75,7 +75,11 @@
 .proscenio-trail { order: 7; }
 .proscenio-more { order: 8; }
 
-.proscenio [data-slot="nav"] { display: flex; align-items: center; gap: calc(12px * var(--proscenio-scale)); }
+.proscenio [data-slot="nav"] {
+  display: flex;
+  align-items: center;
+  gap: calc(12px * var(--proscenio-scale));
+}
 
 .proscenio-empty,
 .proscenio-home { display: none; }
@@ -103,7 +107,11 @@
   text-decoration: none;
 }
 
-.proscenio [data-slot="nav"] [aria-current="page"] { color: var(--proscenio-accent); text-decoration: underline; text-underline-offset: 0.25em; }
+.proscenio [data-slot="nav"] [aria-current="page"] {
+  color: var(--proscenio-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
 
 .proscenio [data-slot="status"] {
   font: calc(17px * var(--proscenio-scale)) / 1.1 var(--proscenio-face);
@@ -111,7 +119,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.proscenio-icon { width: calc(20px * var(--proscenio-scale)); height: calc(20px * var(--proscenio-scale)); fill: currentColor; }
+.proscenio-icon {
+  width: calc(20px * var(--proscenio-scale));
+  height: calc(20px * var(--proscenio-scale));
+  fill: currentColor;
+}
 
 .proscenio-button {
   display: inline-grid;
@@ -154,7 +166,10 @@
   outline-offset: 2px;
 }
 
-.proscenio[data-mode="tv"] .proscenio-button { min-width: calc(48px * var(--proscenio-scale)); min-height: calc(48px * var(--proscenio-scale)); }
+.proscenio[data-mode="tv"] .proscenio-button {
+  min-width: calc(48px * var(--proscenio-scale));
+  min-height: calc(48px * var(--proscenio-scale));
+}
 
 .proscenio-scrim {
   position: fixed;
@@ -257,7 +272,11 @@
   .proscenio[data-mode="default"].proscenio-searching .proscenio-find { display: none; }
 
   .proscenio[data-mode="default"].proscenio-searching .proscenio-search { flex: 1 1 auto; }
-  .proscenio[data-mode="default"].proscenio-searching .proscenio-search [data-slot="search"] { display: block; flex: 1; width: auto; }
+  .proscenio[data-mode="default"].proscenio-searching .proscenio-search [data-slot="search"] {
+    display: block;
+    flex: 1;
+    width: auto;
+  }
   .proscenio[data-mode="default"].proscenio-searching .proscenio-unfind { display: inline-grid; }
 }
 

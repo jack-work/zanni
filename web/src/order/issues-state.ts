@@ -2,13 +2,24 @@ import { atom } from "jotai";
 import type { Read } from "./derive";
 import { orderHash } from "./queue";
 import { boundFormAtom } from "figaro-forms/aria/jotai";
-import { ROOTS_CAP, forestOf, isFormId, lookOf, rootRowsOf, topOf, type FormLook, type Forest } from "./issue-tree";
+import {
+  ROOTS_CAP,
+  forestOf,
+  isFormId,
+  lookOf,
+  rootRowsOf,
+  topOf,
+  type FormLook,
+  type Forest,
+} from "./issue-tree";
 import { issuesHash, parseIssuesRoute, rootsFormsOf } from "./issues-route";
 import { hashAtom, orderClientAtom, readsAtom, viewAtom } from "./state";
 
 export const issuesRouteAtom = atom((get) => parseIssuesRoute(get(hashAtom)));
 
-export const askedRootsAtom = atom(() => rootsFormsOf(typeof window === "undefined" ? "" : window.location.search));
+export const askedRootsAtom = atom(() =>
+  rootsFormsOf(typeof window === "undefined" ? "" : window.location.search),
+);
 
 export const openIssueAtom = atom(null, (_get, set, node: string | undefined) => {
   window.location.hash = issuesHash(node);
@@ -32,7 +43,12 @@ export interface IssuesRead {
   readonly malformed: readonly string[];
 }
 
-const NONE: IssuesRead = { forest: { roots: [], byKey: new Map(), problems: [], unfunded: 0 }, roots: [], unread: 0, malformed: [] };
+const NONE: IssuesRead = {
+  forest: { roots: [], byKey: new Map(), problems: [], unfunded: 0 },
+  roots: [],
+  unread: 0,
+  malformed: [],
+};
 
 interface QueueRoots {
   readonly forms: string[];

@@ -1,7 +1,9 @@
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  if (typeof registerProcessor === 'function') registerProcessor('figchat-pcm', api.makeProcessor(AudioWorkletProcessor));
+  if (typeof registerProcessor === 'function') {
+    registerProcessor('figchat-pcm', api.makeProcessor(AudioWorkletProcessor));
+  }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
@@ -78,7 +80,9 @@
       constructor() {
         super();
         var port = this.port;
-        this.framer = new Framer(sampleRate, function (buffer, level) { port.postMessage({ pcm: buffer, level: level }, [buffer]); });
+        this.framer = new Framer(sampleRate, function (buffer, level) {
+          port.postMessage({ pcm: buffer, level: level }, [buffer]);
+        });
       }
 
       process(inputs) {
@@ -89,5 +93,8 @@
     };
   }
 
-  return { Framer: Framer, makeProcessor: makeProcessor, TARGET_RATE: TARGET_RATE, FRAME_MS: FRAME_MS, FRAME_SAMPLES: FRAME_SAMPLES };
+  return {
+    Framer: Framer, makeProcessor: makeProcessor,
+    TARGET_RATE: TARGET_RATE, FRAME_MS: FRAME_MS, FRAME_SAMPLES: FRAME_SAMPLES,
+  };
 }));

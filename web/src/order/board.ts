@@ -50,7 +50,11 @@ export interface Unread {
   readonly why: string;
 }
 
-const UNREAD: Partial<Record<FormRead["phase"], string>> = { gone: READ_WORD.gone, failed: READ_WORD.failed, incompatible: READ_WORD.incompatible };
+const UNREAD: Partial<Record<FormRead["phase"], string>> = {
+  gone: READ_WORD.gone,
+  failed: READ_WORD.failed,
+  incompatible: READ_WORD.incompatible,
+};
 
 export function unreadWhy(form: FormRead): string | undefined {
   if (form.refusal !== undefined) {
@@ -68,22 +72,61 @@ export function unreadWhy(form: FormRead): string | undefined {
 export const KEEL = "https://keel.kelliher.info/_keel/";
 export const KEEL_OWNER = "jack";
 export const LOG_REPO = "captains-log-entries";
-export const KEEL_REPOS = new Set(["approvals", "cheroot-config", "ebac", "figaro", "figaro-forms", "figla", "figscope", "hush", "keel", "kelliher-web", "kingdom", "paperd", "rou2", "spain-flake", "zanni"]);
-const BRANCH_PREFIXES = ["lane", "feat", "fix", "prep", "scratch", "design", "study", "integ", "zapador", "release"];
+export const KEEL_REPOS = new Set([
+  "approvals",
+  "cheroot-config",
+  "ebac",
+  "figaro",
+  "figaro-forms",
+  "figla",
+  "figscope",
+  "hush",
+  "keel",
+  "kelliher-web",
+  "kingdom",
+  "paperd",
+  "rou2",
+  "spain-flake",
+  "zanni",
+]);
+const BRANCH_PREFIXES = [
+  "lane",
+  "feat",
+  "fix",
+  "prep",
+  "scratch",
+  "design",
+  "study",
+  "integ",
+  "zapador",
+  "release",
+];
 
 const keelRepo = (repo: string): string => KEEL + KEEL_OWNER + "-" + repo;
 
-export const commitHref = (repo: string, sha: string): string => keelRepo(repo) + "/diff/" + encodeURIComponent(sha);
-export const branchHref = (repo: string, branch: string): string => keelRepo(repo) + "/commits/" + encodeURIComponent(branch);
-export const logHref = (path: string): string => keelRepo(LOG_REPO) + "/blob/master/" + path.split("/").map(encodeURIComponent).join("/");
+export const commitHref = (repo: string, sha: string): string =>
+  keelRepo(repo) + "/diff/" + encodeURIComponent(sha);
+export const branchHref = (repo: string, branch: string): string =>
+  keelRepo(repo) + "/commits/" + encodeURIComponent(branch);
+export const logHref = (path: string): string =>
+  keelRepo(LOG_REPO) + "/blob/master/" + path.split("/").map(encodeURIComponent).join("/");
 
-export const askId = (kind: AskKind, form: string, key: string): string => kind + ":" + bare(form) + ":" + key;
+export const askId = (kind: AskKind, form: string, key: string): string =>
+  kind + ":" + bare(form) + ":" + key;
 
-export const pinOf = (form: string, kind: AskKind, key: string, stored: string | readonly [string, string]): string => JSON.stringify(["@" + bare(form), kind, key, stored]);
+export const pinOf = (
+  form: string,
+  kind: AskKind,
+  key: string,
+  stored: string | readonly [string, string],
+): string => JSON.stringify(["@" + bare(form), kind, key, stored]);
 
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/g;
 const LOG_RE = /(?:~\/\.captains-log\/|(?<![\w/]))(20\d\d\/[01]\d\/[0-3]\d\/[\w.-]+\.md)\b/g;
-const BRANCH_RE = new RegExp("(?<![\\w/.-])((?:" + BRANCH_PREFIXES.join("|") + ")\\/[\\w./-]*[\\w-])", "g");
+const BRANCH_RE = new RegExp(
+  "(?<![\\w/.-])((?:" + BRANCH_PREFIXES.join("|") + ")\\/[\\w./-]*[\\w-])",
+  "g",
+);
 const SHA_RE = /(?<![\w/.@-])([0-9a-f]{40}|[0-9a-f]{7,12})(?![\w-])/g;
 const WORD_RE = /[a-z][a-z0-9-]*[a-z0-9]/g;
 
@@ -119,7 +162,8 @@ function repoFinder(text: string, hint: string): (at: number) => string {
   };
 }
 
-export const repoIn = (key: string): string => key.split(/[-_.]/).find((w) => KEEL_REPOS.has(w)) ?? "";
+export const repoIn = (key: string): string =>
+  key.split(/[-_.]/).find((w) => KEEL_REPOS.has(w)) ?? "";
 
 const looksLikeSha = (s: string): boolean => /\d/.test(s) && /[a-f]/.test(s);
 
@@ -127,7 +171,8 @@ export type IsId = (hex: string) => boolean;
 
 const noIds: IsId = () => false;
 
-const idList = (known: Iterable<string>): string[] => [...new Set([...known].map(bare).filter((id) => id.length >= 7))].sort();
+const idList = (known: Iterable<string>): string[] =>
+  [...new Set([...known].map(bare).filter((id) => id.length >= 7))].sort();
 
 const isIdIn =
   (ids: readonly string[]): IsId =>
@@ -136,7 +181,12 @@ const isIdIn =
 
 export const idsOf = (known: Iterable<string>): IsId => isIdIn(idList(known));
 
-export function linksIn(full: string, repoHint = "", isId: IsId = noIds, cap = LINKS_PER_ASK): KeelLink[] {
+export function linksIn(
+  full: string,
+  repoHint = "",
+  isId: IsId = noIds,
+  cap = LINKS_PER_ASK,
+): KeelLink[] {
   const text = full.slice(0, SCAN_CHARS);
   const out: KeelLink[] = [];
   const seen = new Set<string>();
@@ -191,7 +241,9 @@ export class LinkMemo {
 }
 
 const ISO_RE = /\b(20\d\d)-([01]\d)-([0-3]\d)(?:T(\d\d):(\d\d)(?::(\d\d))?(Z|[+-]\d\d:?\d\d)?)?/g;
-const SHORT_RE = /(?<![\d-])(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d-])(?:\s*~?\s*([01]\d|2[0-3]):([0-5x])([0-9x])?)?/g;
+const SHORT_DATE = /(?<![\d-])(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\d-])/;
+const SHORT_TIME = /(?:\s*~?\s*([01]\d|2[0-3]):([0-5x])([0-9x])?)?/;
+const SHORT_RE = new RegExp(SHORT_DATE.source + SHORT_TIME.source, "g");
 
 function digit(c: string | undefined): number {
   return c === undefined || c === "x" ? 0 : Number(c);
@@ -199,13 +251,27 @@ function digit(c: string | undefined): number {
 
 const DAY = 86_400_000;
 const FOLD_AFTER = 300 * DAY;
-const UNIT_AFTER = /^\s*(?:min(?:ute)?s?|h|hrs?|hours?|days?|d|weeks?|wks?|months?|ms|s|secs?|seconds?|[kmgt]i?b|px|%|items?|lanes?|forms?|arias?)\b/i;
-const AHEAD_BEFORE = /\b(?:by|before|until|till|due|deadline|after|ends?|expires?|ttl|on or before|no later than)[\s:]*$/i;
+const TIME_UNITS = "min(?:ute)?s?|h|hrs?|hours?|days?|d|weeks?|wks?|months?|ms|s|secs?|seconds?";
+const OTHER_UNITS = "[kmgt]i?b|px|%|items?|lanes?|forms?|arias?";
+const UNIT_AFTER = new RegExp("^\\s*(?:" + TIME_UNITS + "|" + OTHER_UNITS + ")\\b", "i");
+const AHEAD_WORDS =
+  "by|before|until|till|due|deadline|after|ends?|expires?|ttl|on or before|no later than";
+const AHEAD_BEFORE = new RegExp("\\b(?:" + AHEAD_WORDS + ")[\\s:]*$", "i");
 const PAST_BEFORE = /\b(?:asked|since|from|raised|opened|filed|posted|sent|started)[\s:]*$/i;
 
-function shortDate(t: number, past: boolean, now: number, month: number, day: number, hour: number, minute: number): number | undefined {
+function shortDate(
+  t: number,
+  past: boolean,
+  now: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): number | undefined {
   if (t <= now + DAY) return t;
-  if (past || t - now > FOLD_AFTER) return new Date(new Date(now).getFullYear() - 1, month, day, hour, minute).getTime();
+  if (past || t - now > FOLD_AFTER) {
+    return new Date(new Date(now).getFullYear() - 1, month, day, hour, minute).getTime();
+  }
   return undefined;
 }
 
@@ -216,7 +282,9 @@ export function datesIn(text: string, now: number): number[] {
   for (const m of text.matchAll(ISO_RE)) {
     rest = rest.replace(m[0], " ".repeat(m[0].length));
     if (AHEAD_BEFORE.test(before(m.index!))) continue;
-    const t = m[4] ? Date.parse(m[0]) : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+    const t = m[4]
+      ? Date.parse(m[0])
+      : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
     if (!Number.isNaN(t) && t <= now + DAY) out.push(t);
   }
   const year = new Date(now).getFullYear();
@@ -227,7 +295,15 @@ export function datesIn(text: string, now: number): number[] {
     const day = Number(m[2]);
     const hour = m[3] ? Number(m[3]) : 0;
     const minute = m[3] ? digit(m[4]) * 10 + digit(m[5]) : 0;
-    const t = shortDate(new Date(year, month, day, hour, minute).getTime(), PAST_BEFORE.test(before(at)), now, month, day, hour, minute);
+    const t = shortDate(
+      new Date(year, month, day, hour, minute).getTime(),
+      PAST_BEFORE.test(before(at)),
+      now,
+      month,
+      day,
+      hour,
+      minute,
+    );
     if (t !== undefined) out.push(t);
   }
   return out;
@@ -242,11 +318,17 @@ const humanKey = (key: string): string => key.replace(/[-_.]+/g, " ").trim();
 
 function askerOf(read: Read): Asker {
   const root = read.form.root;
-  const name = read.role?.name || read.queue?.name || text(root["role-name"]) || text(root.title) || text(root.name);
+  const name =
+    read.role?.name ||
+    read.queue?.name ||
+    text(root["role-name"]) ||
+    text(root.title) ||
+    text(root.name);
   return { name, form: read.id, listed: read.listed };
 }
 
-const claimOf = (claim: string, asker: Asker): string => (claim && claim !== asker.name ? claim : "");
+const claimOf = (claim: string, asker: Asker): string =>
+  claim && claim !== asker.name ? claim : "";
 
 interface Scan {
   readonly now: number;
@@ -305,7 +387,8 @@ function entryLinks(e: Entry, words: string, { isId, memo }: Scan): KeelLink[] {
   return out;
 }
 
-export const askGone = (board: Board, open: string | undefined): boolean => open !== undefined && board.settled && !board.asks.some((a) => a.id === open);
+export const askGone = (board: Board, open: string | undefined): boolean =>
+  open !== undefined && board.settled && !board.asks.some((a) => a.id === open);
 
 const extraText = (e: Entry, key: string): string => text(e.extra.find(([k]) => k === key)?.[1]);
 
@@ -345,7 +428,12 @@ function byAge(a: BoardAsk, b: BoardAsk): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-export function boardOf(reads: readonly Read[], now: number, known: Iterable<string> = [], memo = new LinkMemo()): Board {
+export function boardOf(
+  reads: readonly Read[],
+  now: number,
+  known: Iterable<string> = [],
+  memo = new LinkMemo(),
+): Board {
   const ids = idList([...known, ...reads.flatMap((r) => [r.id, r.role?.target ?? ""])]);
   memo.begin(ids.join(","));
   const scan: Scan = { now, isId: isIdIn(ids), memo };
@@ -404,4 +492,5 @@ export function parseBoardRoute(hash: string): BoardRoute | undefined {
   }
 }
 
-export const boardHash = (open?: string): string => "#/asks" + (open ? "/" + encodeURIComponent(open) : "");
+export const boardHash = (open?: string): string =>
+  "#/asks" + (open ? "/" + encodeURIComponent(open) : "");

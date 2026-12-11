@@ -23,7 +23,10 @@
   --proscenio-face: var(--z-utility);
   --proscenio-prose: var(--z-font);
   --proscenio-rule: 2px solid var(--z-accent);
-  background-image: repeating-conic-gradient(color-mix(in srgb, var(--z-ink) 7%, transparent) 0% 25%, transparent 0% 50%);
+  background-image: repeating-conic-gradient(
+    color-mix(in srgb, var(--z-ink) 7%, transparent) 0% 25%,
+    transparent 0% 50%
+  );
   background-size: 6px 6px;
 }
 
@@ -71,7 +74,11 @@
   letter-spacing: 0.01em;
   color: var(--accent-ink);
 }
-[data-theme="registro"] .z2-kpis { gap: 1px; overflow: hidden; border-block: 1px solid var(--z-line); }
+[data-theme="registro"] .z2-kpis {
+  gap: 1px;
+  overflow: hidden;
+  border-block: 1px solid var(--z-line);
+}
 [data-theme="registro"] .z2-kpi {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "l" "v" "n";
@@ -82,11 +89,28 @@
   background: none;
   box-shadow: 1px 0 0 var(--z-rule), 0 1px 0 var(--z-rule);
 }
-[data-theme="registro"] .z2-kpis.z2-kpi-cards { gap: var(--z-space-3); overflow: visible; border-block: 0; }
-[data-theme="registro"] .z2-kpi-cards > .z2-kpi { background: var(--z-ground-2); border: 1px solid var(--z-rule); box-shadow: none; }
+[data-theme="registro"] .z2-kpis.z2-kpi-cards {
+  gap: var(--z-space-3);
+  overflow: visible;
+  border-block: 0;
+}
+[data-theme="registro"] .z2-kpi-cards > .z2-kpi {
+  background: var(--z-ground-2);
+  border: 1px solid var(--z-rule);
+  box-shadow: none;
+}
 [data-theme="registro"] .z2-kpi .z2-kv,
-[data-theme="registro"] .z2-kpi .z2-kn { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-theme="registro"] .z2-kpi .z2-kl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-theme="registro"] .z2-kpi .z2-kn {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-theme="registro"] .z2-kpi .z2-kl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 [data-theme="registro"] .z2-kpi .z2-kv { font-weight: 650; letter-spacing: -0.01em; }
 [data-theme="registro"] .z2-kpi .z2-kn { font-size: var(--z-fs-sm); }
 [data-theme="registro"] .z2-kpi .z2-spark { color: var(--z-muted); }
@@ -96,7 +120,13 @@
 }
 
 .z2-capacity { display: grid; gap: var(--z-space-3); }
-.z2-capacity > header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--z-space-3); }
+.z2-capacity > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--z-space-3);
+}
 .z2-capacity dl { margin: 0; display: grid; gap: var(--z-space-3); }
 .z2-capacity dl > div { display: grid; gap: var(--z-space-1); }
 .z2-capacity dt { color: var(--z-muted); font-size: var(--z-fs-sm); }
@@ -109,7 +139,11 @@
 .z2-capacity-state[data-state="error"] { color: var(--z-fail); }
 .z2-capacity-value { font-size: var(--z-fs-lg); font-variant-numeric: lining-nums tabular-nums; }
 .z2-capacity-value[data-available="false"] { color: var(--z-muted); }
-.z2-capacity-account { font-family: var(--z-mono); font-size: var(--z-fs-sm); overflow-wrap: anywhere; }
+.z2-capacity-account {
+  font-family: var(--z-mono);
+  font-size: var(--z-fs-sm);
+  overflow-wrap: anywhere;
+}
 .z2-capacity-grid { display: grid; gap: var(--z-space-5); }
 @container z2-panel (min-width: 44rem) {
   .z2-capacity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -128,7 +162,9 @@
   border-bottom: 1px solid var(--z-rule);
 }
 
-:root[data-theme="registro"] { scroll-padding-top: calc(var(--z-sticky-h, 0px) + var(--z-space-3)); }
+:root[data-theme="registro"] {
+  scroll-padding-top: calc(var(--z-sticky-h, 0px) + var(--z-space-3));
+}
 
 .z2-seg {
   flex-wrap: wrap;
@@ -787,8 +823,12 @@ tr[data-tip-text] td:first-child,
 
 [data-theme="registro"] .z2-scroll {
   background:
-    linear-gradient(to right, var(--z-ground-2) 40%, transparent) left center / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--z-ground-2) 40%, transparent) right center / 2.5rem 100% no-repeat local,
-    linear-gradient(to right, color-mix(in srgb, var(--z-ink) 26%, transparent), transparent) left center / 0.8rem 100% no-repeat scroll,
-    linear-gradient(to left, color-mix(in srgb, var(--z-ink) 26%, transparent), transparent) right center / 0.8rem 100% no-repeat scroll;
+    linear-gradient(to right, var(--z-ground-2) 40%, transparent)
+      left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--z-ground-2) 40%, transparent)
+      right center / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--z-ink) 26%, transparent), transparent)
+      left center / 0.8rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--z-ink) 26%, transparent), transparent)
+      right center / 0.8rem 100% no-repeat scroll;
 }

@@ -4,7 +4,10 @@ import { endpointUrl, edgeSession, sessionProbe } from "figaro-forms/auth";
 
 export function liveDoor(host: HTMLElement): AriaClient {
   return new AriaClient({
-    dial: webSocketDial({ url: () => endpointUrl(host.getAttribute("data-endpoint") || "rpc"), credential: edgeSession() }),
+    dial: webSocketDial({
+      url: () => endpointUrl(host.getAttribute("data-endpoint") || "rpc"),
+      credential: edgeSession(),
+    }),
     pageBytes: 24000,
     sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
   });

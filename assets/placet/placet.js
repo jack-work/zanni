@@ -9,7 +9,10 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/;
+  var CONTROL = new RegExp('[' + [
+    '\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u00ad\\u061c\\u180e',
+    '\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff\\ufff9-\\ufffb'
+  ].join('') + ']');
   var CONTROL_ALL = new RegExp(CONTROL.source, 'g');
 
   function reveal(text) {
@@ -17,7 +20,8 @@
     CONTROL_ALL.lastIndex = 0;
     while ((m = CONTROL_ALL.exec(s))) {
       if (m.index > last) parts.push({ plain: s.slice(last, m.index) });
-      parts.push({ mark: 'U+' + ('0000' + m[0].charCodeAt(0).toString(16).toUpperCase()).slice(-4) });
+      var hex = m[0].charCodeAt(0).toString(16).toUpperCase();
+      parts.push({ mark: 'U+' + ('0000' + hex).slice(-4) });
       last = m.index + 1;
     }
     if (last < s.length) parts.push({ plain: s.slice(last) });
@@ -69,7 +73,11 @@
   function parseRoute(hash) {
     var m = /^#\/r\/([^/]+)\/([^/]+)$/.exec(hash || '');
     if (!m) return null;
-    try { return { filing: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]) }; } catch (e) { return null; }
+    try {
+      return { filing: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]) };
+    } catch (e) {
+      return null;
+    }
   }
 
   function parseJSON(text) {
@@ -80,22 +88,28 @@
     if (line.op !== 'set' || line.current == null) return '';
     var a = parseJSON(line.current), b = parseJSON(line.new);
     if (!a.ok || !b.ok) return '';
-    if (typeof a.value === 'number' && typeof b.value === 'number') return a.value + ' to ' + b.value;
+    if (typeof a.value === 'number' && typeof b.value === 'number') {
+      return a.value + ' to ' + b.value;
+    }
     if (Array.isArray(a.value) && Array.isArray(b.value)) {
-      var seen = function (v, x) { return v.some(function (y) { return JSON.stringify(y) === JSON.stringify(x); }); };
+      var json = function (x) { return JSON.stringify(x); };
+      var seen = function (v, x) { return v.some(function (y) { return json(y) === json(x); }); };
       var add = b.value.filter(function (x) { return !seen(a.value, x); });
       var drop = a.value.filter(function (x) { return !seen(b.value, x); });
       if (!add.length && !drop.length) return 'no change';
       var out = [];
-      if (add.length) out.push('adds ' + add.map(function (x) { return JSON.stringify(x); }).join(', '));
-      if (drop.length) out.push('removes ' + drop.map(function (x) { return JSON.stringify(x); }).join(', '));
+      if (add.length) out.push('adds ' + add.map(json).join(', '));
+      if (drop.length) out.push('removes ' + drop.map(json).join(', '));
       return out.join('; ');
     }
     return '';
   }
 
   function patchSignature(req) {
-    return JSON.stringify([req.hash, req.refusal || '', !!req.applied, !!req.at_succession, req.reason || '', req.raw || '', req.expires || '', req.lines || []]);
+    return JSON.stringify([
+      req.hash, req.refusal || '', !!req.applied, !!req.at_succession,
+      req.reason || '', req.raw || '', req.expires || '', req.lines || []
+    ]);
   }
 
   function mount(host, opts) {
@@ -106,7 +120,9 @@
     var doFetch = opts.fetch || function (u, o) { return win.fetch(u, o); };
     var now = opts.now || function () { return Date.now(); };
     var pollMs = opts.poll || 3000;
-    var state = { loaded: false, error: '', requests: [], admin: '', seenAt: 0, failures: 0, sig: '' };
+    var state = {
+      loaded: false, error: '', requests: [], admin: '', seenAt: 0, failures: 0, sig: ''
+    };
     var detail = null;
     var timers = { poll: 0, tick: 0 };
     var listeners = [];
@@ -169,12 +185,19 @@
     function paintLive() {
       var s = liveState();
       host.setAttribute('data-state', s);
-      var word = s === 'live' ? 'Live' : s === 'loading' ? 'Connecting' : (state.loaded ? 'Offline' : 'Unavailable');
+      var word = s === 'live' ? 'Live'
+        : s === 'loading' ? 'Connecting'
+        : state.loaded ? 'Offline' : 'Unavailable';
       if (liveWord.textContent !== word) liveWord.textContent = word;
-      liveAge.textContent = s === 'stale' && state.seenAt ? 'last seen ' + age(now() - state.seenAt) + ' ago' : state.admin ? 'signed in as ' + state.admin : '';
+      liveAge.textContent = s === 'stale' && state.seenAt
+        ? 'last seen ' + age(now() - state.seenAt) + ' ago'
+        : state.admin ? 'signed in as ' + state.admin : '';
       host.classList.toggle('placet-stale', s === 'stale');
       var disabled = s !== 'live';
-      Array.prototype.forEach.call(foot.querySelectorAll('button[data-act]'), function (b) { b.disabled = disabled || !!(detail && detail.busy) || !!(detail && detail.changed && b.dataset.act === 'approve'); });
+      var busy = !!(detail && detail.busy), changed = !!(detail && detail.changed);
+      Array.prototype.forEach.call(foot.querySelectorAll('button[data-act]'), function (b) {
+        b.disabled = disabled || busy || (changed && b.dataset.act === 'approve');
+      });
       Array.prototype.forEach.call(main.querySelectorAll('[data-expires]'), function (n) {
         var t = Number(n.getAttribute('data-expires'));
         var text = relative(t, now());
@@ -186,7 +209,8 @@
     function findReq() {
       if (!detail) return null;
       for (var i = 0; i < state.requests.length; i++) {
-        if (state.requests[i].filing === detail.filing && state.requests[i].id === detail.id) return state.requests[i];
+        var r = state.requests[i];
+        if (r.filing === detail.filing && r.id === detail.id) return r;
       }
       return null;
     }
@@ -199,7 +223,8 @@
       h.tabIndex = -1;
       var out = [h];
       if (!state.loaded) {
-        out.push(el('p', 'placet-note', state.error ? 'Could not load requests: ' + state.error : 'Loading requests.'));
+        var note = state.error ? 'Could not load requests: ' + state.error : 'Loading requests.';
+        out.push(el('p', 'placet-note', note));
         if (state.error) {
           var retry = el('button', 'placet-button z2-control', 'Try again');
           retry.type = 'button';
@@ -208,7 +233,8 @@
         }
       } else if (!state.requests.length) {
         out.push(el('p', 'placet-empty', 'Nothing waiting.'));
-        out.push(el('p', 'placet-note', 'Checked at ' + new Date(state.seenAt).toLocaleTimeString() + '.'));
+        var checked = new Date(state.seenAt).toLocaleTimeString();
+        out.push(el('p', 'placet-note', 'Checked at ' + checked + '.'));
       } else {
         var ul = el('ul', 'placet-rows');
         sortRequests(state.requests).forEach(function (r) { ul.appendChild(rowFor(r)); });
@@ -228,7 +254,10 @@
 
     function sentence(r) {
       var s = el('span', 'placet-sentence');
-      s.append(el('span', 'placet-who', label(r, 'filer') || 'unknown filer'), doc.createTextNode(' asks: '), el('span', 'placet-verb', r.verb || 'unknown request'));
+      s.append(
+        el('span', 'placet-who', label(r, 'filer') || 'unknown filer'),
+        doc.createTextNode(' asks: '),
+        el('span', 'placet-verb', r.verb || 'unknown request'));
       if (r.target) {
         s.append(doc.createTextNode(' on '), el('span', 'placet-who', label(r, 'target')));
       }
@@ -251,7 +280,8 @@
       var set = firstSet(r);
       if (set) {
         var pv = el('span', 'placet-preview');
-        pv.append(el('code', 'placet-code', set.key), doc.createTextNode(' '), el('code', 'placet-code placet-new', set.new));
+        pv.append(el('code', 'placet-code', set.key), doc.createTextNode(' '),
+          el('code', 'placet-code placet-new', set.new));
         meta.appendChild(pv);
       }
       meta.appendChild(el('span', 'placet-word', stateWord(r)));
@@ -275,8 +305,9 @@
       if (line.op === 'set') {
         li.appendChild(el('code', 'placet-code placet-new placet-value', line.new));
         var now_ = el('div', 'placet-now');
-        if (line.current == null) now_.append(el('span', 'placet-was-label', 'now'), el('span', 'placet-unset', 'not set'));
-        else now_.append(el('span', 'placet-was-label', 'now'), el('code', 'placet-code placet-was', line.current));
+        now_.append(el('span', 'placet-was-label', 'now'), line.current == null
+          ? el('span', 'placet-unset', 'not set')
+          : el('code', 'placet-code placet-was', line.current));
         li.appendChild(now_);
         var d = delta(line);
         if (d) li.appendChild(el('div', 'placet-delta', d));
@@ -294,7 +325,10 @@
       h.tabIndex = -1;
       h.appendChild(sentence(r));
       var meta = el('p', 'placet-facts');
-      meta.append(el('span', null, 'request '), el('code', 'placet-code', r.id), el('span', null, ' on '), el('code', 'placet-code', r.filing), el('span', null, ' at version ' + r.version));
+      meta.append(
+        el('span', null, 'request '), el('code', 'placet-code', r.id),
+        el('span', null, ' on '), el('code', 'placet-code', r.filing),
+        el('span', null, ' at version ' + r.version));
       var out = [back, h, meta];
       var t = expiryOf(r);
       if (!isNaN(t)) {
@@ -307,7 +341,8 @@
       if (detail.changed) {
         var ch = el('div', 'placet-banner placet-changed');
         ch.setAttribute('role', 'alert');
-        ch.appendChild(el('p', null, 'This request changed since you opened it. The patch below is the new one. Read it before approving.'));
+        ch.appendChild(el('p', null, 'This request changed since you opened it. '
+          + 'The patch below is the new one. Read it before approving.'));
         var ack = el('button', 'placet-button z2-control', 'I have read the new patch');
         ack.type = 'button';
         on(ack, 'click', function () { detail.changed = false; renderDetail(detail.shown); });
@@ -320,20 +355,25 @@
       (r.lines || []).forEach(function (l) { ol.appendChild(patchLine(l, r.id)); });
       out.push(ol);
       if (r.at_succession) out.push(el('p', 'placet-note', 'Takes effect at the next succession.'));
-      if (r.applied) out.push(el('p', 'placet-note', 'Already applied: approving only removes the request.'));
+      if (r.applied) {
+        out.push(el('p', 'placet-note', 'Already applied: approving only removes the request.'));
+      }
       var hd = el('details', 'placet-hash');
       var sm = el('summary');
-      sm.append(el('span', null, 'sha256 '), el('strong', 'placet-code', (r.hash || '').slice(0, 12)));
+      sm.append(el('span', null, 'sha256 '),
+        el('strong', 'placet-code', (r.hash || '').slice(0, 12)));
       hd.append(sm, el('code', 'placet-code placet-full', r.hash || ''));
       out.push(hd);
       if (r.reason) {
         var q = el('blockquote', 'placet-quote');
-        q.append(el('p', 'placet-quote-label', 'Filer\u2019s reason, unverified'), el('p', 'placet-quote-body', r.reason));
+        q.append(el('p', 'placet-quote-label', 'Filer\u2019s reason, unverified'),
+          el('p', 'placet-quote-body', r.reason));
         out.push(q);
       }
       if (r.raw) {
         var rd = el('details', 'placet-rawbox');
-        rd.append(el('summary', null, 'Filer\u2019s raw request, unverified'), el('pre', 'placet-raw', r.raw));
+        rd.append(el('summary', null, 'Filer\u2019s raw request, unverified'),
+          el('pre', 'placet-raw', r.raw));
         out.push(rd);
       }
       main.replaceChildren.apply(main, out);
@@ -378,7 +418,8 @@
       back.href = '#/';
       var h = el('h1', 'placet-h1', 'This request is gone');
       h.tabIndex = -1;
-      main.replaceChildren(back, h, el('p', 'placet-note', 'It was decided, withdrawn or expired. Nothing more to do here.'));
+      main.replaceChildren(back, h,
+        el('p', 'placet-note', 'It was decided, withdrawn or expired. Nothing more to do here.'));
       setTitle();
       paintLive();
       return h;
@@ -391,7 +432,9 @@
       detail.result.replaceChildren();
       put(detail.result, message);
       if (!keepBar) {
-        Array.prototype.forEach.call(foot.querySelectorAll('.placet-actions'), function (n) { n.remove(); });
+        Array.prototype.forEach.call(foot.querySelectorAll('.placet-actions'), function (n) {
+          n.remove();
+        });
         foot.appendChild(back);
       }
     }
@@ -404,29 +447,38 @@
       d.result.replaceChildren();
       put(d.result, kind === 'approve' ? 'Approving.' : 'Denying.');
       paintLive();
-      var url = base + '/requests/' + encodeURIComponent(shown.filing) + '/' + encodeURIComponent(shown.id) + '/' + kind;
+      var url = base + '/requests/' + encodeURIComponent(shown.filing) + '/'
+        + encodeURIComponent(shown.id) + '/' + kind;
       var body = JSON.stringify({ hash: shown.hash, version: shown.version, token: shown.token });
       call('POST', url, body).then(function (res) {
         d.busy = false;
         if (detail !== d) return;
         var j = res.json || {};
         if (res.status === 200) {
-          state.requests = state.requests.filter(function (x) { return keyOf(x) !== keyOf(shown); });
+          state.requests = state.requests.filter(function (x) {
+            return keyOf(x) !== keyOf(shown);
+          });
           finish((kind === 'approve' ? 'Approved. ' : 'Denied. ') + (j.result || ''), 'ok');
           setTitle();
         } else if (res.status === 409) {
-          finish('Refused: ' + (j.error || j.result || 'the request changed') + (j.result && j.error ? ' (' + j.result + ')' : ''), 'warn', true);
+          var why = j.error || j.result || 'the request changed';
+          var suffix = j.result && j.error ? ' (' + j.result + ')' : '';
+          finish('Refused: ' + why + suffix, 'warn', true);
           poll(true);
         } else if (res.status === 403) {
-          finish('This page is stale or the session ended. Reload it, nothing was changed.', 'warn', true);
+          finish('This page is stale or the session ended. Reload it, nothing was changed.',
+            'warn', true);
         } else {
-          finish('Not sent: ' + (j.error || ('HTTP ' + res.status)) + '. Nothing was changed.', 'warn', true);
+          var reason = j.error || ('HTTP ' + res.status);
+          finish('Not sent: ' + reason + '. Nothing was changed.', 'warn', true);
         }
         paintLive();
       }, function (err) {
         d.busy = false;
         if (detail !== d) return;
-        finish('No answer from the server (' + (err && err.message ? err.message : 'network') + '). Check the list before trying again.', 'warn', true);
+        var cause = err && err.message ? err.message : 'network';
+        finish('No answer from the server (' + cause + '). Check the list before trying again.',
+          'warn', true);
         poll(true);
         paintLive();
       });
@@ -435,7 +487,10 @@
     function call(method, url, body) {
       var ctl = typeof win.AbortController === 'function' ? new win.AbortController() : null;
       var timer = ctl ? win.setTimeout(function () { ctl.abort(); }, 10000) : 0;
-      var init = { method: method, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } };
+      var init = {
+        method: method, credentials: 'same-origin', cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      };
       if (body != null) {
         init.body = body;
         init.headers['Content-Type'] = 'application/json';
@@ -455,7 +510,9 @@
       var h;
       if (!rt) h = renderList();
       else {
-        detail = { filing: rt.filing, id: rt.id, busy: false, changed: false, shown: null, result: null };
+        detail = {
+          filing: rt.filing, id: rt.id, busy: false, changed: false, shown: null, result: null
+        };
         var r = findReq();
         if (r) {
           detail.shown = r;
@@ -473,7 +530,12 @@
     }
 
     function apply(payload) {
-      var list = Array.isArray(payload && payload.requests) ? payload.requests.filter(function (r) { return r && typeof r.filing === 'string' && typeof r.id === 'string'; }) : null;
+      var listed = function (r) {
+        return r && typeof r.filing === 'string' && typeof r.id === 'string';
+      };
+      var list = Array.isArray(payload && payload.requests)
+        ? payload.requests.filter(listed)
+        : null;
       if (!list) throw new Error('unexpected answer');
       var sig = JSON.stringify(list);
       var first = !state.loaded;
@@ -512,7 +574,9 @@
         inflight = true;
         call('GET', base + '/requests').then(function (res) {
           inflight = false;
-          if (res.status !== 200) throw new Error(res.json && res.json.error ? res.json.error : 'HTTP ' + res.status);
+          if (res.status !== 200) {
+            throw new Error(res.json && res.json.error ? res.json.error : 'HTTP ' + res.status);
+          }
           apply(res.json);
         }).catch(function (e) {
           inflight = false;
@@ -523,7 +587,8 @@
         }).then(function () {
           if (destroyed) return;
           var hidden = doc.visibilityState === 'hidden';
-          var wait = hidden ? 15000 : Math.min(15000, pollMs * Math.pow(2, Math.min(state.failures, 3)));
+          var backoff = pollMs * Math.pow(2, Math.min(state.failures, 3));
+          var wait = hidden ? 15000 : Math.min(15000, backoff);
           timers.poll = win.setTimeout(function () { poll(false); }, wait);
         });
       };

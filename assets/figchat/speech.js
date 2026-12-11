@@ -29,8 +29,11 @@
   }
 
   function chunks(text) {
-    var all = new Uint8Array(sine(seconds(text), 300 + (String(text).length % 7) * 40)), size = 4800, out = [];
-    for (var at = 0; at < all.length; at += size) out.push(all.slice(at, Math.min(all.length, at + size)).buffer);
+    var all = new Uint8Array(sine(seconds(text), 300 + (String(text).length % 7) * 40));
+    var size = 4800, out = [];
+    for (var at = 0; at < all.length; at += size) {
+      out.push(all.slice(at, Math.min(all.length, at + size)).buffer);
+    }
     return out;
   }
 
@@ -48,7 +51,10 @@
   }
 
   function none() {
-    return { open: function () { return { voice: function () {}, cancel: function () {}, close: function () {} }; } };
+    var quiet = function () {};
+    return {
+      open: function () { return { voice: quiet, cancel: quiet, close: quiet }; }
+    };
   }
 
   function mock(opts) {
@@ -68,20 +74,29 @@
           busy = true;
           job(function () { busy = false; schedule(pump, 0); });
         }
+        function key(t) { return keyOf(store, ctx.aria, t.turn); }
         function speak(t, node, cursor, text) {
           var list = chunks(text);
           queue.push(function (done) {
             if (closed || t.cancelled) { done(); return; }
             if (!t.started) {
               t.started = true;
-              h.start({ aria: ctx.aria, turn: t.turn, key: keyOf(store, ctx.aria, t.turn), format: FORMAT.format, rate: FORMAT.rate, bits: FORMAT.bits, channels: FORMAT.channels, node: node, cursor: cursor });
+              h.start({
+                aria: ctx.aria, turn: t.turn, key: key(t),
+                format: FORMAT.format, rate: FORMAT.rate, bits: FORMAT.bits,
+                channels: FORMAT.channels,
+                node: node, cursor: cursor
+              });
             }
             var i = 0;
             (function next() {
               if (closed || t.cancelled) { done(); return; }
               if (i >= list.length) { done(); return; }
               var pcm = list[i++];
-              h.chunk({ aria: ctx.aria, turn: t.turn, node: node, cursor: cursor, offset: t.offset, bytes: pcm.byteLength, pcm: pcm });
+              h.chunk({
+                aria: ctx.aria, turn: t.turn, node: node, cursor: cursor,
+                offset: t.offset, bytes: pcm.byteLength, pcm: pcm
+              });
               t.offset += pcm.byteLength;
               schedule(next, gap);
             }());
@@ -90,12 +105,18 @@
         }
         function finish(t) {
           queue.push(function (done) {
-            if (!closed && !t.cancelled && t.started) h.end({ aria: ctx.aria, turn: t.turn, key: keyOf(store, ctx.aria, t.turn) });
+            if (!closed && !t.cancelled && t.started) {
+              h.end({ aria: ctx.aria, turn: t.turn, key: key(t) });
+            }
             done();
           });
           pump();
         }
         var baseline = null;
+        function say(t, node, text) {
+          spoken.push({ aria: ctx.aria, turn: t.turn, node: node, text: text });
+          speak(t, node, t.turn + '.' + (node + 1), text);
+        }
         function feed(t, it, settled) {
           var text = it.text || '', fed = t.fed[it.node] || 0;
           if (!on) { t.fed[it.node] = text.length; return; }
@@ -104,12 +125,12 @@
             if (cut < 0) break;
             var piece = text.slice(fed, cut).trim();
             fed = cut;
-            if (piece) { spoken.push({ aria: ctx.aria, turn: t.turn, node: it.node, text: piece }); speak(t, it.node, t.turn + '.' + (it.node + 1), piece); }
+            if (piece) say(t, it.node, piece);
           }
           if (settled && fed < text.length) {
             var tail = text.slice(fed).trim();
             fed = text.length;
-            if (tail) { spoken.push({ aria: ctx.aria, turn: t.turn, node: it.node, text: tail }); speak(t, it.node, t.turn + '.' + (it.node + 1), tail); }
+            if (tail) say(t, it.node, tail);
           }
           t.fed[it.node] = fed;
         }
@@ -118,7 +139,9 @@
           if (!baseline) { baseline = {}; models.forEach(function (m) { baseline[m.turn] = 1; }); }
           models.forEach(function (m) {
             if (baseline[m.turn]) return;
-            var t = turns[m.turn] || (turns[m.turn] = { turn: m.turn, fed: {}, offset: 0, started: false, cancelled: false, ended: false });
+            var t = turns[m.turn] || (turns[m.turn] = {
+              turn: m.turn, fed: {}, offset: 0, started: false, cancelled: false, ended: false
+            });
             if (t.ended) return;
             var over = !m.open;
             m.items.forEach(function (it) { if (it.kind === 'prose') feed(t, it, over); });
@@ -126,7 +149,9 @@
             t.ended = true;
             if (m.end && (m.end.kind === 'error' || m.end.text === 'interrupted')) {
               t.cancelled = true;
-              if (t.started) h.cancel({ aria: ctx.aria, turn: t.turn, key: keyOf(store, ctx.aria, t.turn), why: 'interrupt' });
+              if (t.started) {
+                h.cancel({ aria: ctx.aria, turn: t.turn, key: key(t), why: 'interrupt' });
+              }
             } else finish(t);
           });
         });
@@ -134,14 +159,27 @@
         return {
           voice: function (v) {
             on = !!v;
-            if (!on) Object.keys(turns).forEach(function (k) { if (turns[k].started && !turns[k].cancelled && !turns[k].ended) { turns[k].cancelled = true; h.cancel({ aria: ctx.aria, turn: turns[k].turn, key: keyOf(store, ctx.aria, turns[k].turn), why: 'client' }); } });
+            if (on) return;
+            Object.keys(turns).forEach(function (k) {
+              var t = turns[k];
+              if (!t.started || t.cancelled || t.ended) return;
+              t.cancelled = true;
+              h.cancel({ aria: ctx.aria, turn: t.turn, key: key(t), why: 'client' });
+            });
           },
-          cancel: function () { Object.keys(turns).forEach(function (k) { turns[k].cancelled = true; }); },
+          cancel: function () {
+            Object.keys(turns).forEach(function (k) { turns[k].cancelled = true; });
+          },
           close: function () { closed = true; off(); }
         };
       }
     };
   }
+
+  var RELAYED = {
+    'audio.start': 'start', 'audio.end': 'end', 'audio.cancel': 'cancel',
+    'audio.stored': 'stored', error: 'error'
+  };
 
   function gateway(opts) {
     opts = opts || {};
@@ -149,16 +187,27 @@
     var Socket = opts.WebSocket || (win && win.WebSocket);
     var base = opts.url || 'audio';
     var wait = opts.backoff || function (n) { return Math.min(10000, 500 * Math.pow(2, n)); };
-    var timers = { set: opts.setTimeout || function (f, ms) { return win.setTimeout(f, ms); }, clear: opts.clearTimeout || function (t) { win.clearTimeout(t); } };
+    var timers = {
+      set: opts.setTimeout || function (f, ms) { return win.setTimeout(f, ms); },
+      clear: opts.clearTimeout || function (t) { win.clearTimeout(t); }
+    };
     function urlFor(aria) {
-      var u = new URL(base.replace(/\/$/, '') + '/' + encodeURIComponent(aria), opts.base || win.document.baseURI);
-      if (opts.session) u.searchParams.set('session', typeof opts.session === 'function' ? opts.session() : opts.session);
+      var root = base.replace(/\/$/, '') + '/' + encodeURIComponent(aria);
+      var u = new URL(root, opts.base || win.document.baseURI);
+      if (opts.session) {
+        var session = typeof opts.session === 'function' ? opts.session() : opts.session;
+        u.searchParams.set('session', session);
+      }
       u.protocol = u.protocol === 'https:' ? 'wss:' : u.protocol === 'http:' ? 'ws:' : u.protocol;
       return u.href;
     }
     return {
       open: function (ctx, h) {
-        var sock = null, on = false, closed = false, attempts = 0, timer = 0, pending = null, asks = [];
+        var sock = null, on = false, closed = false, attempts = 0, timer = 0;
+        var pending = null, asks = [];
+        function sendCancel() {
+          if (sock) try { sock.send(JSON.stringify({ type: 'cancel' })); } catch (e) {}
+        }
         function dial() {
           if (closed || !on || sock) return;
           var s = new Socket(urlFor(ctx.aria));
@@ -172,17 +221,21 @@
             if (typeof ev.data === 'string') {
               var f = parseFrame(ev.data);
               if (!f) return;
-              if (f.type === 'ready' && h.ready) h.ready(f);
-              else if (f.type === 'audio.start' && h.start) h.start(Object.assign({ aria: ctx.aria }, f));
+              if (f.type === 'ready') { if (h.ready) h.ready(f); }
               else if (f.type === 'audio.chunk') pending = f;
-              else if (f.type === 'audio.end' && h.end) h.end(Object.assign({ aria: ctx.aria }, f));
-              else if (f.type === 'audio.cancel' && h.cancel) h.cancel(Object.assign({ aria: ctx.aria }, f));
-              else if (f.type === 'audio.stored' && h.stored) h.stored(Object.assign({ aria: ctx.aria }, f));
-              else if (f.type === 'error' && h.error) h.error(Object.assign({ aria: ctx.aria }, f));
+              else {
+                var name = RELAYED[f.type];
+                if (name && h[name]) h[name](Object.assign({ aria: ctx.aria }, f));
+              }
             } else if (pending && ev.data instanceof ArrayBuffer && h.chunk) {
               var c = pending;
               pending = null;
-              if (ev.data.byteLength % 2 === 0) h.chunk({ aria: ctx.aria, turn: c.turn, node: c.node, chars: c.chars, cursor: c.cursor, offset: c.offset, bytes: c.bytes, pcm: ev.data });
+              if (ev.data.byteLength % 2 === 0) {
+                h.chunk({
+                  aria: ctx.aria, turn: c.turn, node: c.node, chars: c.chars, cursor: c.cursor,
+                  offset: c.offset, bytes: c.bytes, pcm: ev.data
+                });
+              }
             }
           });
           s.addEventListener('close', function () {
@@ -196,13 +249,20 @@
           voice: function (v) {
             on = !!v;
             if (on) dial();
-            else if (sock) { try { sock.send(JSON.stringify({ type: 'cancel' })); } catch (e) {} sock.close(); sock = null; }
+            else if (sock) {
+              sendCancel();
+              sock.close();
+              sock = null;
+            }
           },
-          cancel: function () { if (sock) try { sock.send(JSON.stringify({ type: 'cancel' })); } catch (e) {} },
+          cancel: sendCancel,
           say: function (turn) {
             var ask = JSON.stringify({ type: 'say', turn: turn });
             on = true;
-            if (sock && sock.readyState === 1) { try { sock.send(ask); return; } catch (e) { return; } }
+            if (sock && sock.readyState === 1) {
+              try { sock.send(ask); } catch (e) {}
+              return;
+            }
             asks.push(ask);
             dial();
           },
@@ -217,5 +277,8 @@
     };
   }
 
-  return { FORMAT: FORMAT, mock: mock, none: none, gateway: gateway, chunks: chunks, seconds: seconds, sentences: sentences, keyOf: keyOf };
+  return {
+    FORMAT: FORMAT, mock: mock, none: none, gateway: gateway,
+    chunks: chunks, seconds: seconds, sentences: sentences, keyOf: keyOf
+  };
 }));

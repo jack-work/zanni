@@ -40,7 +40,8 @@
         if (!s) return { left: x, top: y, zIndex: z };
         var sel = "#" + slotId;
         var ruleText = sel + " { left: " + x + "px; top: " + y + "px; z-index: " + z + "; }";
-        if (indices[slotId] != null && s.cssRules[indices[slotId]] && s.cssRules[indices[slotId]].selectorText === sel) {
+        var at = indices[slotId] != null ? s.cssRules[indices[slotId]] : null;
+        if (at && at.selectorText === sel) {
           var st = s.cssRules[indices[slotId]].style;
           st.setProperty("left", x + "px");
           st.setProperty("top", y + "px");
@@ -68,7 +69,10 @@
     var quiet = 0;
     var storeKey = opts.storeKey || "z2.tips";
     var enabled = opts.enabled !== false;
-    try { if (typeof localStorage !== "undefined" && localStorage.getItem(storeKey) === "off") enabled = false; } catch (_) {}
+    try {
+      var off = typeof localStorage !== "undefined" && localStorage.getItem(storeKey) === "off";
+      if (off) enabled = false;
+    } catch (_) {}
     var held = 0;
     var lastPointer = "mouse";
     var rules = createRuleManager();
@@ -76,15 +80,28 @@
     var stack = [];
     var intentTimer = 0;
     var pendingTarget = null;
-    var nowFn = opts.now || function () { return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now(); };
-    var raf = opts.raf || (typeof requestAnimationFrame === "function" ? requestAnimationFrame : function (fn) { return setTimeout(fn, 16); });
-    var caf = opts.caf || (typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : clearTimeout);
+    var nowFn = opts.now || function () {
+      return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+    };
+    var raf = opts.raf || (typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame
+      : function (fn) { return setTimeout(fn, 16); });
+    var caf = opts.caf
+      || (typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : clearTimeout);
 
     function anchorBox(el) {
       var r = el.getBoundingClientRect();
       var row = el.closest && el.closest("[role=button], tr, li, .z2-kpi");
       var rr = row && row !== el ? row.getBoundingClientRect() : r;
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, rowTop: Math.min(r.top, rr.top), rowBottom: Math.max(r.bottom, rr.bottom) };
+      return {
+        left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+        rowTop: Math.min(r.top, rr.top), rowBottom: Math.max(r.bottom, rr.bottom)
+      };
+    }
+
+    function stickyHeight() {
+      var css = getComputedStyle(document.documentElement);
+      return parseFloat(css.getPropertyValue("--z-sticky-h")) || 0;
     }
 
     function clampPosition(rect, tipW, tipH, depth) {
@@ -92,9 +109,11 @@
       var vh = typeof window !== "undefined" && window.innerHeight ? window.innerHeight : 800;
       var margin = 8;
       if (vw <= 520 && rect.rowBottom != null) {
-        var inset = typeof document !== "undefined" ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z-sticky-h")) || 0 : 0;
+        var inset = typeof document !== "undefined" ? stickyHeight() : 0;
         var below = vh - margin - tipH;
-        var sheetTop = rect.rowBottom + margin <= below ? below : Math.max(inset + margin, rect.rowTop - tipH - margin);
+        var sheetTop = rect.rowBottom + margin <= below
+          ? below
+          : Math.max(inset + margin, rect.rowTop - tipH - margin);
         return { left: margin, top: Math.max(margin, sheetTop) };
       }
       var left = rect.left + depth * 12;
@@ -126,7 +145,10 @@
         if (entry.leaveTimer) clearTimeout(entry.leaveTimer);
         if (entry.swapTimer) clearTimeout(entry.swapTimer);
         if (entry.node && entry.node.parentNode) entry.node.parentNode.removeChild(entry.node);
-        if (entry.describes && entry.describes.removeAttribute && entry.describes.getAttribute("aria-describedby") === entry.slotId) entry.describes.removeAttribute("aria-describedby");
+        var d = entry.describes;
+        if (d && d.removeAttribute && d.getAttribute("aria-describedby") === entry.slotId) {
+          d.removeAttribute("aria-describedby");
+        }
       }
     }
 
@@ -139,6 +161,15 @@
       entry.timerFill.setAttribute("width", "200");
       entry.badge.textContent = entry.pinned ? "PINNED · Esc" : "LOCKED · drag · Esc";
       entry.closeBtn.hidden = false;
+    }
+
+    function leaveSoon(entry) {
+      scheduleLeave(entry, entry.locked ? bridgeGrace : 120);
+    }
+
+    function intentDelay() {
+      var warm = stack.length || nowFn() - lastClose < skipDelay;
+      return warm ? Math.min(hoverIntent, 60) : hoverIntent;
     }
 
     function scheduleLeave(entry, delay) {
@@ -160,14 +191,16 @@
       if (tmplId && typeof document !== "undefined" && document.getElementById) {
         var tmpl = document.getElementById(tmplId);
         if (tmpl) {
-          var titleAttr = target.getAttribute("data-tip-title") || tmpl.getAttribute("data-title") || "";
+          var titleAttr = target.getAttribute("data-tip-title")
+            || tmpl.getAttribute("data-title") || "";
           var frag = tmpl.content ? tmpl.content.cloneNode(true) : tmpl.cloneNode(true);
           return { title: titleAttr, body: frag };
         }
       }
       var text = target.getAttribute && target.getAttribute("data-tip-text");
       if (text) {
-        var own = (target.getAttribute("aria-label") || target.textContent || "").replace(/\s+/g, " ").trim();
+        var own = (target.getAttribute("aria-label") || target.textContent || "")
+          .replace(/\s+/g, " ").trim();
         if (own.length > 48 || own === text) own = "";
         return {
           title: target.getAttribute("data-tip-title") || own,
@@ -230,9 +263,19 @@
     }
 
     function placeEntry(entry) {
-      var r = entry.node.getBoundingClientRect ? entry.node.getBoundingClientRect() : { width: 280, height: 140 };
-      var p = clampPosition(entry.anchorRect || { left: 24, top: 24, bottom: 44, right: 120 }, r.width || 280, r.height || 140, entry.depth);
+      var r = entry.node.getBoundingClientRect
+        ? entry.node.getBoundingClientRect()
+        : { width: 280, height: 140 };
+      var anchor = entry.anchorRect || { left: 24, top: 24, bottom: 44, right: 120 };
+      var p = clampPosition(anchor, r.width || 280, r.height || 140, entry.depth);
       entry.coords = rules.place(entry.slotId, p.left, p.top, 40 + entry.depth);
+    }
+
+    function dropSwap(entry) {
+      if (!entry.swapTimer) return;
+      clearTimeout(entry.swapTimer);
+      entry.swapTimer = 0;
+      entry.pendingSwap = null;
     }
 
     function refill(entry, cfg, spec) {
@@ -251,7 +294,7 @@
       var cur = stack[depth];
       if (cur && cur.key === cfg.key) {
         cancelAncestorsLeave(depth);
-        if (cur.swapTimer) { clearTimeout(cur.swapTimer); cur.swapTimer = 0; cur.pendingSwap = null; }
+        dropSwap(cur);
         if (cfg.pin) lockEntry(cur, true);
         return cur;
       }
@@ -294,9 +337,13 @@
       tip.dataset.depth = String(depth);
       tip.dataset.locked = "false";
 
-      var timerSvg = svgEl("svg", { viewBox: "0 0 200 3", preserveAspectRatio: "none", class: "z2-tip-timer", "aria-hidden": "true" });
+      var timerSvg = svgEl("svg", {
+        viewBox: "0 0 200 3", preserveAspectRatio: "none",
+        class: "z2-tip-timer", "aria-hidden": "true"
+      });
       var timerBg = svgEl("rect", { x: 0, y: 0, width: 200, height: 3, class: "z2-tip-timer-bg" });
-      var timerFill = svgEl("rect", { x: 0, y: 0, width: 0, height: 3, class: "z2-tip-timer-fill" });
+      var timerFill = svgEl("rect",
+        { x: 0, y: 0, width: 0, height: 3, class: "z2-tip-timer-fill" });
       timerSvg.append(timerBg, timerFill);
 
       var inner = el("div", "z2-tip-inner");
@@ -356,13 +403,15 @@
       tip.addEventListener("pointerenter", function () {
         entry.hovered = true;
         cancelAncestorsLeave(entry.depth);
-        if (entry.swapTimer) { clearTimeout(entry.swapTimer); entry.swapTimer = 0; entry.pendingSwap = null; }
+        dropSwap(entry);
       });
       head.addEventListener("pointerdown", function (ev) {
-        if (!entry.locked || ev.button !== 0 || (ev.target.closest && ev.target.closest(".z2-tip-close"))) return;
+        var onClose = ev.target.closest && ev.target.closest(".z2-tip-close");
+        if (!entry.locked || ev.button !== 0 || onClose) return;
         ev.preventDefault();
         ev.stopPropagation();
-        var sx = ev.clientX, sy = ev.clientY, ox = entry.coords.left, oy = entry.coords.top, frame = 0, lx = sx, ly = sy;
+        var sx = ev.clientX, sy = ev.clientY, ox = entry.coords.left, oy = entry.coords.top;
+        var frame = 0, lx = sx, ly = sy;
         if (head.setPointerCapture) head.setPointerCapture(ev.pointerId);
         tip.classList.add("z2-dragging");
         lockEntry(entry, true);
@@ -400,9 +449,7 @@
         }
       });
 
-      var tipRect = tip.getBoundingClientRect ? tip.getBoundingClientRect() : { width: 280, height: 140 };
-      var placed = clampPosition(cfg.anchorRect || { left: 24, top: 24, bottom: 44, right: 120 }, tipRect.width || 280, tipRect.height || 140, depth);
-      entry.coords = rules.place(slotId, placed.left, placed.top, 40 + depth);
+      placeEntry(entry);
 
       stack.push(entry);
       if (cfg.anchor && cfg.anchor.setAttribute && cfg.anchor.removeAttribute) {
@@ -419,7 +466,9 @@
       var cur = target;
       while (cur && cur !== document) {
         if (bindings.has(cur)) return cur;
-        if (cur.getAttribute && (cur.getAttribute("data-tip") || cur.getAttribute("data-tip-text"))) return cur;
+        var tipped = cur.getAttribute
+          && (cur.getAttribute("data-tip") || cur.getAttribute("data-tip-text"));
+        if (tipped) return cur;
         cur = cur.parentNode;
       }
       return null;
@@ -428,7 +477,8 @@
     function depthForTrigger(trigger) {
       var cur = trigger;
       while (cur && cur !== document) {
-        if (cur.classList && cur.classList.contains("z2-tip") && cur.dataset && cur.dataset.depth != null) {
+        var isTip = cur.classList && cur.classList.contains("z2-tip");
+        if (isTip && cur.dataset && cur.dataset.depth != null) {
           return Number(cur.dataset.depth) + 1;
         }
         cur = cur.parentNode;
@@ -442,7 +492,9 @@
       if (depth > 0 && stack[depth - 1] && !stack[depth - 1].locked) return null;
       var spec = buildContentFromElement(trigger);
       if (!spec) return null;
-      var rect = trigger.getBoundingClientRect ? anchorBox(trigger) : { left: 20, top: 20, bottom: 40, right: 100 };
+      var rect = trigger.getBoundingClientRect
+        ? anchorBox(trigger)
+        : { left: 20, top: 20, bottom: 40, right: 100 };
       return openEntry({
         key: trigger,
         depth: depth,
@@ -457,7 +509,8 @@
     if (typeof document !== "undefined" && document.addEventListener) {
       var pressTimer = 0;
       var isAction = function (t) {
-        return Boolean(t && t.matches && t.matches("button, a[href], select, input, [role=button]") && !(t.classList && t.classList.contains("z2-term")));
+        var control = t && t.matches && t.matches("button, a[href], select, input, [role=button]");
+        return Boolean(control && !(t.classList && t.classList.contains("z2-term")));
       };
       document.addEventListener("pointerdown", function (e) {
         held = e.buttons || 1;
@@ -480,8 +533,12 @@
         clearTimeout(intentTimer);
         pendingTarget = null;
       }, true);
-      document.addEventListener("pointerup", function (e) { held = e.buttons || 0; clearTimeout(pressTimer); }, true);
-      document.addEventListener("pointercancel", function () { held = 0; clearTimeout(pressTimer); }, true);
+      var release = function () { held = 0; clearTimeout(pressTimer); };
+      document.addEventListener("pointerup", function (e) {
+        held = e.buttons || 0;
+        clearTimeout(pressTimer);
+      }, true);
+      document.addEventListener("pointercancel", release, true);
       document.addEventListener("contextmenu", function () { held = 0; }, true);
 
       document.addEventListener("pointerover", function (e) {
@@ -495,7 +552,7 @@
           pendingTarget = null;
           if (held || !enabled) return;
           triggerEnter(trig, false);
-        }, stack.length || nowFn() - lastClose < skipDelay ? Math.min(hoverIntent, 60) : hoverIntent);
+        }, intentDelay());
       });
 
       document.addEventListener("pointerout", function (e) {
@@ -559,7 +616,7 @@
         var trig = findTrigger(e.target);
         if (!trig) return;
         for (var i = 0; i < stack.length; i++) {
-          if (stack[i].anchor === trig) scheduleLeave(stack[i], stack[i].locked ? bridgeGrace : 120);
+          if (stack[i].anchor === trig) leaveSoon(stack[i]);
         }
       });
 
@@ -578,9 +635,7 @@
             if (entry.anchor && entry.anchor.getBoundingClientRect) {
               entry.anchorRect = anchorBox(entry.anchor);
             }
-            var r = entry.node.getBoundingClientRect ? entry.node.getBoundingClientRect() : { width: 280, height: 140 };
-            var p = clampPosition(entry.anchorRect || { left: 24, top: 24, bottom: 44, right: 120 }, r.width || 280, r.height || 140, entry.depth);
-            entry.coords = rules.place(entry.slotId, p.left, p.top, 40 + entry.depth);
+            placeEntry(entry);
           });
         };
         window.addEventListener("resize", reclamp);
@@ -614,7 +669,10 @@
       },
       setEnabled: function (on) {
         enabled = Boolean(on);
-        try { if (typeof localStorage !== "undefined") localStorage.setItem(storeKey, enabled ? "on" : "off"); } catch (_) {}
+        try {
+          var mode = enabled ? "on" : "off";
+          if (typeof localStorage !== "undefined") localStorage.setItem(storeKey, mode);
+        } catch (_) {}
         if (!enabled) {
           for (var i = stack.length - 1; i >= 0; i--) if (!stack[i].pinned) closeFrom(i);
         }
@@ -628,8 +686,8 @@
       leaveGroup: function (group) {
         for (var i = 0; i < stack.length; i++) {
           if (stack[i].group === group) {
-            if (stack[i].swapTimer) { clearTimeout(stack[i].swapTimer); stack[i].swapTimer = 0; stack[i].pendingSwap = null; }
-            scheduleLeave(stack[i], stack[i].locked ? bridgeGrace : 120);
+            dropSwap(stack[i]);
+            leaveSoon(stack[i]);
           }
         }
       },

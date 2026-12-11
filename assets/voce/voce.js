@@ -20,7 +20,10 @@
     var view = ArrayBuffer.isView(data)
       ? new DataView(data.buffer, data.byteOffset, data.byteLength)
       : new DataView(data);
-    if (view.byteLength % 2) throw new RangeError('PCM frame of ' + view.byteLength + ' bytes is not whole 16-bit samples');
+    if (view.byteLength % 2) {
+      var bytes = view.byteLength;
+      throw new RangeError('PCM frame of ' + bytes + ' bytes is not whole 16-bit samples');
+    }
     var out = new Float32Array(view.byteLength / 2);
     for (var i = 0; i < out.length; i++) out[i] = view.getInt16(i * 2, true) / 32768;
     return out;
@@ -38,9 +41,18 @@
     muted: { end: 'idle', fail: 'lost' },
     draining: { drained: 'idle', stop: 'idle' },
     idle: { play: 'loading', start: 'live', locked: 'muted' },
-    loading: { playing: 'playing', pause: 'paused', expired: 'expired', error: 'error', start: 'live', locked: 'muted' },
-    playing: { pause: 'paused', ended: 'idle', expired: 'expired', error: 'error', start: 'live', locked: 'muted' },
-    paused: { play: 'loading', playing: 'playing', ended: 'idle', expired: 'expired', error: 'error', start: 'live', locked: 'muted' },
+    loading: {
+      playing: 'playing', pause: 'paused', expired: 'expired', error: 'error',
+      start: 'live', locked: 'muted'
+    },
+    playing: {
+      pause: 'paused', ended: 'idle', expired: 'expired', error: 'error',
+      start: 'live', locked: 'muted'
+    },
+    paused: {
+      play: 'loading', playing: 'playing', ended: 'idle', expired: 'expired', error: 'error',
+      start: 'live', locked: 'muted'
+    },
     error: { play: 'loading', start: 'live', locked: 'muted' },
     lost: { ready: 'idle' },
     expired: {}
@@ -58,7 +70,9 @@
   }
 
   function supported(format) {
-    return !!format && format.format === 'pcm' && (format.bits == null || format.bits === 16) && (format.channels == null || format.channels === 1);
+    return !!format && format.format === 'pcm'
+      && (format.bits == null || format.bits === 16)
+      && (format.channels == null || format.channels === 1);
   }
 
   function queue(ctx, out, opts) {
@@ -66,7 +80,9 @@
     var rate = opts.rate || RATE;
     var jitter = opts.jitter == null ? JITTER : opts.jitter;
     var prebuffer = opts.prebuffer || 0;
-    var q = { next: 0, origin: -1, chunks: 0, samples: 0, underruns: 0, ended: false, stopped: false };
+    var q = {
+      next: 0, origin: -1, chunks: 0, samples: 0, underruns: 0, ended: false, stopped: false
+    };
     var sources = [];
     var held = [];
     var heldSeconds = 0;
@@ -155,7 +171,11 @@
       var AC = win.AudioContext || win.webkitAudioContext;
       if (!AC) return null;
       if (!e.ctx) {
-        try { e.ctx = new AC({ sampleRate: RATE, latencyHint: 'interactive' }); } catch (x) { e.ctx = new AC(); }
+        try {
+          e.ctx = new AC({ sampleRate: RATE, latencyHint: 'interactive' });
+        } catch (x) {
+          e.ctx = new AC();
+        }
         e.out = e.ctx.createGain();
         e.out.connect(e.ctx.destination);
       }
@@ -211,7 +231,15 @@
     engine(win || self).hold(on);
   }
 
-  var NOTES = { live: 'speaking', draining: 'speaking', expired: 'audio expired', error: 'audio unavailable', lost: 'audio unavailable' };
+  var NOTES = {
+    live: 'speaking', draining: 'speaking', expired: 'audio expired',
+    error: 'audio unavailable', lost: 'audio unavailable'
+  };
+  var IDLE = ['idle', 'paused', 'muted', 'expired', 'error', 'lost'];
+  var UNPLAYABLE = ['expired', 'none', 'muted', 'lost'];
+  var UNSEEKABLE = ['live', 'draining', 'muted', 'expired', 'lost'];
+  var SPEAKING = ['live', 'draining'];
+  var BUSY = ['live', 'draining', 'loading', 'playing'];
   var ACTIONS = { live: 'Stop', draining: 'Stop', loading: 'Pause', playing: 'Pause' };
 
   function create(doc, opts) {
@@ -271,7 +299,8 @@
 
     function paint() {
       if (destroyed) return;
-      if (state === 'draining' && live && eng.ctx && eng.ctx.currentTime > live.next + 0.25) { go('drained'); return; }
+      var past = live && eng.ctx && eng.ctx.currentTime > live.next + 0.25;
+      if (state === 'draining' && past) { go('drained'); return; }
       var at = position();
       var known = duration > 0 && isFinite(duration);
       var liveNow = state === 'live' || state === 'draining';
@@ -291,8 +320,8 @@
       var action = ACTIONS[state] || 'Play';
       button.setAttribute('aria-label', action);
       button.setAttribute('data-act', action.toLowerCase());
-      button.disabled = state === 'expired' || state === 'none' || state === 'muted' || state === 'lost' || (!audioId && !ACTIONS[state]);
-      seek.disabled = !(duration > 0) || !audioId || state === 'live' || state === 'draining' || state === 'muted' || state === 'expired' || state === 'lost';
+      button.disabled = UNPLAYABLE.indexOf(state) >= 0 || (!audioId && !ACTIONS[state]);
+      seek.disabled = !(duration > 0) || !audioId || UNSEEKABLE.indexOf(state) >= 0;
       var text = pending ? 'queued' : (NOTES[state] || '');
       if (note.textContent !== text) note.textContent = text;
       var ticking = state === 'live' || state === 'draining' || state === 'playing';
@@ -305,7 +334,7 @@
       var next = transition(state, event);
       if (next === state) return false;
       state = next;
-      if (state === 'idle' || state === 'paused' || state === 'muted' || state === 'expired' || state === 'error' || state === 'lost') eng.release(api);
+      if (IDLE.indexOf(state) >= 0) eng.release(api);
       dress();
       if (opts.change) opts.change(state, event);
       return true;
@@ -327,7 +356,7 @@
       if (destroyed || !audioId) return;
       var id = audioId;
       var check = opts.status ? opts.status(id) : Promise.resolve(0);
-      Promise.resolve(check).then(function (status) { return status; }, function () { return 0; }).then(function (status) {
+      Promise.resolve(check).then(null, function () { return 0; }).then(function (status) {
         if (destroyed || id !== audioId) return;
         dropMedia();
         go(status === 404 || status === 410 ? 'expired' : 'error');
@@ -416,7 +445,9 @@
       dragging = false;
       seekTo(Number(seek.value) / 1000 * duration);
     }
-    ['change', 'pointerup', 'pointercancel', 'blur'].forEach(function (name) { seek.addEventListener(name, commit); });
+    ['change', 'pointerup', 'pointercancel', 'blur'].forEach(function (name) {
+      seek.addEventListener(name, commit);
+    });
 
     var api = {
       el: box,
@@ -425,10 +456,14 @@
       duration: function () { return duration; },
       position: position,
       stats: function () {
-        return live ? { chunks: live.chunks, samples: live.samples, underruns: live.underruns, seconds: live.seconds(), pending: live.pending() } : null;
+        if (!live) return null;
+        return {
+          chunks: live.chunks, samples: live.samples, underruns: live.underruns,
+          seconds: live.seconds(), pending: live.pending()
+        };
       },
-      speaking: function () { return state === 'live' || state === 'draining'; },
-      busy: function () { return state === 'live' || state === 'draining' || state === 'loading' || state === 'playing'; },
+      speaking: function () { return SPEAKING.indexOf(state) >= 0; },
+      busy: function () { return BUSY.indexOf(state) >= 0; },
       resume: resume,
       start: function (format) {
         if (!pending && eng.busy(api)) {
@@ -442,7 +477,13 @@
         live = null;
         if (!supported(format) || !eng.running()) { go('locked'); return false; }
         var prebuffer = opts.prebuffer == null ? (eng.lead || PREBUFFER) : opts.prebuffer;
-        live = queue(eng.ctx, eng.out, { rate: format.rate || RATE, jitter: opts.jitter == null && prebuffer ? LEAD : opts.jitter, prebuffer: prebuffer, starved: function () { if (eng.starved) eng.starved(); }, drained: function () { go('drained'); } });
+        live = queue(eng.ctx, eng.out, {
+          rate: format.rate || RATE,
+          jitter: opts.jitter == null && prebuffer ? LEAD : opts.jitter,
+          prebuffer: prebuffer,
+          starved: function () { if (eng.starved) eng.starved(); },
+          drained: function () { go('drained'); }
+        });
         eng.claim(api);
         go('start');
         return state === 'live';
