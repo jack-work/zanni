@@ -1,0 +1,15 @@
+{
+  "about": "?theme= and ?scheme= on a site's address: which look the page switches to, given the theme it already wears",
+  "rows": [
+    { "name": "no query keeps the site's look", "search": "", "worn": "registro", "want": {} },
+    { "name": "tree on a registro site", "search": "?theme=tree", "worn": "registro", "want": { "theme": "tree" } },
+    { "name": "every theme the tokens build is reachable", "search": "?theme=band", "worn": "tree", "want": { "theme": "band" } },
+    { "name": "figaro", "search": "?theme=figaro", "worn": "registro", "want": { "theme": "figaro" } },
+    { "name": "the theme already worn loads nothing", "search": "?theme=tree", "worn": "tree", "want": {} },
+    { "name": "an unknown theme is ignored", "search": "?theme=plum", "worn": "registro", "want": {} },
+    { "name": "a prototype key is not a theme", "search": "?theme=constructor", "worn": "registro", "want": {} },
+    { "name": "scheme alone", "search": "?scheme=light", "worn": "tree", "want": { "scheme": "light" } },
+    { "name": "theme and scheme together", "search": "?rev=abc&theme=tree&scheme=dark", "worn": "registro", "want": { "theme": "tree", "scheme": "dark" } },
+    { "name": "an unknown scheme is ignored", "search": "?scheme=sepia", "worn": "registro", "want": {} }
+  ]
+}

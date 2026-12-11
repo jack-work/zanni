@@ -1,4 +1,5 @@
 import "./tree.css";
+import "../look/wear";
 import "../../../assets/strati/strati.js";
 import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
