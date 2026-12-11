@@ -75,5 +75,16 @@
   "5": {"$value": {"value": 16, "unit": "px"}},
   "6": {"$value": {"value": 24, "unit": "px"}},
   "7": {"$value": {"value": 32, "unit": "px"}}
+ },
+ "color": {
+  "$type": "color",
+  "graph": {
+   "$description": "the tree's graph stage: deep forest, not the oxblood stage the other themes share",
+   "ground": {"$value": {"colorSpace": "srgb", "components": [0.0431, 0.0784, 0.051], "hex": "#0B140D"}},
+   "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.0745, 0.1255, 0.0863], "hex": "#132016"}},
+   "line": {"$value": {"colorSpace": "srgb", "components": [0.1804, 0.2706, 0.1922], "hex": "#2E4531"}},
+   "ink": {"$value": {"colorSpace": "srgb", "components": [0.9098, 0.9216, 0.8392], "hex": "#E8EBD6"}},
+   "muted": {"$value": {"colorSpace": "srgb", "components": [0.6392, 0.6902, 0.5882], "hex": "#A3B096"}}
+  }
  }
 }

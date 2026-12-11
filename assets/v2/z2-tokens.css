@@ -150,6 +150,11 @@
   --z-space-7: 32px;
 }
 [data-theme="tree"] {
+  --z-graph-ground: #0B140D;
+  --z-graph-ground-2: #132016;
+  --z-graph-line: #2E4531;
+  --z-graph-ink: #E8EBD6;
+  --z-graph-muted: #A3B096;
   --z-ground: light-dark(#EEF1E3, #0F1A12);
   --z-ground-2: light-dark(#E2E8D2, #172719);
   --z-ink: light-dark(#142417, #E8EBD6);
