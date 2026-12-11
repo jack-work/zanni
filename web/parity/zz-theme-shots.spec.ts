@@ -53,3 +53,44 @@ for (const q of ["", "?scheme=light", "?theme=registro"]) {
     await page.screenshot({ path: `${OUT}/tree-${tag}-${info.project.name}.png` });
   });
 }
+
+import { IssueStory, STORY_ROOTS } from "../test/support/issue-story";
+const TQ = "?theme=tree&scheme=dark";
+async function look(page: import("@playwright/test").Page) {
+  return page.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.dataset.scheme, getComputedStyle(document.body).backgroundColor]);
+}
+test("order issues tree dark", async ({ page }, info) => {
+  const core = mock.create({ step: 1, history: 0 }) as MockCore & { setForm(id: string, root: object): void };
+  const story = new IssueStory({ setForm: (id, root) => core.setForm(id, root) });
+  for (let i = 0; i < 3; i++) story.next();
+  await fakeRpc(page, core);
+  await page.goto(`${order}/${TQ}&roots=${STORY_ROOTS}#/issues`);
+  await page.locator(".ord-status[data-link='live']").waitFor();
+  await page.locator(".oi-row").first().waitFor();
+  await page.locator(".oi-row").first().click();
+  await page.waitForTimeout(1200);
+  console.log("issues", info.project.name, JSON.stringify(await look(page)), await page.locator(".oi-row").count());
+  await page.screenshot({ path: `${OUT}/order-issues-tree-dark-${info.project.name}.png` });
+});
+test("order asks tree dark", async ({ page }, info) => {
+  const roles = structuredClone(fixture.roles);
+  const crown = roles.find((r: any) => r.id === "@c0de0001c0de0001c0de0001c0de0001");
+  crown.form.comms = { pending: { "widget-keys": "Rotate the widget keys. Asked 11-18 09:xx.", "zanni-pick": "Pick A or B for zanni c0ffee4 (11-25 14:xx).", undated: "Say yes or no to the undated thing." } };
+  const core = mock.create({ step: 120, pageBytes: 24000, roles, topology: fixture.topology });
+  await page.clock.setFixedTime(new Date("2026-11-25T20:30:00Z"));
+  await fakeRpc(page, core);
+  await page.goto(`${order}/${TQ}`);
+  await page.locator(".ord-status[data-link='live']").waitFor();
+  await page.waitForTimeout(1500);
+  console.log("asks", info.project.name, JSON.stringify(await look(page)), (await page.locator("main").innerText()).slice(0, 80).replace(/\n/g, " | "));
+  await page.screenshot({ path: `${OUT}/order-asks-tree-dark-${info.project.name}.png` });
+});
+test("command map tree dark", async ({ page }, info) => {
+  await page.goto("file://" + new URL("../../examples/ordine.html", import.meta.url).pathname);
+  await page.evaluate(() => { document.documentElement.dataset.theme = "tree"; document.documentElement.dataset.scheme = "dark"; });
+  await page.locator(".ordine-shell:not([hidden])").waitFor();
+  await page.getByRole("button", { name: "Command map" }).click();
+  await page.waitForTimeout(1200);
+  console.log("map", info.project.name, JSON.stringify(await look(page)));
+  await page.screenshot({ path: `${OUT}/order-map-tree-dark-${info.project.name}.png` });
+});
