@@ -774,12 +774,12 @@ var albero = (function () {
       zoomAt(zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
     if (lens) listen(still, 'change', () => { held = false; fit(); bend(); });
-    let seen = { w: 0, h: 0 };
+    let seen = null;
     function resized() {
-      const w = viewport.clientWidth, h = viewport.clientHeight;
-      const bar = fill && seen.w && w === seen.w && Math.abs(h - seen.h) < 120;
-      seen = { w, h };
-      if (bar) applyCamera();
+      const size = { width: viewport.clientWidth, height: viewport.clientHeight };
+      const change = { kind: 'resize', from: seen, to: size, fill };
+      seen = size;
+      if (reframe(change) === 'keep') applyCamera();
       else scheduleFit();
     }
     const observer = new win.ResizeObserver(resized);
@@ -803,7 +803,15 @@ var albero = (function () {
     };
   }
 
-  return { mount };
+  function reframe(change) {
+    if (change.kind === 'pick') return 'keep';
+    if (change.kind !== 'resize' || !change.from) return 'fit';
+    const { from, to } = change;
+    const bar = to.width === from.width && Math.abs(to.height - from.height) < 120;
+    return change.fill && bar ? 'keep' : 'fit';
+  }
+
+  return { mount, reframe };
 }());
 if (typeof self !== 'undefined') {
   self.albero = albero;

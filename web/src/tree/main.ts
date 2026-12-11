@@ -206,9 +206,8 @@ function draw(picked: string | undefined): void {
     },
   });
   map.drawLines(picked, strati.mergeSegments);
-  if (fitted) return;
+  if (albero.reframe({ kind: fitted ? "pick" : "show" }) === "fit") map.scheduleFit();
   fitted = true;
-  map.scheduleFit();
 }
 
 function hashId(): string {

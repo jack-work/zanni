@@ -3,7 +3,10 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const albero = require("../../assets/albero/albero.js") as { mount(doc: Document, options?: object): any };
+const albero = require("../../assets/albero/albero.js") as {
+  mount(doc: Document, options?: object): any;
+  reframe(change: object): string;
+};
 const strati = require("../../assets/strati/strati.js") as { mergeSegments(edges: object[]): object[] };
 interface CardCase {
   readonly name: string;
@@ -34,11 +37,24 @@ interface FitCase {
   readonly opens: { zoom: string; whole: boolean };
 }
 
-const { cards, lines, focus, fit } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as {
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+interface CameraCase {
+  readonly name: string;
+  readonly change?: Record<string, unknown>;
+  readonly mounted?: { from: Size; to: Size };
+  readonly camera: "keep" | "fit";
+}
+
+const { cards, lines, focus, fit, camera } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as {
   cards: CardCase[];
   lines: LineCase[];
   focus: FocusCase[];
   fit: FitCase[];
+  camera: CameraCase[];
 };
 const lente = require("../../assets/albero/lente.js") as { create(options?: object): object };
 
@@ -121,5 +137,36 @@ describe("albero's first fit through the lens", () => {
     });
     expect({ zoom: map.controls[1].textContent, whole }).toEqual(opens);
     map.detach();
+  });
+});
+
+describe("albero keeps or refits the camera after a change", () => {
+  it.each(camera)("$name", ({ change, mounted, camera: want }) => {
+    if (change) {
+      expect(albero.reframe(change)).toBe(want);
+      return;
+    }
+    const seen: (() => void)[] = [];
+    (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      constructor(fn: () => void) { seen.push(fn); }
+      observe() {}
+      disconnect() {}
+    };
+    let size = mounted!.from;
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = ((fn: FrameRequestCallback) => { fn(0); return 1; }) as typeof raf;
+    const map = albero.mount(document, { fill: true, minFit: 0.5, wholeFit: 0.2 });
+    Object.defineProperty(map.viewport, "clientWidth", { get: () => size.width });
+    Object.defineProperty(map.viewport, "clientHeight", { get: () => size.height });
+    const nodes = [0, 1, 2, 3].map((i) => ({ id: "c0de-" + i, kind: "lead", x: i * 260, y: i * 200, width: 236, height: 164 }));
+    map.show({ width: 1040, height: 800, nodes, edges: [], segments: [], junctions: [], groups: [], labels: [] });
+    map.drawCards(null, { node: (box: { id: string }) => map.card({ id: box.id, title: box.id, line: "", onPick: () => {} }, box) });
+    seen.forEach((fn) => fn());
+    const before = map.scene.style.transform;
+    size = mounted!.to;
+    seen.forEach((fn) => fn());
+    expect(map.scene.style.transform === before ? "keep" : "fit").toBe(want);
+    map.detach();
+    window.requestAnimationFrame = raf;
   });
 });

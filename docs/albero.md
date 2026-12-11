@@ -93,6 +93,11 @@ map.fit();
   lens bends everything else hard (floor `magnifyFloor`, .2). A second tap or
   Escape glides back. `viewport.dataset.magnified` is `'true'` meanwhile; Fit
   and the whole button drop it.
+- `albero.reframe(change)` is the camera's rule after a change: `{ kind: 'show' }`
+  fits, `{ kind: 'pick' }` keeps the camera, and `{ kind: 'resize', from, to,
+  fill }` keeps it only for a fill map whose width is unchanged and whose
+  height moved under 120 px (a phone's URL bar), else refits. The map applies
+  it to every resize it sees; a page asks it before refitting on a redraw.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 
