@@ -1,13 +1,19 @@
 var albero = (function () {
   'use strict';
 
+  const lente = typeof require === 'function'
+    ? require('./lente.js')
+    : (typeof self !== 'undefined' ? (self.lente || (self.zanni && self.zanni.lente)) : null);
+
   function mount(doc, options = {}) {
     const win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
     const ready = options.ready || (() => true),
       sheetHeight = options.sheet || (() => graph.height);
     const minFit = options.minFit ?? .55, wholeFit = options.wholeFit ?? minFit;
-    let floor = minFit;
-    const lens = options.lens || null, fill = !!(options.fill || lens);
+    let floor = minFit, whole = false;
+    const lens = options.lens || null;
+    const filling = options.fillWhen ? win.matchMedia(options.fillWhen) : null;
+    const fill = () => !!(options.fill || lens) && (!filling || filling.matches);
     const readable = options.readable || 0;
     let graph = null, zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, restoring = false;
     const listeners = [];
@@ -73,6 +79,7 @@ var albero = (function () {
         () => {
           held = false;
           floor = wholeFit;
+          whole = true;
           fit();
         },
         'z2-btn',
@@ -92,6 +99,12 @@ var albero = (function () {
       cards = el('div');
     scene.append(groups, lines, cards);
     viewport.append(scene);
+    function marked() {
+      const on = fill();
+      viewport.classList.toggle('ordine-fill', on);
+      return on;
+    }
+    marked();
 
     function room() {
       return {
@@ -105,10 +118,10 @@ var albero = (function () {
       const r = room();
       return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     }
-    const lensOn = () => !!lens && !still.matches;
+    const lensOn = () => !!lens && fill() && !still.matches;
     function boundPan() {
       if (!graph || !viewport.clientWidth) return;
-      if (fill) {
+      if (fill()) {
         const f = focus();
         pan = {
           x: Math.min(f.x, Math.max(f.x - graph.width * zoom, pan.x)),
@@ -185,6 +198,23 @@ var albero = (function () {
           ? `translate(${c.x - b.x - b.width / 2}px,${c.y - b.y - b.height / 2}px) scale(${c.s})`
           : '';
       }
+      const regions = [...groups.children], marks = graph.groups || [];
+      [...marks, ...(graph.labels || [])].forEach((g, i) => {
+        const n = regions[i];
+        if (!n) return;
+        n.style.transformOrigin = '0 0';
+        if (!on) {
+          n.style.transform = '';
+          return;
+        }
+        const dx = w.x(g.x) - g.x, dy = w.y(g.y) - g.y;
+        const sx = (w.x(g.x + g.width) - w.x(g.x)) / g.width;
+        const sy = (w.y(g.y + g.height) - w.y(g.y)) / g.height;
+        const scale = i < marks.length
+          ? `${sx},${sy}`
+          : w.box({ x: g.x, y: g.y, width: 160, height: 24 }).s;
+        n.style.transform = `translate(${dx}px,${dy}px) scale(${scale})`;
+      });
       for (const n of lines.children) {
         const shape = shapeOf(n, graph.nodes);
         const pts = shape.points.map((p) =>
@@ -215,8 +245,8 @@ var albero = (function () {
               )
           : centre;
       const fitsOn = (axis, z) => {
-        const at = middle[axis], whole = axis === 'x' ? graph.width : graph.height;
-        const a = Math.max(at, whole - at) * z;
+        const at = middle[axis], extent = axis === 'x' ? graph.width : graph.height;
+        const a = Math.max(at, extent - at) * z;
         return (lensOn() ? lens.span(a, size, axis) : a) <= half[axis];
       };
       const fits = z => fitsOn('x', z) && fitsOn('y', z);
@@ -236,7 +266,6 @@ var albero = (function () {
           Math.min(1, (2 * half.x) / graph.width, (2 * half.y) / graph.height),
         );
         if (lensOn()) {
-          const whole = floor === wholeFit;
           const tune = z => {
             const least = whole ? .05 : Math.min(1, readable / z);
             for (const axis of ['x', 'y']) {
@@ -268,7 +297,10 @@ var albero = (function () {
     }
     function fit() {
       if (!graph || !ready() || !viewport.clientWidth) return;
-      if (fill) return fitFill();
+      if (marked()) {
+        if (viewport.style.height) viewport.style.height = '';
+        return fitFill();
+      }
       const room = Math.max(560, Math.min(920, win.innerHeight - 250));
       if (!held) {
         zoom = Math.max(
@@ -470,7 +502,7 @@ var albero = (function () {
     const tapSlop = 12;
     listen(viewport, 'pointerdown', e => {
       const onNode = !!e.target.closest('.ordine-node');
-      if ((onNode && !fill) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if ((onNode && !fill()) || (e.pointerType === 'mouse' && e.button !== 0)) return;
       draggedAt = 0;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (!onNode) viewport.setPointerCapture(e.pointerId);
@@ -534,7 +566,7 @@ var albero = (function () {
       applyCamera();
     });
     listen(viewport, 'wheel', e => {
-      if (!e.ctrlKey && fill) {
+      if (!e.ctrlKey && fill()) {
         e.preventDefault();
         const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX,
           dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
@@ -549,6 +581,14 @@ var albero = (function () {
       zoomAt(zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
     if (lens) listen(still, 'change', () => { held = false; fit(); bend(); });
+    if (filling) listen(filling, 'change', () => {
+      marked();
+      held = false;
+      whole = false;
+      floor = minFit;
+      fit();
+      bend();
+    });
     const observer = new win.ResizeObserver(scheduleFit);
     observer.observe(viewport);
     listen(win, 'resize', scheduleFit);

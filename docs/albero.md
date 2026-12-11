@@ -60,8 +60,13 @@ map.fit();
   allows, zooming out as far as `readable` itself if that keeps the whole
   sheet; when the sheet is still wider, `anchor()` (a node id) is centred and
   the sheet's top shown. The Fit button shows the whole sheet, however small.
-  Only transforms and stroke coordinates change per frame; no layout. Reduced
-  motion turns the lens off.
+  Group regions and labels follow the bend (a region by its warped corners, a
+  label by the local scale). Only transforms and stroke coordinates change
+  per frame; no layout. Reduced motion turns the lens off.
+- `fillWhen` (a media query) limits `fill` and the lens to while it matches:
+  outside it the map keeps the framed fit, unbent. The viewport carries the
+  class `ordine-fill` while filling, so a page can lay itself out around it.
+  Ordine passes `(max-width: 680px)`.
 - `map.detach()` removes every listener it added, including those a user added
   with `map.listen`.
 
