@@ -34,19 +34,36 @@ export interface Card {
   readonly height: number;
 }
 
+export interface Look {
+  readonly card: Card;
+  readonly gap: number;
+  readonly branchGap?: number;
+  readonly spouse?: number;
+}
+
+interface Seat {
+  readonly id: string;
+  readonly gen: number;
+  readonly kind?: string;
+}
+
 export function layoutInput(
-  nodes: readonly { readonly id: string; readonly gen: number }[],
+  nodes: readonly Seat[],
   edges: readonly (readonly [string, string])[],
   couples: readonly (readonly [string, string])[],
-  card: Card,
-  gap: number,
+  look: Look,
 ) {
+  const { card, gap } = look, small = look.spouse ?? 1;
+  const sized = (p: Seat) =>
+    p.kind === "spouse"
+      ? { width: Math.round(card.width * small), height: Math.round(card.height * small) }
+      : card;
   const perGen = new Map<number, number>();
   for (const p of nodes) perGen.set(p.gen, (perGen.get(p.gen) ?? 0) + 1);
   const widest = Math.max(...perGen.values());
   return {
     graph: {
-      nodes: nodes.map((p) => ({ id: p.id, ...card })),
+      nodes: nodes.map((p) => ({ id: p.id, ...sized(p) })),
       hubs: asHubs(familiesOf(edges, couples)),
     },
     options: {
@@ -54,6 +71,8 @@ export function layoutInput(
       width: widest * (card.width + gap) + 48,
       maxColumns: Infinity,
       nodeGap: gap,
+      branchGap: look.branchGap ?? gap,
+      rowAlign: "middle",
     },
   };
 }

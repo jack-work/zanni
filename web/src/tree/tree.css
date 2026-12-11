@@ -95,6 +95,17 @@ body.tree-page {
   .tree-map .tree-short { display: inline; }
 }
 .tree-map .ordine-node { will-change: transform; }
+.tree-map .ordine-spouse {
+  background: var(--z-card-spouse);
+  border-style: dashed;
+  border-color: var(--z-line);
+  box-shadow: var(--ordine-shadow);
+}
+.tree-map .ordine-spouse .ordine-pick { padding: 6px 10px 3px; }
+.tree-map .ordine-spouse .ordine-name { font-size: 22px; color: var(--z-ink); }
+.tree-map .ordine-spouse .ordine-rank { font-size: 16px; }
+.tree-map .ordine-spouse .ordine-summary { font-size: 14px; }
+.tree-map .ordine-spouse .ordine-fold { font-size: 13px; }
 .tree-map .ordine-pick:focus-visible, .tree-map .ordine-fold:focus-visible {
   outline-width: calc(3px / var(--ordine-zoom, 1));
   outline-offset: calc(-3px / var(--ordine-zoom, 1));

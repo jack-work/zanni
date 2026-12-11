@@ -24,7 +24,7 @@ interface Family {
 }
 
 const CARD = { width: 236, height: 164 };
-const GAP = 30;
+const LOOK = { card: CARD, gap: 30, branchGap: 96, spouse: 0.86 };
 const { albero, strati, lente } = globalThis as unknown as { albero: any; strati: any; lente: any };
 const host = document.getElementById("tree-map");
 const head = document.querySelector<HTMLElement>(".tree-head");
@@ -66,7 +66,7 @@ if (host && family && map) {
   stage.className = "ordine-stage";
   stage.append(map.viewport);
   host.append(bar, stage);
-  const input = layoutInput(family.nodes, family.edges, family.couples, CARD, GAP);
+  const input = layoutInput(family.nodes, family.edges, family.couples, LOOK);
   const laid = strati.layout(input.graph, input.options);
   map.show({
     ...laid,

@@ -27,7 +27,8 @@ SHOWN = {
     "ground": "getComputedStyle(document.body).backgroundColor",
     "ink": "getComputedStyle(document.body).color",
     "accent": "getComputedStyle(document.querySelector('.ordine-root')).backgroundColor",
-    "card": "getComputedStyle(document.querySelector('.ordine-node:not(.ordine-root)')).backgroundColor",
+    "card": "getComputedStyle(document.querySelector('.ordine-lead')).backgroundColor",
+    "spouse": "getComputedStyle(document.querySelector('.ordine-spouse')).backgroundColor",
 }
 
 
@@ -247,7 +248,7 @@ with sync_playwright() as p:
         check(drawn == setup["cards"], f"{name}: the map draws one card per person ({drawn})")
         zoom = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
         check(zoom == setup["zoom"], f"{name}: the first paint opens at {setup['zoom']} ({zoom})")
-        rows = pg.evaluate("new Set([...document.querySelectorAll('.ordine-node')].map(c => c.style.top)).size")
+        rows = pg.evaluate("new Set([...document.querySelectorAll('.ordine-node')].map(c => parseFloat(c.style.top) + parseFloat(c.style.height) / 2)).size")
         check(rows == setup["rows"], f"{name}: one row per generation ({rows})")
         inside = pg.evaluate("(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()")
         check(inside == setup["founderInPanel"], f"{name}: the founder's card is inside the panel at the first paint")
