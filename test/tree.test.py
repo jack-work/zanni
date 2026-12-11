@@ -84,10 +84,9 @@ def card(id):
     return f".ordine-node[data-role='{id}'] .ordine-pick"
 
 
-FOCUSED_PICK = """(() => {
+SMALLEST_PICK = """(() => {
   const picks = [...document.querySelectorAll('.ordine-pick')].map(b => b.getBoundingClientRect());
-  const r = picks.sort((a, b) => b.width * b.height - a.width * a.height)[0];
-  return { width: Math.round(r.width), height: Math.round(r.height) };
+  return { width: Math.round(Math.min(...picks.map(r => r.width))), height: Math.round(Math.min(...picks.map(r => r.height))) };
 })()"""
 
 PAN = "(() => { const m = /translate\\(([-\\d.e]+)px, ?([-\\d.e]+)px\\)/.exec(document.querySelector('.ordine-scene').style.transform); return { x: +m[1], y: +m[2] }; })()"
@@ -129,23 +128,35 @@ def keyboard(pg, name):
     check(k["ring"] >= KEYS["minRing"], f"{name}: its focus ring is at least {KEYS['minRing']} screen px ({k['ring']})")
 
 
+def mouse_drag(pg, start, by, steps=12):
+    pg.mouse.move(*start)
+    pg.mouse.down()
+    pg.mouse.move(start[0] + by["x"], start[1] + by["y"], steps=steps)
+    pg.mouse.up()
+
+
 def gesture(pg, name, g):
     target = kin(pg, g["card"])
     r = pg.locator(card(target)).bounding_box()
     start = (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
-    before = pg.evaluate(PAN)
-    touch_drag(pg, start, g["drag"])
+    before, hash = pg.evaluate(PAN), pg.evaluate("location.hash")
+    (touch_drag if g["input"] == "touch" else mouse_drag)(pg, start, g["move"])
+    if g.get("enterAfter"):
+        pg.focus(card(target))
+        pg.keyboard.press("Enter")
     pg.wait_for_timeout(300)
     after = pg.evaluate(PAN)
     moved = {"x": round(after["x"] - before["x"]), "y": round(after["y"] - before["y"])}
-    check(moved == g["pans"], f"{name}: a touch drag that starts on {g['card']} pans the canvas by {g['pans']} ({moved})")
-    check(pg.evaluate("location.hash") == "", f"{name}: the drag does not select the card ({pg.evaluate('location.hash')})")
-    if g["tapSelects"]:
-        pg.tap(card(target))
-        until(pg, f"location.hash === '#{target}'")
-        check(pg.evaluate("location.hash") == f"#{target}", f"{name}: a tap on {g['card']} selects it")
+    want = g["move"] if g["pans"] else {"x": 0, "y": 0}
+    what = f"{name}: a {g['input']} move of {g['move']} from {g['card']}"
+    check(moved == want, f"{what} pans the canvas by {want} ({moved})")
+    picked = pg.evaluate("location.hash") == f"#{target}"
+    check(picked == g["selects"], f"{what}{' then Enter' if g.get('enterAfter') else ''} {'selects' if g['selects'] else 'does not select'} it ({pg.evaluate('location.hash')})")
+    if picked:
         pg.keyboard.press("Escape")
         until(pg, f"location.hash === '#t-{target}'")
+    pg.locator(".ordine-tools > button").last.click()
+    pg.wait_for_timeout(300)
 
 
 with sync_playwright() as p:
@@ -173,8 +184,8 @@ with sync_playwright() as p:
         inside = pg.evaluate("(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()")
         check(inside == setup["founderInPanel"], f"{name}: the founder's card is inside the panel at the first paint")
         if setup["minTap"]:
-            near = pg.evaluate(FOCUSED_PICK)
-            check(near["width"] >= setup["minTap"] and near["height"] >= setup["minTap"], f"{name}: the button of the card at the focus is at least {setup['minTap']} px at the first paint ({near})")
+            small = pg.evaluate(SMALLEST_PICK)
+            check(small["width"] >= setup["minTap"] and small["height"] >= setup["minTap"], f"{name}: every card's button is at least {setup['minTap']} px at the first paint (smallest {small})")
         tips = pg.evaluate("document.querySelectorAll('.ordine-lines .ordine-tip').length")
         check(tips > 0, f"{name}: strokes end in arrow tips ({tips})")
 
@@ -194,8 +205,6 @@ with sync_playwright() as p:
 
         for g in (g for g in GESTURES if g["setup"] == name):
             gesture(pg, name, g)
-            pg.locator(".ordine-tools > button").last.click()
-            pg.wait_for_timeout(300)
 
         pg.locator(".ordine-tools > button").last.click()
         pg.wait_for_timeout(300)
