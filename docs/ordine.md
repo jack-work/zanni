@@ -161,6 +161,16 @@ one tile per role, and the selected tile carries the inspector inline. Find
 matches titles, charters, lane names and handles, fork handles and mantras;
 Enter selects a single match.
 
+On a phone (680 px and narrower) the command map fills the page under the
+mast and the bar, the way the family tree does: albero's `fillWhen` turns on
+its fill mode and the `lente` fisheye there, so the root opens in the middle
+at a readable size, cards further out shrink toward the edges, a drag that
+starts on a card pans, a tap selects, and Fit shows the whole sheet. The
+inspector rises as a sheet from the bottom. The mast, the heading and the
+legend give way to the map, and the bar is one slim row: the view tabs and
+Fit (pinch zooms). Wider than that the map keeps its framed
+panel, unbent, as before.
+
 The page wears the Scope registro: its tokens, buttons, segments, fields and
 `z2.tips` tooltips (`data-tip-text`), cards on `--z-ground-2` with an accent
 top edge, a gesso ground and rotolo scrollbars, light and dark. Type is

@@ -7,6 +7,9 @@ var ordine = (function () {
   const tree = typeof require === 'function'
     ? require('../albero/albero.js')
     : (typeof self !== 'undefined' ? (self.albero || (self.zanni && self.zanni.albero)) : null);
+  const lente = typeof require === 'function'
+    ? require('../albero/lente.js')
+    : (typeof self !== 'undefined' ? (self.lente || (self.zanni && self.zanni.lente)) : null);
 
   function hierarchy(model) {
     const roles = new Map(model.roles.map(r => [r.id, r]));
@@ -409,6 +412,10 @@ var ordine = (function () {
       label: 'Command map. Drag to pan. Use the buttons or pinch to zoom.',
       ready: () => view === 'map' && !shell.hidden,
       sheet: () => sheet,
+      lens: lente ? lente.create() : null,
+      fillWhen: '(max-width: 680px)',
+      readable: .54,
+      anchor: () => model && model.root,
     });
     const { el, button, tipped, place, listen, viewport, cards } = map;
     if (win.z2 && typeof win.z2.tips === 'function' && !doc.documentElement.ordineTips) {
