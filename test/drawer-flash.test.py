@@ -170,11 +170,15 @@ def check_follows(pg, engine, label, dy, open_after, from_snap="closed"):
     assert (out["snap"] != "closed") == open_after, "%s %s: the drawer settles %s, got %s" % (engine, label, "open" if open_after else "shut", out["snap"])
     assert abs(out["rest"]["opacity"] - target) <= 0.01, "%s %s: the veil rests at %s, got %s" % (engine, label, target, out["rest"]["opacity"])
     drags = [r for r in rows if r["phase"] == "drag" and r["tag"].startswith("move")]
+    first = drags[0]["opacity"]
+    print("veil first move: %s %s: %.2f" % (engine, label, first))
+    if from_snap == "closed":
+        assert first < 0.5, "%s %s: the first move does not flash the veil, got %.2f of 1" % (engine, label, first)
+    else:
+        assert first > 0.5, "%s %s: the first move does not drop the veil of an open drawer, got %.2f of 1" % (engine, label, first)
     after = [r for r in rows if r["phase"] == "settle" and r["tag"] == "raf"]
     base = 0 if from_snap == "closed" else out["reach"]
     late = []
-    if from_snap == "closed" and drags[0]["opacity"] >= 0.2:
-        late.append("first move shows more than a breath of veil: %.2f" % drags[0]["opacity"])
     worst = 0.0
     for r in rows:
         if r["phase"] == "drag" and r["dragging"] and out["reach"] > 0:
