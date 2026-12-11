@@ -297,12 +297,12 @@ var albero = (function () {
     }
 
     const pointers = new Map();
-    let drag = null, pinch = null, swallowClick = false;
+    let drag = null, pinch = null, draggedAt = 0;
     const tapSlop = 12;
     listen(viewport, 'pointerdown', e => {
       const onNode = !!e.target.closest('.ordine-node');
       if ((onNode && !fill) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      swallowClick = false;
+      draggedAt = 0;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (!onNode) viewport.setPointerCapture(e.pointerId);
       if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, onNode, moved: false };
@@ -332,12 +332,13 @@ var albero = (function () {
     }
     function endPointer(e) { pointers.delete(e.pointerId); drag = null; pinch = null; }
     listen(viewport, 'pointerup', e => {
-      if (drag?.onNode && drag.moved) swallowClick = true;
+      if (drag?.onNode && drag.moved) draggedAt = e.timeStamp;
       endPointer(e);
     });
     listen(viewport, 'click', e => {
-      if (!swallowClick) return;
-      swallowClick = false;
+      const fromDrag = draggedAt && e.detail > 0 && e.timeStamp - draggedAt < 500;
+      draggedAt = 0;
+      if (!fromDrag) return;
       e.preventDefault();
       e.stopPropagation();
     }, true);
