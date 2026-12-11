@@ -1,5 +1,5 @@
 {
- "about": "The tree-edit door on an in-memory copy of an invented family. Per row: who is signed in (ada edits, bram only reads, null is signed out), a list of steps against the seed (an edit, or a revert of the commit made by step n; base 'start' writes on the seed's head instead of the current one), the door's answer for each (ok with the commit subject, or a status with the broken rules, the one-tap fix, and for a refused undo the step whose commit stands in the way), the records after (by id; null means gone), and how many commits history holds. Per wire row: who is signed in, one request, and the status and body (a subset) the door answers, as the edit service's contract says. Per check row: the seed with fields set by path, and the rules the structural check breaks (the whole-tree check, as tree-data runs it on read).",
+ "about": "The tree-edit door on an in-memory copy of an invented family. Per row: who is signed in (ada edits, bram only reads, null is signed out), a list of steps against the seed (an edit, or a revert of the commit made by step n; base 'start' writes on the seed's head instead of the current one), the door's answer for each (ok with the commit subject, or a status with the broken rules, the one-tap fix, and for a refused undo the step whose commit stands in the way), the records after (by id; null means gone), and how many commits history holds. Per wire row (pad n fills the payload's text with n characters): who is signed in, one request, and the status and body (a subset) the door answers, as the edit service's contract says. Per check row: the seed with fields set by path, and the rules the structural check breaks (the whole-tree check, as tree-data runs it on read).",
  "editors": [
   "ada"
  ],
@@ -266,7 +266,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "a nickname Jack with given John is accepted",
@@ -358,7 +358,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "create a household collection",
@@ -441,7 +441,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "a new person with no parents or partner floats free and is refused",
@@ -468,7 +468,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "a new child of a union",
@@ -603,7 +603,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "a child of two unions is refused (one birth family)",
@@ -634,7 +634,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "an ancestor made their own descendant's child is refused (no cycles)",
@@ -665,7 +665,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "a union with a partner who is also its child is refused",
@@ -697,7 +697,7 @@
      }
     }
    ],
-   "history": 0
+   "history": 1
   },
   {
    "name": "undo the last edit: a revert commit restores the tree",
@@ -734,7 +734,7 @@
      "family": null
     }
    },
-   "history": 2
+   "history": 3
   },
   {
    "name": "undo refused: a later edit relies on the person it would remove, and is named",
@@ -789,7 +789,7 @@
      }
     }
    ],
-   "history": 2
+   "history": 3
   },
   {
    "name": "undo refused: the record changed again since",
@@ -838,7 +838,7 @@
      }
     }
    ],
-   "history": 2
+   "history": 3
   },
   {
    "name": "a write on a stale base answers 409 with the head",
@@ -878,7 +878,7 @@
      }
     }
    ],
-   "history": 1
+   "history": 2
   },
   {
    "name": "signed out: every write answers 401",
@@ -927,6 +927,175 @@
     }
    ],
    "history": 0
+  },
+  {
+   "name": "writes off: the door says editing is not open yet",
+   "user": "ada",
+   "setup": {
+    "writes": false
+   },
+   "steps": [
+    {
+     "edit": {
+      "on": "person",
+      "op": "note",
+      "id": "p4",
+      "text": "x",
+      "cite": {
+       "known": true
+      }
+     },
+     "answer": {
+      "status": 503,
+      "rules": [
+       "door"
+      ]
+     }
+    }
+   ],
+   "history": 1
+  },
+  {
+   "name": "the store down: the door says nothing was saved",
+   "user": "ada",
+   "setup": {
+    "store": "down"
+   },
+   "steps": [
+    {
+     "edit": {
+      "on": "person",
+      "op": "note",
+      "id": "p4",
+      "text": "x",
+      "cite": {
+       "known": true
+      }
+     },
+     "answer": {
+      "status": 502,
+      "rules": [
+       "door"
+      ]
+     }
+    }
+   ],
+   "history": 1
+  },
+  {
+   "name": "a note on a person whose notes are a list appends an entry with its source, author and date",
+   "user": "ada",
+   "patch": [
+    [
+     "people.3.notes",
+     [
+      {
+       "text": "Went to sea.",
+       "cites": [
+        "s1"
+       ],
+       "by": "ada",
+       "date": "2026-12-01"
+      }
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "edit": {
+      "on": "person",
+      "op": "note",
+      "id": "p4",
+      "text": "Came back.",
+      "cite": {
+       "source": "s1"
+      }
+     },
+     "answer": {
+      "ok": true,
+      "subject": "Wren: note added"
+     }
+    }
+   ],
+   "after": {
+    "p4": {
+     "notes": [
+      {
+       "text": "Went to sea."
+      },
+      {
+       "text": "Came back.",
+       "cites": [
+        "s1"
+       ],
+       "by": "ada",
+       "date": "2026-12-11"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "a parent for a married-in spouse joins through any union path and is accepted",
+   "user": "ada",
+   "steps": [
+    {
+     "edit": {
+      "on": "person",
+      "op": "create",
+      "names": {
+       "given": "Ysolde",
+       "family": "Varnish"
+      },
+      "join": {
+       "parentOf": "p5"
+      },
+      "cite": {
+       "known": true
+      }
+     },
+     "answer": {
+      "ok": true,
+      "subject": "New person: Ysolde Varnish, parent of Odile Varnish"
+     }
+    }
+   ],
+   "after": {
+    "u3": {
+     "partners": [
+      "p7"
+     ],
+     "children": [
+      "p5"
+     ]
+    }
+   }
+  },
+  {
+   "name": "John: Jack as a whole word in Family is refused, with no one-tap fix",
+   "user": "ada",
+   "steps": [
+    {
+     "edit": {
+      "on": "person",
+      "op": "change",
+      "id": "p4",
+      "set": {
+       "family": "Jack"
+      },
+      "cite": {
+       "known": true
+      }
+     },
+     "answer": {
+      "status": 422,
+      "rules": [
+       "john"
+      ]
+     }
+    }
+   ],
+   "history": 1
   }
  ],
  "checks": [
@@ -1139,6 +1308,114 @@
    "rules": [
     "collections"
    ]
+  },
+  {
+   "name": "john: a quoted 'Jack' in name when the nickname is not Jack",
+   "set": [
+    [
+     "people.3.name",
+     "Wren 'Jack'"
+    ]
+   ],
+   "rules": [
+    "john"
+   ]
+  },
+  {
+   "name": "john: Jack in middle",
+   "set": [
+    [
+     "people.3.middle",
+     "Jack"
+    ]
+   ],
+   "rules": [
+    "john"
+   ]
+  },
+  {
+   "name": "orphan: a married-in spouse's parent joins through any union path, up as well as down",
+   "set": [
+    [
+     "people.6",
+     {
+      "id": "p7",
+      "name": "Ysolde Varnish",
+      "given": "Ysolde",
+      "middle": null,
+      "family": "Varnish",
+      "maiden": null,
+      "nickname": null,
+      "sex": null,
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      },
+      "living": null,
+      "notes": null,
+      "sources": []
+     }
+    ],
+    [
+     "unions.2",
+     {
+      "id": "u3",
+      "partners": [
+       "p7"
+      ],
+      "children": [
+       "p5"
+      ],
+      "married": {
+       "date": null,
+       "place": null
+      },
+      "sources": []
+     }
+    ]
+   ],
+   "rules": []
+  },
+  {
+   "name": "schema: notes as a list of entries",
+   "set": [
+    [
+     "people.3.notes",
+     [
+      {
+       "text": "Went to sea.",
+       "cites": [
+        "s1"
+       ],
+       "by": "ada",
+       "date": "2026-12-01"
+      }
+     ]
+    ]
+   ],
+   "rules": []
+  },
+  {
+   "name": "schema: a source may carry where, by and date",
+   "set": [
+    [
+     "sources.0.where",
+     "the parish chest"
+    ],
+    [
+     "sources.0.by",
+     "ada"
+    ],
+    [
+     "sources.0.date",
+     "2026-12-01"
+    ]
+   ],
+   "rules": []
   }
  ],
  "wire": [
@@ -1177,14 +1454,16 @@
    }
   },
   {
-   "name": "an editor: 200 with the uid and the head",
+   "name": "an editor: 200 with the uid, the name, whether writes are open, and the head",
    "user": "ada",
    "method": "GET",
    "path": "/_edit/me",
    "status": 200,
    "body": {
     "user": "ada",
+    "name": "ada",
     "editor": true,
+    "writes": true,
     "head": "c0de000000000000000000000000000000000000"
    }
   },
@@ -1295,6 +1574,152 @@
    "body": {
     "sha": "c0de001000000000000000000000000000000000",
     "subject": "Wren: note added"
+   }
+  },
+  {
+   "name": "a write from another origin answers 403 origin",
+   "user": "ada",
+   "method": "POST",
+   "path": "/_edit/person",
+   "type": "application/json",
+   "origin": "https://elsewhere.example",
+   "setup": {
+    "origin": "https://tree.example"
+   },
+   "payload": {
+    "base": "c0de000000000000000000000000000000000000",
+    "op": "note",
+    "id": "p4",
+    "text": "x",
+    "cite": {
+     "known": true
+    }
+   },
+   "status": 403,
+   "body": {
+    "error": "origin"
+   }
+  },
+  {
+   "name": "a body that is not JSON answers 400",
+   "user": "ada",
+   "method": "POST",
+   "path": "/_edit/person",
+   "type": "application/json",
+   "raw": "{not json",
+   "status": 400,
+   "body": {
+    "error": "bad-request"
+   }
+  },
+  {
+   "name": "a write with no op answers 400",
+   "user": "ada",
+   "method": "POST",
+   "path": "/_edit/person",
+   "type": "application/json",
+   "payload": {
+    "base": "c0de000000000000000000000000000000000000"
+   },
+   "status": 400,
+   "body": {
+    "error": "bad-request"
+   }
+  },
+  {
+   "name": "a body over 64 KiB answers 413",
+   "user": "ada",
+   "method": "POST",
+   "path": "/_edit/person",
+   "type": "application/json",
+   "payload": {
+    "base": "c0de000000000000000000000000000000000000",
+    "op": "note",
+    "id": "p4",
+    "text": "",
+    "cite": {
+     "known": true
+    }
+   },
+   "status": 413,
+   "body": {
+    "error": "too-big"
+   },
+   "pad": 70000
+  },
+  {
+   "name": "the store down answers 502",
+   "user": "ada",
+   "method": "POST",
+   "path": "/_edit/person",
+   "type": "application/json",
+   "setup": {
+    "store": "down"
+   },
+   "payload": {
+    "base": "c0de000000000000000000000000000000000000",
+    "op": "note",
+    "id": "p4",
+    "text": "x",
+    "cite": {
+     "known": true
+    }
+   },
+   "status": 502,
+   "body": {
+    "error": "store"
+   }
+  },
+  {
+   "name": "writes off: a write answers 503 read-only",
+   "user": "ada",
+   "method": "POST",
+   "path": "/_edit/person",
+   "type": "application/json",
+   "setup": {
+    "writes": false
+   },
+   "payload": {
+    "base": "c0de000000000000000000000000000000000000",
+    "op": "note",
+    "id": "p4",
+    "text": "x",
+    "cite": {
+     "known": true
+    }
+   },
+   "status": 503,
+   "body": {
+    "error": "read-only"
+   }
+  },
+  {
+   "name": "writes off: me says so, and reads still answer",
+   "user": "ada",
+   "method": "GET",
+   "path": "/_edit/me",
+   "setup": {
+    "writes": false
+   },
+   "status": 200,
+   "body": {
+    "editor": true,
+    "writes": false
+   }
+  },
+  {
+   "name": "history starts with the commits from before the service",
+   "user": "ada",
+   "method": "GET",
+   "path": "/_edit/history",
+   "status": 200,
+   "body": {
+    "commits": [
+     {
+      "sha": "c0de000000000000000000000000000000000000",
+      "author": "import"
+     }
+    ]
    }
   }
  ]

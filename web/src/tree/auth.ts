@@ -54,9 +54,9 @@ export function authControl(probe: Probe, onEdit: (on: boolean) => void): HTMLEl
     return box;
   }
   const who = el("details", "tree-who");
-  const shown = probe.me.user ?? "Signed in";
+  const shown = probe.me.name ?? probe.me.user ?? "Signed in";
   const name = el("summary", "tree-user", shown);
-  name.setAttribute("aria-label", probe.me.user ? `Signed in as ${probe.me.user}` : "Signed in");
+  name.setAttribute("aria-label", probe.me.user ? `Signed in as ${shown}` : "Signed in");
   const out = el("a", "tree-signout", "Sign out");
   out.href = probe.logout;
   who.append(name, out);

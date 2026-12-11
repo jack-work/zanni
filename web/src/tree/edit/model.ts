@@ -17,10 +17,17 @@ export interface Person {
   born?: When;
   died?: When;
   living?: boolean | null;
-  notes?: string | null;
+  notes?: string | Note[] | null;
   sources?: string[];
   cites?: Cites;
   confidence?: Record<string, string>;
+}
+
+export interface Note {
+  text: string;
+  cites?: string[];
+  by?: string;
+  date?: string;
 }
 
 export interface Union {
@@ -37,6 +44,9 @@ export interface Source {
   kind: string;
   ref?: string | null;
   note?: string | null;
+  where?: string | null;
+  by?: string | null;
+  date?: string | null;
 }
 
 export type CollectionKind = "household" | "branch" | "set";
@@ -67,7 +77,7 @@ export type Names = Partial<Record<NameField, string | null>>;
 export type Cite =
   { source: string } | { known: true } | { create: { kind: string; ref: string; note?: string } };
 
-export type Join = { childOf: string } | { partnerOf: string };
+export type Join = { childOf: string } | { partnerOf: string } | { parentOf: string };
 
 export type Edit =
   | { on: "person"; op: "change"; id: string; set: Names; cite: Cite }
@@ -117,7 +127,7 @@ export const RULES: readonly Rule[] = [
 ];
 
 export interface Reason {
-  rule: Rule | "apply" | "conflict" | "moved" | "door";
+  rule: Rule | "apply" | "conflict" | "moved" | "door" | "invented";
   path: string;
   message: string;
   fix?: Names;
@@ -126,7 +136,9 @@ export interface Reason {
 
 export interface Me {
   user: string | null;
+  name?: string;
   editor: boolean;
+  writes: boolean;
   head?: string;
 }
 

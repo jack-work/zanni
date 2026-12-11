@@ -6,7 +6,8 @@ import type { Door, TreeDoc } from "./model";
 export const MOCK_EDITORS = ["ada"];
 
 export function pageMock(loc: Location = location): Door {
-  const user = new URLSearchParams(loc.search).get("as");
+  const ask = new URLSearchParams(loc.search);
+  const user = ask.get("as");
   const at = (as: string | null) => {
     const url = new URL(loc.href);
     if (as) url.searchParams.set("as", as);
@@ -18,6 +19,7 @@ export function pageMock(loc: Location = location): Door {
     doc: JSON.parse(JSON.stringify(fixture)) as TreeDoc,
     user,
     editors: MOCK_EDITORS,
+    writes: ask.get("writes") !== "off",
     delay: 150,
   });
   return httpDoor({

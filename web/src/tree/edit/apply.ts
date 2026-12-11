@@ -157,6 +157,30 @@ export function apply(start: TreeDoc, edit: Edit, who: Who): Applied {
           doc.unions.push(u);
           tie = `partner of ${label(doc, with_)}`;
           parts.push(`unions: + ${u.id}`);
+        } else if (edit.join && "parentOf" in edit.join) {
+          const child = edit.join.parentOf;
+          if (!person(child)) return refuse(start, child, `There is no person ${child}.`);
+          const birth = doc.unions.find((x) => x.children.includes(child));
+          if (birth && birth.partners.length >= 2)
+            return refuse(start, child, `${label(start, child)} already has two parents.`);
+          if (birth) {
+            birth.partners.push(id);
+            citeField(birth, "partners", cite.id);
+            parts.push(`${birth.id} partners: + ${p.name}`);
+          } else {
+            const u: Union = {
+              id: nextId(doc, "u"),
+              partners: [id],
+              children: [child],
+              married: { date: null, place: null },
+              sources: [],
+            };
+            citeField(u, "partners", cite.id);
+            citeField(u, "children", cite.id);
+            doc.unions.push(u);
+            parts.push(`unions: + ${u.id}`);
+          }
+          tie = `parent of ${label(doc, child)}`;
         }
         if (cite.added) parts.push(`sources: + ${cite.added}`);
         return done(`New person: ${p.name}, ${tie}`);
@@ -182,9 +206,14 @@ export function apply(start: TreeDoc, edit: Edit, who: Who): Applied {
         const text = edit.text.trim();
         if (!text) return refuse(start, edit.id, "The note is empty.");
         const cite = citeTo(doc, edit.cite, who);
-        p.notes = p.notes ? `${p.notes}\n\n${text}` : text;
-        citeField(p, "notes", cite.id);
-        parts.push("notes: + 1 paragraph");
+        if (Array.isArray(p.notes)) {
+          p.notes.push({ text, cites: [cite.id], by: who.user, date: who.date });
+          parts.push("notes: + 1 note");
+        } else {
+          p.notes = p.notes ? `${p.notes}\n\n${text}` : text;
+          citeField(p, "notes", cite.id);
+          parts.push("notes: + 1 paragraph");
+        }
         if (cite.added) parts.push(`sources: + ${cite.added}`);
         return done(`${label(start, p.id)}: note added`);
       }

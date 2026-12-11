@@ -41,7 +41,8 @@ export function answerOf(status: number, body: Body | null): Answer {
     ...(commit ? { commit } : {}),
   });
   if (Array.isArray(body?.reasons) && body.reasons.length) return fail(reasonsOf(body.reasons));
-  const say = (rule: Reason["rule"], message: string) => fail([{ rule, path: "", message }]);
+  const error = typeof body?.error === "string" ? body.error : "";
+  const say = (rule: Reason["rule"], message: string) => fail([{ rule, path: error, message }]);
   if (status === 409 && commit)
     return say("conflict", `The undo does not apply cleanly: ${short(commit)} changed it since.`);
   if (status === 409)
@@ -50,8 +51,17 @@ export function answerOf(status: number, body: Body | null): Answer {
       `Someone saved since this opened${head ? ` (master is now at ${short(head)})` : ""}. ` +
         "The tree has been reloaded: check and save again.",
     );
+  const told = typeof body?.message === "string" ? body.message : null;
   if (status === 401) return say("door", "You are signed out. Sign in again to save.");
+  if (status === 403 && error === "origin")
+    return say("door", "The edit service refused a save from this page's address.");
   if (status === 403) return say("door", "This account may read the tree but not edit it.");
+  if (status === 400) return say("door", told ?? "The edit service could not read the change.");
+  if (status === 413) return say("door", "The change is too big to send.");
+  if (status === 502)
+    return say("door", "The edit service could not reach the tree's store. Nothing was saved.");
+  if (status === 503 && error === "read-only")
+    return say("door", "Editing is not open yet. Nothing was saved.");
   if (status === 0) return say("door", "The edit service did not answer.");
   return say("door", `The edit service answered ${status}.`);
 }
@@ -111,13 +121,15 @@ export function httpDoor(setup: HttpSetup): Door {
         const logout = setup.logout(setup.here());
         if (status === 401 && body) return { state: "out", login: setup.login(setup.here()) };
         if (status === 403 && body?.error === "not-an-editor")
-          return { state: "in", me: { user: null, editor: false }, logout };
+          return { state: "in", me: { user: null, editor: false, writes: false }, logout };
         if (status === 200 && body && typeof body.user === "string")
           return {
             state: "in",
             me: {
               user: body.user,
+              ...(typeof body.name === "string" && body.name ? { name: body.name } : {}),
               editor: body.editor === true,
+              writes: body.writes !== false,
               ...(typeof body.head === "string" ? { head: body.head } : {}),
             },
             logout,

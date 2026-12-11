@@ -8,6 +8,7 @@ import type {
   Commit,
   Door,
   Edit,
+  Join,
   Me,
   Names,
   Person,
@@ -43,6 +44,8 @@ let stripSize: ResizeObserver | null = null;
 const HINT = "Tap a person to edit them.";
 
 const short = (sha: string) => sha.slice(0, 7);
+const CLOSED = "Editing is not open yet: you can look around, but not save.";
+const writable = () => s?.me?.writes !== false;
 const today = () => new Date().toISOString().slice(0, 10);
 
 type Kid = string | Node | null | false | undefined;
@@ -111,7 +114,7 @@ export async function enter(view: TreeView, door: Door, probe: Probe): Promise<v
     );
     stripSize.observe(measured);
   }
-  updateStrip(HINT);
+  updateStrip(writable() ? HINT : CLOSED);
   view.redraw();
 }
 
@@ -325,7 +328,7 @@ function form(build: () => Edit | null, onFix: (fix: Names) => void, ...body: Ki
     }
     const preview = apply(s.doc, edit, { user: s.me?.user ?? "", date: today() });
     diff.textContent = preview.reasons.length ? preview.reasons[0]!.message : preview.diff;
-    save.disabled = false;
+    save.disabled = !writable();
   };
   const node = h(
     "form",
@@ -447,7 +450,7 @@ const nameFields = (p: Person | null) =>
     field("Nickname", "nickname", p?.nickname),
   );
 
-function openPerson(id: string | null, join?: { childOf: string } | { partnerOf: string }): void {
+function openPerson(id: string | null, join?: Join): void {
   if (!s) return;
   if (id === null) return openNewPerson(join ?? null);
   const p = person(id);
@@ -485,9 +488,44 @@ function namesTab(p: Person): HTMLElement {
   return f.node;
 }
 
+const kindsOf = (ids: readonly string[]) =>
+  ids.map((id) => s!.doc.sources.find((x) => x.id === id)?.kind ?? id);
+
+function notesOf(p: Person): HTMLElement {
+  if (!p.notes || (Array.isArray(p.notes) && !p.notes.length))
+    return h("p", { class: "tree-cited" }, "No notes yet.");
+  if (Array.isArray(p.notes))
+    return h(
+      "div",
+      { class: "tree-notes" },
+      ...p.notes.map((n) =>
+        h(
+          "div",
+          { class: "tree-note" },
+          h("p", {}, n.text),
+          h(
+            "p",
+            { class: "tree-cited" },
+            [
+              n.cites?.length ? `cited: ${kindsOf(n.cites).join(", ")}` : null,
+              n.by && n.date ? `${n.by}, ${n.date}` : (n.by ?? n.date ?? null),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ),
+        ),
+      ),
+    );
+  const kinds = kindsOf(p.cites?.notes ?? []);
+  return h(
+    "div",
+    { class: "tree-notes" },
+    ...p.notes.split(/\n\n+/).map((t) => h("p", {}, t)),
+    kinds.length ? h("p", { class: "tree-cited" }, `cited: ${kinds.join(", ")}`) : null,
+  );
+}
+
 function noteTab(p: Person): HTMLElement {
-  const cites = p.cites?.notes ?? [];
-  const kinds = cites.map((id) => s!.doc.sources.find((x) => x.id === id)?.kind ?? id);
   const text = h("textarea", {
     name: "note",
     rows: 3,
@@ -503,14 +541,7 @@ function noteTab(p: Person): HTMLElement {
   const f = form(
     build,
     () => {},
-    p.notes
-      ? h(
-          "div",
-          { class: "tree-notes" },
-          ...p.notes.split(/\n\n+/).map((t) => h("p", {}, t)),
-          kinds.length ? h("p", { class: "tree-cited" }, `cited: ${kinds.join(", ")}`) : null,
-        )
-      : h("p", { class: "tree-cited" }, "No notes yet."),
+    notesOf(p),
     h("label", { class: "tree-field" }, h("span", {}, "Add a note"), text),
     source.node,
   );
@@ -583,12 +614,19 @@ function familyTab(p: Person): HTMLElement {
         () => openPerson(null, { partnerOf: p.id }),
         "z2-btn tree-add-partner",
       ),
+      !asChild || asChild.partners.length < 2
+        ? button(
+            "Add a parent",
+            () => openPerson(null, { parentOf: p.id }),
+            "z2-btn tree-add-parent",
+          )
+        : null,
     ),
     remove,
   );
 }
 
-function openNewPerson(join: { childOf: string } | { partnerOf: string } | null): void {
+function openNewPerson(join: Join | null): void {
   const fields = nameFields(null);
   const choose = h(
     "select",
@@ -600,15 +638,32 @@ function openNewPerson(join: { childOf: string } | { partnerOf: string } | null)
     ...s!.doc.people.map((p) =>
       h("option", { value: `partner:${p.id}` }, `Partner of ${p.name || p.id}`),
     ),
+    ...s!.doc.people
+      .filter(
+        (p) => (s!.doc.unions.find((u) => u.children.includes(p.id))?.partners.length ?? 0) < 2,
+      )
+      .map((p) => h("option", { value: `parent:${p.id}` }, `Parent of ${p.name || p.id}`)),
   );
   if (join)
-    choose.value = "childOf" in join ? `child:${join.childOf}` : `partner:${join.partnerOf}`;
+    choose.value =
+      "childOf" in join
+        ? `child:${join.childOf}`
+        : "partnerOf" in join
+          ? `partner:${join.partnerOf}`
+          : `parent:${join.parentOf}`;
   const source = sourcePicker(() => f.refresh());
   const build = (): Edit | null => {
     const cite = source.cite();
     if (!cite) return null;
     const [how, id] = choose.value.split(":");
-    const to = how === "child" ? { childOf: id! } : how === "partner" ? { partnerOf: id! } : null;
+    const to: Join | null =
+      how === "child"
+        ? { childOf: id! }
+        : how === "partner"
+          ? { partnerOf: id! }
+          : how === "parent"
+            ? { parentOf: id! }
+            : null;
     return { on: "person", op: "create", names: namesOf(fields), join: to, cite };
   };
   const f = form(
@@ -771,6 +826,7 @@ async function openHistory(): Promise<void> {
 function historyRow(c: Commit): HTMLElement {
   const said = h("div", { class: "tree-refusal", role: "alert" });
   const undo = button("Undo", () => void revert(c, undo, said), "z2-btn tree-undo");
+  undo.disabled = !writable();
   return h(
     "li",
     { class: "tree-commit", "data-sha": c.sha },

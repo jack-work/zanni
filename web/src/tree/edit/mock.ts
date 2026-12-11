@@ -13,7 +13,18 @@ export interface MockSetup {
   editors: readonly string[];
   now?: () => Date;
   delay?: number;
+  writes?: boolean;
+  store?: "up" | "down";
+  origin?: string;
 }
+
+export interface Ask {
+  body?: string;
+  type?: string;
+  origin?: string;
+}
+
+const LIMIT = 64 * 1024;
 
 export interface Wire {
   status: number;
@@ -21,7 +32,7 @@ export interface Wire {
 }
 
 export interface MockServer {
-  handle(method: string, path: string, body?: unknown, type?: string): Wire;
+  handle(method: string, path: string, ask?: Ask): Wire;
   fetch: typeof fetch;
 }
 
@@ -36,7 +47,7 @@ export function mockServer(setup: MockSetup): MockServer {
   const sha = () => `c0de${(made++).toString(16).padStart(3, "0")}${"0".repeat(33)}`;
   log.push({
     sha: sha(),
-    author: "tree-edit",
+    author: "import",
     at: now().toISOString(),
     subject: "The tree as it stood",
     before: setup.doc,
@@ -73,6 +84,8 @@ export function mockServer(setup: MockSetup): MockServer {
 
   const write = (kind: string, body: Record<string, unknown>): Wire => {
     const { base, ...rest } = body;
+    if (typeof rest.op !== "string")
+      return { status: 400, body: { error: "bad-request", message: "A write names its op." } };
     if (base !== head().sha) return { status: 409, body: { head: head().sha } };
     const was = head().after;
     const done = apply(was, { on: kind, ...rest } as Edit, who());
@@ -128,7 +141,7 @@ export function mockServer(setup: MockSetup): MockServer {
     return reasons.length ? refused(reasons) : commit(back.doc, `Revert "${c.subject}"`, c.sha);
   };
 
-  const handle = (method: string, path: string, body?: unknown, type = ""): Wire => {
+  const handle = (method: string, path: string, ask: Ask = {}): Wire => {
     const route = path.replace(/^.*?\/_edit\//, "").replace(/\?.*$/, "");
     if (setup.user == null) return { status: 401, body: { error: "sign-in" } };
     if (!setup.editors.includes(setup.user))
@@ -137,7 +150,13 @@ export function mockServer(setup: MockSetup): MockServer {
       if (route === "me")
         return {
           status: 200,
-          body: { user: setup.user, name: setup.user, editor: true, head: head().sha },
+          body: {
+            user: setup.user,
+            name: setup.user,
+            editor: true,
+            writes: setup.writes !== false,
+            head: head().sha,
+          },
         };
       if (route === "tree") return { status: 200, body: { head: head().sha, doc: head().after } };
       if (route === "status")
@@ -153,7 +172,7 @@ export function mockServer(setup: MockSetup): MockServer {
           status: 200,
           body: {
             commits: log
-              .slice(1)
+              .slice(-50)
               .reverse()
               .map(({ sha, author, at, subject, revertOf }) => ({
                 sha,
@@ -167,8 +186,21 @@ export function mockServer(setup: MockSetup): MockServer {
       return { status: 404, body: { error: "not-found" } };
     }
     if (method !== "POST") return { status: 405, body: { error: "method" } };
-    if (!type.startsWith("application/json")) return { status: 415, body: { error: "json-only" } };
-    const payload = (body ?? {}) as Record<string, unknown>;
+    if (ask.origin && setup.origin && ask.origin !== setup.origin)
+      return { status: 403, body: { error: "origin" } };
+    if (!(ask.type ?? "").startsWith("application/json"))
+      return { status: 415, body: { error: "json-only" } };
+    if ((ask.body ?? "").length > LIMIT) return { status: 413, body: { error: "too-big" } };
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(ask.body ?? "") as Record<string, unknown>;
+    } catch {
+      return { status: 400, body: { error: "bad-request", message: "The body is not JSON." } };
+    }
+    if (payload == null || typeof payload !== "object" || typeof payload.base !== "string")
+      return { status: 400, body: { error: "bad-request", message: "A write names its base." } };
+    if (setup.writes === false) return { status: 503, body: { error: "read-only" } };
+    if (setup.store === "down") return { status: 502, body: { error: "store" } };
     if (route.startsWith("revert/")) return revert(decodeURIComponent(route.slice(7)), payload);
     if (KINDS.has(route)) return write(route, payload);
     return { status: 404, body: { error: "not-found" } };
@@ -177,8 +209,10 @@ export function mockServer(setup: MockSetup): MockServer {
   const fetchLike = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const headers = new Headers(init.headers);
-    const body = typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
-    const wire = handle(init.method ?? "GET", url, body, headers.get("content-type") ?? "");
+    const wire = handle(init.method ?? "GET", url, {
+      ...(typeof init.body === "string" ? { body: init.body } : {}),
+      type: headers.get("content-type") ?? "",
+    });
     const copy = JSON.parse(JSON.stringify(wire.body)) as unknown;
     await new Promise((done) => setTimeout(done, setup.delay ?? 0));
     return new Response(JSON.stringify(copy), {

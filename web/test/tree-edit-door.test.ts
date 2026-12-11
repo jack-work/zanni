@@ -22,6 +22,8 @@ interface Step {
 interface Row {
   name: string;
   user: string | null;
+  setup?: { writes?: boolean; store?: "up" | "down" };
+  patch?: [string, unknown][];
   steps: Step[];
   after?: Record<string, Record<string, unknown> | null>;
   history?: number;
@@ -33,6 +35,10 @@ interface WireRow {
   path: string;
   type?: string;
   payload?: unknown;
+  raw?: string;
+  pad?: number;
+  origin?: string;
+  setup?: { writes?: boolean; store?: "up" | "down"; origin?: string };
   status: number;
   body: Record<string, unknown>;
 }
@@ -47,6 +53,18 @@ interface Fixture {
 
 const fixture = JSON.parse(readFileSync("test/fixtures/tree-edit/door.json", "utf8")) as Fixture;
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+function patched(seed: TreeDoc, set: [string, unknown][]): TreeDoc {
+  const doc = copy(seed) as unknown as Record<string, unknown>;
+  for (const [path, value] of set) {
+    const keys = path.split(".");
+    const last = keys.pop()!;
+    let at = doc;
+    for (const k of keys) at = at[k] as Record<string, unknown>;
+    at[last] = value;
+  }
+  return doc as unknown as TreeDoc;
+}
 
 function record(doc: TreeDoc, id: string): object | undefined {
   return [...doc.people, ...doc.unions, ...doc.sources, ...(doc.collections ?? [])].find(
@@ -73,10 +91,11 @@ describe("the mock edit door answers as the design says", () => {
   for (const row of fixture.rows) {
     it(row.name, async () => {
       const server = mockServer({
-        doc: copy(fixture.seed),
+        doc: patched(fixture.seed, row.patch ?? []),
         user: row.user,
         editors: fixture.editors,
         now: () => new Date(fixture.date),
+        ...row.setup,
       });
       const door = httpDoor({
         base: "",
@@ -124,8 +143,17 @@ describe("the mock door speaks the edit service's wire contract", () => {
         doc: copy(fixture.seed),
         user: row.user,
         editors: fixture.editors,
+        ...row.setup,
       });
-      const wire = server.handle(row.method, row.path, row.payload, row.type);
+      const payload = row.pad
+        ? { ...(row.payload as object), text: "x".repeat(row.pad) }
+        : row.payload;
+      const body = row.raw ?? (payload === undefined ? undefined : JSON.stringify(payload));
+      const wire = server.handle(row.method, row.path, {
+        ...(body === undefined ? {} : { body }),
+        ...(row.type ? { type: row.type } : {}),
+        ...(row.origin ? { origin: row.origin } : {}),
+      });
       expect(wire.status).toBe(row.status);
       expect(wire.body).toMatchObject(row.body);
       expect(JSON.stringify(wire.body)).not.toContain("Location");
@@ -136,15 +164,8 @@ describe("the mock door speaks the edit service's wire contract", () => {
 describe("the structural check breaks the rules each change breaks, and no others", () => {
   for (const row of fixture.checks) {
     it(row.name, () => {
-      const doc = copy(fixture.seed) as unknown as Record<string, unknown>;
-      for (const [path, value] of row.set) {
-        const keys = path.split(".");
-        const last = keys.pop()!;
-        let at = doc as Record<string, unknown>;
-        for (const k of keys) at = at[k] as Record<string, unknown>;
-        at[last] = value;
-      }
-      const rules = [...new Set(check(doc as unknown as TreeDoc).map((r) => r.rule))].sort();
+      const doc = patched(fixture.seed, row.set);
+      const rules = [...new Set(check(doc).map((r) => r.rule))].sort();
       expect(rules).toEqual([...row.rules].sort());
     });
   }

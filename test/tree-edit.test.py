@@ -69,6 +69,7 @@ SCREEN = """() => {
     diff: text('.tree-diff'),
     count: text('.tree-pick-count'),
     chips: all('.tree-chip').map((n) => n.textContent.trim()),
+    saveOff: !!q('.tree-sheet .tree-save') && all('.tree-sheet .tree-save').every((b) => b.disabled),
     dimmed: all('.ordine-node.tree-dim').length,
   };
 }"""
@@ -132,7 +133,7 @@ def step(pg, s, tap):
         )
     if "button" in s:
         tap(f".tree-sheet button:text-is('{s['button']}')")
-        return until(pg, "!!document.querySelector('.tree-union-lists')")
+        return until(pg, "!!document.querySelector('.tree-union-lists, .tree-sheet-new')")
     if "addTo" in s:
         for k, who in s["addTo"].items():
             pg.select_option(f".tree-sheet .tree-{k} select", label=who)
@@ -157,7 +158,7 @@ def screen_matches(name, got, want):
         c = want["control"]
         seen = {"signin": got["signin"], "user": got["user"], "edit": got["edit"]}
         check(seen == c, f"{name}: the control by the title ({seen})")
-    for key in ("head", "toggle", "sheet", "fix", "chips", "dimmed"):
+    for key in ("head", "toggle", "sheet", "fix", "chips", "dimmed", "saveOff"):
         if key in want:
             w = want[key]
             if key == "fix":
@@ -193,7 +194,7 @@ with sync_playwright() as p:
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
             tap = (lambda sel: pg.tap(sel)) if setup["touch"] else (lambda sel: pg.click(sel))
             who = f"&as={row['as']}" if row["as"] else ""
-            pg.goto(f"{URL}?edit=mock{who}")
+            pg.goto(f"{URL}?edit=mock{who}{row.get('query', '')}")
             check(until(pg, "!!document.querySelector('.tree-auth')"), f"{name}: the control appears once the door answers")
             for i, s in enumerate(row["steps"]):
                 try:

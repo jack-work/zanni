@@ -18,7 +18,8 @@ const PERSON_KEYS = new Set([
   "confidence",
 ]);
 const UNION_KEYS = new Set(["id", "partners", "children", "married", "sources", "cites"]);
-const SOURCE_KEYS = new Set(["id", "kind", "ref", "note"]);
+const SOURCE_KEYS = new Set(["id", "kind", "ref", "note", "where", "by", "date"]);
+const NOTE_KEYS = new Set(["text", "cites", "by", "date"]);
 const COLLECTION_KEYS = new Set(["id", "title", "kind", "members", "root", "note", "cites"]);
 const TOP_KEYS = new Set(["version", "root", "people", "unions", "sources", "collections"]);
 const KINDS = new Set(["household", "branch", "set"]);
@@ -66,6 +67,17 @@ const isWhen = (v: unknown) =>
     Object.keys(v as object).every((k) => k === "date" || k === "place") &&
     isText((v as { date?: unknown }).date) &&
     isText((v as { place?: unknown }).place));
+const isNoteList = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every((n) => {
+    if (n == null || typeof n !== "object") return false;
+    const note = n as { text?: unknown; cites?: unknown };
+    return (
+      Object.keys(n).every((k) => NOTE_KEYS.has(k)) &&
+      typeof note.text === "string" &&
+      (note.cites === undefined || isList(note.cites))
+    );
+  });
 const isDate = (v: unknown) =>
   v == null || v === "" || (typeof v === "string" && /\d/.test(v) && v.length <= 60);
 
@@ -99,17 +111,10 @@ function schema(doc: TreeDoc, out: Reason[]): boolean {
     }
   }
   for (const p of doc.people) {
-    for (const k of [
-      "name",
-      "given",
-      "middle",
-      "family",
-      "maiden",
-      "nickname",
-      "sex",
-      "notes",
-    ] as const)
+    for (const k of ["name", "given", "middle", "family", "maiden", "nickname", "sex"] as const)
       if (!isText(p[k])) bad(p.id, `${p.id}: ${k} is not text.`);
+    if (!isText(p.notes) && !isNoteList(p.notes))
+      bad(p.id, `${p.id}: notes is neither text nor a list of notes.`);
     for (const k of ["born", "died"] as const) {
       if (!isWhen(p[k])) bad(p.id, `${p.id}: ${k} is not a date and place.`);
       else if (!isDate(p[k]?.date))
@@ -140,28 +145,6 @@ function schema(doc: TreeDoc, out: Reason[]): boolean {
       bad(c.id, `Collection ${c.id}: members is not a list of ids.`);
   }
   return out.length === 0;
-}
-
-export function founderOf(doc: TreeDoc): string | null {
-  const parented = new Set(doc.unions.flatMap((u) => u.children));
-  const kids = new Map<string, string[]>();
-  for (const u of doc.unions)
-    for (const p of u.partners) kids.set(p, [...(kids.get(p) ?? []), ...u.children]);
-  const tops = doc.people.filter(
-    (p) =>
-      !parented.has(p.id) &&
-      doc.unions.some(
-        (u) =>
-          u.partners.includes(p.id) &&
-          u.children.length &&
-          u.partners.every((q) => !parented.has(q)),
-      ),
-  );
-  const count = (id: string, seen = new Set<string>()): number => {
-    for (const c of kids.get(id) ?? []) if (!seen.has(c)) (seen.add(c), count(c, seen));
-    return seen.size;
-  };
-  return tops.map((p) => p.id).sort((a, b) => count(b) - count(a))[0] ?? null;
 }
 
 export function check(doc: TreeDoc, before: TreeDoc | null = null): Reason[] {
@@ -260,38 +243,28 @@ export function check(doc: TreeDoc, before: TreeDoc | null = null): Reason[] {
   for (const id of cyclic)
     out.push({ rule: "cycle", path: id, message: `${name(id)} would be their own ancestor.` });
 
-  if (doc.people.length && doc.unions.every(resolved) && cyclic.size === 0) {
-    const founder = founderOf(doc);
-    if (!founder) {
-      out.push({
-        rule: "orphan",
-        path: "tree",
-        message:
-          "The tree has no founder: every family with children has a partner who has parents.",
-      });
-    } else {
-      const partners = new Map<string, string[]>();
-      for (const u of doc.unions)
-        for (const p of u.partners)
-          partners.set(p, [...(partners.get(p) ?? []), ...u.partners.filter((q) => q !== p)]);
-      const reached = new Set([founder]);
-      const queue = [founder];
-      while (queue.length) {
-        const id = queue.shift()!;
-        for (const q of [...(partners.get(id) ?? []), ...(kids.get(id) ?? [])])
-          if (!reached.has(q)) (reached.add(q), queue.push(q));
-      }
-      for (const p of doc.people)
-        if (!reached.has(p.id))
-          out.push({
-            rule: "orphan",
-            path: p.id,
-            message:
-              `${name(p.id)} would float free of the tree: ` +
-              `no union joins them to ${name(founder)}'s family. ` +
-              "Choose their parents or a partner.",
-          });
+  if (doc.people.length && doc.unions.every(resolved)) {
+    const root = doc.root && people.has(doc.root) ? doc.root : doc.people[0]!.id;
+    const joined = new Map<string, string[]>();
+    for (const u of doc.unions) {
+      const all = [...u.partners, ...u.children];
+      for (const id of all) joined.set(id, [...(joined.get(id) ?? []), ...all]);
     }
+    const reached = new Set([root]);
+    const queue = [root];
+    while (queue.length)
+      for (const q of joined.get(queue.shift()!) ?? [])
+        if (!reached.has(q)) (reached.add(q), queue.push(q));
+    for (const p of doc.people)
+      if (!reached.has(p.id))
+        out.push({
+          rule: "orphan",
+          path: p.id,
+          message:
+            `${name(p.id)} would float free of the tree: ` +
+            `no union joins them to ${name(root)}'s family. ` +
+            "Choose their parents, a child or a partner.",
+        });
   }
 
   for (const p of doc.people) {
@@ -329,8 +302,28 @@ export function check(doc: TreeDoc, before: TreeDoc | null = null): Reason[] {
     citesOk(p.id, p, p.cites);
     if (!before) continue;
     const old = was.get(p.id);
+    if (Array.isArray(p.notes)) {
+      const had = Array.isArray(old?.notes) ? old.notes.length : 0;
+      p.notes.slice(had).forEach((n, i) => {
+        const at = `${p.id}.notes.${had + i}`;
+        if (!n.cites?.length)
+          out.push({
+            rule: "cites",
+            path: at,
+            message: `${name(p.id)}: a new note names no source.`,
+          });
+        for (const id of n.cites ?? [])
+          if (!sources.has(id))
+            out.push({
+              rule: "cites",
+              path: at,
+              message: `${name(p.id)}: a note cites ${id}, which is not a source.`,
+            });
+      });
+    }
     for (const field of PERSON_FIELDS) {
       const now = fieldOf(p, field);
+      if (field === "notes" && Array.isArray(now)) continue;
       if (!present(now) || (old && same(now, fieldOf(old, field)))) continue;
       if (!p.cites?.[field]?.length)
         out.push({
@@ -355,6 +348,8 @@ export function check(doc: TreeDoc, before: TreeDoc | null = null): Reason[] {
     }
   }
 
+  const jack = /(^|[^A-Za-z])Jack([^A-Za-z]|$)/;
+  const title = (f: string) => f[0]!.toUpperCase() + f.slice(1);
   for (const p of doc.people) {
     if (p.given && /^jack$/i.test(p.given.trim()))
       out.push({
@@ -363,11 +358,22 @@ export function check(doc: TreeDoc, before: TreeDoc | null = null): Reason[] {
         message: "Jack is a nickname here. Put John in Given and Jack in Nickname.",
         fix: { given: "John", nickname: "Jack" },
       });
-    else if (p.name && /(^|\s)Jack(\s|$)/.test(p.name))
+    for (const field of ["given", "middle", "family", "maiden"] as const) {
+      if (field === "given" && /^jack$/i.test(p.given?.trim() ?? "")) continue;
+      if (p[field] && jack.test(p[field]!))
+        out.push({
+          rule: "john",
+          path: `${p.id}.${field}`,
+          message: `${name(p.id)}: Jack belongs in Nickname, not in ${title(field)}.`,
+        });
+    }
+    const bare = (p.name ?? "").replace(/'[^']*'/g, "");
+    const derived = /^jack$/i.test(p.given?.trim() ?? "");
+    if (!derived && (jack.test(bare) || (/'Jack'/.test(p.name ?? "") && p.nickname !== "Jack")))
       out.push({
         rule: "john",
         path: `${p.id}.name`,
-        message: `${p.id}: the name says Jack outside the nickname.`,
+        message: `${name(p.id)}: the name says Jack where the nickname does not.`,
       });
   }
 

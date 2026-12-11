@@ -1,5 +1,5 @@
 {
- "about": "The tree page's edit mode in a real browser against the mock edit door (?edit=mock, on the invented fixture; as= picks who is signed in: ada edits, bram only reads, none is signed out). Per row, at every setup: the steps (Edit on, tap a card by its name, a sheet tab, fill name fields, a note, a source, a join, Save, a strip button, tap cards for a collection, Undo the nth History row) and what the screen then shows: the control by the title, the strip's head and note, cards on the map and cards gone, the refusal's rules with the typed fields kept and the one-tap fix, History's subjects, the collection chips under the title and how many cards a pressed chip dims, a refused undo's rules and the commit it names, and whether the sheet is still open.",
+ "about": "The tree page's edit mode in a real browser against the mock edit door (?edit=mock, on the invented fixture; as= picks who is signed in: ada edits, bram only reads, none is signed out; writes=off is the service before writes open). Per row, at every setup: the steps (Edit on, tap a card by its name, a sheet tab, fill name fields, a note, a source, a join, Save, a strip button, tap cards for a collection, Undo the nth History row) and what the screen then shows: the control by the title, the strip's head and note, cards on the map and cards gone, the refusal's rules with the typed fields kept and the one-tap fix, History's subjects, the collection chips under the title and how many cards a pressed chip dims, a refused undo's rules and the commit it names, and whether the sheet is still open.",
  "setups": [
   {
    "name": "phone",
@@ -437,6 +437,70 @@
      "Barnaby"
     ],
     "sheet": false
+   }
+  },
+  {
+   "name": "a parent for a married-in partner joins the tree a generation above them",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Perpetua Clove"
+    },
+    {
+     "tab": "Family"
+    },
+    {
+     "button": "Add a parent"
+    },
+    {
+     "fill": {
+      "given": "Ysolde",
+      "family": "Clove"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "cards": [
+     "Ysolde Clove"
+    ],
+    "sheet": false
+   }
+  },
+  {
+   "name": "writes not open yet: the strip says so and Save stays off",
+   "as": "ada",
+   "query": "&writes=off",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Wren"
+    },
+    {
+     "fill": {
+      "family": "Quillfeather"
+     }
+    },
+    {
+     "source": "known"
+    }
+   ],
+   "expect": {
+    "head": "c0de000",
+    "note": "Editing is not open yet: you can look around, but not save.",
+    "saveOff": true,
+    "sheet": true
    }
   }
  ]
