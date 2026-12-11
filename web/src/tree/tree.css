@@ -39,13 +39,12 @@ body.tree-page {
   inset: 0 0 auto 0;
   z-index: 2;
   pointer-events: none;
-  transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
 }
 .tree-head.tree-head-away {
   opacity: 0;
-  visibility: hidden;
   transform: translateY(-16px);
-  transition: opacity 160ms ease-in, transform 160ms ease-in, visibility 0s 160ms;
+  transition: opacity 160ms ease-in, transform 160ms ease-in;
 }
 .tree-head h1 {
   font: 400 clamp(52px, 15vw, 112px) / 0.86 "Jacquard 24", Georgia, serif;
@@ -96,6 +95,7 @@ body.tree-page {
   stroke-width: 2;
 }
 .tree-full-on .tree:has(.tree-map) .tree-head { display: none; }
+@media (max-width: 22rem) { .tree-map .tree-full { display: none; } }
 @media (max-width: 30rem) {
   .tree-map .ordine-bar { flex-wrap: nowrap; gap: 8px; }
   .tree-map .ordine-tools { flex-wrap: nowrap; }

@@ -147,15 +147,21 @@ var albero = (function () {
       return cuts;
     }
     function uncut(axis) {
-      const span = (axis === 'x' ? room().w : room().h) / 2;
+      const span = (axis === 'x' ? room().w : room().h) / 2, coarse = 4;
       let best = { p: pan, cuts: cutsAt(pan, axis), d: 0 };
-      for (let d = 1; d <= span && best.cuts; d++) {
-        for (const step of [d, -d]) {
-          const p = filled({ ...pan, [axis]: pan[axis] + step });
-          const cuts = cutsAt(p, axis);
-          if (cuts < best.cuts) best = { p, cuts, d };
+      const at = (d) => {
+        const p = filled({ ...pan, [axis]: pan[axis] + d });
+        const cuts = cutsAt(p, axis);
+        if (cuts < best.cuts || (cuts === best.cuts && Math.abs(d) < Math.abs(best.d))) {
+          best = { p, cuts, d };
         }
+      };
+      for (let d = coarse; d <= span && best.cuts; d += coarse) {
+        at(d);
+        at(-d);
       }
+      const near = best.d;
+      for (let d = near - coarse + 1; d < near + coarse && best.cuts; d++) if (d) at(d);
       pan = best.p;
       return best.cuts;
     }

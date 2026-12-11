@@ -49,7 +49,8 @@ map.fit();
   `whole` (a label: Fit then goes back to the readable first fit and a second
   button with this label zooms out to `wholeFit`; `wholeTip`), `inset()`
   (`{top}`, px the fit keeps clear at the top of the viewport, for a title laid
-  over the map), `uncut` (true, or a function asked at each fit: the first fit nudges the pan, and the zoom down
+  over the map), `uncut` (true, or a function asked at each fit: every fit that is not held
+  (the first, Fit, `whole`, a resize) nudges the pan, and the zoom down
   toward `readable`, so the fewest cards cross the viewport's edge; none when a
   pan within half the viewport allows it), `onCamera({held})` (called on every
   pan or zoom).
@@ -67,7 +68,9 @@ map.fit();
   scale, 0 by default) and tunes the lens per axis to show as much as that
   allows, zooming out as far as `readable` itself if that keeps the whole
   sheet; when the sheet is still wider, `anchor()` (a node id) is centred and
-  the sheet's top shown. The Fit button shows the whole sheet, however small.
+  the sheet's top shown. The Fit button shows the whole sheet, however small,
+  unless `whole` is set: then Fit goes back to the readable fit and the
+  `whole` button shows the whole sheet.
   Only transforms and stroke coordinates change per frame; no layout. Reduced
   motion turns the lens off. `lente.create({ ease: { from, to } })` fades the
   lens out as the zoom climbs from `from` to `to`: past `to` it is a plain
@@ -97,7 +100,8 @@ map.fit();
 
 - `viewport`, the sheet's element (holds the scene; a page appends its own notes
   to it), `scene`, `cards` and `lines` (the SVG the strokes go in), and
-  `controls`, the zoom out, percent, zoom in and Fit elements for a toolbar.
+  `controls`, the zoom out, percent, zoom in and Fit elements for a toolbar,
+  then the `whole` button when that option is set.
 - `show(graph)` takes a laid-out graph and sizes the scene; `graph()` returns it.
 - `drawCards(before, { node, group })` and `drawLines(selected, merge, extra)`
   draw; `extra` receives `{ lines, svg, tip, polyline }` to add strokes of its

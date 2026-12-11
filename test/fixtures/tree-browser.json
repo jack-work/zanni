@@ -1,5 +1,5 @@
 {
-  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map, a married-in person's card on the map.; per gesture row (touch through the browser's touch input, or a mouse), a move that starts on a card: whether it pans the canvas by exactly the move and whether the card is selected (a drift within 12 px is a tap; Enter right after a drag still selects); and on every setup, Tab from the map to the last card's button brings it to the lens's focus at least minScale of its size (its family bends as one block, so a wide family sits a little under full size), at least minTap px, with a focus ring at least minRing screen px.; per head row, the title block at rest, after a move that starts on a card, and after Fit: shown (no card's on-screen rect meets it) or away (hidden, so it covers nothing); and the buttons: Fit opens the readable fit again, the whole-tree button (its label, at least minTap px, reachable by Tab) shows every card's rect inside the panel. uncutAtRest: at the first paint no card's rect crosses the panel's edge (each is whole or off screen). And full: the full screen button's label, that pressing it hides the title and relabels it, and that a second press brings the title back.",
+  "about": "The tree page in real browsers on the invented fixture, one row per setup: the browser, the viewport and touch, and what the first paint must show (cards, rows, the zoom readout, the founder's card inside the panel, the smallest pick button on a touch screen) and where a person's card opens; and the look every setup opens in, with what the scheme button switches to; each role names a colour in the theme's token file (palette.<scheme>.<name>), read from there, and the element that shows it: the page ground, the page ink, the founder's card fill, a person's card on the map, a married-in person's card on the map.; per gesture row (touch through the browser's touch input, or a mouse), a move that starts on a card: whether it pans the canvas by exactly the move and whether the card is selected (a drift within 12 px is a tap; Enter right after a drag still selects); and on every setup, Tab from the map to the last card's button brings it to the lens's focus at full size, at least minTap px, with a focus ring at least minRing screen px.; per head row, the title block at rest, after a move that starts on a card, and after Fit: shown (no card's on-screen rect meets it) or away (faded to opacity 0, so it covers nothing, and still a heading to assistive tech); and the buttons: Fit opens the readable fit again, the whole-tree button (its accessible name, the text it shows on a phone and on a desktop, at least minTap px, reachable by Tab), the bar on one row on a phone at each oneRowAt width shows every card's rect inside the panel. uncutAtRest: at the first paint no card's rect crosses the panel's edge (each is whole or off screen). And full: the full screen button's label, that pressing it hides the title and relabels it, and that a second press brings the title back.",
   "look": {
     "theme": "tree",
     "scheme": "dark",
@@ -18,13 +18,21 @@
   },
   "keyboard": {
     "minTap": 44,
-    "minRing": 2,
-    "minScale": 0.95
+    "minRing": 2
   },
   "full": {"enter": "Full screen", "exit": "Exit full screen"},
   "buttons": {
     "fit": "Fit",
-    "whole": "Whole tree",
+    "whole": "All: whole tree",
+    "shows": {
+      "phone": "All",
+      "desktop": "Whole tree"
+    },
+    "oneRowAt": [
+      320,
+      360,
+      390
+    ],
     "minTap": 44
   },
   "gestures": [
@@ -193,13 +201,13 @@
       "name": "chromium desktop",
       "engine": "chromium",
       "viewport": {
-        "width": 1440,
-        "height": 900
+        "width": 1280,
+        "height": 800
       },
       "touch": false,
       "cards": 20,
       "rows": 5,
-      "zoom": "58%",
+      "zoom": "50%",
       "founderInPanel": true,
       "minTap": 0,
       "cardOpens": "right",
