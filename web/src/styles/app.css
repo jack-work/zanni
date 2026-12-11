@@ -1,4 +1,4 @@
-:where(:root[data-theme="registro"]) { color-scheme: dark; }
+:where(:root) { color-scheme: dark; }
 
 html.fw-html {
   height: 100%;
@@ -104,7 +104,7 @@ body.fw-page {
 .fw[data-link="refused"] .fw-status-glyph {
   color: var(--z-warn);
 }
-.fw-status[data-state="running"] .fw-status-glyph { color: var(--z-accent); }
+.fw-status[data-state="running"] .fw-status-glyph { color: var(--accent-ink); }
 .fw-status[data-state="error"] .fw-status-glyph { color: var(--z-fail); }
 .fw-status-word { flex: none; color: var(--z-warn); }
 .fw-status-word[data-link="reconnecting"] { color: var(--z-muted); }
@@ -120,14 +120,14 @@ body.fw-page {
 }
 .fw-signedout-line { margin: 0; }
 .fw-signedout-actions { display: flex; gap: var(--z-space-3, 8px); }
-.fw-status-pit { flex: none; color: var(--z-accent); }
-.fw-status-fork { flex: none; color: var(--z-accent); }
+.fw-status-pit { flex: none; color: var(--accent-ink); }
+.fw-status-fork { flex: none; color: var(--accent-ink); }
 .fw-status[data-fork] { box-shadow: inset 0 -2px 0 var(--z-accent); }
 .fw-forkmark {
   display: inline-flex;
   align-items: center;
   min-height: var(--z-control-hit);
-  color: var(--z-accent);
+  color: var(--accent-ink);
   font: 400 1.125rem / 1 var(--fw-mono);
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -159,7 +159,7 @@ body.fw-page {
   border: 2px solid var(--z-accent);
   background: var(--z-ground);
 }
-.fw-pit-fact[data-key="system.thinking_effort"] dd { color: var(--z-accent); }
+.fw-pit-fact[data-key="system.thinking_effort"] dd { color: var(--accent-ink); }
 .fw-pit-view { display: contents; }
 .fw-pit-state {
   display: flex;
@@ -184,9 +184,9 @@ body.fw-page {
 }
 .fw-model-pick-buttons { display: flex; gap: var(--z-space-3, 8px); }
 .fw-note.fw-model-said { font-style: normal; color: var(--z-ink); }
-.fw-pit-fact[data-key="system.model"] dd { color: var(--z-accent); }
+.fw-pit-fact[data-key="system.model"] dd { color: var(--accent-ink); }
 .fw-ask-spans { display: block; }
-.fw-ask-stage, .fw-ask-span[data-current] { color: var(--z-accent); }
+.fw-ask-stage, .fw-ask-span[data-current] { color: var(--accent-ink); }
 .fw-ask-age { display: none; }
 @media (max-width: 599px) {
   .fw-ask .zr-pit-row-meta { display: none; }
@@ -236,7 +236,7 @@ body.fw-page {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.fw-pit-glyph { color: var(--z-accent); }
+.fw-pit-glyph { color: var(--accent-ink); }
 .fw-main {
   width: 100%;
   max-width: var(--fw-width);
@@ -311,7 +311,7 @@ body.fw-page {
 .fw-controls .zr-pit-row-glyph { display: none; }
 .fw-controls .zr-pit-row[aria-pressed="true"] {
   border-color: var(--z-accent);
-  color: var(--z-accent);
+  color: var(--accent-ink);
 }
 .fw-controls .fw-voice { min-width: 0; }
 

@@ -1,4 +1,5 @@
 import "./tree.css";
+import "../look/wear";
 import "../../../assets/strati/strati.js";
 import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
@@ -24,9 +25,10 @@ interface Family {
 }
 
 const CARD = { width: 236, height: 164 };
-const GAP = 30;
-const { albero, strati, lente } = globalThis as unknown as { albero: any; strati: any; lente: any };
+const LOOK = { card: CARD, gap: 30, branchGap: 96, spouse: 0.86 };
+const { albero, strati } = globalThis as unknown as { albero: any; strati: any };
 const host = document.getElementById("tree-map");
+const head = document.querySelector<HTMLElement>(".tree-head");
 const island = document.getElementById("tree-data")?.textContent;
 const family = island ? (JSON.parse(island) as Family) : null;
 const map =
@@ -36,10 +38,15 @@ const map =
           "Family tree of " +
           family.title +
           ". Scroll or drag to pan. Use the buttons or pinch to zoom.",
-        wholeFit: 0.2,
-        lens: lente.create(),
+        wholeFit: 0.05,
+        fill: true,
         readable: 0.5,
         anchor: () => family.founder,
+        whole: "Whole tree",
+        uncut: () => matchMedia("(min-width: 64rem)").matches,
+        wholeTip: "Zoom out to show every person.",
+        inset: () => ({ top: head?.offsetHeight ?? 0 }),
+        onCamera: () => clearHead(),
       })
     : null;
 const people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
@@ -50,19 +57,85 @@ if (host && family && map) {
   const tools = document.createElement("div");
   tools.className = "ordine-tools";
   tools.append(...map.controls);
-  bar.append(tools, schemeButton());
+  const whole = tools.querySelector<HTMLButtonElement>(".ordine-whole");
+  if (whole) {
+    whole.setAttribute("aria-label", "All: " + (whole.textContent ?? "").toLowerCase());
+    whole.replaceChildren(label(whole.textContent ?? "", "tree-long"), label("All", "tree-short"));
+  }
+  const end = document.createElement("div");
+  end.className = "tree-end";
+  end.append(fullButton(), schemeButton());
+  bar.append(tools, end);
   const stage = document.createElement("div");
   stage.className = "ordine-stage";
   stage.append(map.viewport);
   host.append(bar, stage);
-  const input = layoutInput(family.nodes, family.edges, family.couples, CARD, GAP);
+  const input = layoutInput(family.nodes, family.edges, family.couples, LOOK);
   const laid = strati.layout(input.graph, input.options);
   map.show({
     ...laid,
     nodes: laid.nodes.map((n: { id: string }) => ({ ...n, kind: people.get(n.id)!.kind })),
     groups: [],
     labels: [],
+    units: input.units,
   });
+}
+
+let headFrame = 0;
+function clearHead(): void {
+  if (!head || headFrame) return;
+  headFrame = requestAnimationFrame(() => {
+    headFrame = 0;
+    const h = head.getBoundingClientRect();
+    const covers = [...document.querySelectorAll(".ordine-node")].some((n) => {
+      const r = n.getBoundingClientRect();
+      return r.bottom > h.top && r.top < h.bottom && r.right > h.left && r.left < h.right;
+    });
+    head.classList.toggle("tree-head-away", covers);
+  });
+}
+
+function label(text: string, cls: string): HTMLSpanElement {
+  const span = document.createElement("span");
+  span.className = cls;
+  span.textContent = text;
+  return span;
+}
+
+function fullButton(): HTMLButtonElement {
+  const root = document.documentElement;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "z2-btn tree-full";
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 20 20");
+  icon.setAttribute("aria-hidden", "true");
+  icon.classList.add("tree-short");
+  const corners = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  corners.setAttribute("d", "M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5");
+  icon.append(corners);
+  const long = label("", "tree-long");
+  button.append(long, icon);
+  const native = () => document.fullscreenEnabled && !!root.requestFullscreen;
+  const on = () => root.classList.contains("tree-full-on");
+  const show = () => {
+    long.textContent = on() ? "Exit full screen" : "Full screen";
+    button.setAttribute("aria-label", long.textContent);
+    button.setAttribute("aria-pressed", String(on()));
+  };
+  const set = (full: boolean) => {
+    root.classList.toggle("tree-full-on", full);
+    show();
+    map?.scheduleFit();
+  };
+  document.addEventListener("fullscreenchange", () => set(document.fullscreenElement != null));
+  button.addEventListener("click", () => {
+    if (!native()) return set(!on());
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void root.requestFullscreen().catch(() => set(!on()));
+  });
+  show();
+  return button;
 }
 
 function schemeButton(): HTMLButtonElement {

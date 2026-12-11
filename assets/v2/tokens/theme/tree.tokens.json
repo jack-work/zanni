@@ -5,6 +5,7 @@
   "light": {
    "ground": {"$value": {"colorSpace": "srgb", "components": [0.9333, 0.9451, 0.8902], "hex": "#EEF1E3"}},
    "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.8863, 0.9098, 0.8235], "hex": "#E2E8D2"}},
+   "card-spouse": {"$value": {"colorSpace": "srgb", "components": [0.8902, 0.9176, 0.902], "hex": "#E3EAE6"}},
    "ink": {"$value": {"colorSpace": "srgb", "components": [0.0784, 0.1412, 0.0902], "hex": "#142417"}},
    "muted": {"$value": {"colorSpace": "srgb", "components": [0.2902, 0.3686, 0.2706], "hex": "#4A5E45"}},
    "rule": {"$value": {"colorSpace": "srgb", "components": [0.7882, 0.8275, 0.7216], "hex": "#C9D3B8"}},
@@ -31,6 +32,7 @@
   "dark": {
    "ground": {"$value": {"colorSpace": "srgb", "components": [0.0588, 0.102, 0.0706], "hex": "#0F1A12"}},
    "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.0902, 0.1529, 0.098], "hex": "#172719"}},
+   "card-spouse": {"$value": {"colorSpace": "srgb", "components": [0.0941, 0.149, 0.1647], "hex": "#18262A"}},
    "ink": {"$value": {"colorSpace": "srgb", "components": [0.9098, 0.9216, 0.8392], "hex": "#E8EBD6"}},
    "muted": {"$value": {"colorSpace": "srgb", "components": [0.6392, 0.6902, 0.5882], "hex": "#A3B096"}},
    "rule": {"$value": {"colorSpace": "srgb", "components": [0.1647, 0.2392, 0.1725], "hex": "#2A3D2C"}},
@@ -75,5 +77,16 @@
   "5": {"$value": {"value": 16, "unit": "px"}},
   "6": {"$value": {"value": 24, "unit": "px"}},
   "7": {"$value": {"value": 32, "unit": "px"}}
+ },
+ "color": {
+  "$type": "color",
+  "graph": {
+   "$description": "the tree's graph stage: deep forest, not the oxblood stage the other themes share",
+   "ground": {"$value": {"colorSpace": "srgb", "components": [0.0431, 0.0784, 0.051], "hex": "#0B140D"}},
+   "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.0745, 0.1255, 0.0863], "hex": "#132016"}},
+   "line": {"$value": {"colorSpace": "srgb", "components": [0.1804, 0.2706, 0.1922], "hex": "#2E4531"}},
+   "ink": {"$value": {"colorSpace": "srgb", "components": [0.9098, 0.9216, 0.8392], "hex": "#E8EBD6"}},
+   "muted": {"$value": {"colorSpace": "srgb", "components": [0.6392, 0.6902, 0.5882], "hex": "#A3B096"}}
+  }
  }
 }

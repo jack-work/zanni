@@ -133,7 +133,7 @@ export function mapOf(head, people, detail) {
     nodes.push({
       id: sid(p),
       gen: p.gen,
-      kind: p === head ? "root" : "lead",
+      kind: p === head ? "root" : p.parents ? "lead" : "spouse",
       title: nameOf(p),
       mark: p.parents || p === head ? "idle" : "dormant",
       line: (detail(p) && born(p)) || `Generation ${ROMAN[p.gen] ?? p.gen}`,

@@ -1,6 +1,7 @@
 import { createStore, Provider } from "jotai";
 import { createRoot } from "react-dom/client";
 import "./order.css";
+import "../look/wear";
 import { App } from "./app";
 import { liveDoor } from "./door";
 import { orderClientAtom } from "./state";

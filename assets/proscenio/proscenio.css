@@ -2,12 +2,12 @@
   --proscenio-bar: 44px;
   --proscenio-hit: var(--z-control-hit, 44px);
   --proscenio-scale: 1;
-  --proscenio-ground: var(--z-ground-2, var(--z-ground, #f2e6d8));
-  --proscenio-ink: var(--z-ink, #2b1a15);
-  --proscenio-muted: var(--z-muted, #6b4a3d);
-  --proscenio-accent: var(--z-accent, #7d2e2e);
-  --proscenio-focus: var(--z-focus, #b8862b);
-  --proscenio-shadow: var(--z-shadow, rgba(43, 26, 21, 0.3));
+  --proscenio-ground: var(--z-ground-2, var(--z-ground));
+  --proscenio-ink: var(--z-ink);
+  --proscenio-muted: var(--z-muted);
+  --proscenio-accent: var(--z-accent);
+  --proscenio-focus: var(--z-focus);
+  --proscenio-shadow: var(--z-shadow);
   --proscenio-rule: 2px solid var(--proscenio-ink);
   --proscenio-display: var(--fontpack-display, var(--fontpack-prose, Georgia, serif));
   --proscenio-face: var(--fontpack-mono, ui-monospace, monospace);

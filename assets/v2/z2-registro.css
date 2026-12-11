@@ -1,19 +1,19 @@
-:where(:root[data-theme="registro"]) { color-scheme: light dark; }
+:where(:root) { color-scheme: light dark; }
 
-[data-theme="registro"] {
+:root {
   --z-font: "Source Serif 4", Georgia, "Times New Roman", serif;
   --z-display: "Jacquard 24", Georgia, serif;
   --z-utility: var(--z-font);
   --z-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-[data-theme="registro"] .z2-shell {
+:root .z2-shell {
   padding-top: var(--proscenio-pad, 0px);
   font-variant-numeric: lining-nums;
 }
 
-[data-theme="registro"] .z2-main,
-[data-theme="registro"] .z2-panel {
+:root .z2-main,
+:root .z2-panel {
   align-content: start;
 }
 
@@ -66,20 +66,20 @@
 }
 .z2-scope .proscenio-more { min-width: 44px; min-height: 44px; }
 
-[data-theme="registro"] .z2-panel { border-color: var(--z-rule); }
-[data-theme="registro"] .z2-panel h2 {
+:root .z2-panel { border-color: var(--z-rule); }
+:root .z2-panel h2 {
   font-family: var(--z-display);
   font-size: 24px;
   font-weight: 400;
   letter-spacing: 0.01em;
   color: var(--accent-ink);
 }
-[data-theme="registro"] .z2-kpis {
+:root .z2-kpis {
   gap: 1px;
   overflow: hidden;
   border-block: 1px solid var(--z-line);
 }
-[data-theme="registro"] .z2-kpi {
+:root .z2-kpi {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "l" "v" "n";
   align-content: start;
@@ -89,33 +89,33 @@
   background: none;
   box-shadow: 1px 0 0 var(--z-rule), 0 1px 0 var(--z-rule);
 }
-[data-theme="registro"] .z2-kpis.z2-kpi-cards {
+:root .z2-kpis.z2-kpi-cards {
   gap: var(--z-space-3);
   overflow: visible;
   border-block: 0;
 }
-[data-theme="registro"] .z2-kpi-cards > .z2-kpi {
+:root .z2-kpi-cards > .z2-kpi {
   background: var(--z-ground-2);
   border: 1px solid var(--z-rule);
   box-shadow: none;
 }
-[data-theme="registro"] .z2-kpi .z2-kv,
-[data-theme="registro"] .z2-kpi .z2-kn {
+:root .z2-kpi .z2-kv,
+:root .z2-kpi .z2-kn {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-[data-theme="registro"] .z2-kpi .z2-kl {
+:root .z2-kpi .z2-kl {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-[data-theme="registro"] .z2-kpi .z2-kv { font-weight: 650; letter-spacing: -0.01em; }
-[data-theme="registro"] .z2-kpi .z2-kn { font-size: var(--z-fs-sm); }
-[data-theme="registro"] .z2-kpi .z2-spark { color: var(--z-muted); }
-[data-theme="registro"] .z2-kv,
-[data-theme="registro"] .z2-table {
+:root .z2-kpi .z2-kv { font-weight: 650; letter-spacing: -0.01em; }
+:root .z2-kpi .z2-kn { font-size: var(--z-fs-sm); }
+:root .z2-kpi .z2-spark { color: var(--z-muted); }
+:root .z2-kv,
+:root .z2-table {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -162,7 +162,7 @@
   border-bottom: 1px solid var(--z-rule);
 }
 
-:root[data-theme="registro"] {
+:root {
   scroll-padding-top: calc(var(--z-sticky-h, 0px) + var(--z-space-3));
 }
 
@@ -821,7 +821,7 @@ tr[data-tip-text] td:first-child,
   outline-offset: -1px;
 }
 
-[data-theme="registro"] .z2-scroll {
+:root .z2-scroll {
   background:
     linear-gradient(to right, var(--z-ground-2) 40%, transparent)
       left center / 2.5rem 100% no-repeat local,

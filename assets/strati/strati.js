@@ -403,7 +403,7 @@ var strati = (function () {
     return runs.flatMap(r => Array(r.size).fill(r.value));
   }
 
-  function placeHubs(hubs, byId, rows, gap, padding) {
+  function placeHubs(hubs, byId, rows, gap, padding, branchGap = gap) {
     const pairs = new Set(
       hubs.filter((f) => f.sources.length === 2).map((f) => [...f.sources].sort().join('\u0000')),
     );
@@ -449,11 +449,22 @@ var strati = (function () {
       if (chain.length) chainOf.set(c, { f, above: chain.at(-1) });
     }
     const entry = (f, c) => slotsOf(f, c, byId)[0]?.x ?? centre(c);
+    const familyOf = id => (hubOf.get(id) || chainOf.get(id)?.f)?.id;
+    const kin = b => new Set(b.ids.map(familyOf).filter(Boolean));
+    for (const blocks of rowBlocks) {
+      blocks.forEach((b, i) => {
+        const before = blocks[i - 1];
+        if (!before) return;
+        const mine = kin(b), theirs = kin(before);
+        b.gap = mine.size && theirs.size && ![...mine].some(f => theirs.has(f)) ? branchGap : gap;
+      });
+    }
     function settle(blocks, wishes) {
       let reach = 0;
       const items = blocks.map(b => {
+        reach += b.gap ?? 0;
         const list = wishes(b), shift = reach;
-        reach += b.width + gap;
+        reach += b.width;
         return list.length
           ? { want: list.reduce((s, w) => s + w, 0) / list.length - shift, weight: list.length }
           : { want: b.left - shift, weight: 1e-3 };
@@ -461,8 +472,9 @@ var strati = (function () {
       reach = 0;
       pool(items).forEach((y, i) => {
         const b = blocks[i];
+        reach += b.gap ?? 0;
         b.left = Math.round(y + reach);
-        reach += b.width + gap;
+        reach += b.width;
         for (const id of b.ids) byId.get(id).x = b.left + b.offset.get(id);
       });
     }
@@ -1096,7 +1108,7 @@ var strati = (function () {
       return true;
     }));
     if (hubs.length) {
-      const spread = placeHubs(hubs, boxes, slotted, gap, padding);
+      const spread = placeHubs(hubs, boxes, slotted, gap, padding, options.branchGap ?? gap);
       const room = Math.max(0, (requestedWidth ?? 0) - spread);
       for (const n of boxes.values()) n.x += Math.round(room / 2);
       outWidth = spread + room;
@@ -1107,7 +1119,10 @@ var strati = (function () {
     for (const [rank, layer] of orderedReal.entries()) {
       rowTop[rank] = y;
       const height = Math.max(...layer.map(id => byId.get(id).height));
-      for (const id of layer) byId.get(id).y = y;
+      for (const id of layer) {
+        const n = byId.get(id);
+        n.y = options.rowAlign === 'middle' ? y + (height - n.height) / 2 : y;
+      }
       rowBottom[rank] = y + height;
       y += height + Math.max(layerGap, lanes.room(rank));
     }

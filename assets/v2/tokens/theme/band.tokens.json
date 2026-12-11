@@ -5,6 +5,7 @@
   "light": {
    "ground": {"$value": {"colorSpace": "srgb", "components": [0.9059, 0.8314, 0.7686], "hex": "#E7D4C4"}},
    "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.8627, 0.7686, 0.6902], "hex": "#DCC4B0"}},
+   "card-spouse": {"$value": "{palette.light.ground-2}"},
    "ink": {"$value": {"colorSpace": "srgb", "components": [0.102, 0.051, 0.0588], "hex": "#1A0D0F"}},
    "muted": {"$value": {"colorSpace": "srgb", "components": [0.4118, 0.2941, 0.2471], "hex": "#694B3F"}},
    "rule": {"$value": {"colorSpace": "srgb", "components": [0.8039, 0.702, 0.6235], "hex": "#CDB39F"}},
@@ -21,6 +22,7 @@
   "dark": {
    "ground": {"$value": {"colorSpace": "srgb", "components": [0.102, 0.051, 0.0588], "hex": "#1A0D0F"}},
    "ground-2": {"$value": {"colorSpace": "srgb", "components": [0.1686, 0.102, 0.0824], "hex": "#2B1A15"}},
+   "card-spouse": {"$value": "{palette.dark.ground-2}"},
    "ink": {"$value": {"colorSpace": "srgb", "components": [0.9059, 0.8314, 0.7686], "hex": "#E7D4C4"}},
    "muted": {"$value": {"colorSpace": "srgb", "components": [0.6471, 0.5333, 0.4824], "hex": "#A5887B"}},
    "rule": {"$value": {"colorSpace": "srgb", "components": [0.2314, 0.149, 0.1255], "hex": "#3B2620"}},

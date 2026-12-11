@@ -4,6 +4,7 @@
   "$type": "color",
   "ground": {"$value": "{palette.light.ground}"},
   "ground-2": {"$value": "{palette.light.ground-2}"},
+  "card-spouse": {"$value": "{palette.light.card-spouse}"},
   "ink": {"$value": "{palette.light.ink}"},
   "muted": {"$value": "{palette.light.muted}"},
   "rule": {"$value": "{palette.light.rule}"},

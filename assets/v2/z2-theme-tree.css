@@ -1,10 +1,5 @@
 :root, [data-theme="tree"] {
   --z-measure: 68ch;
-  --z-graph-ground: #140A0B;
-  --z-graph-ground-2: #1E1112;
-  --z-graph-line: #3A2426;
-  --z-graph-ink: #F3E6D8;
-  --z-graph-muted: #A8958A;
   --z-graph-accent: #D9A94E;
   --z-graph-formunder: #51CF66;
   --z-graph-target: #FF6B6B;
@@ -47,8 +42,14 @@
   --z-radius-2: 5px;
   --z-font: "Grenze", "Source Serif 4", "Georgia", serif;
   --z-mono: ui-monospace, "SF Mono", "Consolas", monospace;
+  --z-graph-ground: #0B140D;
+  --z-graph-ground-2: #132016;
+  --z-graph-line: #2E4531;
+  --z-graph-ink: #E8EBD6;
+  --z-graph-muted: #A3B096;
   --z-ground: light-dark(#EEF1E3, #0F1A12);
   --z-ground-2: light-dark(#E2E8D2, #172719);
+  --z-card-spouse: light-dark(#E3EAE6, #18262A);
   --z-ink: light-dark(#142417, #E8EBD6);
   --z-muted: light-dark(#4A5E45, #A3B096);
   --z-rule: light-dark(#C9D3B8, #2A3D2C);
