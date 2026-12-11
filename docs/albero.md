@@ -44,7 +44,14 @@ map.fit();
 - Options: `label` (the sheet's accessible name), `ready()` (whether the map is
   showing, so Fit can measure it), `sheet()` (the height Fit fits to), `minFit` (the smallest zoom the
   first fit goes to, .55 by default, so cards stay readable), `wholeFit` (the
-  smallest zoom the Fit button goes to, `minFit` by default), `fitTip`.
+  smallest zoom the Fit button goes to, `minFit` by default), `fitTip`,
+  `whole` (a label: Fit then goes back to the readable first fit and a second
+  button with this label zooms out to `wholeFit`; `wholeTip`), `inset()`
+  (`{top}`, px the fit keeps clear at the top of the viewport, for a title laid
+  over the map), `uncut` (true, or a function asked at each fit: the first fit nudges the pan, and the zoom down
+  toward `readable`, so the fewest cards cross the viewport's edge; none when a
+  pan within half the viewport allows it), `onCamera({held})` (called on every
+  pan or zoom).
 - `fill: true` makes the map fill its container: Fit fits into the viewport,
   a plain wheel pans, pan stops when the focus reaches the sheet's
   edge, and a drag that starts on a card pans once it moves more than 12 px

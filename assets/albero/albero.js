@@ -72,13 +72,25 @@ var albero = (function () {
         'Fit',
         () => {
           held = false;
-          floor = wholeFit;
+          floor = options.whole ? minFit : wholeFit;
           fit();
         },
         'z2-btn',
         options.fitTip || 'Fit the chart to the panel.',
       ),
     ];
+    if (options.whole) {
+      controls.push(button(
+        options.whole,
+        () => {
+          held = false;
+          floor = wholeFit;
+          fit();
+        },
+        'z2-btn ordine-whole',
+        options.wholeTip || 'Zoom out to show every card.',
+      ));
+    }
 
     const viewport = el('div', undefined, 'ordine-viewport'),
       scene = el('div', undefined, 'ordine-scene');
@@ -94,11 +106,12 @@ var albero = (function () {
     viewport.append(scene);
 
     function room() {
+      const top = Math.max(0, Math.min(viewport.clientHeight - 1, options.inset?.().top || 0));
       return {
         x: 0,
-        y: 0,
+        y: top,
         w: Math.max(1, viewport.clientWidth),
-        h: Math.max(1, viewport.clientHeight),
+        h: Math.max(1, viewport.clientHeight - top),
       };
     }
     function focus() {
@@ -106,14 +119,46 @@ var albero = (function () {
       return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     }
     const lensOn = () => !!lens && !still.matches;
+    function filled(p) {
+      const f = focus();
+      return {
+        x: Math.min(f.x, Math.max(f.x - graph.width * zoom, p.x)),
+        y: Math.min(f.y, Math.max(f.y - graph.height * zoom, p.y)),
+      };
+    }
+    function cutsAt(p, axis) {
+      const r = room(), lo = axis === 'x' ? r.x : r.y, hi = lo + (axis === 'x' ? r.w : r.h);
+      const view = {
+        zoom, pan: p, focus: focus(), width: viewport.clientWidth, height: viewport.clientHeight,
+      };
+      const w = lensOn() ? lens.at(view) : lente.flat;
+      const anchor = options.anchor?.();
+      let cuts = 0;
+      for (const b of graph.nodes) {
+        const c = w.box(b), mid = p[axis] + c[axis] * zoom, half = c.half[axis] * c.s * zoom;
+        const a = mid - half, z = mid + half, out = a < lo - .5 || z > hi + .5;
+        if (out && b.id === anchor) return graph.nodes.length + 1;
+        if (z > 0 && a < hi && out) cuts++;
+      }
+      return cuts;
+    }
+    function uncut(axis) {
+      const span = (axis === 'x' ? room().w : room().h) / 2;
+      let best = { p: pan, cuts: cutsAt(pan, axis), d: 0 };
+      for (let d = 1; d <= span && best.cuts; d++) {
+        for (const step of [d, -d]) {
+          const p = filled({ ...pan, [axis]: pan[axis] + step });
+          const cuts = cutsAt(p, axis);
+          if (cuts < best.cuts) best = { p, cuts, d };
+        }
+      }
+      pan = best.p;
+      return best.cuts;
+    }
     function boundPan() {
       if (!graph || !viewport.clientWidth) return;
       if (fill) {
-        const f = focus();
-        pan = {
-          x: Math.min(f.x, Math.max(f.x - graph.width * zoom, pan.x)),
-          y: Math.min(f.y, Math.max(f.y - graph.height * zoom, pan.y)),
-        };
+        pan = filled(pan);
         return;
       }
       const w = graph.width * zoom,
@@ -132,6 +177,7 @@ var albero = (function () {
       scene.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
       zoomLabel.textContent = Math.round(zoom * 100) + '%';
       scheduleBend();
+      options.onCamera?.({ held });
     }
     let bendFrame = 0, bentFlat = true;
     const shapes = new WeakMap();
@@ -255,14 +301,36 @@ var albero = (function () {
             else tune(zoom);
           }
         } else zoom = search(Math.min(wholeFit, plain), 1, fits);
-        const head =
-          !fitsOn('x', zoom) &&
-          options.anchor &&
-          graph.nodes.find((b) => b.id === options.anchor());
-        pan = {
-          x: r.x + r.w / 2 - (head ? head.x + head.width / 2 : middle.x) * zoom,
-          y: fitsOn('y', zoom) ? r.y + r.h / 2 - middle.y * zoom : r.y + pad
+        const aim = () => {
+          const head =
+            !fitsOn('x', zoom) &&
+            options.anchor &&
+            graph.nodes.find((b) => b.id === options.anchor());
+          pan = {
+            x: r.x + r.w / 2 - (head ? head.x + head.width / 2 : middle.x) * zoom,
+            y: fitsOn('y', zoom) ? r.y + r.h / 2 - middle.y * zoom : r.y + pad
+          };
         };
+        aim();
+        if (typeof options.uncut === 'function' ? options.uncut() : options.uncut) {
+          const settle = () => {
+            pan = filled(pan);
+            uncut('x');
+            uncut('y');
+            return uncut('x') + cutsAt(pan, 'y');
+          };
+          const start = zoom;
+          const first = settle();
+          let best = { zoom, pan, cuts: first };
+          for (let k = 1; best.cuts && k <= 10 && start * (1 - k / 100) >= readable; k++) {
+            zoom = start * (1 - k / 100);
+            aim();
+            const cuts = settle();
+            if (cuts < best.cuts) best = { zoom, pan, cuts };
+          }
+          zoom = best.zoom;
+          pan = best.pan;
+        }
       }
       applyCamera();
     }

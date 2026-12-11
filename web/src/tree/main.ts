@@ -27,6 +27,7 @@ const CARD = { width: 236, height: 164 };
 const GAP = 30;
 const { albero, strati, lente } = globalThis as unknown as { albero: any; strati: any; lente: any };
 const host = document.getElementById("tree-map");
+const head = document.querySelector<HTMLElement>(".tree-head");
 const island = document.getElementById("tree-data")?.textContent;
 const family = island ? (JSON.parse(island) as Family) : null;
 const map =
@@ -40,6 +41,11 @@ const map =
         lens: lente.create(),
         readable: 0.5,
         anchor: () => family.founder,
+        whole: "Whole tree",
+        uncut: () => matchMedia("(min-width: 64rem)").matches,
+        wholeTip: "Zoom out to show every person.",
+        inset: () => ({ top: head?.offsetHeight ?? 0 }),
+        onCamera: () => clearHead(),
       })
     : null;
 const people = new Map((family?.nodes ?? []).map((p) => [p.id, p]));
@@ -50,6 +56,11 @@ if (host && family && map) {
   const tools = document.createElement("div");
   tools.className = "ordine-tools";
   tools.append(...map.controls);
+  const whole = tools.querySelector<HTMLButtonElement>(".ordine-whole");
+  if (whole) {
+    whole.setAttribute("aria-label", whole.textContent ?? "");
+    whole.replaceChildren(label(whole.textContent ?? "", "tree-long"), label("All", "tree-short"));
+  }
   bar.append(tools, schemeButton());
   const stage = document.createElement("div");
   stage.className = "ordine-stage";
@@ -63,6 +74,27 @@ if (host && family && map) {
     groups: [],
     labels: [],
   });
+}
+
+let headFrame = 0;
+function clearHead(): void {
+  if (!head || headFrame) return;
+  headFrame = requestAnimationFrame(() => {
+    headFrame = 0;
+    const h = head.getBoundingClientRect();
+    const covers = [...document.querySelectorAll(".ordine-node")].some((n) => {
+      const r = n.getBoundingClientRect();
+      return r.bottom > h.top && r.top < h.bottom && r.right > h.left && r.left < h.right;
+    });
+    head.classList.toggle("tree-head-away", covers);
+  });
+}
+
+function label(text: string, cls: string): HTMLSpanElement {
+  const span = document.createElement("span");
+  span.className = cls;
+  span.textContent = text;
+  return span;
 }
 
 function schemeButton(): HTMLButtonElement {
