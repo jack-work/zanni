@@ -52,7 +52,7 @@
   touch-action: manipulation;
 }
 
-.sitenav-links a:hover { color: var(--z-accent); }
+.sitenav-links a:hover { color: var(--accent-ink, var(--z-accent)); }
 .sitenav-links a[aria-current] { border-bottom-color: var(--sitenav-rule); }
 .sitenav-links a:focus-visible,
 .sitenav-mark:focus-visible { outline: 3px solid var(--z-focus); outline-offset: 2px; }

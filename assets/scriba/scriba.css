@@ -34,7 +34,7 @@
   text-underline-offset: 2px;
 }
 
-.scriba a:hover { color: var(--z-accent); }
+.scriba a:hover { color: var(--accent-ink, var(--z-accent)); }
 
 .scriba code {
   font-family: var(--fontpack-mono, ui-monospace, monospace);

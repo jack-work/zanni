@@ -69,7 +69,7 @@
   appearance: none;
   border: 0;
   background: var(--z-line);
-  color: var(--z-accent);
+  color: var(--accent-ink, var(--z-accent));
 }
 .voce-fill::-webkit-progress-bar { background: var(--z-line); }
 .voce-fill::-webkit-progress-value { background: var(--z-accent); }
