@@ -85,7 +85,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const turns = useAtomValue(turnsAtom(client, aria));
   const sentTick = useAtomValue(handsFreeSentAtom);
   const handsLive = handsFreeLive(hf.state);
-  const hands = handsLive && hfKey === key;
+  const hands = handsLive;
   const [said, setSaid] = useState("");
   const wasLive = useRef(false);
 
