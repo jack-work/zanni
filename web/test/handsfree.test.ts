@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import fixture from "./fixtures/handsfree-wire.json";
+import { HandsFree, handsFreeSocketUrl, type Capture, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
+
+class FakeSocket implements SocketLike {
+  binaryType = "blob";
+  readyState = 0;
+  onopen: (() => void) | null = null;
+  onmessage: ((ev: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  sent: (string | ArrayBuffer)[] = [];
+  closed: number[] = [];
+  send(data: string | ArrayBuffer) {
+    this.sent.push(data);
+  }
+  close(code?: number) {
+    this.readyState = 3;
+    this.closed.push(code ?? 0);
+  }
+}
+
+type Step = { do: string; n?: number; frame?: unknown; data?: string };
+type Row = { name: string; media?: "denied" | "unsupported"; steps: Step[]; expect: Record<string, unknown> };
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+function rig(media: Row["media"]) {
+  const recording: boolean[] = [];
+  const tracks: string[] = [];
+  const sockets: FakeSocket[] = [];
+  const timers: (() => void)[] = [];
+  const sent: [number, string][] = [];
+  const kept: string[] = [];
+  let push: (pcm: ArrayBuffer, level: number) => void = () => {};
+  let grant: () => void = () => {};
+  const stream = { getTracks: () => [{ stop: () => tracks.push("stopped") }] } as unknown as MediaStream;
+  const asked = new Promise<MediaStream>((resolve, reject) => {
+    grant = () => (media === "denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
+  });
+  asked.catch(() => {});
+  const deps: HandsFreeDeps = {
+    media: { devices: { getUserMedia: () => asked }, streaming: media !== "unsupported" },
+    open: () => {
+      const s = new FakeSocket();
+      sockets.push(s);
+      return s;
+    },
+    capture: async (_s, onFrame) => {
+      push = onFrame;
+      const cap: Capture = { stop: () => (push = () => {}) };
+      return cap;
+    },
+    recording: (on) => recording.push(on),
+    setTimeout: (fn) => {
+      timers.push(fn);
+      return timers.length;
+    },
+    clearTimeout: () => {},
+  };
+  const hf = new HandsFree(deps);
+  const sock = () => sockets[0];
+  const run = async (step: Step) => {
+    switch (step.do) {
+      case "on":
+        hf.on("home/abc", { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) });
+        return;
+      case "grant":
+        grant();
+        await flush();
+        await flush();
+        return;
+      case "open": {
+        const s = sock()!;
+        s.readyState = 1;
+        s.onopen?.();
+        return;
+      }
+      case "frames":
+        for (let i = 0; i < (step.n ?? 1); i++) push(new ArrayBuffer(1280), 0.5);
+        return;
+      case "say":
+        sock()?.onmessage?.({ data: JSON.stringify(step.frame) });
+        return;
+      case "raw":
+        sock()?.onmessage?.({ data: step.data });
+        return;
+      case "off":
+        hf.off();
+        return;
+      case "cancel":
+        hf.cancel();
+        return;
+      case "clear":
+        hf.clear();
+        return;
+      case "drop": {
+        const s = sock()!;
+        s.readyState = 3;
+        s.onclose?.();
+        return;
+      }
+      case "timeout":
+        timers.at(-1)?.();
+        return;
+      default:
+        throw new Error("unknown step " + step.do);
+    }
+  };
+  const seen = () => {
+    const s = sock();
+    const snap: HandsFreeSnapshot = hf.snapshot();
+    return {
+      state: snap.state,
+      msg: snap.msg,
+      preview: snap.preview,
+      note: snap.note,
+      stop: snap.stop,
+      sent,
+      kept,
+      client: (s?.sent ?? []).filter((x): x is string => typeof x === "string").map((x) => (JSON.parse(x) as { type: string }).type),
+      frames: (s?.sent ?? []).filter((x) => typeof x !== "string").length,
+      closed: s?.closed ?? [],
+      recording,
+      tracks,
+    };
+  };
+  return { run, seen };
+}
+
+describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
+  for (const row of fixture.rows as Row[]) {
+    it(row.name, async () => {
+      const r = rig(row.media);
+      for (const step of row.steps) await r.run(step);
+      const got = r.seen() as Record<string, unknown>;
+      const picked = Object.fromEntries(Object.keys(row.expect).map((k) => [k, got[k]]));
+      expect(picked).toEqual(row.expect);
+    });
+  }
+  for (const u of fixture.urls) {
+    it("socket url for " + u.stt + " at " + u.base, () => {
+      expect(handsFreeSocketUrl(u.stt, u.aria, u.lang, u.base).href).toBe(u.url);
+    });
+  }
+});

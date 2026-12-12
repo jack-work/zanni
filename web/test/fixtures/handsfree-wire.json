@@ -1,0 +1,959 @@
+{
+  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission and capture resolve), open (socket opens), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, drop (socket closes), timeout (the last timer fires). expect: the final snapshot, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls.",
+  "rows": [
+    {
+      "name": "on, granted and open: listening on message 1, the mic held",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "msg": 1,
+        "preview": "",
+        "note": "",
+        "sent": [],
+        "kept": [],
+        "client": [],
+        "frames": 0,
+        "closed": [],
+        "recording": [
+          true
+        ]
+      }
+    },
+    {
+      "name": "audio before the socket opens waits and is sent in order once it opens",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "frames",
+          "n": 3
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "frames": 5
+      }
+    },
+    {
+      "name": "each partial replaces the preview with the whole pending text",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "what is"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "what is the crossing count"
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "msg": 1,
+        "preview": "what is the crossing count",
+        "sent": [],
+        "kept": []
+      }
+    },
+    {
+      "name": "sent clears the preview and moves to the next message",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "ship it"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "ship it"
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "msg": 2,
+        "preview": "",
+        "sent": [
+          [
+            1,
+            "ship it"
+          ]
+        ],
+        "kept": []
+      }
+    },
+    {
+      "name": "a late partial of a message already sent does not come back",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "ship it"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "ship it now"
+          }
+        }
+      ],
+      "expect": {
+        "msg": 2,
+        "preview": "",
+        "sent": [
+          [
+            1,
+            "ship it"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "the next message's words preview after a send",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "ship it"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 2,
+            "text": "and then the docs"
+          }
+        }
+      ],
+      "expect": {
+        "msg": 2,
+        "preview": "and then the docs"
+      }
+    },
+    {
+      "name": "a sent frame for an older message is ignored",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "a"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "a"
+          }
+        }
+      ],
+      "expect": {
+        "msg": 2,
+        "sent": [
+          [
+            1,
+            "a"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "off stops the mic, sends end and waits; done puts the unsent words in the box",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "left"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 1,
+            "text": "left over"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "msg": 0,
+        "preview": "",
+        "note": "",
+        "sent": [],
+        "kept": [
+          "left over"
+        ],
+        "client": [
+          "end"
+        ],
+        "frames": 0,
+        "closed": [
+          1000
+        ],
+        "recording": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "name": "while closing, partials still show",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "the tail"
+          }
+        }
+      ],
+      "expect": {
+        "state": "closing",
+        "preview": "the tail",
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "done with nothing unsent leaves the box alone",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "all of it"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 2,
+            "text": ""
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "sent": [
+          [
+            1,
+            "all of it"
+          ]
+        ],
+        "kept": []
+      }
+    },
+    {
+      "name": "if done never comes, the preview goes to the box when the wait runs out",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half a thought"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "kept": [
+          "half a thought"
+        ],
+        "note": "",
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "an error hands back what the server kept and says why",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "hello"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "send",
+            "text": "refused",
+            "msg": 1,
+            "kept": "hello there"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "kept": [
+          "hello there"
+        ],
+        "note": "The figaro did not take the message; it is in the box.",
+        "closed": [
+          1000
+        ],
+        "recording": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "name": "an error with no kept text hands back the preview",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "hello"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "decide",
+            "text": "model down"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "kept": [
+          "hello"
+        ],
+        "note": "Hands-free could not tell when you finished; it stopped."
+      }
+    },
+    {
+      "name": "a dropped connection keeps the preview and says so",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "mid sentence"
+          }
+        },
+        {
+          "do": "drop"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "kept": [
+          "mid sentence"
+        ],
+        "note": "Hands-free lost its connection.",
+        "recording": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "name": "a refused microphone turns hands-free off with the reason",
+      "media": "denied",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Microphone blocked. Allow it for this site in the browser settings, then tap Record again.",
+        "kept": [],
+        "closed": [
+          1000
+        ],
+        "recording": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "name": "off before permission answers closes everything and keeps nothing",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "kept": [],
+        "client": [],
+        "closed": [
+          1000
+        ],
+        "recording": [
+          true,
+          false
+        ],
+        "tracks": [
+          "stopped"
+        ]
+      }
+    },
+    {
+      "name": "cancel drops the words: nothing sent, nothing kept",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "never mind"
+          }
+        },
+        {
+          "do": "cancel"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "preview": "",
+        "sent": [],
+        "kept": [],
+        "client": [
+          "cancel"
+        ],
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "frames that are not JSON or of an unknown type change nothing",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "raw",
+          "data": "not json"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "final",
+            "msg": 1,
+            "text": "x"
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "msg": 1,
+        "preview": ""
+      }
+    },
+    {
+      "name": "a browser that cannot stream never starts",
+      "media": "unsupported",
+      "steps": [
+        {
+          "do": "on"
+        }
+      ],
+      "expect": {
+        "state": "unsupported",
+        "client": [],
+        "recording": []
+      }
+    },
+    {
+      "name": "ready shows the figaro's stop rule from its form",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "stop": {
+              "text": "ends when I say over and out",
+              "source": "form"
+            },
+            "threshold": 0.9,
+            "gap_ms": 100
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "stop": {
+          "text": "ends when I say over and out",
+          "source": "form"
+        }
+      }
+    },
+    {
+      "name": "a stop frame between messages replaces the rule",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "stop": {
+              "text": "over and out",
+              "source": "default"
+            }
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "a"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "stop",
+            "text": "when Ada stops talking",
+            "source": "form"
+          }
+        }
+      ],
+      "expect": {
+        "msg": 2,
+        "stop": {
+          "text": "when Ada stops talking",
+          "source": "form"
+        }
+      }
+    },
+    {
+      "name": "a rule with no text shows none",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "stop": {
+              "text": "  ",
+              "source": "form"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "stop": null
+      }
+    },
+    {
+      "name": "clear drops the pending words at once, tells the server, and late partials of that message stay gone",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "scratch that"
+          }
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "scratch that idea"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 2,
+            "text": "instead"
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "msg": 2,
+        "preview": "instead",
+        "client": [
+          "clear"
+        ],
+        "sent": [],
+        "kept": []
+      }
+    },
+    {
+      "name": "clear does nothing before listening",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "clear"
+        }
+      ],
+      "expect": {
+        "state": "asking",
+        "msg": 1,
+        "client": []
+      }
+    },
+    {
+      "name": "check frames change nothing in v1",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "so"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "check",
+            "msg": 1,
+            "p": 0.12,
+            "ms": 180
+          }
+        }
+      ],
+      "expect": {
+        "msg": 1,
+        "preview": "so"
+      }
+    },
+    {
+      "name": "off and on again starts a fresh session at message 1 with no rule",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "stop": {
+              "text": "over",
+              "source": "form"
+            }
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "a"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 2,
+            "text": ""
+          }
+        },
+        {
+          "do": "on"
+        }
+      ],
+      "expect": {
+        "state": "asking",
+        "msg": 1,
+        "stop": null,
+        "preview": ""
+      }
+    }
+  ],
+  "urls": [
+    {
+      "stt": "stt",
+      "base": "https://fig.example/chat/",
+      "aria": "home/abc",
+      "lang": "en-GB",
+      "url": "wss://fig.example/chat/stt/handsfree?aria=home%2Fabc&lang=en-GB"
+    },
+    {
+      "stt": "/chat/stt/",
+      "base": "http://127.0.0.1:9/chat/",
+      "aria": "home/abc",
+      "lang": "x-bad",
+      "url": "ws://127.0.0.1:9/chat/stt/handsfree?aria=home%2Fabc&lang=en-US"
+    }
+  ]
+}
