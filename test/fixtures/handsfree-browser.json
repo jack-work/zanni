@@ -195,6 +195,11 @@
         },
         {
           "do": "until",
+          "key": "draft",
+          "is": "half a thought"
+        },
+        {
+          "do": "until",
           "key": "liveTracks",
           "is": 0
         },
@@ -805,6 +810,16 @@
           "do": "until",
           "key": "hands",
           "is": false
+        },
+        {
+          "do": "until",
+          "key": "draft",
+          "is": "half a thought"
+        },
+        {
+          "do": "until",
+          "key": "said",
+          "is": "Hands-free off."
         },
         {
           "do": "until",
