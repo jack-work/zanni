@@ -10,15 +10,11 @@ import { forkOfAtom, pitSnapAtom, treeStateAtom } from "../state/pit";
 import { routeFor } from "../lib/route";
 import { rosterAtom } from "../state/roster";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
-import { speakingAtom } from "../state/audio";
-import { micCancelAtom } from "../state/mic";
-import { useVoice } from "./use-voice";
 import { linkAtom } from "../state/aria";
 import type { Attended } from "../state/route";
 import { Composer } from "./composer";
 import { CommandHelp } from "./command-help";
 import { Pit } from "./pit";
-import { InlineActions } from "./inline-actions";
 import { TurnActions } from "./turn-actions";
 
 const DEEP_LIMIT = 60;
@@ -61,11 +57,6 @@ export function AriaView({ attended }: { attended: Attended }) {
 
   const link = useAtomValue(linkAtom);
   const fork = useSetAtom(forkAtom);
-  const speaking = useAtomValue(speakingAtom);
-  const cancelMic = useSetAtom(micCancelAtom);
-  useVoice(attended);
-  useEffect(() => () => cancelMic(), [cancelMic]);
-  const speakingHere = speaking && speaking.aria === aria ? speaking : null;
   const forking = useAtomValue(composerAtom(keyOf(attended.store, aria))).forking;
   const row = roster.rows.find((r) => r.id === aria);
   const heading = row ? labelOf(row) : shortId(aria);
@@ -162,8 +153,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const tree = useAtomValue(treeStateAtom);
   const transcript = useMemo(
     () => ({
-      actions: (turn: number, playable: boolean, inquiry: boolean) => <TurnActions turn={turn} playable={playable} inquiry={inquiry} />,
-      below: (kind: "input" | "prose", turn: number) => <InlineActions kind={kind} turn={turn} />,
+      actions: (turn: number) => <TurnActions turn={turn} />,
       nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
     }),
     [tree],
@@ -212,7 +202,7 @@ export function AriaView({ attended }: { attended: Attended }) {
             <ol ref={turnsRef} className="nodi-turns" aria-label="Transcript" data-held={turns.length}>
               {spans.flatMap(([from, to, gap], k) => [
                 gap && <li key={"g" + k} data-slot={k} />,
-                ...turns.slice(from, to).map((t) => <TurnView key={t.key} turn={t} speaking={speakingHere} fresh={baseline !== null && t.turn > baseline} />),
+                ...turns.slice(from, to).map((t) => <TurnView key={t.key} turn={t} fresh={baseline !== null && t.turn > baseline} />),
               ])}
             </ol>
           </TranscriptContext>

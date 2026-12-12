@@ -14,7 +14,7 @@ const view = (m: TurnModel, nameOf?: (id: string) => string) =>
   render(
     <TranscriptContext value={nameOf ? { nameOf } : {}}>
       <ol>
-        <TurnView turn={m} speaking={null} fresh={false} />
+        <TurnView turn={m} fresh={false} />
       </ol>
     </TranscriptContext>,
   );

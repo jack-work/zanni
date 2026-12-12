@@ -4,10 +4,9 @@ import { beginAction } from "../telemetry/trace";
 import type { AriaClient } from "figaro-forms/aria";
 import { goAtom, clientAtom, storeNameAtom } from "./route";
 import { rosterActionAtom } from "./roster";
-import type { Done } from "./composer";
 import { bootAtom } from "./boot";
 import { pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
-import { composerFocusAtom } from "./mic";
+import { composerFocusAtom, type Done } from "./composer";
 
 export interface NewFigaroState {
   readonly open: boolean;

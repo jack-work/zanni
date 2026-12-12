@@ -544,13 +544,6 @@ with sync_playwright() as p:
     pg.locator(".zr-send").tap()
     until(pg, "document.querySelector('.zr-input').value === ''", 5000)
     assert [m["text"] for m in pills_door.state()["sent"]][:2] == ["first", "second"], "a tap on send sends, every time: %s" % pills_door.state()["sent"]
-    pg.locator(".nodi-turn[data-turn='26'] .fw-inline-btn").first.scroll_into_view_if_needed()
-    for b in pg.locator(".nodi-turn[data-turn='26'] .fw-inline-btn").all():
-        box = b.bounding_box()
-        assert box["width"] >= 44 and box["height"] >= 44, "a message button is thumb size: %s" % box
-        b.evaluate("n => n.scrollIntoView({ block: 'center' })")
-        pg.wait_for_timeout(250)
-        assert_centred(b, "a message button's glyph on an iPhone")
     shot_sheet = "Refused to apply a stylesheet"
     pg.errors = [e for e in pg.errors if shot_sheet not in e]
     assert not pg.errors, pg.errors

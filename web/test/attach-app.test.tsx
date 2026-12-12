@@ -34,7 +34,7 @@ async function attend() {
   );
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", attachUrl: "attach", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", attachUrl: "attach", mark: "" });
   render(
     <Provider store={store}>
       <App />
