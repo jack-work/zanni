@@ -1,5 +1,5 @@
 {
-  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission and capture resolve), open (socket opens), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, drop (socket closes), timeout (the last timer fires). expect: the final snapshot, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls.",
+  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, drop (socket closes), timeout (the last timer fires). expect: the final snapshot, each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls.",
   "rows": [
     {
       "name": "on, granted and open: listening on message 1, the mic held",
@@ -12,6 +12,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         }
       ],
       "expect": {
@@ -46,6 +52,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "frames",
           "n": 2
         }
@@ -66,6 +78,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -103,6 +121,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -149,6 +173,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "sent",
             "msg": 1,
             "text": "ship it"
@@ -189,6 +219,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "sent",
             "msg": 1,
             "text": "ship it"
@@ -219,6 +255,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -258,6 +300,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -318,6 +366,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "off"
         },
         {
@@ -348,6 +402,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -395,6 +455,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "partial",
             "msg": 1,
             "text": "half a thought"
@@ -429,6 +495,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -479,6 +551,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "partial",
             "msg": 1,
             "text": "hello"
@@ -512,6 +590,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -552,13 +636,12 @@
         "state": "off",
         "note": "Microphone blocked. Allow it for this site in the browser settings, then tap Record again.",
         "kept": [],
-        "closed": [
-          1000
-        ],
+        "closed": [],
         "recording": [
           true,
           false
-        ]
+        ],
+        "sockets": 0
       }
     },
     {
@@ -578,15 +661,15 @@
         "state": "off",
         "kept": [],
         "client": [],
-        "closed": [
-          1000
-        ],
+        "closed": [],
         "recording": [
           true,
           false
         ],
+        "sockets": 0,
         "tracks": [
-          "stopped"
+          "ended",
+          "ended"
         ]
       }
     },
@@ -601,6 +684,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -638,6 +727,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "raw",
@@ -693,6 +788,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "ready",
             "stop": {
               "text": "ends when I say over and out",
@@ -722,6 +823,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -773,6 +880,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "ready",
             "stop": {
               "text": "  ",
@@ -796,6 +909,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -867,6 +986,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "partial",
             "msg": 1,
             "text": "so"
@@ -898,6 +1023,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -954,6 +1085,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "error",
             "code": "bad-aria",
             "text": "the aria query field must be <store>/<32 hex>, with nothing after it"
@@ -984,6 +1121,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "drop",
           "code": 1008,
           "reason": "bad-aria"
@@ -1007,6 +1150,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "drop",
           "code": 1011,
           "reason": "Upstream Went Away"
@@ -1028,6 +1177,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -1066,6 +1221,307 @@
             1,
             "ship it over and out"
           ]
+        ]
+      }
+    },
+    {
+      "name": "before the server is ready it says starting, and audio already flows (the server buffers it)",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 3
+        }
+      ],
+      "expect": {
+        "state": "asking",
+        "frames": 3,
+        "tracks": [
+          "live",
+          "live"
+        ]
+      }
+    },
+    {
+      "name": "no ready within the wait: hands-free stops, every track ends, and it says so",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free got no answer from the server and stopped.",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "off ends every track and the capture at once, before the server answers",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "off"
+        }
+      ],
+      "expect": {
+        "state": "closing",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "no audio is sent once off is pressed, even if the worklet still delivers",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "frames",
+          "n": 3
+        }
+      ],
+      "expect": {
+        "frames": 2
+      }
+    },
+    {
+      "name": "an error ends every track and the capture",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "x"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "a dropped socket ends every track and the capture",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "drop"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1
+      }
+    },
+    {
+      "name": "cancel ends every track and the capture",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "cancel"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1
+      }
+    },
+    {
+      "name": "a capture that starts after off is stopped as it arrives, and the tracks end",
+      "capture": "slow",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "captured"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "a capture that fails releases the microphone",
+      "capture": "fails",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "note": "The microphone is busy or not readable.",
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "off while the socket never opened ends at once, nothing waits",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "off"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "client": [],
+        "closed": [
+          1000
         ]
       }
     }

@@ -21,20 +21,22 @@ class FakeSocket implements SocketLike {
 }
 
 type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string };
-type Row = { name: string; media?: "denied" | "unsupported"; steps: Step[]; expect: Record<string, unknown> };
+type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function rig(media: Row["media"]) {
+function rig(media: Row["media"], captureMode: Row["capture"]) {
   const recording: boolean[] = [];
-  const tracks: string[] = [];
+  const live = [{ readyState: "live" }, { readyState: "live" }];
+  let captureStops = 0;
+  let captured: () => void = () => {};
   const sockets: FakeSocket[] = [];
   const timers: (() => void)[] = [];
   const sent: [number, string][] = [];
   const kept: string[] = [];
   let push: (pcm: ArrayBuffer, level: number) => void = () => {};
   let grant: () => void = () => {};
-  const stream = { getTracks: () => [{ stop: () => tracks.push("stopped") }] } as unknown as MediaStream;
+  const stream = { getTracks: () => live.map((t) => ({ stop: () => (t.readyState = "ended") })) } as unknown as MediaStream;
   const asked = new Promise<MediaStream>((resolve, reject) => {
     grant = () => (media === "denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
   });
@@ -46,10 +48,12 @@ function rig(media: Row["media"]) {
       sockets.push(s);
       return s;
     },
-    capture: async (_s, onFrame) => {
+    capture: (_s, onFrame) => {
       push = onFrame;
-      const cap: Capture = { stop: () => (push = () => {}) };
-      return cap;
+      const cap: Capture = { stop: () => captureStops++ };
+      if (captureMode === "fails") return Promise.reject(Object.assign(new Error("worklet"), { name: "AbortError" }));
+      if (captureMode === "slow") return new Promise<Capture>((resolve) => (captured = () => resolve(cap)));
+      return Promise.resolve(cap);
     },
     recording: (on) => recording.push(on),
     setTimeout: (fn) => {
@@ -91,6 +95,10 @@ function rig(media: Row["media"]) {
       case "cancel":
         hf.cancel();
         return;
+      case "captured":
+        captured();
+        await flush();
+        return;
       case "clear":
         hf.clear();
         return;
@@ -122,7 +130,9 @@ function rig(media: Row["media"]) {
       frames: (s?.sent ?? []).filter((x) => typeof x !== "string").length,
       closed: s?.closed ?? [],
       recording,
-      tracks,
+      tracks: live.map((t) => t.readyState),
+      captureStops,
+      sockets: sockets.length,
     };
   };
   return { run, seen };
@@ -131,7 +141,7 @@ function rig(media: Row["media"]) {
 describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
-      const r = rig(row.media);
+      const r = rig(row.media, row.capture);
       for (const step of row.steps) await r.run(step);
       const got = r.seen() as Record<string, unknown>;
       const picked = Object.fromEntries(Object.keys(row.expect).map((k) => [k, got[k]]));
