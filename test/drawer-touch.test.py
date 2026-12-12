@@ -65,6 +65,8 @@ BARE = """([sel, f]) => [...document.querySelectorAll(sel)].flatMap((e) => {
   return owns(r.left + r.width / 2, y) && owns(r.right - 6, y) ? [] : [(e.textContent || '').trim().slice(0, 24)];
 })"""
 
+SIZE = """(sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })"""
+
 SCROLL = """() => { const b = document.querySelector('.zr-pit-body'); return { top: Math.round(b.scrollTop), end: Math.round(b.scrollHeight - b.clientHeight) }; }"""
 
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
@@ -172,6 +174,9 @@ def run(p, setup, door):
         for sel in want.get("bare", []):
             covered = pg.evaluate(BARE, [sel, f])
             check(not covered, "%s: nothing covers a %s on screen, middle or end (%s)" % (name, sel, covered or "none"))
+        for sel, (w, h) in want.get("size", {}).items():
+            sizes = pg.evaluate(SIZE, sel)
+            check(sizes and all((w is None or sw == w) and (h is None or sh == h) for sw, sh in sizes), "%s: every %s is %sx%s (%s)" % (name, sel, w, h, sizes))
         if "scroll" in want:
             at = pg.evaluate(SCROLL)
             check(at["top"] > 0 and at["top"] >= at["end"] - 2, "%s: the list is still scrolled to its end (%s)" % (name, at))
