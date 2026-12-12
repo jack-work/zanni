@@ -1,5 +1,5 @@
 {
-  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, clear, drop (socket closes), timeout (the last timer fires), exit (the page's pagehide or hidden fires), again (off and dispose called once more), track (a microphone track fires mute or ended), context (the capture AudioContext changes state), stall (time passes with no audio frame and the watchdog fires). expect: the final snapshot (end: the reason the one dispose ran with; ends: how many times it ran), the capture AudioContext's state and closes (audio, audioCloses), page listeners still attached (watching), each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls.",
+  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, clear, drop (socket closes), timeout (the last timer fires), exit (the page's pagehide or hidden fires), again (off and dispose called once more), track (a microphone track fires mute or ended), context (the capture AudioContext changes state), stall (time passes with no audio frame and the watchdog fires). expect: the final snapshot (end: the reason the one dispose ran with; ends: how many times it ran), the capture AudioContext's state and closes (audio, audioCloses), page listeners still attached (watching), each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls. Telemetry (telemetry/handsfree.ts, captains-log 2026/12/12/fig-telemetry-ingest.md): events (log bodies in order, severity appended when not INFO), turns (turn span outcomes), attrs (a subset of each named log's attributes), session (a subset of the session span's attributes plus status). Steps wait (ms) and context (an AudioContext state change) move the fake clock and audio state; drop may carry a close code and reason. Every row also checks that no text the server sent reaches the telemetry. open throws makes the socket constructor throw synchronously. probe throws gives the controller a probe whose every hook throws. sock picks which socket open and say act on (0 is the first made). uas: each user agent string and the token the probe sends for it (never the string itself).",
   "rows": [
     {
       "name": "on, granted and open: listening on message 1, the mic held",
@@ -155,7 +155,25 @@
             "ship it"
           ]
         ],
-        "kept": []
+        "kept": [],
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.ready",
+          "handsfree.partial.first",
+          "handsfree.sent"
+        ],
+        "turns": [
+          "sent"
+        ],
+        "attrs": {
+          "handsfree.sent": {
+            "handsfree.turn": 1,
+            "figaro.aria": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "handsfree.send_ms": 100
+          }
+        }
       }
     },
     {
@@ -591,7 +609,34 @@
         "recording": [
           true,
           false
-        ]
+        ],
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.ready",
+          "handsfree.partial.first",
+          "handsfree.error ERROR",
+          "handsfree.socket.close",
+          "handsfree.socket.silent WARN",
+          "handsfree.mic.stop"
+        ],
+        "turns": [
+          "error"
+        ],
+        "attrs": {
+          "handsfree.error": {
+            "error.type": "send",
+            "handsfree.stage": "send",
+            "handsfree.error_code": "send",
+            "handsfree.turn": 1
+          }
+        },
+        "session": {
+          "status": "error",
+          "handsfree.stop_reason": "error",
+          "error.type": "send"
+        }
       }
     },
     {
@@ -699,7 +744,21 @@
           true,
           false
         ],
-        "sockets": 0
+        "sockets": 0,
+        "events": [
+          "handsfree.mic.denied WARN",
+          "handsfree.mic.stop"
+        ],
+        "attrs": {
+          "handsfree.mic.denied": {
+            "error.type": "NotAllowedError"
+          }
+        },
+        "session": {
+          "status": "error",
+          "handsfree.stop_reason": "error",
+          "error.type": "NotAllowedError"
+        }
       }
     },
     {
@@ -1010,7 +1069,18 @@
           "clear"
         ],
         "sent": [],
-        "kept": []
+        "kept": [],
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.ready",
+          "handsfree.partial.first",
+          "handsfree.partial.first"
+        ],
+        "turns": [
+          "cleared"
+        ]
       }
     },
     {
@@ -2243,6 +2313,629 @@
         ],
         "end": "server"
       }
+    },
+    {
+      "name": "telemetry, the 12-12 class: the socket opens, no audio frame ever leaves, the server drops it: a silent WARN and an error session",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "wait",
+          "ms": 9000
+        },
+        {
+          "do": "drop",
+          "code": 1006
+        }
+      ],
+      "expect": {
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.socket.close",
+          "handsfree.socket.silent WARN",
+          "handsfree.mic.stop"
+        ],
+        "attrs": {
+          "handsfree.socket.silent": {
+            "ws.close_code": 1006,
+            "handsfree.frames_sent": 0,
+            "handsfree.bytes_sent": 0
+          }
+        },
+        "session": {
+          "status": "error",
+          "handsfree.stop_reason": "drop",
+          "handsfree.frames_sent": 0,
+          "ws.close_code": 1006
+        }
+      }
+    },
+    {
+      "name": "telemetry: a healthy session counts the audio it sent, carries the device facts, and ends ok",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 3
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon over and out"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "check",
+            "msg": 1,
+            "p": 0.97,
+            "ms": 320
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "lunch at noon over and out"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 2,
+            "text": ""
+          }
+        }
+      ],
+      "expect": {
+        "frames": 5,
+        "sent": [
+          [
+            1,
+            "lunch at noon over and out"
+          ]
+        ],
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.capture.first_frame",
+          "handsfree.socket.open",
+          "handsfree.partial.first",
+          "handsfree.decide",
+          "handsfree.sent",
+          "handsfree.final",
+          "handsfree.socket.close",
+          "handsfree.mic.stop"
+        ],
+        "turns": [
+          "sent"
+        ],
+        "attrs": {
+          "handsfree.mic.start": {
+            "figaro.aria": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "figchat.standalone": true,
+            "figchat.ua": "ios-26.1-safari",
+            "figchat.rev": "c0ffee1",
+            "handsfree.mime": "pcm-s16le",
+            "handsfree.recorder_state": "none",
+            "handsfree.audio_context_state": "running"
+          },
+          "handsfree.capture.start": {
+            "handsfree.capture_kind": "worklet",
+            "handsfree.sample_rate": 48000
+          },
+          "handsfree.mic.stop": {
+            "handsfree.stop_reason": "user",
+            "handsfree.frames_sent": 5,
+            "handsfree.bytes_sent": 6400
+          }
+        },
+        "session": {
+          "status": "ok",
+          "figchat.action": "handsfree",
+          "figaro.aria": "c0ffee01c0ffee01c0ffee01c0ffee01",
+          "figchat.standalone": true,
+          "handsfree.sent": 1,
+          "handsfree.partials": 1,
+          "handsfree.frames_sent": 5,
+          "ws.close_code": 1000
+        }
+      }
+    },
+    {
+      "name": "telemetry: a capture that fails after the mic is granted is an error at stage capture",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "events": [
+          "handsfree.error ERROR",
+          "handsfree.socket.close",
+          "handsfree.mic.stop"
+        ],
+        "attrs": {
+          "handsfree.error": {
+            "handsfree.stage": "capture",
+            "handsfree.error_code": "capture"
+          }
+        },
+        "session": {
+          "status": "error",
+          "handsfree.stop_reason": "error"
+        }
+      },
+      "capture": "fails"
+    },
+    {
+      "name": "telemetry: an audio context that starts suspended shows on mic.start; a later interruption is a WARN, then an error at stage capture that ends the session",
+      "context": "suspended",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "context",
+          "reason": "interrupted"
+        }
+      ],
+      "expect": {
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.audio.suspended WARN",
+          "handsfree.error ERROR",
+          "handsfree.socket.close",
+          "handsfree.socket.silent WARN",
+          "handsfree.mic.stop"
+        ],
+        "attrs": {
+          "handsfree.mic.start": {
+            "handsfree.audio_context_state": "suspended"
+          },
+          "handsfree.audio.suspended": {
+            "handsfree.audio_context_state": "interrupted"
+          },
+          "handsfree.error": {
+            "handsfree.error_code": "interrupted",
+            "handsfree.stage": "capture"
+          }
+        },
+        "session": {
+          "status": "error",
+          "handsfree.stop_reason": "error"
+        }
+      }
+    },
+    {
+      "name": "telemetry: a close reason is recorded as a token, and anything else as other, never as text",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "drop",
+          "code": 1008,
+          "reason": "bad-aria"
+        }
+      ],
+      "expect": {
+        "attrs": {
+          "handsfree.socket.close": {
+            "ws.close_code": 1008,
+            "handsfree.close_reason": "bad-aria",
+            "handsfree.close_class": "server"
+          }
+        },
+        "session": {
+          "status": "error",
+          "handsfree.stop_reason": "drop",
+          "ws.close_code": 1008
+        }
+      }
+    },
+    {
+      "name": "telemetry: a close reason with free text becomes other",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "drop",
+          "code": 1011,
+          "reason": "Speech upstream said: hello there"
+        }
+      ],
+      "expect": {
+        "attrs": {
+          "handsfree.socket.close": {
+            "ws.close_code": 1011,
+            "handsfree.close_reason": "other",
+            "handsfree.close_class": "server"
+          }
+        }
+      }
+    },
+    {
+      "name": "telemetry: an address that is not a bare figaro id is never sent as figaro.aria",
+      "target": "home/my-figaro-name",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "hi"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "hi"
+          }
+        }
+      ],
+      "expect": {
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.capture.first_frame",
+          "handsfree.partial.first",
+          "handsfree.sent"
+        ]
+      }
+    },
+    {
+      "name": "a socket that throws as it is made still ends the session: both tracks end, the audio context closes, recording stops",
+      "open": "throws",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "mic",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "recording": [
+          true,
+          false
+        ],
+        "watching": 0
+      }
+    },
+    {
+      "name": "a probe that throws on every hook changes nothing: the session runs, sends, stops and ends the mic as without one",
+      "probe": "throws",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 3
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon over and out"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "check",
+            "msg": 1,
+            "p": 0.97,
+            "ms": 320
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "lunch at noon over and out"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 2,
+            "text": ""
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "frames": 5,
+        "sent": [
+          [
+            1,
+            "lunch at noon over and out"
+          ]
+        ],
+        "client": [
+          "end"
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "recording": [
+          true,
+          false
+        ],
+        "watching": 0,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "a probe that throws does not keep a dropped socket from ending the mic",
+      "probe": "throws",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "drop",
+          "code": 1006
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "drop",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "recording": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "name": "telemetry: hands-free started again while the last session drains keeps its own session: the old drain ending does not end the new one",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "first words here"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open",
+          "sock": 1
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 1,
+            "text": ""
+          }
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "second words here"
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "sockets": 2,
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.ready",
+          "handsfree.capture.first_frame",
+          "handsfree.partial.first",
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.ready",
+          "handsfree.capture.first_frame",
+          "handsfree.final",
+          "handsfree.socket.close",
+          "handsfree.mic.stop",
+          "handsfree.partial.first"
+        ]
+      }
+    },
+    {
+      "name": "telemetry: a short hex address is not a figaro id and never leaves as figaro.aria",
+      "target": "home/c0ffee01",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "state": "listening"
+      }
     }
   ],
   "urls": [
@@ -2259,6 +2952,176 @@
       "aria": "home/abc",
       "lang": "x-bad",
       "url": "ws://127.0.0.1:9/chat/stt/handsfree?aria=home%2Fabc&lang=en-US"
+    }
+  ],
+  "allowed": {
+    "about": "The closed set the client may send (captains-log 2026/12/12/fig-telemetry-ingest.md, round 1): per event (a log body, or span: and a span name) the keys besides common, and each key's shape. Every record every row posts is checked against it.",
+    "common": [
+      "figchat.session",
+      "handsfree.session",
+      "handsfree.turn"
+    ],
+    "events": {
+      "handsfree.mic.start": [
+        "figaro.aria",
+        "figchat.standalone",
+        "figchat.ua",
+        "figchat.rev",
+        "handsfree.mime",
+        "handsfree.recorder_state",
+        "handsfree.audio_context_state",
+        "handsfree.ask_ms"
+      ],
+      "handsfree.mic.denied": [
+        "error.type"
+      ],
+      "handsfree.capture.start": [
+        "handsfree.capture_kind",
+        "handsfree.audio_context_state",
+        "handsfree.sample_rate"
+      ],
+      "handsfree.capture.first_frame": [
+        "handsfree.first_frame_ms"
+      ],
+      "handsfree.audio.suspended": [
+        "handsfree.audio_context_state"
+      ],
+      "handsfree.socket.open": [
+        "handsfree.connect_ms",
+        "handsfree.attempt"
+      ],
+      "handsfree.socket.close": [
+        "ws.close_code",
+        "handsfree.close_class",
+        "handsfree.close_clean",
+        "handsfree.close_reason",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent"
+      ],
+      "handsfree.socket.silent": [
+        "ws.close_code",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent"
+      ],
+      "handsfree.ready": [
+        "handsfree.stop_source"
+      ],
+      "handsfree.partial.first": [
+        "handsfree.ttfp_ms"
+      ],
+      "handsfree.decide": [
+        "handsfree.decision",
+        "handsfree.p",
+        "handsfree.decide_ms"
+      ],
+      "handsfree.sent": [
+        "figaro.aria",
+        "handsfree.send_ms"
+      ],
+      "handsfree.final": [
+        "handsfree.partials",
+        "handsfree.audio_ms"
+      ],
+      "handsfree.error": [
+        "error.type",
+        "handsfree.stage",
+        "handsfree.error_code"
+      ],
+      "handsfree.mic.stop": [
+        "handsfree.stop_reason",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent"
+      ],
+      "span:handsfree.session": [
+        "figchat.action",
+        "figaro.aria",
+        "figchat.standalone",
+        "figchat.ua",
+        "figchat.rev",
+        "handsfree.stop_reason",
+        "handsfree.sent",
+        "handsfree.partials",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent",
+        "ws.close_code",
+        "error.type"
+      ],
+      "span:handsfree.turn": [
+        "handsfree.outcome",
+        "handsfree.partials",
+        "handsfree.ttfp_ms",
+        "handsfree.decide_ms",
+        "handsfree.send_ms"
+      ]
+    },
+    "shapes": {
+      "figchat.session": "session",
+      "handsfree.session": "hex16",
+      "figaro.aria": "hex32",
+      "handsfree.turn": "int",
+      "figchat.action": "enum:handsfree|send|fork|create|attach",
+      "handsfree.stop_reason": "enum:user|silence|hidden|error|timeout|drop",
+      "handsfree.outcome": "enum:sent|cleared|error",
+      "handsfree.close_class": "enum:normal|server|network|auth",
+      "handsfree.decision": "enum:send|wait",
+      "handsfree.stage": "enum:mic|capture|socket|stt|decide|send",
+      "handsfree.error_code": "enum:bad-request|busy|idle|too-long|speech|unreachable|stop|decide|send|capture|unknown|no-ready|interrupted|bad-aria",
+      "handsfree.capture_kind": "enum:worklet|script|recorder",
+      "handsfree.audio_context_state": "enum:running|suspended|interrupted|closed",
+      "handsfree.recorder_state": "enum:none|inactive|recording|paused",
+      "handsfree.stop_source": "enum:form|default",
+      "handsfree.close_reason": "enum:none|other|client|bad-aria|no-ready|bad-request|busy|idle|too-long|speech|unreachable|stop|decide|send|capture|unknown",
+      "figchat.ua": "token",
+      "figchat.rev": "token",
+      "handsfree.mime": "token",
+      "error.type": "token",
+      "figchat.standalone": "bool",
+      "handsfree.close_clean": "bool",
+      "handsfree.ask_ms": "int",
+      "handsfree.connect_ms": "int",
+      "handsfree.first_frame_ms": "int",
+      "handsfree.ttfp_ms": "int",
+      "handsfree.decide_ms": "int",
+      "handsfree.send_ms": "int",
+      "handsfree.audio_ms": "int",
+      "handsfree.frames_sent": "int",
+      "handsfree.bytes_sent": "int",
+      "handsfree.partials": "int",
+      "handsfree.sent": "int",
+      "handsfree.attempt": "int",
+      "handsfree.sample_rate": "int",
+      "handsfree.p": "permille",
+      "ws.close_code": "closecode"
+    }
+  },
+  "uas": [
+    {
+      "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "token": "ios-26.1-safari-26"
+    },
+    {
+      "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      "token": "ios-26.1-webkit"
+    },
+    {
+      "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+      "token": "linux-chrome-141"
+    },
+    {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+      "token": "mac-10.15-safari-26"
+    },
+    {
+      "ua": "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
+      "token": "android-15-chrome-141"
+    },
+    {
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0",
+      "token": "windows-firefox-145"
+    },
+    {
+      "ua": "",
+      "token": "other-other"
     }
   ]
 }

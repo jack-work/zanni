@@ -159,6 +159,8 @@
         packages.figchat-shell = pkgs.buildNpmPackage {
           pname = "figchat-shell";
           inherit version;
+          ZANNI_VERSION = version;
+          FIG_REV = self.shortRev or "dirty";
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;

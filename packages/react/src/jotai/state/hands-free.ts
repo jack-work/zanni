@@ -1,5 +1,6 @@
 import { atom } from "jotai";
 import { sessionUrl } from "../telemetry/session";
+import { OtlpHandsFreeProbe } from "../telemetry/handsfree";
 import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { canRecord } from "../lib/mic";
 import { HandsFree, handsFreeSocketUrl, type EndReason, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
@@ -59,6 +60,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
       now: () => performance.now(),
+      probe: () => new OtlpHandsFreeProbe(),
     });
     hf.subscribe((snap) => set(handsFreeAtom, snap));
     set(controller, hf);
