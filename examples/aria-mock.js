@@ -534,7 +534,8 @@
         var a = core.arias[p.figaro_id];
         if (!a) { fail(c, id, -32000, 'models pick: ' + p.figaro_id + ' is not an aria, and a model is picked only for an aria'); return; }
         var as = pick.as;
-        if (as && !(as.box && (as.providers || []).indexOf(p.provider) >= 0)) {
+        var owner = as && (pick.owners || []).indexOf(as.principal) >= 0;
+        if (as && !owner && !(as.box && (as.providers || []).indexOf(p.provider) >= 0)) {
           var where = as.box ? 'is in box ' + as.box + ', whose providers (sandbox.boxes.' + as.box + '.providers) do not list it' : 'is in no box';
           fail(c, id, -32000, 'models pick: ' + as.via + ' acts for ' + as.principal + ', who is not the owner, so it may pick only a provider the aria\'s box lists, and ' + p.figaro_id + ' ' + where);
           return;
