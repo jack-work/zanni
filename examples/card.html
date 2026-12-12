@@ -1749,18 +1749,16 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
 .filo-audio .filo-remaining { font-family: var(--filo-face); font-size: 18px; }
 
 .filo-audio .filo-play {
-  --filo-icon: 40px;
-  min-width: 72px;
-  min-height: 72px;
-  color: var(--filo-ground);
-  background: var(--filo-accent);
-  border: 2px solid var(--filo-ink);
-  box-shadow: 3px 3px 0 var(--filo-shadow);
+  --filo-icon: 28px;
+  min-width: 48px;
+  min-height: 48px;
+  color: var(--filo-ink);
+  border: 2px solid currentColor;
 }
 
 .filo-audio .filo-play:hover {
-  color: var(--filo-ground);
-  background: color-mix(in srgb, var(--filo-accent) 85%, var(--filo-ink));
+  color: var(--filo-ink);
+  background: color-mix(in srgb, var(--filo-ink) 12%, transparent);
 }
 .filo-audio .filo-menu { bottom: 64px; }
 .filo-audio .filo-help { bottom: 64px; }

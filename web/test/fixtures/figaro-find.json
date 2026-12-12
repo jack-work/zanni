@@ -1,0 +1,427 @@
+{
+  "about": "The drawer's figaro search (fig-models-search). The mock answers figaro.list {query, limit, before} the way the gateway does: every space-split term hits handle, mantra or a role, or is a prefix of id or short (a leading @ ignored); refused rows are counted. Rows are ranked here by the best field a row matched: id, handle, mantra, role.",
+  "attend": "c0ffee01c0ffee01c0ffee01c0ffee01",
+  "troupe": {
+    "mock-node": {
+      "self": true,
+      "form": "@arias"
+    }
+  },
+  "arias": {
+    "arias": {
+      "atlas": {
+        "id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "mantra": "Frontend seat",
+        "state": "idle",
+        "role": "@frontend-strategist",
+        "forks": {
+          "gilt-lane": {
+            "id": "c0ffee02c0ffee02c0ffee02c0ffee02",
+            "mantra": "fig drawer lane",
+            "state": "active"
+          }
+        }
+      },
+      "brine": {
+        "id": "deadbeef03deadbeef03deadbeef0303",
+        "mantra": "Backend: search endpoint",
+        "state": "idle"
+      },
+      "cobalt": {
+        "id": "7e1a00047e1a00047e1a00047e1a0004",
+        "mantra": "Atlas maps for the tree",
+        "state": "dormant"
+      },
+      "dune": {
+        "id": "feedface05feedface05feedface0505",
+        "mantra": "Scratch: drawer search notes",
+        "state": "idle"
+      },
+      "search-lane": {
+        "id": "abcdef06abcdef06abcdef06abcdef06",
+        "mantra": "Lane for the web",
+        "state": "idle"
+      }
+    }
+  },
+  "rows": [
+    {
+      "name": "a word finds every figaro it names, the handle hit before the mantra hit, any case",
+      "type": [
+        "ATLAS"
+      ],
+      "expect": {
+        "status": "2 figaros",
+        "found": [
+          "c0ffee01c0ffee01c0ffee01c0ffee01",
+          "7e1a00047e1a00047e1a00047e1a0004"
+        ],
+        "queries": [
+          "ATLAS"
+        ]
+      }
+    },
+    {
+      "name": "a handle hit ranks above mantra hits that the daemon listed first",
+      "type": [
+        "search"
+      ],
+      "expect": {
+        "status": "3 figaros",
+        "found": [
+          "abcdef06abcdef06abcdef06abcdef06",
+          "deadbeef03deadbeef03deadbeef0303",
+          "feedface05feedface05feedface0505"
+        ],
+        "queries": [
+          "search"
+        ]
+      }
+    },
+    {
+      "name": "an id prefix finds its one figaro",
+      "type": [
+        "deadbeef"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "deadbeef03deadbeef03deadbeef0303"
+        ],
+        "queries": [
+          "deadbeef"
+        ]
+      }
+    },
+    {
+      "name": "a leading @ on an id is ignored",
+      "type": [
+        "@7e1a"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "7e1a00047e1a00047e1a00047e1a0004"
+        ],
+        "queries": [
+          "@7e1a"
+        ]
+      }
+    },
+    {
+      "name": "a fork is found by its handle",
+      "type": [
+        "gilt"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "c0ffee02c0ffee02c0ffee02c0ffee02"
+        ],
+        "queries": [
+          "gilt"
+        ]
+      }
+    },
+    {
+      "name": "a role name finds the figaro that holds it",
+      "type": [
+        "strategist"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "c0ffee01c0ffee01c0ffee01c0ffee01"
+        ],
+        "queries": [
+          "strategist"
+        ]
+      }
+    },
+    {
+      "name": "every word must hit: two words narrow to the figaro that has both",
+      "type": [
+        "drawer search"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "feedface05feedface05feedface0505"
+        ],
+        "queries": [
+          "drawer search"
+        ]
+      }
+    },
+    {
+      "name": "spaces around and between words are folded before asking",
+      "type": [
+        "   drawer    lane  "
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "c0ffee02c0ffee02c0ffee02c0ffee02"
+        ],
+        "queries": [
+          "drawer lane"
+        ]
+      }
+    },
+    {
+      "name": "a query that matches nothing says so and shows no rows",
+      "type": [
+        "zzz"
+      ],
+      "expect": {
+        "status": "No figaro matches “zzz”.",
+        "found": [],
+        "queries": [
+          "zzz"
+        ]
+      }
+    },
+    {
+      "name": "a figaro you may not read is counted, never shown",
+      "deny": [
+        "deadbeef03deadbeef03deadbeef0303"
+      ],
+      "type": [
+        "endpoint"
+      ],
+      "expect": {
+        "status": "No figaro you may read matches “endpoint”.",
+        "found": [],
+        "queries": [
+          "endpoint"
+        ]
+      }
+    },
+    {
+      "name": "typing fast asks once, for the last text, after the pause",
+      "type": [
+        "a"
+      ],
+      "expect": {
+        "status": "2 figaros",
+        "found": [
+          "c0ffee01c0ffee01c0ffee01c0ffee01",
+          "7e1a00047e1a00047e1a00047e1a0004"
+        ],
+        "queries": [
+          "atlas"
+        ]
+      },
+      "then": [
+        {
+          "wait": 60
+        },
+        {
+          "type": "at"
+        },
+        {
+          "wait": 60
+        },
+        {
+          "type": "atl"
+        },
+        {
+          "wait": 60
+        },
+        {
+          "type": "atla"
+        },
+        {
+          "wait": 60
+        },
+        {
+          "type": "atlas"
+        }
+      ]
+    },
+    {
+      "name": "an older query answered after a newer one never replaces it",
+      "door": {
+        "delays": {
+          "brine": 700,
+          "cobalt": 50
+        }
+      },
+      "type": [
+        "brine"
+      ],
+      "then": [
+        {
+          "wait": 250
+        },
+        {
+          "type": "cobalt"
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "7e1a00047e1a00047e1a00047e1a0004"
+        ],
+        "queries": [
+          "brine",
+          "cobalt"
+        ]
+      }
+    },
+    {
+      "name": "a door that refuses the search shows its words and no rows",
+      "door": {
+        "refuse": "bridge: figaro.list query is not allowed"
+      },
+      "type": [
+        "atlas"
+      ],
+      "expect": {
+        "status": "Search failed: bridge: figaro.list query is not allowed",
+        "found": [],
+        "queries": [
+          "atlas"
+        ]
+      }
+    },
+    {
+      "name": "tapping a result goes to that figaro and closes the drawer",
+      "type": [
+        "cobalt"
+      ],
+      "then": [
+        {
+          "tap": "7e1a00047e1a00047e1a00047e1a0004"
+        }
+      ],
+      "expect": {
+        "found": [],
+        "queries": [
+          "cobalt"
+        ],
+        "hash": "#/desk/7e1a00047e1a00047e1a00047e1a0004",
+        "snap": "closed",
+        "field": ""
+      }
+    },
+    {
+      "name": "Go on the keyboard goes to the first result",
+      "type": [
+        "brine"
+      ],
+      "then": [
+        {
+          "submit": true
+        }
+      ],
+      "expect": {
+        "found": [],
+        "queries": [
+          "brine"
+        ],
+        "hash": "#/desk/deadbeef03deadbeef03deadbeef0303",
+        "snap": "closed",
+        "field": ""
+      }
+    },
+    {
+      "name": "the clear button empties the field and brings the controls back without asking again",
+      "type": [
+        "atlas"
+      ],
+      "then": [
+        {
+          "clear": true
+        }
+      ],
+      "expect": {
+        "found": [],
+        "queries": [
+          "atlas"
+        ],
+        "controls": true,
+        "field": ""
+      }
+    },
+    {
+      "name": "Escape in a field with text clears it and keeps the drawer open",
+      "type": [
+        "atlas"
+      ],
+      "then": [
+        {
+          "escape": true
+        }
+      ],
+      "expect": {
+        "found": [],
+        "queries": [
+          "atlas"
+        ],
+        "controls": true,
+        "field": "",
+        "snap": "half"
+      }
+    },
+    {
+      "name": "the figaro attended now is marked among the results",
+      "type": [
+        "frontend"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "c0ffee01c0ffee01c0ffee01c0ffee01"
+        ],
+        "current": "c0ffee01c0ffee01c0ffee01c0ffee01",
+        "queries": [
+          "frontend"
+        ]
+      }
+    },
+    {
+      "name": "with more than a page of results a More row asks for the next page and keeps the first",
+      "type": [
+        "e"
+      ],
+      "then": [
+        {
+          "more": true
+        }
+      ],
+      "expect": {
+        "found": [
+          "c0ffee02c0ffee02c0ffee02c0ffee02",
+          "c0ffee01c0ffee01c0ffee01c0ffee01",
+          "deadbeef03deadbeef03deadbeef0303",
+          "7e1a00047e1a00047e1a00047e1a0004"
+        ],
+        "queries": [
+          "e",
+          "e"
+        ],
+        "befores": [
+          null,
+          "2"
+        ]
+      },
+      "door": {
+        "page": 2
+      }
+    },
+    {
+      "name": "guard: with an empty field the drawer shows the controls and asks nothing",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "field": ""
+      }
+    }
+  ]
+}

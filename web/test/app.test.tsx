@@ -511,7 +511,7 @@ describe("bench hooks", () => {
 });
 
 describe("the control pit", () => {
-  it("shows the status rows from the aria's metrics and bound form above the actions", async () => {
+  it("shows the status rows from the aria's metrics and bound form below the actions", async () => {
     open("#/home/" + "c0ffee01".repeat(4));
     await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
     act(() => {
@@ -528,7 +528,7 @@ describe("the control pit", () => {
     expect(row("tokens")).toMatch(/^in .+ · out .+$/);
     const status = document.querySelector(".fw-pit-status")!;
     const actions = document.querySelector(".zr-pit-list")!;
-    expect(status.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(status.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(document.querySelector('.fw-controls [data-action="new"]')!.textContent).toBe("New");
   });
 });
