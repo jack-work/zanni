@@ -91,6 +91,8 @@ export function handsFreeFault(code: string, text: string): string {
       return "Hands-free stopped: the microphone was interrupted.";
     case "send":
       return "The figaro did not take the message; it is in the box.";
+    case "send-unknown":
+      return "This may have been sent. Check the transcript before sending it again.";
     case "decide":
       return "Hands-free could not tell when you finished; it stopped.";
     case "speech":
@@ -319,7 +321,8 @@ export class HandsFree {
     socket.onclose = (ev) => {
       if (s.ended) return;
       const reason = ev?.reason ?? "";
-      this.dispose("drop", /^[a-z][a-z0-9-]{0,31}$/.test(reason) && reason !== "client" ? handsFreeFault(reason, "") : "Hands-free lost its connection.");
+      const lost = this.current.preview.trim() ? "Hands-free lost its connection. Your last words may or may not have been sent; check the transcript before sending them again." : "Hands-free lost its connection.";
+      this.dispose("drop", /^[a-z][a-z0-9-]{0,31}$/.test(reason) && reason !== "client" ? handsFreeFault(reason, "") : lost);
     };
     socket.onerror = () => {};
     s.waiting = this.deps.setTimeout(() => {

@@ -638,7 +638,7 @@
       }
     },
     {
-      "name": "a dropped connection keeps the preview and says so",
+      "name": "a dropped connection keeps the preview and says it may or may not have been sent",
       "steps": [
         {
           "do": "on"
@@ -672,7 +672,7 @@
         "kept": [
           "mid sentence"
         ],
-        "note": "Hands-free lost its connection.",
+        "note": "Hands-free lost its connection. Your last words may or may not have been sent; check the transcript before sending them again.",
         "recording": [
           true,
           false
@@ -2169,6 +2169,79 @@
           "openAudio"
         ],
         "audio": "running"
+      }
+    },
+    {
+      "name": "a dropped connection with nothing pending just says it was lost",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "drop"
+        }
+      ],
+      "expect": {
+        "note": "Hands-free lost its connection.",
+        "kept": []
+      }
+    },
+    {
+      "name": "a hand-off whose outcome the server cannot know is named, and the words go back to the box",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "deploy it over and out"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "send-unknown",
+            "text": "timeout",
+            "msg": 1,
+            "kept": "deploy it over and out"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "This may have been sent. Check the transcript before sending it again.",
+        "kept": [
+          "deploy it over and out"
+        ],
+        "end": "server"
       }
     }
   ],
