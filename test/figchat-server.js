@@ -85,6 +85,12 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (url.pathname === '/__forget') {
+    const ok = core.forget(url.searchParams.get('id') || '');
+    res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
+    res.end('{}');
+    return;
+  }
   if (url.pathname === '/__handsfree' && req.method === 'POST') {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));

@@ -1,51 +1,712 @@
 {
-  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. audioInTap: for each AudioContext the page made, whether the tap's user activation was still live (iOS starts a context made after an await suspended, and it never runs); pulled: the capture chain reaches the destination (WebKit pulls only such nodes). The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there.",
+  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. audioInTap: for each AudioContext the page made, whether the tap's user activation was still live (iOS starts a context made after an await suspended, and it never runs); pulled: the capture chain reaches the destination (WebKit pulls only such nodes). The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there. Exits: hash (a route: to the list, or to another figaro), event (pagehide, or the page going hidden), forget (the figaro is gone from the store), drawer (snap the drawer). liveTracks counts microphone tracks whose readyState is still live; openSockets counts hands-free sockets not yet closed; stopVisible is whether the composer's Stop is on screen and topmost at its centre.",
   "setups": [
-    { "name": "phone", "engine": "chromium", "viewport": { "width": 390, "height": 844 }, "touch": true },
-    { "name": "desktop", "engine": "chromium", "viewport": { "width": 1280, "height": 800 }, "touch": false }
+    {
+      "name": "phone",
+      "engine": "chromium",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "touch": true
+    },
+    {
+      "name": "desktop",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "touch": false
+    }
   ],
   "rows": [
     {
       "name": "on: the box previews the words, read-only, with no Send and the stop rule under it",
-      "script": { "ready": { "type": "ready", "stop": { "text": "over and out", "source": "default" } }, "events": [{ "at": 4, "frame": { "type": "partial", "msg": 1, "text": "check the build" } }] },
-      "steps": [{ "do": "on" }, { "do": "until", "key": "preview", "is": "check the build" }, { "do": "shot", "as": "preview" }],
-      "expect": { "hands": true, "audioInTap": [true], "pulled": true, "preview": "check the build", "readOnly": true, "send": 0, "stop": 1, "rule": "Sends when: over and out (default; set yours with figaro set system.handsfree.stop)" }
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "check the build"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "check the build"
+        },
+        {
+          "do": "shot",
+          "as": "preview"
+        }
+      ],
+      "expect": {
+        "hands": true,
+        "audioInTap": [
+          true
+        ],
+        "pulled": true,
+        "preview": "check the build",
+        "readOnly": true,
+        "send": 0,
+        "stop": 1,
+        "rule": "Sends when: over and out (default; set yours with figaro set system.handsfree.stop)",
+        "liveTracks": 1,
+        "openSockets": 1
+      }
     },
     {
       "name": "a long preview wraps onto several lines instead of running off one",
-      "script": { "ready": { "type": "ready", "stop": { "text": "when I say send it", "source": "form" } }, "events": [{ "at": 4, "frame": { "type": "partial", "msg": 1, "text": "so here is the plan for the morning: we cut the release from dev, run the ordine diff at both widths, and if the phone view still drops the menu button we hold the order pin and ship the tree alone, then I want a short note on what broke" } }] },
-      "steps": [{ "do": "on" }, { "do": "until", "key": "previewLong", "is": true }, { "do": "shot", "as": "multiline" }],
-      "expect": { "hands": true, "lines_at_least": 2, "sideways": false, "rule": "Sends when: when I say send it" }
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "when I say send it",
+            "source": "form"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "so here is the plan for the morning: we cut the release from dev, run the ordine diff at both widths, and if the phone view still drops the menu button we hold the order pin and ship the tree alone, then I want a short note on what broke"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "previewLong",
+          "is": true
+        },
+        {
+          "do": "shot",
+          "as": "multiline"
+        }
+      ],
+      "expect": {
+        "hands": true,
+        "lines_at_least": 2,
+        "sideways": false,
+        "rule": "Sends when: when I say send it"
+      }
     },
     {
       "name": "sent: the preview clears and the figaro's transcript carries the message",
       "script": null,
-      "steps": [{ "do": "on" }, { "do": "until", "key": "sent", "is": ["check the build and tell me what broke over and out"] }, { "do": "until", "key": "preview", "is": "then" }, { "do": "until", "key": "turnHasSent", "is": true }, { "do": "shot", "as": "sent" }],
-      "expect": { "hands": true, "preview": "then", "send": 0 }
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "sent",
+          "is": [
+            "check the build and tell me what broke over and out"
+          ]
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "then"
+        },
+        {
+          "do": "until",
+          "key": "turnHasSent",
+          "is": true
+        },
+        {
+          "do": "shot",
+          "as": "sent"
+        }
+      ],
+      "expect": {
+        "hands": true,
+        "preview": "then",
+        "send": 0
+      }
     },
     {
       "name": "Stop: hands-free ends, the unsent words land in the box and Send is back",
-      "script": { "ready": { "type": "ready", "stop": { "text": "over and out", "source": "default" } }, "events": [{ "at": 4, "frame": { "type": "partial", "msg": 1, "text": "half a thought" } }] },
-      "steps": [{ "do": "on" }, { "do": "until", "key": "preview", "is": "half a thought" }, { "do": "tap", "what": "stop" }, { "do": "until", "key": "hands", "is": false }, { "do": "shot", "as": "stopped" }],
-      "expect": { "hands": false, "draft": "half a thought", "readOnly": false, "send": 1, "client": ["end"], "sent": [] }
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "tap",
+          "what": "stop"
+        },
+        {
+          "do": "until",
+          "key": "hands",
+          "is": false
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        },
+        {
+          "do": "shot",
+          "as": "stopped"
+        }
+      ],
+      "expect": {
+        "hands": false,
+        "draft": "half a thought",
+        "readOnly": false,
+        "send": 1,
+        "client": [
+          "end"
+        ],
+        "sent": [],
+        "liveTracks": 0,
+        "openSockets": 0,
+        "tracksMade": 1
+      }
     },
     {
       "name": "Clear drops the pending words and keeps listening",
-      "script": { "ready": { "type": "ready", "stop": { "text": "over and out", "source": "default" } }, "events": [{ "at": 4, "frame": { "type": "partial", "msg": 1, "text": "scratch that" } }, { "at": 60, "frame": { "type": "partial", "msg": 2, "text": "instead" } }] },
-      "steps": [{ "do": "on" }, { "do": "until", "key": "preview", "is": "scratch that" }, { "do": "tap", "what": "clear" }, { "do": "until", "key": "preview", "is": "instead" }],
-      "expect": { "hands": true, "client": ["clear"], "sent": [] }
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "scratch that"
+            }
+          },
+          {
+            "at": 60,
+            "frame": {
+              "type": "partial",
+              "msg": 2,
+              "text": "instead"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "scratch that"
+        },
+        {
+          "do": "tap",
+          "what": "clear"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "instead"
+        }
+      ],
+      "expect": {
+        "hands": true,
+        "client": [
+          "clear"
+        ],
+        "sent": []
+      }
     },
     {
       "name": "the server cannot decide (no decide grant yet): hands-free stops, the words land in the box with the reason",
-      "script": { "ready": { "type": "ready", "stop": { "text": "over and out", "source": "default" } }, "events": [{ "at": 4, "frame": { "type": "partial", "msg": 1, "text": "is the tree pinned yet" } }, { "at": 30, "frame": { "type": "error", "code": "decide", "text": "5 checks in a row failed", "msg": 1 } }] },
-      "steps": [{ "do": "on" }, { "do": "until", "key": "preview", "is": "is the tree pinned yet" }, { "do": "until", "key": "hands", "is": false }, { "do": "shot", "as": "decide-error" }],
-      "expect": { "hands": false, "draft": "is the tree pinned yet", "note": "Hands-free could not tell when you finished; it stopped.", "send": 1, "sent": [] }
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "is the tree pinned yet"
+            }
+          },
+          {
+            "at": 30,
+            "frame": {
+              "type": "error",
+              "code": "decide",
+              "text": "5 checks in a row failed",
+              "msg": 1
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "is the tree pinned yet"
+        },
+        {
+          "do": "until",
+          "key": "hands",
+          "is": false
+        },
+        {
+          "do": "shot",
+          "as": "decide-error"
+        }
+      ],
+      "expect": {
+        "hands": false,
+        "draft": "is the tree pinned yet",
+        "note": "Hands-free could not tell when you finished; it stopped.",
+        "send": 1,
+        "sent": [],
+        "liveTracks": 0
+      }
     },
     {
       "name": "a refused send puts the words back in the box and says why",
-      "script": { "ready": { "type": "ready", "stop": { "text": "over and out", "source": "default" } }, "events": [{ "at": 4, "frame": { "type": "partial", "msg": 1, "text": "deploy it" } }, { "at": 8, "frame": { "type": "error", "code": "send", "text": "refused", "msg": 1, "kept": "deploy it over and out" } }] },
-      "steps": [{ "do": "on" }, { "do": "until", "key": "hands", "is": false }],
-      "expect": { "hands": false, "draft": "deploy it over and out", "note": "The figaro did not take the message; it is in the box.", "send": 1 }
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "deploy it"
+            }
+          },
+          {
+            "at": 8,
+            "frame": {
+              "type": "error",
+              "code": "send",
+              "text": "refused",
+              "msg": 1,
+              "kept": "deploy it over and out"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "hands",
+          "is": false
+        }
+      ],
+      "expect": {
+        "hands": false,
+        "draft": "deploy it over and out",
+        "note": "The figaro did not take the message; it is in the box.",
+        "send": 1
+      }
+    },
+    {
+      "name": "leaving for the list ends every microphone track and closes the socket",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "hash",
+          "to": "#/"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "openSockets": 0,
+        "tracksMade": 1,
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "opening another figaro ends every track and closes the socket; the words stay with the first figaro",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "hash",
+          "aria": "lane"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "hands": false,
+        "liveTracks": 0,
+        "openSockets": 0,
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "pagehide ends every track and closes the socket",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "event",
+          "what": "pagehide"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "hands": false,
+        "liveTracks": 0,
+        "openSockets": 0,
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "the page going hidden ends every track and closes the socket",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "event",
+          "what": "hidden"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "hands": false,
+        "liveTracks": 0,
+        "openSockets": 0,
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "the figaro being gone ends every track and closes the socket",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "forget"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "openSockets": 0,
+        "tracksMade": 1
+      }
+    },
+    {
+      "name": "with the drawer at full, Stop is still on screen and ends every track",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "drawer",
+          "snap": "full"
+        },
+        {
+          "do": "until",
+          "key": "stopVisible",
+          "is": true
+        },
+        {
+          "do": "shot",
+          "as": "drawer-full"
+        },
+        {
+          "do": "tap",
+          "what": "stop"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "hands": false,
+        "liveTracks": 0,
+        "openSockets": 0
+      }
     }
   ]
 }

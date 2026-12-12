@@ -122,6 +122,12 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     if (handsLive && hfKey !== key) stopHands();
   }, [handsLive, hfKey, key, stopHands]);
 
+  useEffect(() => () => stopHands(), [stopHands]);
+
+  useEffect(() => {
+    if (handsLive && link === "signedout") stopHands();
+  }, [handsLive, link, stopHands]);
+
   useEffect(() => {
     if (sentTick) toBottom();
   }, [sentTick, toBottom]);

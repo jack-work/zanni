@@ -26,10 +26,21 @@ FAKE_MIC = """
     const out = ctx.createMediaStreamDestination();
     tone.connect(out);
     tone.start();
+    out.stream.getTracks().forEach((t) => window.__tracks.push(t));
     if (ctx.state === 'suspended') await ctx.resume();
     return out.stream;
   };
   window.__ac = [];
+  window.__tracks = [];
+  window.__hfs = [];
+  const Socket = window.WebSocket;
+  window.WebSocket = function (url, p) {
+    const ws = p === undefined ? new Socket(url) : new Socket(url, p);
+    if (/stt\/handsfree/.test(String(url))) window.__hfs.push(ws);
+    return ws;
+  };
+  window.WebSocket.prototype = Socket.prototype;
+  Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
   window.__pulled = false;
   const Made = C;
   const Wrapped = function (opts) {
@@ -68,6 +79,16 @@ SCREEN = """() => {
     lines: box && lh ? Math.round(box.clientHeight / lh * 10) / 10 : 0,
     previewLong: hands && !!box && box.value.length > 100,
     sideways: !!box && box.scrollWidth > box.clientWidth + 1,
+    liveTracks: (window.__tracks || []).filter((t) => t.readyState === 'live').length,
+    tracksMade: (window.__tracks || []).length,
+    openSockets: (window.__hfs || []).filter((w) => w.readyState < 2).length,
+    stopVisible: (() => {
+      const b = document.querySelector('.zr-composer [aria-label="Stop hands-free"]');
+      if (!b) return false;
+      const r = b.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight && b.contains(document.elementFromPoint(x, y));
+    })(),
     audioInTap: (window.__ac || []).map((a) => a.active),
     pulled: !!window.__pulled,
     turnText: [...document.querySelectorAll('.nodi-turn')].map((t) => t.textContent).join(' '),
@@ -125,6 +146,27 @@ def step(pg, door, s, touch, setup, row):
         sel = {"stop": '.zr-composer [aria-label="Stop hands-free"]', "clear": '.zr-composer [aria-label="Clear"]'}[s["what"]]
         (pg.tap if touch else pg.click)(sel)
         return True
+    if s["do"] == "hash":
+        to = s.get("to") or "#/gluck/" + door.state()["ids"][s["aria"]]
+        pg.evaluate("(h) => { location.hash = h; }", to)
+        return True
+    if s["do"] == "event":
+        if s["what"] == "pagehide":
+            pg.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))")
+        else:
+            pg.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+        return True
+    if s["do"] == "forget":
+        urllib.request.urlopen(door.base + "/__forget?id=" + MAIN).read()
+        return True
+    if s["do"] == "drawer":
+        pg.locator(".zr-pit-knob").focus()
+        for _ in range(4):
+            if pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count():
+                break
+            pg.keyboard.press("Enter")
+            pg.wait_for_timeout(500)
+        return pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count() == 1
     if s["do"] == "shot":
         if SHOTS:
             pg.evaluate("document.activeElement && document.activeElement.blur()")

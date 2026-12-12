@@ -28,6 +28,19 @@ function platformSession(type: "play-and-record" | "auto"): void {
 
 let opened: AudioContext | null = null;
 
+function leaveOnHide(hf: HandsFree): () => void {
+  const hidden = () => {
+    if (document.visibilityState === "hidden") hf.off();
+  };
+  const gone = () => hf.off();
+  window.addEventListener("pagehide", gone);
+  document.addEventListener("visibilitychange", hidden);
+  return () => {
+    window.removeEventListener("pagehide", gone);
+    document.removeEventListener("visibilitychange", hidden);
+  };
+}
+
 export const toggleHandsFreeAtom = atom(null, (get, set) => {
   const at = get(attendedAtom);
   let hf = get(controller);
@@ -58,7 +71,16 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
     });
-    hf.subscribe((snap) => set(handsFreeAtom, snap));
+    let unhide: (() => void) | null = null;
+    const made = hf;
+    hf.subscribe((snap) => {
+      set(handsFreeAtom, snap);
+      if (handsFreeLive(snap.state) && !unhide) unhide = leaveOnHide(made);
+      if (!handsFreeLive(snap.state) && unhide) {
+        unhide();
+        unhide = null;
+      }
+    });
     set(controller, hf);
   }
   const key = keyOf(at.store, at.aria);
