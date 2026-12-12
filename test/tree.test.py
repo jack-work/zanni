@@ -367,16 +367,18 @@ def focus_cut(pg, name):
 INSIDE = "(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()"
 
 
+CENTRED = "(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (v.left + v.right) / 2) < 2; })()"
+
+
 def rotate(pg, name, setup):
-    was = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
     size = pg.viewport_size
     pg.set_viewport_size({"width": size["height"], "height": size["width"]})
     pg.wait_for_timeout(400)
-    turned = pg.evaluate(INSIDE)
+    turned = pg.evaluate(INSIDE) and pg.evaluate(CENTRED)
     pg.set_viewport_size(size)
     pg.wait_for_timeout(400)
     back = [pg.evaluate("document.querySelector('.ordine-zoom').textContent"), pg.evaluate(INSIDE)]
-    check(turned and back == [was, True], f"{name}: turned to {size['height']}x{size['width']} and back, the map refits: the founder in the panel both ways, the zoom it had ({was}) again ({turned}, {back})")
+    check(turned and back == [setup["zoom"], True], f"{name}: turned to {size['height']}x{size['width']} and back, the map refits: the founder in the panel both ways and centred across the turned panel, the first paint's {setup['zoom']} again ({turned}, {back})")
 
 
 def full(pg, name):
@@ -477,11 +479,11 @@ with sync_playwright() as p:
             gesture(pg, name, g)
 
         full(pg, name)
-        if name in ROTATE["setups"]:
-            rotate(pg, name, setup)
         popup(pg, name, click)
         if name in FOCUS_CUT:
             focus_cut(pg, name)
+        if name in ROTATE["setups"]:
+            rotate(pg, name, setup)
         for f in (f for f in FLICKER["rows"] if f["setup"] == name):
             flicker(pg, name, f)
 
