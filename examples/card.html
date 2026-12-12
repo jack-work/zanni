@@ -1752,12 +1752,13 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
   --filo-icon: 28px;
   min-width: 48px;
   min-height: 48px;
-  color: var(--filo-accent);
+  color: var(--filo-ink);
   border: 2px solid currentColor;
 }
 
 .filo-audio .filo-play:hover {
-  color: color-mix(in srgb, var(--filo-accent) 80%, var(--filo-ink));
+  color: var(--filo-ink);
+  background: color-mix(in srgb, var(--filo-ink) 12%, transparent);
 }
 .filo-audio .filo-menu { bottom: 64px; }
 .filo-audio .filo-help { bottom: 64px; }
