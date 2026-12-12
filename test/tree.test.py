@@ -394,7 +394,8 @@ def full(pg, name):
         until(pg, "!document.documentElement.classList.contains('tree-full-on')", 1000)
         off = pg.evaluate("getComputedStyle(document.querySelector('.tree-head')).display")
         check(off != "none" and not native, f"{name}: without the Fullscreen API, Escape leaves full screen and brings the title back ({off}, fullscreenEnabled {native})")
-        return
+        b.click()
+        until(pg, "document.documentElement.classList.contains('tree-full-on')")
     b.click()
     until(pg, "!document.documentElement.classList.contains('tree-full-on')")
     off = pg.evaluate("getComputedStyle(document.querySelector('.tree-head')).display")
