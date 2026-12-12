@@ -10,6 +10,10 @@ const door = process.env.FIGCHAT_DOOR ?? "http://127.0.0.1:8099";
 
 export default defineConfig({
   base: "./",
+  define: {
+    __ZANNI_VERSION__: JSON.stringify(process.env.ZANNI_VERSION ?? "unknown"),
+    __FIG_REV__: JSON.stringify(process.env.FIG_REV ?? "unknown"),
+  },
   resolve: {
     alias: [
       { find: /^zanni-react\/jotai$/, replacement: resolve(pkg, "jotai.ts") },
