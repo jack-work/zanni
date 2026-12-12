@@ -235,8 +235,7 @@ export class VoiceHub {
     old?.player?.destroy();
     const feed = new Feed(e.turn);
     this.feeds.set(e.turn, feed);
-    if (e.say) feed.open();
-    else this.deps.session.arrive({ key: this.active(e.turn), release: () => feed.open() });
+    feed.open();
     feed.then(async () => {
       const player = await this.playerFor(feed, e.node);
       if (!player || feed.cancelled) return;
@@ -272,7 +271,6 @@ export class VoiceHub {
     feed.ended = true;
     feed.cancelled = true;
     feed.open();
-    this.deps.session.withdraw(this.active(feed.turn));
     this.quiet(feed.turn);
   }
 

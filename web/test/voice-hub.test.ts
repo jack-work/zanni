@@ -52,7 +52,7 @@ function rig(opts: { slots?: boolean; locked?: boolean; played?: Map<string, Pla
   let handlers!: SpeechHandlers;
   const conn = { voice: (on: boolean) => log.push("voice " + on), say: (t: number) => log.push("say " + t), cancel: () => log.push("cancel"), close: () => log.push("close") };
   const transport: SpeechTransport = { open: (_c, h) => ((handlers = h), conn) };
-  const session = new AudioSession({ setType: () => {}, ping: () => log.push("ping") });
+  const session = new AudioSession({ setType: () => {} });
   const spoken: (SpokenNode | null)[] = [];
   const notes: string[] = [];
   const hub = new VoiceHub(
@@ -157,51 +157,17 @@ describe("the voice hub", () => {
     expect(r.log).toEqual(["p1 start", "p1 push"]);
   });
 
-  it("with hands-free on, pings before each arriving reply and keeps the order", async () => {
+  it("plays replies that arrive back to back in arrival order, with no ping", async () => {
     const r = rig();
-    r.session.setHandsFree(true);
     r.start(27);
     r.start(28);
     r.chunk(28);
     r.chunk(27);
     await settle();
-    expect(r.log.filter((l) => l === "ping")).toHaveLength(2);
-    expect(r.log.indexOf("ping")).toBeLessThan(r.log.indexOf("p1 start"));
-    const played = r.log.filter((l) => l !== "ping");
+    const played = r.log;
     expect(played.indexOf("p1 start")).toBeLessThan(played.indexOf("p2 start"));
     expect(played.filter((l) => l.startsWith("p1"))).toEqual(["p1 start", "p1 push"]);
     expect(played.filter((l) => l.startsWith("p2"))).toEqual(["p2 start", "p2 push"]);
-  });
-
-  it("holds a reply that arrives while recording, then one ping and the held replies in arrival order", async () => {
-    const r = rig();
-    r.session.setHandsFree(true);
-    r.session.setRecording(true);
-    r.start(27);
-    r.chunk(27);
-    r.start(28);
-    r.chunk(28);
-    r.end(27);
-    await settle();
-    expect(r.log).toEqual([]);
-    expect(r.session.phase()).toBe("recording-with-pending");
-    r.session.setRecording(false);
-    await settle();
-    expect(r.log[0]).toBe("ping");
-    expect(r.log.filter((l) => l === "ping")).toHaveLength(1);
-    const played = r.log.slice(1);
-    expect(played.indexOf("p1 start")).toBeLessThan(played.indexOf("p2 start"));
-    expect(played.filter((l) => l.startsWith("p1"))).toEqual(["p1 start", "p1 push", "p1 end home/" + ARIA + ":27/out"]);
-    expect(played.filter((l) => l.startsWith("p2"))).toEqual(["p2 start", "p2 push"]);
-    expect(r.session.heldKeys()).toEqual([]);
-  });
-
-  it("without hands-free a reply during recording is not held and not pinged", async () => {
-    const r = rig();
-    r.session.setRecording(true);
-    r.start(27);
-    await settle();
-    expect(r.log).toEqual(["p1 start"]);
   });
 
   it("stops the player when the gateway cancels, and ignores what was queued behind", async () => {
@@ -214,18 +180,6 @@ describe("the voice hub", () => {
     await settle();
     expect(r.log).toEqual(["p1 start", "p1 push", "p1 stop", "p1 end "]);
     expect(r.spoken.at(-1)).toBeNull();
-  });
-
-  it("drops a held reply the gateway cancels before it ever plays", async () => {
-    const r = rig();
-    r.session.setHandsFree(true);
-    r.session.setRecording(true);
-    r.start(27);
-    r.chunk(27);
-    r.handlers().cancel!({ aria: ARIA, turn: 27, key: "k", why: "interrupt" });
-    r.session.setRecording(false);
-    await settle();
-    expect(r.log).toEqual([]);
   });
 
   it("fails the player when speech errors mid-reply", async () => {
@@ -269,7 +223,6 @@ describe("the voice hub", () => {
 
   it("asks the gateway to speak a turn whose stored audio is gone, once, and plays what it speaks", async () => {
     const r = rig();
-    r.session.setHandsFree(true);
     r.hub.replay(28);
     r.expire[1]!();
     expect(r.log).toEqual(["p1 play", "p1 destroy", "say 28"]);
@@ -278,7 +231,6 @@ describe("the voice hub", () => {
     r.chunk(28);
     r.end(28);
     await settle();
-    expect(r.log.filter((l) => l === "ping")).toHaveLength(0);
     expect(r.log.slice(3)).toEqual(["p2 start", "p2 push", "p2 end home/" + ARIA + ":28/out"]);
   });
 

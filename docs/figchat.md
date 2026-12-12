@@ -363,16 +363,16 @@ starts with it off. Opening another figaro turns it off.
 
 ## Audio
 
-`packages/react/src/jotai/lib/audio-session.ts` is one state machine over the page's audio: idle,
-playing, recording, recording-with-pending. It owns `navigator.audioSession`:
-`play-and-record` while hands-free is on, `playback` otherwise.
-voce no longer touches the session.
+`packages/react/src/jotai/lib/audio-session.ts` tracks whether read-aloud is
+playing (idle or playing) and asks the platform for `playback`
+(`navigator.audioSession`), so the ringer switch does not silence it. voce does
+not touch the session; hands-free sets its own while it records.
 
 - Play on a turn replays its stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
   When that answers 404 or 410 the player is dropped and the page asks the
   gateway to speak the turn: `{type:"say", turn}` on `/audio/<aria>`, which opens
   the socket for the ask. The gateway answers `audio.start` with `say: true`
-  (played like a live reply, with no ping and no hold), or `audio.stored` (play
+  (played like a live reply), or `audio.stored` (play
   the stored copy again), or `error` with `bad-turn`, `open`, `silent`, `busy` or
   `speech`, shown on the strip for four seconds. A turn is asked once per press.
   Live audio the gateway speaks while the voice is off is ignored; audio asked

@@ -1,16 +1,13 @@
 import { atom } from "jotai";
-import { AudioSession, pingPcm, type SessionType } from "../lib/audio-session";
+import { AudioSession } from "../lib/audio-session";
 import { beginAction } from "../telemetry/trace";
 import { speech } from "../audio/speech";
-import type { PcmFormat } from "../audio/types";
 import { voce } from "../audio/voce";
 import { sessionId } from "../telemetry/session";
 import { bootAtom } from "./boot";
 import { attendedAtom } from "./route";
 
-const PING_FORMAT: PcmFormat = { format: "pcm", rate: 24000, bits: 16, channels: 1 };
-
-function setPlatformSession(type: SessionType): void {
+function setPlatformSession(type: "playback"): void {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
   if (!session) return;
   try {
@@ -20,19 +17,8 @@ function setPlatformSession(type: SessionType): void {
   }
 }
 
-function playPing(): void {
-  const player = voce.create(document, { audioId: "", src: () => "", status: () => Promise.resolve(0), label: "Ping" });
-  if (!player.start(PING_FORMAT)) {
-    player.destroy();
-    return;
-  }
-  player.push(pingPcm());
-  player.end("");
-  setTimeout(() => player.destroy(), 2500);
-}
-
 export function createAudioSession(): AudioSession {
-  const session = new AudioSession({ setType: setPlatformSession, ping: playPing });
+  const session = new AudioSession({ setType: setPlatformSession });
   session.apply();
   return session;
 }
