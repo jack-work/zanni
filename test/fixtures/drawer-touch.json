@@ -29,6 +29,15 @@
         390,
         844
       ]
+    },
+    {
+      "name": "chromium desktop",
+      "engine": "chromium",
+      "viewport": [
+        1280,
+        800
+      ],
+      "mouse": true
     }
   ],
   "rows": [
@@ -236,6 +245,37 @@
           ".zr-pit-head .zr-input",
           ".fw-controls .zr-pit-li:first-child"
         ]
+      }
+    },
+    {
+      "name": "a mouse keeps the old sizes: 28 px tree rows and 36 px paired pills",
+      "setups": [
+        "chromium desktop"
+      ],
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "tap": "Tree"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "title": "Tree",
+        "size": {
+          ".zr-tree-row": [
+            null,
+            28
+          ],
+          ".zr-pill-pair > .zr-pill": [
+            36,
+            36
+          ]
+        }
       }
     }
   ]

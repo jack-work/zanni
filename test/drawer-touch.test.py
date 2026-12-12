@@ -1,6 +1,6 @@
 """figaro web's drawer under a finger, on a phone held as a home screen app.
-Every row of test/fixtures/drawer-touch.json runs at every setup, or at the
-setups it names: a fresh page attended on the mock door, the page's home
+Every row of test/fixtures/drawer-touch.json runs at the phone setups, or at
+the setups it names: a fresh page attended on the mock door, the page's home
 screen rules applied as an installed app applies them, the steps, then what
 the screen must show. Chromium carries the notch's safe areas; WebKit has none
 to emulate. A drag is a mouse on the knob, which WebKit's phone does not
@@ -87,10 +87,14 @@ def settle(pg):
 class Finger:
     def __init__(self, ctx, pg, setup):
         self.pg = pg
+        self.mouse = setup.get("mouse", False)
         self.cdp = ctx.new_cdp_session(pg) if setup["engine"] == "chromium" else None
 
     def tap(self, at):
-        self.pg.touchscreen.tap(*at)
+        if self.mouse:
+            self.pg.mouse.click(*at)
+        else:
+            self.pg.touchscreen.tap(*at)
 
     def drag(self, at, dy):
         x, y = at
@@ -140,9 +144,9 @@ def run(p, setup, door):
     for row in FIXTURE["rows"]:
         name = "%s: %s" % (setup["name"], row["name"])
         w, h = setup["viewport"]
-        if setup["name"] not in row.get("setups", [x["name"] for x in FIXTURE["setups"]]):
+        if setup["name"] not in row.get("setups", [x["name"] for x in FIXTURE["setups"] if not x.get("mouse")]):
             continue
-        opts = dict(p.devices[setup["device"]]) if "device" in setup else {"device_scale_factor": 3, "is_mobile": True, "has_touch": True}
+        opts = dict(p.devices[setup["device"]]) if "device" in setup else {"device_scale_factor": 3, "is_mobile": not setup.get("mouse"), "has_touch": not setup.get("mouse")}
         opts["viewport"] = {"width": w, "height": h}
         opts["screen"] = {"width": w, "height": h}
         ctx = browser.new_context(**opts)
