@@ -1,6 +1,7 @@
 import { renderSite } from "../../../../bin/tree-site.mjs";
 import { showEditing, type TreeView } from "../auth";
 import { apply } from "./apply";
+import { readFailure } from "./door";
 import type {
   Answer,
   Cite,
@@ -14,6 +15,7 @@ import type {
   Person,
   Probe,
   Reason,
+  Status,
   TreeDoc,
   Union,
 } from "./model";
@@ -99,7 +101,17 @@ export async function paint(view: TreeView, door: Door): Promise<void> {
 
 export async function enter(view: TreeView, door: Door, probe: Probe): Promise<void> {
   if (probe.state !== "in" || !probe.me.editor) return;
-  const session = s ?? (await load(view, door, probe.me));
+  let session: Session;
+  try {
+    session = s ?? (await load(view, door, probe.me));
+  } catch (e) {
+    showEditing(false);
+    view.head?.querySelector(".tree-auth")?.setAttribute("title", readFailure(e));
+    const said = h("p", { class: "tree-auth-said", role: "alert" }, readFailure(e));
+    view.head?.querySelector(".tree-auth-said")?.remove();
+    view.head?.querySelector(".tree-auth")?.append(said);
+    return;
+  }
   session.me = probe.me;
   showEditing(true);
   view.pick = pick;
@@ -119,6 +131,7 @@ export async function enter(view: TreeView, door: Door, probe: Probe): Promise<v
 }
 
 export function leave(view: TreeView): void {
+  polling++;
   closeSheet();
   stripSize?.disconnect();
   stripSize = null;
@@ -235,13 +248,19 @@ interface SourcePicker {
   cite(): Cite | null;
 }
 
-function sourcePicker(changed: () => void): SourcePicker {
+function sourcePicker(changed: () => void, initial: Cite | null = null): SourcePicker {
   const group = `src-${Math.random().toString(36).slice(2, 8)}`;
   const radio = (value: string, text: string) =>
     h(
       "label",
       { class: "tree-choice" },
-      h("input", { type: "radio", name: group, value, onchange: () => (sync(), changed()) }),
+      h("input", {
+        type: "radio",
+        name: group,
+        value,
+        checked: value === chosen,
+        onchange: () => (sync(), changed()),
+      }),
       h("span", {}, text),
     );
   const existing = h(
@@ -256,13 +275,22 @@ function sourcePicker(changed: () => void): SourcePicker {
   const note = field("Note", "note", "");
   for (const f of [kind, where, note]) f.addEventListener("input", changed);
   const known = h("p", { class: "tree-known" });
+  const chosen =
+    initial == null
+      ? null
+      : "known" in initial
+        ? "known"
+        : "source" in initial
+          ? "existing"
+          : "new";
+  if (initial && "source" in initial) existing.value = initial.source;
+  if (initial && "create" in initial) {
+    kind.querySelector("input")!.value = initial.create.kind;
+    where.querySelector("input")!.value = initial.create.ref;
+    note.querySelector("input")!.value = initial.create.note ?? "";
+  }
   const extra = h("div", { class: "tree-source-extra" });
-  const value = () =>
-    (
-      h("div").ownerDocument.querySelector(
-        `input[name="${group}"]:checked`,
-      ) as HTMLInputElement | null
-    )?.value;
+  const value = () => node.querySelector<HTMLInputElement>(`input[name="${group}"]:checked`)?.value;
   const sync = () => {
     const v = value();
     extra.replaceChildren(
@@ -289,6 +317,7 @@ function sourcePicker(changed: () => void): SourcePicker {
     ),
     extra,
   );
+  sync();
   return {
     node,
     cite: () => {
@@ -313,6 +342,7 @@ interface Form {
   save: HTMLButtonElement;
   node: HTMLElement;
   refresh(): void;
+  moved?: (answer: Answer) => void;
 }
 
 function form(build: () => Edit | null, onFix: (fix: Names) => void, ...body: Kid[]): Form {
@@ -346,7 +376,7 @@ function form(build: () => Edit | null, onFix: (fix: Names) => void, ...body: Ki
     refusal,
     h("div", { class: "tree-form-foot" }, diff, save),
   );
-  const f = { diff, refusal, save, node, refresh };
+  const f: Form = { diff, refusal, save, node, refresh };
   return f;
 }
 
@@ -378,13 +408,19 @@ function showRefusal(f: Form, answer: Answer, onFix: (fix: Names) => void): void
   f.refusal.scrollIntoView?.({ block: "nearest" });
 }
 
-async function reload(): Promise<void> {
-  if (!s) return;
-  const { head, doc } = await s.door.tree();
-  s.head = head;
-  s.doc = doc;
+async function reload(): Promise<boolean> {
+  if (!s) return false;
+  try {
+    const { head, doc } = await s.door.tree();
+    s.head = head;
+    s.doc = doc;
+  } catch (e) {
+    updateStrip(`The tree could not be reloaded: ${readFailure(e)}`);
+    return false;
+  }
   render(s);
   updateStrip();
+  return true;
 }
 
 async function submit(edit: Edit, f: Form, onFix: (fix: Names) => void): Promise<void> {
@@ -395,31 +431,41 @@ async function submit(edit: Edit, f: Form, onFix: (fix: Names) => void): Promise
   const answer = await s.door.write(s.head, edit);
   if (answer.ok) {
     closeSheet();
-    await reload();
-    published(answer.sha);
+    if (await reload()) published(answer.sha);
+    else updateStrip(`Saved ${short(answer.sha)}, but the tree could not be reloaded.`);
     return;
   }
   updateStrip(HINT);
+  if (answer.reasons.some((r) => r.rule === "moved")) {
+    await reload();
+    if (f.moved) return f.moved(answer);
+  }
   showRefusal(f, answer, onFix);
-  if (answer.reasons.some((r) => r.rule === "moved")) await reload();
   f.save.disabled = false;
 }
 
-function published(sha: string, tries = 0): void {
-  if (!s) return;
+let polling = 0;
+
+function published(sha: string): void {
+  watch(sha, ++polling, 0);
+}
+
+function watch(sha: string, mine: number, tries: number): void {
+  if (!s || mine !== polling) return;
   updateStrip(`Saved ${short(sha)} · publishing…`);
   void s.door.status().then(
     (st) => {
+      if (mine !== polling) return;
       if (st.rendered === sha) return updateStrip(`Saved ${short(sha)}. Live.`);
       if (st.refusal)
         return updateStrip(
           `Saved ${short(sha)}, but the public page still shows ` +
             `${short(st.rendered ?? "an older version")}: ${st.refusal}`,
         );
-      if (tries < 20) setTimeout(() => published(sha, tries + 1), 1000);
+      if (tries < 20) setTimeout(() => watch(sha, mine, tries + 1), 1000);
       else updateStrip(`Saved ${short(sha)}. The public page has not caught up yet.`);
     },
-    () => updateStrip(`Saved ${short(sha)}.`),
+    (e: unknown) => mine === polling && updateStrip(`Saved ${short(sha)}. ${readFailure(e)}`),
   );
 }
 
@@ -450,13 +496,19 @@ const nameFields = (p: Person | null) =>
     field("Nickname", "nickname", p?.nickname),
   );
 
-function openPerson(id: string | null, join?: Join): void {
+interface Carry {
+  names?: Names;
+  cite: Cite | null;
+  answer: Answer;
+}
+
+function openPerson(id: string | null, join?: Join, carry?: Carry): void {
   if (!s) return;
   if (id === null) return openNewPerson(join ?? null);
   const p = person(id);
   if (!p) return;
   const tabs: [string, () => HTMLElement][] = [
-    ["Names", () => namesTab(p)],
+    ["Names", () => namesTab(p, carry)],
     ["Note", () => noteTab(p)],
     ["Family", () => familyTab(p)],
   ];
@@ -477,14 +529,27 @@ function openPerson(id: string | null, join?: Join): void {
   sheet?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
 }
 
-function namesTab(p: Person): HTMLElement {
+function namesTab(p: Person, carry?: Carry): HTMLElement {
   const fields = nameFields(p);
-  const source = sourcePicker(() => f.refresh());
+  if (carry?.names) fillNames(fields, carry.names);
+  const opened = Object.fromEntries(NAME_FIELDS.map((k) => [k, p[k] ?? null])) as Names;
+  const typed = (): Names =>
+    Object.fromEntries(
+      Object.entries(namesOf(fields)).filter(([k, v]) => v !== opened[k as keyof Names]),
+    ) as Names;
+  const source = sourcePicker(() => f.refresh(), carry?.cite ?? null);
   const build = (): Edit | null => {
     const cite = source.cite();
-    return cite ? { on: "person", op: "change", id: p.id, set: namesOf(fields), cite } : null;
+    const set = typed();
+    return cite && Object.keys(set).length
+      ? { on: "person", op: "change", id: p.id, set, cite }
+      : null;
   };
-  const f = form(build, (fix) => fillNames(fields, fix), fields, source.node);
+  const onFix = (fix: Names) => fillNames(fields, fix);
+  const f = form(build, onFix, fields, source.node);
+  f.moved = (answer) =>
+    openPerson(p.id, undefined, { names: typed(), cite: source.cite(), answer });
+  if (carry) queueMicrotask(() => (showRefusal(f, carry.answer, onFix), f.refresh()));
   return f.node;
 }
 
@@ -676,12 +741,38 @@ function openNewPerson(join: Join | null): void {
   openSheet("New person", "tree-sheet-new", f.node);
 }
 
-function openUnion(id: string): void {
+interface Delta {
+  add: string[];
+  drop: string[];
+}
+type Members = Record<"partners" | "children", Delta>;
+
+function openUnion(
+  id: string,
+  carry?: { delta: Members; cite: Cite | null; answer: Answer },
+): void {
   const u = s!.doc.unions.find((x) => x.id === id);
   if (!u) return;
-  const lists = { partners: [...u.partners], children: [...u.children] };
+  const delta: Members = carry?.delta ?? {
+    partners: { add: [], drop: [] },
+    children: { add: [], drop: [] },
+  };
+  const lists = (k: keyof Members) => [
+    ...u[k].filter((m) => !delta[k].drop.includes(m)),
+    ...delta[k].add.filter((m) => !u[k].includes(m)),
+  ];
+  const toggle = (k: keyof Members, m: string, on: boolean) => {
+    const d = delta[k];
+    const was = u[k].includes(m);
+    d.add = d.add.filter((x) => x !== m);
+    d.drop = d.drop.filter((x) => x !== m);
+    if (on && !was) d.add.push(m);
+    if (!on && was) d.drop.push(m);
+    draw();
+    f.refresh();
+  };
   const box = h("div", { class: "tree-union-lists" });
-  const source = sourcePicker(() => f.refresh());
+  const source = sourcePicker(() => f.refresh(), carry?.cite ?? null);
   const draw = () => {
     box.replaceChildren(
       ...(["partners", "children"] as const).map((k) =>
@@ -692,16 +783,12 @@ function openUnion(id: string): void {
           h(
             "ul",
             {},
-            ...lists[k].map((m) =>
+            ...lists(k).map((m) =>
               h(
                 "li",
                 {},
                 nameOf(m),
-                button(
-                  "×",
-                  () => ((lists[k] = lists[k].filter((x) => x !== m)), draw(), f.refresh()),
-                  "z2-btn tree-drop",
-                ),
+                button("×", () => toggle(k, m, false), "z2-btn tree-drop"),
               ),
             ),
           ),
@@ -712,25 +799,35 @@ function openUnion(id: string): void {
               "aria-label": `Add to ${k}`,
               onchange: (e: Event) => {
                 const v = (e.target as HTMLSelectElement).value;
-                if (v) lists[k] = [...lists[k], v];
-                draw();
-                f.refresh();
+                if (v) toggle(k, v, true);
               },
             },
             h("option", { value: "" }, `Add to ${k}…`),
             ...s!.doc.people
-              .filter((p) => !lists[k].includes(p.id))
+              .filter((p) => !lists(k).includes(p.id))
               .map((p) => h("option", { value: p.id }, p.name || p.id)),
           ),
         ),
       ),
     );
   };
+  const changed = () =>
+    (["partners", "children"] as const).some((k) => delta[k].add.length || delta[k].drop.length);
   const build = (): Edit | null => {
     const cite = source.cite();
-    return cite ? { on: "union", op: "change", id, ...lists, cite } : null;
+    return cite && changed()
+      ? {
+          on: "union",
+          op: "change",
+          id,
+          partners: lists("partners"),
+          children: lists("children"),
+          cite,
+        }
+      : null;
   };
   const f = form(build, () => {}, box, source.node);
+  f.moved = (answer) => openUnion(id, { delta, cite: source.cite(), answer });
   draw();
   const drop = form(
     () => ({ on: "union", op: "remove", id }),
@@ -740,6 +837,7 @@ function openUnion(id: string): void {
   drop.save.classList.add("tree-danger");
   drop.refresh();
   openSheet(`Union ${id}`, "tree-sheet-union", f.node, drop.node);
+  if (carry) (showRefusal(f, carry.answer, () => {}), f.refresh());
 }
 
 function openCollection(): void {
@@ -815,7 +913,14 @@ async function openHistory(): Promise<void> {
   const list = h("ol", { class: "tree-history" });
   const foot = h("p", { class: "tree-history-foot" });
   openSheet("History", "tree-sheet-history", list, foot);
-  const [commits, status] = await Promise.all([s.door.history(), s.door.status()]);
+  let commits: Commit[];
+  let status: Status;
+  try {
+    [commits, status] = await Promise.all([s.door.history(), s.door.status()]);
+  } catch (e) {
+    foot.textContent = `History could not be read: ${readFailure(e)}`;
+    return;
+  }
   foot.textContent =
     `Public page: ${short(status.rendered ?? "not rendered")}` +
     (status.rendered === status.head ? " · live" : " · catching up");
@@ -844,8 +949,8 @@ async function revert(c: Commit, undo: HTMLButtonElement, said: HTMLElement): Pr
   said.replaceChildren();
   const answer = await s.door.revert(s.head, c.sha);
   if (answer.ok) {
-    await reload();
-    published(answer.sha);
+    if (await reload()) published(answer.sha);
+    else updateStrip(`Saved ${short(answer.sha)}, but the tree could not be reloaded.`);
     await openHistory();
     return;
   }

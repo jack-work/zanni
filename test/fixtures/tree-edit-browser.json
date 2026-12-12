@@ -1,5 +1,5 @@
 {
- "about": "The tree page's edit mode in a real browser against the mock edit door (?edit=mock, on the invented fixture; as= picks who is signed in: ada edits, bram only reads, none is signed out; writes=off is the service before writes open). Per row, at every setup: the steps (Edit on, tap a card by its name, a sheet tab, fill name fields, a note, a source, a join, Save, a strip button, tap cards for a collection, Undo the nth History row) and what the screen then shows: the control by the title, the strip's head and note, cards on the map and cards gone, the refusal's rules with the typed fields kept and the one-tap fix, History's subjects, the collection chips under the title and how many cards a pressed chip dims, a refused undo's rules and the commit it names, and whether the sheet is still open.",
+ "about": "The tree page's edit mode in a real browser against the mock edit door (?edit=mock, on the invented fixture; as= picks who is signed in: ada edits, bram only reads, none is signed out; writes=off is the service before writes open). Per row, at every setup (plain loads the page with no ?edit at all; rival commits as the other mock editor through the mock's test hook; run signOut lapses the session): the steps (Edit on, tap a card by its name, a sheet tab, fill name fields, a note, a source, a join, Save, a strip button, tap cards for a collection, Undo the nth History row) and what the screen then shows: the control by the title, the strip's head and note, cards on the map and cards gone, the refusal's rules with the typed fields kept and the one-tap fix, History's subjects, the collection chips under the title and how many cards a pressed chip dims, a refused undo's rules and the commit it names, and whether the sheet is still open.",
  "setups": [
   {
    "name": "phone",
@@ -501,6 +501,199 @@
     "note": "Editing is not open yet: you can look around, but not save.",
     "saveOff": true,
     "sheet": true
+   }
+  },
+  {
+   "name": "a 409: the sheet reloads from the new head, keeps what was typed on top of the other editor's change, and saving again keeps both",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Marrowby"
+    },
+    {
+     "fill": {
+      "given": "Hester"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "rival": {
+      "path": "person",
+      "body": {
+       "op": "change",
+       "id": "marrowby",
+       "set": {
+        "maiden": "Pell"
+       },
+       "cite": {
+        "known": true
+       }
+      }
+     }
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "refused": [
+     "moved"
+    ],
+    "kept": {
+     "given": "Hester",
+     "maiden": "Pell"
+    },
+    "diff": "given: (none) → Hester · sources: + s2 family knowledge",
+    "sheet": true
+   }
+  },
+  {
+   "name": "after a 409, saving again lands the typed change and leaves the other editor's in place",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Marrowby"
+    },
+    {
+     "fill": {
+      "given": "Hester"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "rival": {
+      "path": "person",
+      "body": {
+       "op": "change",
+       "id": "marrowby",
+       "set": {
+        "maiden": "Pell"
+       },
+       "cite": {
+        "known": true
+       }
+      }
+     }
+    },
+    {
+     "save": true
+    },
+    {
+     "save": true
+    },
+    {
+     "card": "Hester Marrowby"
+    }
+   ],
+   "expect": {
+    "head": "c0de002",
+    "kept": {
+     "given": "Hester",
+     "maiden": "Pell"
+    },
+    "sheet": true
+   }
+  },
+  {
+   "name": "a 409 on a union edit keeps the member added here and the one the other editor added",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Ambrose Quillfeather"
+    },
+    {
+     "tab": "Family"
+    },
+    {
+     "button": "Edit u1"
+    },
+    {
+     "addTo": {
+      "children": "Perpetua Clove"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "rival": {
+      "path": "union",
+      "body": {
+       "op": "change",
+       "id": "u1",
+       "partners": [
+        "ambrose",
+        "marrowby"
+       ],
+       "children": [
+        "cuthbert",
+        "wren",
+        "barnaby",
+        "rosalind"
+       ],
+       "cite": {
+        "known": true
+       }
+      }
+     }
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "refused": [
+     "moved"
+    ],
+    "members": [
+     "Cuthbert Quillfeather",
+     "Wren",
+     "Barnaby",
+     "Rosalind Thatch",
+     "Perpetua Clove"
+    ]
+   }
+  },
+  {
+   "name": "a read that answers 401 says so in the sheet",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "run": "signOut"
+    },
+    {
+     "strip": "History"
+    }
+   ],
+   "expect": {
+    "historyFoot": "History could not be read: You are signed out. Sign in again to save."
+   }
+  },
+  {
+   "name": "the public page with no edit base asks for nothing but its own files and draws no control",
+   "as": null,
+   "plain": true,
+   "steps": [],
+   "expect": {
+    "quiet": true
    }
   }
  ]

@@ -27,6 +27,15 @@ function reasonsOf(list: unknown[]): Reason[] {
   });
 }
 
+export class ReadFailed extends Error {
+  constructor(readonly answer: Answer) {
+    super(answer.ok ? "" : (answer.reasons[0]?.message ?? "The edit service did not answer."));
+  }
+}
+
+export const readFailure = (e: unknown): string =>
+  e instanceof ReadFailed ? e.message : "The edit service did not answer.";
+
 export function answerOf(status: number, body: Body | null): Answer {
   const sha = body && (typeof body.sha === "string" ? body.sha : body.head);
   if (status >= 200 && status < 300 && typeof sha === "string")
@@ -110,7 +119,7 @@ export function httpDoor(setup: HttpSetup): Door {
   };
   const read = async (path: string): Promise<Body> => {
     const { status, body } = await call(path);
-    if (status !== 200 || !body) throw new Error(`GET /_edit/${path} answered ${status}`);
+    if (status !== 200 || !body) throw new ReadFailed(answerOf(status, body));
     return body;
   };
   return {

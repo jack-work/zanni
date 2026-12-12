@@ -69,6 +69,9 @@ SCREEN = """() => {
     diff: text('.tree-diff'),
     count: text('.tree-pick-count'),
     chips: all('.tree-chip').map((n) => n.textContent.trim()),
+    historyFoot: text('.tree-history-foot'),
+    members: all('.tree-sheet .tree-children li').map((n) => n.firstChild.textContent.trim()),
+    auth: !!q('.tree-auth'),
     saveOff: !!q('.tree-sheet .tree-save') && all('.tree-sheet .tree-save').every((b) => b.disabled),
     dimmed: all('.ordine-node.tree-dim').length,
   };
@@ -138,6 +141,12 @@ def step(pg, s, tap):
         for k, who in s["addTo"].items():
             pg.select_option(f".tree-sheet .tree-{k} select", label=who)
         return True
+    if "rival" in s:
+        r = s["rival"]
+        return pg.evaluate("([p, b]) => window.treeMock.rival(p, b)", [r["path"], r["body"]]) == 200
+    if "run" in s:
+        pg.evaluate(f"window.treeMock.{s['run']}()")
+        return True
     if "chip" in s:
         tap(f".tree-chip:text-is('{s['chip']}')")
         return until(pg, "document.querySelectorAll('.ordine-node.tree-dim').length > 0")
@@ -158,7 +167,7 @@ def screen_matches(name, got, want):
         c = want["control"]
         seen = {"signin": got["signin"], "user": got["user"], "edit": got["edit"]}
         check(seen == c, f"{name}: the control by the title ({seen})")
-    for key in ("head", "toggle", "sheet", "fix", "chips", "dimmed", "saveOff"):
+    for key in ("head", "toggle", "sheet", "fix", "chips", "dimmed", "saveOff", "diff", "historyFoot", "members"):
         if key in want:
             w = want[key]
             if key == "fix":
@@ -193,9 +202,15 @@ with sync_playwright() as p:
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
             tap = (lambda sel: pg.tap(sel)) if setup["touch"] else (lambda sel: pg.click(sel))
+            asked = []
+            pg.on("request", lambda r: asked.append(r.url))
             who = f"&as={row['as']}" if row["as"] else ""
-            pg.goto(f"{URL}?edit=mock{who}{row.get('query', '')}")
-            check(until(pg, "!!document.querySelector('.tree-auth')"), f"{name}: the control appears once the door answers")
+            if row.get("plain"):
+                pg.goto(URL)
+                pg.wait_for_load_state("networkidle")
+            else:
+                pg.goto(f"{URL}?edit=mock{who}{row.get('query', '')}")
+                check(until(pg, "!!document.querySelector('.tree-auth')"), f"{name}: the control appears once the door answers")
             for i, s in enumerate(row["steps"]):
                 try:
                     done = step(pg, s, tap)
@@ -207,7 +222,11 @@ with sync_playwright() as p:
                     print("     screen:", json.dumps(pg.evaluate(SCREEN), ensure_ascii=False)[:600])
                     break
             pg.wait_for_timeout(200)
-            screen_matches(name, pg.evaluate(SCREEN), row["expect"])
+            got = pg.evaluate(SCREEN)
+            screen_matches(name, got, row["expect"])
+            if row["expect"].get("quiet"):
+                strays = [u for u in asked if not (u == URL or u.startswith(URL + "assets/"))]
+                check(strays == [] and not got["auth"], f"{name}: only the page's own files, no control ({strays}, control {got['auth']})")
             check(not errors, f"{name}: no page errors {errors}")
             if SHOTS:
                 slug = "".join(ch if ch.isalnum() else "-" for ch in row["name"].lower())[:48].strip("-")

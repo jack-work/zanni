@@ -33,6 +33,7 @@ export interface Wire {
 
 export interface MockServer {
   handle(method: string, path: string, ask?: Ask): Wire;
+  signIn(who: string | null): void;
   fetch: typeof fetch;
 }
 
@@ -54,11 +55,12 @@ export function mockServer(setup: MockSetup): MockServer {
     after: setup.doc,
   });
   const head = () => log[log.length - 1]!;
-  const who = (): Who => ({ user: setup.user ?? "", date: now().toISOString().slice(0, 10) });
+  let user = setup.user;
+  const who = (): Who => ({ user: user ?? "", date: now().toISOString().slice(0, 10) });
   const commit = (after: TreeDoc, subject: string, revert?: string): Wire => {
     const c: Stored = {
       sha: sha(),
-      author: setup.user ?? "",
+      author: user ?? "",
       at: now().toISOString(),
       subject,
       before: head().after,
@@ -143,16 +145,16 @@ export function mockServer(setup: MockSetup): MockServer {
 
   const handle = (method: string, path: string, ask: Ask = {}): Wire => {
     const route = path.replace(/^.*?\/_edit\//, "").replace(/\?.*$/, "");
-    if (setup.user == null) return { status: 401, body: { error: "sign-in" } };
-    if (!setup.editors.includes(setup.user))
+    if (user == null) return { status: 401, body: { error: "sign-in" } };
+    if (!setup.editors.includes(user))
       return { status: 403, body: { error: "not-an-editor" } };
     if (method === "GET") {
       if (route === "me")
         return {
           status: 200,
           body: {
-            user: setup.user,
-            name: setup.user,
+            user,
+            name: user,
             editor: true,
             writes: setup.writes !== false,
             head: head().sha,
@@ -220,5 +222,5 @@ export function mockServer(setup: MockSetup): MockServer {
       headers: { "content-type": "application/json", "cache-control": "private, no-store" },
     });
   };
-  return { handle, fetch: fetchLike as typeof fetch };
+  return { handle, fetch: fetchLike as typeof fetch, signIn: (who) => (user = who) };
 }

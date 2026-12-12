@@ -3,7 +3,7 @@ import { httpDoor } from "./door";
 import { mockServer } from "./mock";
 import type { Door, TreeDoc } from "./model";
 
-export const MOCK_EDITORS = ["ada"];
+export const MOCK_EDITORS = ["ada", "cleo"];
 
 export function pageMock(loc: Location = location): Door {
   const ask = new URLSearchParams(loc.search);
@@ -21,6 +21,23 @@ export function pageMock(loc: Location = location): Door {
     editors: MOCK_EDITORS,
     writes: ask.get("writes") !== "off",
     delay: 150,
+  });
+  const head = () =>
+    (server.handle("GET", "/_edit/status").body as { data?: { sha?: string } }).data?.sha ?? "";
+  Object.assign(globalThis, {
+    treeMock: {
+      rival: (path: string, body: Record<string, unknown>) => {
+        server.signIn("cleo");
+        const json = JSON.stringify({ ...body, base: head() });
+        const wire = server.handle("POST", `/_edit/${path}`, {
+          body: json,
+          type: "application/json",
+        });
+        server.signIn(user);
+        return wire.status;
+      },
+      signOut: () => server.signIn(null),
+    },
   });
   return httpDoor({
     name: "mock",
