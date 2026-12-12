@@ -444,12 +444,29 @@
 
     function listRows(req) {
       var limit = Math.max(1, req.limit || 8), start = req.before ? Number(req.before) : 0;
-      var slice = core.order.slice(start, start + limit).map(function (id) {
+      var ids = core.order, refused = 0;
+      if (typeof req.query === 'string' && req.query) {
+        var terms = req.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        var has = function (v, t) { return typeof v === 'string' && v.toLowerCase().indexOf(t) >= 0; };
+        var starts = function (v, t) { return typeof v === 'string' && v.toLowerCase().indexOf(t) === 0; };
+        ids = core.order.filter(function (id) {
+          var r = core.arias[id].row;
+          var all = terms.every(function (t) {
+            var bare = t.replace(/^@/, '');
+            return starts(id, bare) || starts(r.short, bare) || has(r.handle, t) || has(r.mantra, t) || (r.roles || []).some(function (x) { return has(x, t); });
+          });
+          if (!all) return false;
+          if (core.denied[id]) { refused++; return false; }
+          return true;
+        });
+      }
+      var slice = ids.slice(start, start + limit).map(function (id) {
         var a = core.arias[id];
         return Object.assign({}, a.row, { message_count: a.turns.length, state: a.run ? 'active' : a.dormant ? 'dormant' : 'idle' });
       });
       var out = { figaros: slice };
-      if (start + limit < core.order.length) out.next_before = String(start + limit);
+      if (refused) out.refused = refused;
+      if (start + limit < ids.length) out.next_before = String(start + limit);
       return out;
     }
 
@@ -615,7 +632,16 @@
         var names = ['opus5-ant', 'sonn5-kic', 'default'];
         reply(c, id, { default: 'sonn5-kic', names: names, outfits: names.map(function (n) { return { name: n, path: '/srv/demo/.config/figaro/outfits/' + n + '.toml', origin: 'user' }; }) });
       },
-      'figaro.list': function (c, id, p) { reply(c, id, listRows(p || {})); }
+      'figaro.list': function (c, id, p) {
+        var find = (p && p.query && o.find) || {};
+        if (find.refuse) { fail(c, id, -32020, find.refuse); return; }
+        if (p && typeof p.query === 'string' && (!p.query.trim() || p.query.length > 64)) { fail(c, id, -32602, 'figaro.list: query must be 1 to 64 characters'); return; }
+        if (p && typeof p.query === 'string' && p.limit > 50) { fail(c, id, -32602, 'figaro.list: limit is at most 50'); return; }
+        if (find.page) p = Object.assign({}, p, { limit: Math.min(p.limit || 8, find.page) });
+        var late = find.delays && find.delays[p.query];
+        if (late) { timers.set(function () { reply(c, id, listRows(p || {})); }, late); return; }
+        reply(c, id, listRows(p || {}));
+      }
     };
 
     function listedModel(provider, model) {
