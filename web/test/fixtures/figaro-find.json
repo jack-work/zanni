@@ -465,6 +465,56 @@
           "gilt"
         ]
       }
+    },
+    {
+      "name": "opening the drawer with no figaro attended does not focus the find field, fine pointer",
+      "unattended": true,
+      "pointer": "fine",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
+    },
+    {
+      "name": "opening the drawer with no figaro attended does not focus the find field, touch",
+      "unattended": true,
+      "pointer": "coarse",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
+    },
+    {
+      "name": "opening the drawer with a figaro attended does not focus the find field, fine pointer",
+      "pointer": "fine",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
+    },
+    {
+      "name": "opening the drawer with a figaro attended does not focus the find field, touch",
+      "pointer": "coarse",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
     }
   ]
 }

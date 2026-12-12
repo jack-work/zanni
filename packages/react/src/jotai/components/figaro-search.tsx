@@ -66,6 +66,7 @@ export function FigaroSearch({ children }: { children?: ReactNode }) {
       >
         <input
           className="fw-find-input"
+          data-skip-autofocus=""
           type="search"
           enterKeyHint="go"
           aria-label="Find a figaro by name, mantra or id"
