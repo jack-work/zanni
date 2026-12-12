@@ -116,26 +116,7 @@ with sync_playwright() as p:
     pg.locator(".bacchetta-bar").click()
     assert controls(pg) == [["bar", 1]], "Controls asks the screen to show its controls"
 
-    subs = "[{id: 'c0ffee-en', label: 'English', language: 'en'}, {id: 'c0ffee-fr', label: 'Fran\u00e7ais', language: 'fr'}]"
-    pg.evaluate(f"remote.setNow({{itemId: 'deadbeef01', subtitles: {subs}, subtitle: 'c0ffee-en', subtitleState: 'ready'}})")
-    assert pg.locator(".bacchetta-subtitles").is_visible()
-    assert pg.locator(".bacchetta-subtitle-select").input_value() == "c0ffee-en"
-    assert pg.locator(".bacchetta-subtitle-status").text_content() == "Loaded on screen"
-    pg.evaluate("remote.setNow({subtitleState: 'unknown'})")
-    assert pg.evaluate("document.querySelector('.bacchetta-subtitle-select').options[0].textContent") == "Unknown on screen"
-    assert pg.evaluate("document.querySelector('.bacchetta-subtitle-select').options[0].disabled")
-    assert pg.evaluate("document.querySelector('.bacchetta-subtitle-select').selectedIndex") == 0, "unknown is not shown as Off"
-    assert pg.locator(".bacchetta-subtitle-status").text_content() == "Screen selection unknown"
-    pg.evaluate("log.length = 0")
-    pg.locator(".bacchetta-subtitle-select").select_option("c0ffee-fr")
-    assert controls(pg) == [["subtitle", "c0ffee-fr"]], "a real choice still reaches the screen from unknown"
-    pg.evaluate("remote.setNow({itemId: 'deadbeef02'})")
-    assert pg.locator(".bacchetta-subtitle-status").text_content() == "Screen selection unknown", "a new item starts unknown"
-    assert pg.evaluate("document.querySelector('.bacchetta-subtitle-select').options[0].disabled")
-    assert pg.locator(".bacchetta-subtitles").is_visible(), "the unknown state stays visible even with no offer"
-    pg.evaluate("remote.setNow({itemId: 'deadbeef02', subtitles: [], subtitleState: 'off'})")
-    assert not pg.locator(".bacchetta-subtitles").is_visible()
-
+    assert pg.locator(".bacchetta-close").get_attribute("aria-label") == "Close remote"
     pg.evaluate("log.length = 0")
     pg.locator(".bacchetta-close").click()
     assert controls(pg) == [] and not pg.evaluate("remote.shown"), "dismissing the remote hides it and never stops the screen"

@@ -502,6 +502,34 @@
           python3 ${./test/filo-captions.test.py} site ${./test/fixtures/filo-native-captions.json} 2>&1 | tee $out
         '';
 
+        checks.bacchetta-subtitles = pkgs.runCommand "zanni-bacchetta-subtitles-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir site
+          cp -r ${./assets} site/assets
+          cp -r ${./examples} site/examples
+          python3 ${./test/bacchetta-subtitles.test.py} site ${./test/fixtures/bacchetta-subtitles.json} 2>&1 | tee $out
+        '';
+
+        checks.filo-remote = pkgs.runCommand "zanni-filo-remote-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir site
+          cp -r ${./assets} site/assets
+          cp -r ${./examples} site/examples
+          python3 ${./test/filo-remote.test.py} site ${./test/fixtures/filo-remote-keys.json} 2>&1 | tee $out
+        '';
+
         checks.registro = pkgs.runCommand "zanni-registro-test" {
           nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;

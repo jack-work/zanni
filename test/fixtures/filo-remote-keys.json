@@ -1,0 +1,198 @@
+{
+  "page": "examples/filo.html",
+  "rows": [
+    {
+      "name": "back closes help first",
+      "steps": [
+        {
+          "call": "controls",
+          "args": [
+            true
+          ]
+        },
+        {
+          "click": ".filo-more"
+        },
+        {
+          "clickItem": "Keyboard shortcuts"
+        },
+        {
+          "expect": {
+            "help": "shown",
+            "menu": "hidden"
+          }
+        },
+        {
+          "call": "back"
+        },
+        {
+          "expect": {
+            "returned": true,
+            "help": "hidden",
+            "tvFocus": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "back steps out of a submenu, then the menu, then the focused controls, then answers false",
+      "steps": [
+        {
+          "call": "controls",
+          "args": [
+            true
+          ]
+        },
+        {
+          "click": ".filo-more"
+        },
+        {
+          "clickItem": "Speed"
+        },
+        {
+          "expect": {
+            "menu": "sub"
+          }
+        },
+        {
+          "call": "back"
+        },
+        {
+          "expect": {
+            "returned": true,
+            "menu": "root"
+          }
+        },
+        {
+          "call": "back"
+        },
+        {
+          "expect": {
+            "returned": true,
+            "menu": "hidden",
+            "tvFocus": true
+          }
+        },
+        {
+          "call": "back"
+        },
+        {
+          "expect": {
+            "returned": true,
+            "tvFocus": false,
+            "focusInside": false
+          }
+        },
+        {
+          "call": "back"
+        },
+        {
+          "expect": {
+            "returned": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a remote key from outside focuses the real scrubber and is marked remote and owned",
+      "steps": [
+        {
+          "blur": true
+        },
+        {
+          "call": "key",
+          "args": [
+            "ArrowRight"
+          ]
+        },
+        {
+          "expect": {
+            "focus": ".filo-track",
+            "tvFocus": true,
+            "event": {
+              "filoRemote": true,
+              "filoOwned": true,
+              "on": "filo-track"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "controls(true) closes the menu and help and focuses the scrubber even with the chrome showing",
+      "steps": [
+        {
+          "click": ".filo-more"
+        },
+        {
+          "clickItem": "Keyboard shortcuts"
+        },
+        {
+          "call": "controls",
+          "args": [
+            true
+          ]
+        },
+        {
+          "expect": {
+            "help": "hidden",
+            "menu": "hidden",
+            "focus": ".filo-track",
+            "tvFocus": true
+          }
+        },
+        {
+          "click": ".filo-more"
+        },
+        {
+          "call": "controls",
+          "args": [
+            true
+          ]
+        },
+        {
+          "expect": {
+            "menu": "hidden",
+            "focus": ".filo-track",
+            "tvFocus": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a key pressed inside the player is owned, one outside is not",
+      "steps": [
+        {
+          "dispatch": {
+            "on": ".filo-track",
+            "key": "Shift"
+          }
+        },
+        {
+          "expect": {
+            "event": {
+              "filoRemote": false,
+              "filoOwned": true,
+              "on": "filo-track"
+            }
+          }
+        },
+        {
+          "dispatch": {
+            "on": "body",
+            "key": "Shift"
+          }
+        },
+        {
+          "expect": {
+            "event": {
+              "filoRemote": false,
+              "filoOwned": false,
+              "on": "body"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
