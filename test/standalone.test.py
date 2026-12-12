@@ -252,16 +252,14 @@ def old_install(ctx, pg):
     fresh = pg.evaluate("document.querySelector('.fw-status').getBoundingClientRect().height")
     assert fresh <= 30, "an app that starts below the status bar keeps a 28 px bar, no band: %s" % fresh
     inset = 59
-    clear = pg.evaluate("(() => { const s = getComputedStyle(document.querySelector('.fw')); return [parseFloat(s.getPropertyValue('--top-clear')), parseFloat(s.getPropertyValue('--bottom-clear'))]; })()")
-    band, lift = clear
-    assert 0 < band < 44 and 0 < lift < 59, "the two clearances are set and smaller than the 44 px band and the 59 px launch gap they trim (scootch-up): %s" % clear
+    band, lift = 44 / 2, inset / 2
     cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": inset, "bottom": 34, "left": 0, "right": 0}})
     pg.wait_for_timeout(300)
     got = pg.evaluate("""() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { t: b.top, b: b.bottom }; };
       return { bar: r('.fw-status'), glyph: r('.fw-status-glyph'), body: r('.fw-body'), input: r('.zr-input'), view: innerHeight }; }""")
     assert got["bar"]["t"] == 0, "the bar still starts at the top edge, under the clock: %s" % got
-    assert inset + band <= got["glyph"]["t"] <= inset + band + 28, "an app drawn under the status bar (black-translucent, or an iOS that ignores the missing style) starts its row --top-clear below the clock: %s" % got
-    assert abs(got["view"] - got["input"]["b"] - (34 - 14 + lift)) <= 1, "the input sits --bottom-clear above where the home indicator's padding alone would put it: %s" % got
+    assert inset + band <= got["glyph"]["t"] <= inset + band + 8, "an app drawn under the status bar (black-translucent, or an iOS that ignores the missing style) starts its row half the 44 px frost band below the clock (chrome-half): %s" % got
+    assert abs(got["view"] - got["input"]["b"] - (34 - 14 + lift)) <= 1, "the input sits half the launch gap (one status bar) above where the home indicator's padding alone would put it (chrome-half): %s" % got
     assert abs(got["body"]["t"] - got["bar"]["b"]) <= 1, "the transcript starts where the bar ends: %s" % got
     top_edge("chromium", pg, ground, "drawn under the status bar")
     rest = pg.evaluate("""() => { const b = (s) => document.querySelector(s).getBoundingClientRect().bottom;
