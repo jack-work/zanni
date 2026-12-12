@@ -88,7 +88,7 @@ describe("finding a figaro from the drawer (figaro-find.json)", () => {
       const e = r.expect;
       expect(finds().map((p) => p.query)).toEqual(e.queries);
       if (e.befores) expect(finds().map((p) => p.before ?? null)).toEqual(e.befores);
-      expect(finds().every((p) => p.limit === 20 && !("global" in p))).toBe(true);
+      expect(finds().every((p) => p.limit === 20 && Object.keys(p).every((k) => ["query", "limit", "before"].includes(k)))).toBe(true);
       expect(found()).toEqual(e.found);
       if (e.status !== undefined) expect(status()).toBe(e.status);
       if (e.hash !== undefined) expect(window.location.hash).toBe(e.hash);
