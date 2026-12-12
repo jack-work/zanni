@@ -90,6 +90,8 @@ SCREEN = """() => {
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       return x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight && b.contains(document.elementFromPoint(x, y));
     })(),
+    said: (document.querySelector('.fw-hands-said') || {}).textContent || '',
+    focus: document.activeElement === box ? 'box' : !document.activeElement || document.activeElement === document.body ? 'body' : 'other',
     audioInTap: (window.__ac || []).map((a) => a.active),
     pulled: !!window.__pulled,
     turnText: [...document.querySelectorAll('.nodi-turn')].map((t) => t.textContent).join(' '),
@@ -160,12 +162,24 @@ def step(pg, door, s, touch, setup, row):
     if s["do"] == "forget":
         urllib.request.urlopen(door.base + "/__forget?id=" + MAIN).read()
         return True
+    if s["do"] == "drawer" and s["snap"] == "top":
+        pg.locator(".zr-pit-knob").focus()
+        pg.keyboard.press("Enter")
+        for _ in range(3):
+            pg.wait_for_timeout(400)
+            pg.keyboard.press("ArrowUp")
+        pg.wait_for_timeout(600)
+        return pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count() == 1
+    if s["do"] == "key":
+        pg.locator('.zr-composer [aria-label="Stop hands-free"]').focus()
+        pg.keyboard.press("Enter")
+        return True
     if s["do"] == "drawer":
         pg.locator(".zr-pit-knob").focus()
         for _ in range(4):
             if pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count():
                 break
-            pg.keyboard.press("Enter")
+            pg.keyboard.press("Enter" if not pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count() else "ArrowUp")
             pg.wait_for_timeout(500)
         return pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count() == 1
     if s["do"] == "shot":
@@ -182,6 +196,8 @@ with sync_playwright() as p:
         engine = getattr(p, setup["engine"])
         browser = engine.launch(args=["--autoplay-policy=no-user-gesture-required"] if setup["engine"] == "chromium" else [])
         for row in fixture["rows"]:
+            if setup["name"] not in row.get("setups", [setup["name"]]):
+                continue
             name = "%s: %s" % (setup["name"], row["name"])
             door = Door(bundle, 15)
             try:
@@ -210,6 +226,7 @@ with sync_playwright() as p:
                 if done:
                     got = screen(pg, door)
                     want = dict(row["expect"])
+                    want.update(row.get("expect_by_setup", {}).get(setup["name"], {}))
                     lines = want.pop("lines_at_least", None)
                     if lines is not None:
                         check(got["lines"] >= lines, "%s: the box shows at least %d lines (%s)" % (name, lines, got["lines"]))
