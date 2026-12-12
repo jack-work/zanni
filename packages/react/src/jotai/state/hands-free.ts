@@ -4,7 +4,7 @@ import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { canRecord } from "../lib/mic";
 import { HandsFree, handsFreeSocketUrl, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
 import { bootAtom } from "./boot";
-import { draftAtom, keyOf } from "./composer";
+import { draftAtom, holdSpoken, keyOf } from "./composer";
 import { attendedAtom } from "./route";
 
 export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null });
@@ -87,7 +87,10 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
   set(handsFreeKeyAtom, key);
   hf.on(key, {
     sent: () => set(handsFreeSentAtom, (n) => n + 1),
-    keep: (text) => set(draftAtom(key), (draft) => (draft.trim() ? draft.replace(/\s*$/, " ") : "") + text),
+    keep: (text) => {
+      holdSpoken(key);
+      set(draftAtom(key), (draft) => (draft.trim() ? draft.replace(/\s*$/, " ") : "") + text);
+    },
   });
 });
 

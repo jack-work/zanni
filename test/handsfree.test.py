@@ -82,6 +82,7 @@ SCREEN = """() => {
     liveTracks: (window.__tracks || []).filter((t) => t.readyState === 'live').length,
     tracksMade: (window.__tracks || []).length,
     openSockets: (window.__hfs || []).filter((w) => w.readyState < 2).length,
+    stored: Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('half a thought') || (localStorage.getItem(k) || '').includes('is the tree pinned')),
     stopVisible: (() => {
       const b = document.querySelector('.zr-composer [aria-label="Stop hands-free"]');
       if (!b) return false;
