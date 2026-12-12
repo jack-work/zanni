@@ -143,6 +143,26 @@
       }
     },
     {
+      "name": "half turned sideways, then pulled 150 px down: with no half on that screen it closes",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "rotate": "landscape"
+        },
+        {
+          "drag": 150
+        }
+      ],
+      "expect": {
+        "snap": "closed"
+      },
+      "setups": [
+        "chromium phone"
+      ]
+    },
+    {
       "name": "full: every button in the controls and the composer answers a finger across 44 px",
       "steps": [
         {
