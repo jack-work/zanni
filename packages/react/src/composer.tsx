@@ -24,6 +24,8 @@ export interface ComposerProps {
   onTab?: () => void;
   enterRuns?: boolean;
   sendDisabled?: boolean;
+  readOnly?: boolean;
+  noSend?: boolean;
   running?: boolean;
   field?: ReactNode;
   focusTick?: number;
@@ -65,7 +67,7 @@ function markScrolls(el: HTMLTextAreaElement): void {
 }
 
 export function Composer(props: ComposerProps) {
-  const { value, onChange, onSubmit, label = "Message", placeholder, sendLabel, sendGlyph, attach, command, prompt, mode, hints, tray, onEscape, onTab, enterRuns, sendDisabled, running, field, focusTick, inputRef, heightVar = "--zr-composer-h", className, inputClassName, sendClassName } = props;
+  const { value, onChange, onSubmit, label = "Message", placeholder, sendLabel, sendGlyph, attach, command, prompt, mode, hints, tray, onEscape, onTab, enterRuns, sendDisabled, readOnly, noSend, running, field, focusTick, inputRef, heightVar = "--zr-composer-h", className, inputClassName, sendClassName } = props;
   const form = useRef<HTMLFormElement | null>(null);
   const row = useRef<HTMLDivElement | null>(null);
   const input = useRef<HTMLTextAreaElement | null>(null);
@@ -154,7 +156,7 @@ export function Composer(props: ComposerProps) {
       onTab();
       return;
     }
-    if (ev.key !== "Enter" || ev.shiftKey || (coarse && !enterRuns)) return;
+    if (ev.key !== "Enter" || ev.shiftKey || (coarse && !enterRuns) || noSend) return;
     ev.preventDefault();
     submit();
   };
@@ -179,9 +181,10 @@ export function Composer(props: ComposerProps) {
       onPointerDown={() => {
         typing.current = document.activeElement === input.current;
       }}
+      data-readonly={readOnly ? "" : undefined}
       onSubmit={(ev) => {
         ev.preventDefault();
-        submit();
+        if (!noSend) submit();
       }}
     >
       {tray}
@@ -203,6 +206,7 @@ export function Composer(props: ComposerProps) {
           value={value}
           placeholder={placeholder}
           aria-label={label}
+          readOnly={readOnly}
           onChange={(ev) => onChange(ev.target.value)}
           onKeyDown={onKey}
           autoCapitalize="sentences"
@@ -212,7 +216,7 @@ export function Composer(props: ComposerProps) {
         />
         <PillPair label="Send">
           {command && <Pill {...command} className="zr-command" />}
-          <Pill glyph={sendGlyph} label={sendLabel} type="submit" disabled={sendDisabled} className={["zr-send", sendClassName].filter(Boolean).join(" ")} data-testid="send" data-swapped={swap.current.swapped ? "" : undefined} key={sendLabel} />
+          {!noSend && <Pill glyph={sendGlyph} label={sendLabel} type="submit" disabled={sendDisabled} className={["zr-send", sendClassName].filter(Boolean).join(" ")} data-testid="send" data-swapped={swap.current.swapped ? "" : undefined} key={sendLabel} />}
         </PillPair>
       </div>
     </form>

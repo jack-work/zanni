@@ -18,13 +18,18 @@ export interface Action {
   end(failure?: unknown): void;
 }
 
+export type AttrValue = string | number | boolean;
+
 interface Attr {
   readonly key: string;
-  readonly value: { readonly stringValue: string } | { readonly intValue: string };
+  readonly value: { readonly stringValue: string } | { readonly intValue: string } | { readonly boolValue: boolean };
 }
 
 const text = (key: string, value: string): Attr => ({ key, value: { stringValue: value } });
-const whole = (key: string, value: number): Attr => ({ key, value: { intValue: String(value) } });
+const whole = (key: string, value: number): Attr => ({ key, value: { intValue: String(Math.round(value)) } });
+const typed = (key: string, value: AttrValue): Attr =>
+  typeof value === "boolean" ? { key, value: { boolValue: value } } : typeof value === "number" ? whole(key, value) : text(key, value);
+const attrsFrom = (extra: Readonly<Record<string, AttrValue>>): Attr[] => Object.entries(extra).map(([k, v]) => typed(k, v));
 
 let endpoints: { readonly traces: string; readonly logs: string } | null = null;
 let spans: object[] = [];
@@ -41,7 +46,7 @@ const hex = (bytes: number): string => {
   return Array.from(raw, (b) => b.toString(16).padStart(2, "0")).join("");
 };
 
-const nanos = (): string => String(Math.round((performance.timeOrigin + performance.now()) * 1000)) + "000";
+export const nanos = (): string => String(Math.round((performance.timeOrigin + performance.now()) * 1000)) + "000";
 
 export function failureKind(err: unknown): { type: string; status: number } {
   const type = err instanceof Error && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(err.name) ? err.name : "Error";
@@ -60,15 +65,54 @@ function attrsOf(action: string, extra: Readonly<Record<string, string>>): Attr[
   return [text("figchat.session", sessionId), text("figchat.action", action), ...Object.entries(extra).map(([k, v]) => text(k, v))];
 }
 
-export function logEvent(severity: "WARN" | "ERROR", body: string, extra: Readonly<Record<string, string>> = {}, action?: Action): void {
+export interface SpanIds {
+  readonly traceId: string;
+  readonly spanId: string;
+}
+
+export function newTrace(): SpanIds {
+  return { traceId: hex(16), spanId: hex(8) };
+}
+
+export function childOf(parent: SpanIds): SpanIds {
+  return { traceId: parent.traceId, spanId: hex(8) };
+}
+
+const SEVERITY = { INFO: 9, WARN: 13, ERROR: 17 } as const;
+
+export function logEvent(severity: keyof typeof SEVERITY, body: string, extra: Readonly<Record<string, AttrValue>> = {}, at?: SpanIds): void {
   if (!endpoints) return;
   keep(logs, {
     timeUnixNano: nanos(),
-    severityNumber: severity === "ERROR" ? 17 : 13,
+    severityNumber: SEVERITY[severity],
     severityText: severity,
     body: { stringValue: body },
-    attributes: [text("figchat.session", sessionId), ...Object.entries(extra).map(([k, v]) => text(k, v))],
-    ...(action ? { traceId: action.traceId, spanId: action.spanId } : {}),
+    attributes: [text("figchat.session", sessionId), ...attrsFrom(extra)],
+    ...(at ? { traceId: at.traceId, spanId: at.spanId } : {}),
+  });
+}
+
+export interface SpanRecord {
+  readonly name: string;
+  readonly ids: SpanIds;
+  readonly parentSpanId?: string;
+  readonly startTimeUnixNano: string;
+  readonly attributes: Readonly<Record<string, AttrValue>>;
+  readonly failed?: string;
+}
+
+export function recordSpan(span: SpanRecord): void {
+  if (!endpoints) return;
+  keep(spans, {
+    traceId: span.ids.traceId,
+    spanId: span.ids.spanId,
+    ...(span.parentSpanId ? { parentSpanId: span.parentSpanId } : {}),
+    name: span.name,
+    kind: 1,
+    startTimeUnixNano: span.startTimeUnixNano,
+    endTimeUnixNano: nanos(),
+    attributes: [text("figchat.session", sessionId), ...attrsFrom(span.attributes)],
+    status: span.failed ? { code: 2, message: span.failed } : { code: 1 },
   });
 }
 
@@ -95,7 +139,7 @@ export function beginAction(name: ActionName, extra: Readonly<Record<string, str
         attributes.push(text("error.type", bad.type));
         if (bad.status) attributes.push(whole("http.response.status_code", bad.status));
         status = { code: 2, message: bad.type };
-        logEvent("ERROR", name + " failed", { "error.type": bad.type, ...(bad.status ? { "http.response.status_code": String(bad.status) } : {}) }, action);
+        logEvent("ERROR", "action.failed", { "figchat.action": name, "error.type": bad.type, ...(bad.status ? { "http.response.status_code": bad.status } : {}) }, action);
       }
       if (endpoints) keep(spans, { traceId, spanId, name, kind: 1, startTimeUnixNano, endTimeUnixNano: nanos(), attributes, status });
     },
@@ -150,7 +194,19 @@ export function traceDial(dial: Dial): Dial {
   };
 }
 
-const resource = { attributes: [text("service.name", SERVICE_NAME)] };
+declare const __ZANNI_VERSION__: string | undefined;
+
+export function environmentOf(host: string): "dev" | "prod" {
+  return host === "kelliher.dev" || host.endsWith(".kelliher.dev") || host === "localhost" || host === "127.0.0.1" ? "dev" : "prod";
+}
+
+const resourceOf = () => ({
+  attributes: [
+    text("service.name", SERVICE_NAME),
+    text("service.version", typeof __ZANNI_VERSION__ === "string" ? __ZANNI_VERSION__ : "unknown"),
+    text("deployment.environment.name", environmentOf(typeof location === "undefined" ? "" : location.hostname)),
+  ],
+});
 const scope = { name: "zanni-react" };
 
 function failed(status: number): void {
@@ -191,10 +247,10 @@ export function flushTraces(unloading = false): void {
   logs = [];
   if (!mine || dead) return;
   for (let i = 0; i < out.spans.length; i += BATCH) {
-    post(mine.traces, { resourceSpans: [{ resource, scopeSpans: [{ scope, spans: out.spans.slice(i, i + BATCH) }] }] }, unloading);
+    post(mine.traces, { resourceSpans: [{ resource: resourceOf(), scopeSpans: [{ scope, spans: out.spans.slice(i, i + BATCH) }] }] }, unloading);
   }
   for (let i = 0; i < out.logs.length; i += BATCH) {
-    post(mine.logs, { resourceLogs: [{ resource, scopeLogs: [{ scope, logRecords: out.logs.slice(i, i + BATCH) }] }] }, unloading);
+    post(mine.logs, { resourceLogs: [{ resource: resourceOf(), scopeLogs: [{ scope, logRecords: out.logs.slice(i, i + BATCH) }] }] }, unloading);
   }
 }
 
@@ -205,8 +261,8 @@ function hook(): void {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushTraces(true);
   });
-  window.addEventListener("error", (e) => logEvent("ERROR", "uncaught error", { "error.type": failureKind(e.error).type }));
-  window.addEventListener("unhandledrejection", (e) => logEvent("ERROR", "unhandled rejection", { "error.type": failureKind(e.reason).type }));
+  window.addEventListener("error", (e) => logEvent("ERROR", "error.uncaught", { "error.type": failureKind(e.error).type }));
+  window.addEventListener("unhandledrejection", (e) => logEvent("ERROR", "error.unhandled_rejection", { "error.type": failureKind(e.reason).type }));
 }
 
 export function configureTraces(base: string | null): void {

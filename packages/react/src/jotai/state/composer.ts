@@ -77,6 +77,11 @@ function dropUnsent(key: string): void {
 }
 
 const unsaved = new Map<string, string>();
+const spoken = new Set<string>();
+
+export function holdSpoken(key: string): void {
+  spoken.add(key);
+}
 
 function flushDrafts(): void {
   for (const [key, text] of unsaved) saveDraft(key, text);
@@ -100,6 +105,7 @@ export function draftAtom(key: string): PrimitiveAtom<string> {
       (_get, set, next: string | ((prev: string) => string)) => {
         const text = typeof next === "function" ? next(_get(base)) : next;
         set(base, text);
+        if (spoken.delete(key)) return;
         if (timer) clearTimeout(timer);
         if (text === "") {
           timer = undefined;

@@ -368,6 +368,23 @@ body.fw-page {
 :root[data-vt="fork"]::view-transition-group(fw-composer) {
   animation-duration: 200ms;
 }
+.fw-hands-rule {
+  margin: 0;
+  font: 400 1.0625rem / 1.25 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  color: var(--z-ink);
+  overflow-wrap: anywhere;
+}
+.fw-hands-how { color: var(--z-muted); }
+.fw-hands-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 @keyframes fw-fork-out { to { opacity: 0; translate: 0 -8px; } }
 @keyframes fw-fork-in { from { opacity: 0; translate: 0 18px; } }
 @keyframes fw-fork-mark { from { opacity: 0; translate: -12px 0; } }
