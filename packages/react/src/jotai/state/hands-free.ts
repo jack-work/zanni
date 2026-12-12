@@ -1,8 +1,8 @@
 import { atom } from "jotai";
 import { sessionUrl } from "../telemetry/session";
-import { captureFrames, browserMedia } from "../lib/capture";
+import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { canRecord } from "../lib/mic";
-import type { HandsFree, HandsFreeSnapshot, SocketLike } from "../lib/handsfree";
+import { HandsFree, handsFreeSocketUrl, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
 import { bootAtom } from "./boot";
 import { draftAtom, keyOf } from "./composer";
 import { attendedAtom } from "./route";
@@ -26,29 +26,40 @@ function platformSession(type: "play-and-record" | "auto"): void {
   }
 }
 
-export const toggleHandsFreeAtom = atom(null, async (get, set) => {
+let opened: AudioContext | null = null;
+
+export const toggleHandsFreeAtom = atom(null, (get, set) => {
   const at = get(attendedAtom);
   let hf = get(controller);
   if (hf && handsFreeLive(hf.snapshot().state)) {
     hf.off();
     return;
   }
-  if (!at) return;
+  if (!at || get(handsFreeAtom).state === "unsupported") return;
+  if (opened) void opened.close().catch(() => {});
+  opened = openAudio();
   if (!hf) {
     const stt = get(bootAtom).sttUrl;
-    const { HandsFree, handsFreeSocketUrl } = await import("../lib/handsfree");
-    hf = get(controller) ?? new HandsFree({
+    hf = new HandsFree({
       media: browserMedia(),
       open: (target) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, navigator.language || "en-US")).href) as unknown as SocketLike,
-      capture: captureFrames,
-      recording: (on) => platformSession(on ? "play-and-record" : "auto"),
+      capture: (stream, onFrame) => {
+        const ctx = opened;
+        opened = null;
+        return captureFrames(stream, onFrame, ctx);
+      },
+      recording: (on) => {
+        platformSession(on ? "play-and-record" : "auto");
+        if (!on && opened) {
+          void opened.close().catch(() => {});
+          opened = null;
+        }
+      },
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
     });
-    if (get(controller) !== hf) {
-      hf.subscribe((snap) => set(handsFreeAtom, snap));
-      set(controller, hf);
-    }
+    hf.subscribe((snap) => set(handsFreeAtom, snap));
+    set(controller, hf);
   }
   const key = keyOf(at.store, at.aria);
   set(handsFreeKeyAtom, key);
