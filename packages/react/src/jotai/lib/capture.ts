@@ -5,7 +5,6 @@ import type { Media } from "./mic";
 export interface Capture {
   stop(): void;
   readonly info?: CaptureInfo;
-  watch?(fn: (state: string) => void): void;
 }
 
 type Ctor = typeof AudioContext;
@@ -44,9 +43,6 @@ export async function captureFrames(stream: MediaStream, onFrame: (pcm: ArrayBuf
   if (ctx.state === "suspended") await ctx.resume();
   return {
     info: { kind: "worklet", mime: "pcm-s16le", sampleRate: ctx.sampleRate, contextState: ctx.state, recorderState: "none" },
-    watch(fn: (state: string) => void) {
-      ctx.onstatechange = () => fn(ctx.state);
-    },
     stop() {
       node.port.onmessage = null;
       source.disconnect();
