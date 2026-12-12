@@ -1,3 +1,5 @@
+export const MAX_CLIP_MS = 5 * 60000;
+
 export type MicState = "unsupported" | "idle" | "asking" | "recording" | "transcribing";
 
 export interface MicSnapshot {
@@ -22,6 +24,10 @@ export function micFault(err: unknown): string {
 
 export function canRecord(media: Media): boolean {
   return !!media.devices && typeof media.devices.getUserMedia === "function" && media.streaming;
+}
+
+export function joinDictation(draft: string, text: string): string {
+  return (draft.trim() ? draft.replace(/\s*$/, " ") : "") + text;
 }
 
 export function streamFault(code: string, text: string): string {

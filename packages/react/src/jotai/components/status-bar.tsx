@@ -7,6 +7,7 @@ import { PHASE_WORDS } from "../lib/roster";
 import { PAUSE_GLYPH, STATUS_SPINNER, ctxLine, stateGlyph } from "../lib/status";
 import { contextTokensAtom, endStateAtom, linkAtom, runningAtom, workAtom } from "../state/aria";
 import { composerAtom, interruptAtom, keyOf } from "../state/composer";
+import { micAtom } from "../state/mic";
 import { boundStateAtom, forkOfAtom, pitSnapAtom, treeStateAtom } from "../state/pit";
 import { attendedAtom, type Attended } from "../state/route";
 
@@ -32,7 +33,9 @@ function Bar({ attended }: { attended: Attended }) {
   const forkOf = useAtomValue(forkOfAtom);
   const snap = useAtomValue(pitSnapAtom);
   const work = useAtomValue(workAtom(client, aria));
-  const note = useAtomValue(composerAtom(keyOf(store, aria))).note;
+  const composerNote = useAtomValue(composerAtom(keyOf(store, aria))).note;
+  const micNote = useAtomValue(micAtom).note;
+  const note = composerNote || micNote;
   const interrupt = useSetAtom(interruptAtom);
   const node = tree?.nodes.get(aria);
   const failed = endState === "failed";
