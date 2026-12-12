@@ -6,10 +6,8 @@ import "../../../assets/albero/albero.js";
 import { bootAuth, type TreeView } from "./auth";
 import { dimOutside, showChips } from "./chips";
 import type { Family } from "./island";
-import { layoutInput } from "./families";
+import { layoutInput, TREE_LOOK } from "./families";
 
-const CARD = { width: 236, height: 164 };
-const LOOK = { card: CARD, gap: 30, branchGap: 96, spouse: 0.86 };
 const { albero, strati } = globalThis as unknown as { albero: any; strati: any };
 const host = document.getElementById("tree-map");
 const head = document.querySelector<HTMLElement>(".tree-head");
@@ -59,7 +57,7 @@ if (host && family && map) {
 }
 
 function lay(next: Family): void {
-  const input = layoutInput(next.nodes, next.edges, next.couples, LOOK);
+  const input = layoutInput(next.nodes, next.edges, next.couples, TREE_LOOK);
   const laid = strati.layout(input.graph, input.options);
   map.show({
     ...laid,
@@ -157,6 +155,12 @@ function fullButton(): HTMLButtonElement {
     map?.scheduleFit();
   };
   document.addEventListener("fullscreenchange", () => set(document.fullscreenElement != null));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !on() || document.fullscreenElement) return;
+    if (openCard()) return;
+    e.preventDefault();
+    set(false);
+  });
   button.addEventListener("click", () => {
     if (!native()) return set(!on());
     if (document.fullscreenElement) void document.exitFullscreen();

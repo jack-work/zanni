@@ -1,5 +1,5 @@
 {
- "about": "Where the family tree seats each person, row by row, for an invented family: the map the page reads (each person's generation, the parent-to-child edges, the couples), the card size and gap, and the row (1 at the top) every person lands in. Rows follow lineage, not the generation number: a marriage across generations moves only the people it has to, never a whole generation. Each case also lists every stroke strati draws from a family (its hub, by the parents' ids) to a child, and how many joins (a family's line between its parents and its lane) it draws: if the page stops handing strati its families, both vanish. A case may also give a branch gap and a spouse scale (the page's look): then neighbours with the same parents sit the node gap apart and neighbours from different families the branch gap apart (apart: left, right, the space between them), a married-in spouse is the scale's size and sits centred on its partner's row (boxes: width, height, and the drop from the row's top), and the lens units are each family's children with their spouses, the founders with theirs.",
+ "about": "Where the family tree seats each person, row by row, for an invented family: the map the page reads (each person's generation, the parent-to-child edges, the couples), the card size and gap, and the row (1 at the top) every person lands in. Rows follow lineage, not the generation number: a marriage across generations moves only the people it has to, never a whole generation. Each case also lists every stroke strati draws from a family (its hub, by the parents' ids) to a child, and how many joins (a family's line between its parents and its lane) it draws: if the page stops handing strati its families, both vanish. A case may also give a branch gap and a spouse scale (the page's look): then neighbours with the same parents sit the node gap apart and neighbours from different families the branch gap apart (apart: left, right, the space between them), a married-in spouse is the scale's size and sits centred on its partner's row (boxes: width, height, and the drop from the row's top), and the lens units are each family's children with their spouses, the founders with theirs. A case with look 'page' ignores its card and gaps and lays out with the tree page's own look (TREE_LOOK), so the page cannot lose the branch gap unnoticed.",
  "cases": [
   {
    "name": "a marriage across generations (Ottoline, a granddaughter, marries Pell, a great-grandson): only she and their child hang a row lower; the rest of generation V stays one row under its parents",
@@ -339,6 +339,194 @@
    "gap": 30,
    "branchGap": 96,
    "spouse": 0.86,
+   "nodes": [
+    {
+     "id": "orrin",
+     "gen": 1
+    },
+    {
+     "id": "orrin-spouse",
+     "gen": 1,
+     "kind": "spouse"
+    },
+    {
+     "id": "tobiah",
+     "gen": 2
+    },
+    {
+     "id": "tobiah-spouse",
+     "gen": 2,
+     "kind": "spouse"
+    },
+    {
+     "id": "verity",
+     "gen": 2
+    },
+    {
+     "id": "verity-spouse",
+     "gen": 2,
+     "kind": "spouse"
+    },
+    {
+     "id": "ash",
+     "gen": 3
+    },
+    {
+     "id": "bram",
+     "gen": 3
+    },
+    {
+     "id": "cleo",
+     "gen": 3
+    },
+    {
+     "id": "dove",
+     "gen": 3
+    }
+   ],
+   "edges": [
+    [
+     "orrin",
+     "tobiah"
+    ],
+    [
+     "orrin-spouse",
+     "tobiah"
+    ],
+    [
+     "orrin",
+     "verity"
+    ],
+    [
+     "orrin-spouse",
+     "verity"
+    ],
+    [
+     "tobiah",
+     "ash"
+    ],
+    [
+     "tobiah-spouse",
+     "ash"
+    ],
+    [
+     "tobiah",
+     "bram"
+    ],
+    [
+     "tobiah-spouse",
+     "bram"
+    ],
+    [
+     "verity",
+     "cleo"
+    ],
+    [
+     "verity-spouse",
+     "cleo"
+    ],
+    [
+     "verity",
+     "dove"
+    ],
+    [
+     "verity-spouse",
+     "dove"
+    ]
+   ],
+   "couples": [
+    [
+     "orrin",
+     "orrin-spouse"
+    ],
+    [
+     "tobiah",
+     "tobiah-spouse"
+    ],
+    [
+     "verity",
+     "verity-spouse"
+    ]
+   ],
+   "rows": {
+    "orrin": 1,
+    "orrin-spouse": 1,
+    "tobiah": 2,
+    "tobiah-spouse": 2,
+    "verity": 2,
+    "verity-spouse": 2,
+    "ash": 3,
+    "bram": 3,
+    "cleo": 3,
+    "dove": 3
+   },
+   "strokes": [
+    "orrin+orrin-spouse > tobiah",
+    "orrin+orrin-spouse > verity",
+    "tobiah+tobiah-spouse > ash",
+    "tobiah+tobiah-spouse > bram",
+    "verity+verity-spouse > cleo",
+    "verity+verity-spouse > dove"
+   ],
+   "joins": 3,
+   "apart": [
+    [
+     "ash",
+     "bram",
+     30
+    ],
+    [
+     "bram",
+     "cleo",
+     96
+    ],
+    [
+     "cleo",
+     "dove",
+     30
+    ]
+   ],
+   "boxes": {
+    "orrin-spouse": [
+     203,
+     141,
+     11.5
+    ],
+    "tobiah-spouse": [
+     203,
+     141,
+     11.5
+    ],
+    "tobiah": [
+     236,
+     164,
+     0
+    ]
+   },
+   "units": [
+    [
+     "orrin",
+     "orrin-spouse"
+    ],
+    [
+     "tobiah",
+     "tobiah-spouse",
+     "verity",
+     "verity-spouse"
+    ],
+    [
+     "ash",
+     "bram"
+    ],
+    [
+     "cleo",
+     "dove"
+    ]
+   ]
+  },
+  {
+   "name": "the page's own look on the same family: the tree page lays out with these gaps and sizes",
+   "look": "page",
    "nodes": [
     {
      "id": "orrin",
