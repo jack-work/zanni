@@ -781,6 +781,7 @@
             "micFault",
             "mintFigaroAtom",
             "modelFacts",
+            "muteHandsFreeAtom",
             "newFigaroAtom",
             "newFigaroDraftAtom",
             "newTurnCache",

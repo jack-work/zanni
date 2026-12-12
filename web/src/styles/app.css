@@ -376,6 +376,8 @@ body.fw-page {
   overflow-wrap: anywhere;
 }
 .fw-hands-how { color: var(--z-muted); }
+.fw-hands-bar { display: flex; align-items: center; gap: var(--z-space-3, 8px); }
+.fw-hands-bar .fw-hands-mute { flex: none; }
 .fw-hands-said {
   position: absolute;
   width: 1px;

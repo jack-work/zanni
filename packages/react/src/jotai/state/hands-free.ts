@@ -16,7 +16,7 @@ export const handsFreeAwaitAtom = atom<{ key: string; after: number } | null>(nu
 const controller = atom<HandsFree | null>(null);
 
 export function handsFreeLive(state: HandsFreeSnapshot["state"]): boolean {
-  return state === "asking" || state === "listening" || state === "speaking";
+  return state === "asking" || state === "listening" || state === "speaking" || state === "muted";
 }
 
 function platformSession(type: "play-and-record" | "auto"): void {
@@ -98,4 +98,11 @@ export const speakHandsFreeAtom = atom(null, (get, set, turn: number) => {
 
 export const stopReadingAtom = atom(null, (get) => {
   get(controller)?.stopReading();
+});
+
+export const muteHandsFreeAtom = atom(null, (get) => {
+  const hf = get(controller);
+  if (!hf) return;
+  if (hf.snapshot().state === "muted") hf.unmute();
+  else hf.mute();
 });

@@ -43,8 +43,8 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
   let captured: () => void = () => {};
   let exit: (reason: EndReason) => void = () => {};
   let watching = 0;
-  const audioOn: (() => void)[] = [];
-  const audio = { state: "running", closes: 0, fire: () => audioOn.forEach((fn) => fn()) };
+  const audios: { state: string; closes: number; on: (() => void)[] }[] = [];
+  const lastAudio = () => audios.at(-1) ?? { state: "none", closes: 0, on: [] };
   const sockets: FakeSocket[] = [];
   const timers: { fn: () => void; ms: number; due: number; gone: boolean }[] = [];
   const says: FakeSocket[] = [];
@@ -54,22 +54,29 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
   let push: (pcm: ArrayBuffer, level: number) => void = () => {};
   let grant: () => void = () => {};
   const stream = { getTracks: () => live } as unknown as MediaStream;
+  const live2 = [{ readyState: "live", stop() { this.readyState = "ended"; }, addEventListener() {} }];
+  let asks = 0;
   const asked = new Promise<MediaStream>((resolve, reject) => {
     grant = () => (media === "denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
   });
   asked.catch(() => {});
   const deps: HandsFreeDeps = {
-    media: { devices: { getUserMedia: () => asked }, streaming: media !== "unsupported" },
-    openAudio: () => (order.push("openAudio"), {
-      get state() {
-        return audio.state;
-      },
-      close: () => {
-        audio.closes++;
-        audio.state = "closed";
-      },
-      addEventListener: (_type: "statechange", fn: () => void) => audioOn.push(fn),
-    }),
+    media: { devices: { getUserMedia: () => (asks++ === 0 ? asked : Promise.resolve({ getTracks: () => live2 } as unknown as MediaStream)) }, streaming: media !== "unsupported" },
+    openAudio: () => {
+      order.push("openAudio");
+      const a = { state: "running", closes: 0, on: [] as (() => void)[] };
+      audios.push(a);
+      return {
+        get state() {
+          return a.state;
+        },
+        close: () => {
+          a.closes++;
+          a.state = "closed";
+        },
+        addEventListener: (_type: "statechange", fn: () => void) => a.on.push(fn),
+      };
+    },
     watch: (fn) => {
       exit = fn;
       watching++;
@@ -196,6 +203,15 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       case "speak":
         hf.speak(step.turn ?? 0);
         return;
+      case "mute":
+        hf.mute();
+        await flush();
+        return;
+      case "unmute":
+        hf.unmute();
+        await flush();
+        await flush();
+        return;
       case "stopreading":
         hf.stopReading();
         return;
@@ -215,9 +231,12 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       case "track":
         live[0]!.fire(step.reason ?? "mute");
         return;
-      case "context":
-        audio.state = step.reason ?? "interrupted";
-        audio.fire();
+      case "context": {
+        const a = lastAudio();
+        a.state = step.reason ?? "interrupted";
+        a.on.forEach((fn) => fn());
+        return;
+      }
         return;
       case "stall":
         clock += step.n ?? 2000;
@@ -253,8 +272,10 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       sending: snap.sending,
       tailMs: snap.tailMs,
       order,
-      audio: audio.state,
-      audioCloses: audio.closes,
+      audio: lastAudio().state,
+      audioCloses: audios.reduce((n, a) => n + a.closes, 0),
+      audios: audios.length,
+      tracks2: live2.map((t) => t.readyState),
       watching,
       end: snap.end,
       ends: snap.ends,

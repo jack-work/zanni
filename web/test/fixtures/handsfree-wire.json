@@ -1,5 +1,5 @@
 {
-  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, clear, drop (socket closes), timeout (the last timer fires), exit (the page's pagehide or hidden fires), again (off and dispose called once more), track (a microphone track fires mute or ended), context (the capture AudioContext changes state), stall (time passes with no audio frame and the watchdog fires). expect: the final snapshot (end: the reason the one dispose ran with; ends: how many times it ran), the capture AudioContext's state and closes (audio, audioCloses), page listeners still attached (watching), each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls. Reading replies (half-duplex, design section 2a and 6.3): speak (ask to read turn T), sayopen and saytext (the /audio?follow=say socket opens or sends a text frame), chunk n (n ms of 24 kHz reply audio arrives), advance n (the clock moves n ms and due timers fire), level (mic frames at a given level), stopreading (the Stop playback control). The fake playback's clock is the rig's clock.",
+  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, clear, drop (socket closes), timeout (the last timer fires), exit (the page's pagehide or hidden fires), again (off and dispose called once more), track (a microphone track fires mute or ended), context (the capture AudioContext changes state), stall (time passes with no audio frame and the watchdog fires). expect: the final snapshot (end: the reason the one dispose ran with; ends: how many times it ran), the capture AudioContext's state and closes (audio, audioCloses), page listeners still attached (watching), each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls. Reading replies (half-duplex, design section 2a and 6.3): speak (ask to read turn T), sayopen and saytext (the /audio?follow=say socket opens or sends a text frame), chunk n (n ms of 24 kHz reply audio arrives), advance n (the clock moves n ms and due timers fire), level (mic frames at a given level), stopreading (the Stop playback control). The fake playback's clock is the rig's clock. Mute: mute and unmute call the session's controls (unmute as from a tap: a new capture context and a new microphone ask); tracks2 is the second microphone's track; audios counts the capture contexts made.",
   "rows": [
     {
       "name": "on, granted and open: listening on message 1, the mic held",
@@ -3048,6 +3048,220 @@
       ],
       "expect": {
         "note": "3 words said during the reply were not kept."
+      }
+    },
+    {
+      "name": "Mute records nothing: every track ends, the capture and its context close, mute is sent, and no audio frame leaves",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "frames",
+          "n": 5
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "audio": "closed",
+        "frames": 1,
+        "clientFrames": [
+          {
+            "type": "mute"
+          }
+        ],
+        "closed": []
+      }
+    },
+    {
+      "name": "Unmute asks for the microphone again in a new context, sends unmute and listens",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "unmute"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "audios": 2,
+        "audio": "running",
+        "tracks2": [
+          "live"
+        ],
+        "clientFrames": [
+          {
+            "type": "mute"
+          },
+          {
+            "type": "unmute"
+          }
+        ],
+        "frames": 2
+      }
+    },
+    {
+      "name": "the pending words are kept across Mute",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half"
+          }
+        },
+        {
+          "do": "mute"
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "preview": "half",
+        "msg": 1
+      }
+    },
+    {
+      "name": "ending a muted session still goes through the one dispose and hands back the words",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half"
+          }
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "stop",
+        "ends": 1,
+        "kept": [
+          "half"
+        ],
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "Mute is counted as live, so every exit still ends it",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "exit",
+          "reason": "hidden"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "hidden",
+        "ends": 1,
+        "watching": 0
       }
     }
   ],

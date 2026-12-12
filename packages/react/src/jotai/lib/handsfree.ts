@@ -6,7 +6,7 @@ export const READY_WAIT_MS = 10000;
 export const DRAIN_MS = 1000;
 export const STALL_MS = 1500;
 
-export type HandsFreeState = "unsupported" | "off" | "asking" | "listening" | "speaking";
+export type HandsFreeState = "unsupported" | "off" | "asking" | "listening" | "speaking" | "muted";
 
 export type EndReason = "stop" | "cancel" | "figaro" | "unmount" | "signed-out" | "pagehide" | "hidden" | "interrupted" | "server" | "drop" | "silent" | "mic";
 
@@ -143,7 +143,8 @@ class Session {
   silent = false;
   reader: Reader | null = null;
   unwatch: () => void = () => {};
-  constructor(readonly target: string, readonly sink: HandsFreeSink, readonly audio: AudioLike | null) {}
+  muted = false;
+  constructor(readonly target: string, readonly sink: HandsFreeSink, public audio: AudioLike | null) {}
 }
 
 export class HandsFree {
@@ -179,25 +180,59 @@ export class HandsFree {
       });
     }
     this.set({ ...OFF, state: "asking", msg: 1, ends: 0 });
-    s.audio?.addEventListener?.("statechange", () => {
-      const st = s.audio?.state;
-      if (s.capturing && st !== "running" && st !== "closed") this.interrupted(s);
-    });
     s.unwatch = this.deps.watch((reason) => this.dispose(reason));
+    this.startMic(s, true);
+  }
+
+  mute(): void {
+    const s = this.session;
+    if (!s || s.ended || s.muted || !s.capturing) return;
+    s.muted = true;
+    s.capturing = false;
+    this.deps.clearTimeout(s.stall);
+    s.capture?.stop();
+    s.capture = null;
+    s.stream?.getTracks().forEach((t) => t.stop());
+    s.stream = null;
+    const audio = s.audio;
+    s.audio = null;
+    void Promise.resolve(audio?.close()).catch(() => {});
+    const sock = s.socket;
+    if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: "mute" }));
+    this.patch({ state: "muted" });
+  }
+
+  unmute(): void {
+    const s = this.session;
+    if (!s || s.ended || !s.muted || s.audio) return;
+    s.audio = this.deps.openAudio();
+    this.startMic(s, false);
+  }
+
+  private startMic(s: Session, first: boolean): void {
+    const devices = this.deps.media.devices;
+    if (!devices) return;
+    const audio = s.audio;
+    audio?.addEventListener?.("statechange", () => {
+      const st = audio.state;
+      if (s.audio === audio && s.capturing && st !== "running" && st !== "closed") this.interrupted(s);
+    });
     devices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then((stream) => {
-      if (s.ended) {
+      if (s.ended || s.audio !== audio) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
       s.stream = stream;
       for (const t of stream.getTracks()) {
-        const cut = () => this.interrupted(s);
+        const cut = () => {
+          if (s.stream === stream) this.interrupted(s);
+        };
         t.addEventListener?.("ended", cut);
         t.addEventListener?.("mute", cut);
       }
-      this.connect(s);
-      return this.deps.capture(stream, (pcm, level) => this.frame(s, pcm, level), s.audio).then((cap) => {
-        if (s.ended) {
+      if (first) this.connect(s);
+      return this.deps.capture(stream, (pcm, level) => this.frame(s, pcm, level), audio).then((cap) => {
+        if (s.ended || s.audio !== audio) {
           cap.stop();
           return;
         }
@@ -205,7 +240,13 @@ export class HandsFree {
         s.capturing = true;
         s.lastFrame = this.deps.now();
         this.watchStall(s);
-        this.listening(s);
+        if (first) this.listening(s);
+        else {
+          s.muted = false;
+          const sock = s.socket;
+          if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: "unmute" }));
+          this.patch({ state: s.reader?.reading ? "speaking" : "listening" });
+        }
       });
     }).catch((err: unknown) => this.dispose("mic", micFault(err)));
   }
@@ -222,7 +263,7 @@ export class HandsFree {
 
   clear(): void {
     const s = this.session;
-    if (!s || this.current.state !== "listening") return;
+    if (!s || (this.current.state !== "listening" && this.current.state !== "muted")) return;
     if (s.socket && s.socket.readyState === 1) s.socket.send(JSON.stringify({ type: "clear" }));
     this.patch({ msg: this.current.msg + 1, preview: "" });
   }
@@ -335,7 +376,7 @@ export class HandsFree {
     s.silent = true;
     const sock = s.socket;
     if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: "speaking", turn }));
-    this.patch({ state: "speaking" });
+    if (!s.muted) this.patch({ state: "speaking" });
   }
 
   private quiet(s: Session, clipped: number): void {
@@ -343,7 +384,7 @@ export class HandsFree {
     s.silent = false;
     const sock = s.socket;
     if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: "quiet", clipped_ms: clipped }));
-    this.patch({ state: "listening", note: clipped > 0 ? "You started before the tick; the first words were not heard." : this.current.note, tailMs: s.reader?.tailMs ?? 0 });
+    this.patch({ state: s.muted ? "muted" : "listening", note: clipped > 0 ? "You started before the tick; the first words were not heard." : this.current.note, tailMs: s.reader?.tailMs ?? 0 });
   }
 
   private frame(s: Session, pcm: ArrayBuffer, level = 0): void {
