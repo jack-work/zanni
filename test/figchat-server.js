@@ -259,14 +259,20 @@ function sayAudio(req, socket, url) {
     const ms = (handsfreeScript.replyMs || 1500);
     text({ type: 'audio.start', turn: m.turn, key: 'k', format: 'pcm', rate: 24000, bits: 16, channels: 1 });
     const per = 150;
-    for (let at = 0; at < ms; at += per) {
+    const paced = !!handsfreeScript.paced;
+    let at = 0;
+    const next = () => {
+      if (socket.destroyed || run.cancels) return;
+      if (at >= ms) { text({ type: 'audio.end', turn: m.turn, key: 'k', audio_id: 'reply-1' }); return; }
       const n = Math.round(24000 * Math.min(per, ms - at) / 1000);
       const pcm = Buffer.alloc(n * 2);
       for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(4000 * Math.sin(2 * Math.PI * 440 * (at / 1000 + i / 24000))), i * 2);
       text({ type: 'audio.chunk', turn: m.turn, offset: at, bytes: pcm.length });
       bin(pcm);
-    }
-    text({ type: 'audio.end', turn: m.turn, key: 'k', audio_id: 'reply-1' });
+      at += per;
+      if (paced) setTimeout(next, per); else next();
+    };
+    next();
   });
   socket.on('close', () => sockets.delete(socket));
   socket.on('error', () => sockets.delete(socket));
