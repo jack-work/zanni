@@ -33,7 +33,7 @@
   ],
   "rows": [
     {
-      "name": "half: the drawer's buttons and Close are on screen, above the home indicator",
+      "name": "half: the drawer's title and buttons are on screen, above the home indicator",
       "steps": [
         {
           "knob": "tap"
@@ -42,8 +42,8 @@
       "expect": {
         "snap": "half",
         "seen": [
-          ".fw-controls",
-          ".zr-pit-close"
+          ".fw-pit-title",
+          ".fw-controls"
         ]
       }
     },
