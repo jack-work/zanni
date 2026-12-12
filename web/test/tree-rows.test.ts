@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { layoutInput } from "../src/tree/families";
+import { layoutInput, TREE_LOOK } from "../src/tree/families";
 
 interface Case {
   readonly name: string;
+  readonly look?: "page";
   readonly card: { width: number; height: number };
   readonly gap: number;
   readonly branchGap?: number;
@@ -34,7 +35,8 @@ const { cases } = JSON.parse(readFileSync("test/fixtures/tree-rows.json", "utf8"
 describe("the family tree seats rows by lineage", () => {
   it.each(cases)("$name", (c) => {
     const { card, gap, branchGap, spouse, nodes, edges, couples, rows, strokes, joins } = c;
-    const input = layoutInput(nodes, edges, couples, { card, gap, branchGap, spouse });
+    const look = c.look === "page" ? TREE_LOOK : { card, gap, branchGap, spouse };
+    const input = layoutInput(nodes, edges, couples, look);
     const laid = strati.layout(input.graph, input.options) as {
       nodes: Box[];
       edges: { from: string; to: string }[];
