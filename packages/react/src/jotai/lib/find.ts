@@ -18,6 +18,18 @@ export interface FindReply {
   readonly refused: number;
 }
 
+export interface FoundPage {
+  readonly rows: readonly AriaRow[];
+  readonly next?: string;
+  readonly refused: number;
+}
+
+export function morePage(shown: FoundPage, page: FindReply): FoundPage {
+  const seen = new Set(shown.rows.map((r) => r.id));
+  const rows = [...shown.rows, ...page.rows.filter((r) => !seen.has(r.id))];
+  return page.next !== undefined ? { rows, next: page.next, refused: page.refused } : { rows, refused: page.refused };
+}
+
 export function findQuery(text: string): string {
   const words = text.trim().split(/\s+/).filter((w) => w.replace(/^@/, "") !== "");
   return words.join(" ").slice(0, FIND_MAX_CHARS).trim();

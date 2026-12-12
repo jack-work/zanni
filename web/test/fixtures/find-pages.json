@@ -1,0 +1,68 @@
+{
+  "about": "morePage: the drawer's More appends the next page to what is shown. The gateway passes the listing-wide refused count on every page, so the count is the page's, never a sum; a row already shown is not repeated; the cursor is the page's.",
+  "rows": [
+    {
+      "name": "refused is the last page's count, not the sum of pages",
+      "shown": {
+        "rows": [
+          {
+            "id": "a1"
+          }
+        ],
+        "next": "1",
+        "refused": 3
+      },
+      "page": {
+        "rows": [
+          {
+            "id": "b2"
+          }
+        ],
+        "next": "2",
+        "refused": 3
+      },
+      "expect": {
+        "ids": [
+          "a1",
+          "b2"
+        ],
+        "next": "2",
+        "refused": 3
+      }
+    },
+    {
+      "name": "a row the next page repeats is shown once, and the last page leaves no cursor",
+      "shown": {
+        "rows": [
+          {
+            "id": "a1"
+          },
+          {
+            "id": "b2"
+          }
+        ],
+        "next": "2",
+        "refused": 0
+      },
+      "page": {
+        "rows": [
+          {
+            "id": "b2"
+          },
+          {
+            "id": "c3"
+          }
+        ],
+        "refused": 0
+      },
+      "expect": {
+        "ids": [
+          "a1",
+          "b2",
+          "c3"
+        ],
+        "refused": 0
+      }
+    }
+  ]
+}

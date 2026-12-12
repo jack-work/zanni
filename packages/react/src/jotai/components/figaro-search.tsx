@@ -2,7 +2,7 @@ import { PitList, PitRow, glyphs, useCoarsePointer } from "../../index";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AriaRow } from "figaro-forms/aria";
-import { FIND_DEBOUNCE_MS, FIND_METHOD, findParams, findQuery, findSummary, foundLabel, foundMeta, rankFound, readFindReply } from "../lib/find";
+import { FIND_DEBOUNCE_MS, FIND_METHOD, findParams, morePage, findQuery, findSummary, foundLabel, foundMeta, rankFound, readFindReply } from "../lib/find";
 import { pitSnapAtom } from "../state/pit";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
 
@@ -128,7 +128,7 @@ export function FigaroSearch({ children }: { children?: ReactNode }) {
       (raw) => {
         if (seq !== asked.current) return;
         const r = readFindReply(raw);
-        setFound((f) => ({ query, rows: [...f.rows, ...r.rows.filter((x) => !f.rows.some((y) => y.id === x.id))], next: r.next, refused: f.refused + r.refused, loading: false }));
+        setFound((f) => ({ query, ...morePage(f, r), loading: false }));
       },
       (err: unknown) => {
         if (seq !== asked.current) return;
