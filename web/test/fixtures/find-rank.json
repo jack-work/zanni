@@ -1,0 +1,100 @@
+{
+  "about": "rankFound over rows listed in daemon order: the best field a row hit orders it, id before handle before mantra before role, daemon order within a field.",
+  "rows": [
+    {
+      "name": "id prefix before handle before mantra before role",
+      "query": "ab",
+      "listed": [
+        {
+          "id": "r1",
+          "short": "r1",
+          "roles": [
+            "@ab-seat"
+          ]
+        },
+        {
+          "id": "m1",
+          "short": "m1",
+          "mantra": "about it"
+        },
+        {
+          "id": "h1",
+          "short": "h1",
+          "handle": "ab-lane"
+        },
+        {
+          "id": "abc1",
+          "short": "abc1"
+        }
+      ],
+      "expect": [
+        "abc1",
+        "h1",
+        "m1",
+        "r1"
+      ]
+    },
+    {
+      "name": "within one field the daemon order stays",
+      "query": "lane",
+      "listed": [
+        {
+          "id": "h2",
+          "short": "h2",
+          "handle": "lane-two"
+        },
+        {
+          "id": "h1",
+          "short": "h1",
+          "handle": "lane-one"
+        }
+      ],
+      "expect": [
+        "h2",
+        "h1"
+      ]
+    },
+    {
+      "name": "a row with two words ranks by its best word",
+      "query": "ab zz",
+      "listed": [
+        {
+          "id": "m1",
+          "short": "m1",
+          "mantra": "ab zz"
+        },
+        {
+          "id": "abz",
+          "short": "abz",
+          "mantra": "zz"
+        }
+      ],
+      "expect": [
+        "abz",
+        "m1"
+      ]
+    },
+    {
+      "name": "a row the client cannot place by a field it knows goes last",
+      "query": "ab",
+      "listed": [
+        {
+          "id": "n1",
+          "short": "n1",
+          "name": "ab-node"
+        },
+        {
+          "id": "r1",
+          "short": "r1",
+          "roles": [
+            "@ab"
+          ]
+        }
+      ],
+      "expect": [
+        "r1",
+        "n1"
+      ]
+    }
+  ]
+}
