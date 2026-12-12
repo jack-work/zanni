@@ -95,6 +95,8 @@ SCREEN = """() => {
     audioInTap: (window.__ac || []).map((a) => a.active),
     contexts: (window.__ac || []).map((a) => a.ctx.state),
     end: document.querySelector('.fw').dataset.handsEnd || '',
+    handsState: document.querySelector('.fw').dataset.hands || '',
+    placeholder: box ? box.placeholder : '',
     ends: Number(document.querySelector('.fw').dataset.handsEnds || 0),
     pulled: !!window.__pulled,
     turnText: [...document.querySelectorAll('.nodi-turn')].map((t) => t.textContent).join(' '),
@@ -102,6 +104,7 @@ SCREEN = """() => {
 }"""
 
 failures = []
+MARK = {}
 
 
 def check(ok, what):
@@ -120,6 +123,13 @@ def screen(pg, door):
     got["client"] = runs[-1]["client"] if runs else []
     got["sent"] = [t for r in runs for t in r["sent"]]
     got["turnHasSent"] = bool(got["sent"]) and got["sent"][-1] in got["turnText"]
+    got["zeros"] = runs[-1]["zeros"] if runs else 0
+    got["framesSinceMark"] = (runs[-1]["frames"] if runs else 0) - MARK.get("frames", 0)
+    got["flowing"] = got["framesSinceMark"] > 0
+    says = door.state().get("says", [])
+    got["sayTurns"] = [t for r in says for t in r["say"]]
+    got["sayCancels"] = sum(r["cancels"] for r in says)
+    got["sayFollow"] = sorted(set(r["follow"] for r in says))
     return got
 
 
@@ -149,8 +159,15 @@ def step(pg, door, s, touch, setup, row):
             pg.wait_for_timeout(100)
         return False
     if s["do"] == "tap":
-        sel = {"stop": '.zr-composer [aria-label="Stop hands-free"]', "clear": '.zr-composer [aria-label="Clear"]'}[s["what"]]
+        sel = {"stop": '.zr-composer [aria-label="Stop hands-free"]', "clear": '.zr-composer [aria-label="Clear"]', "stopreading": '.zr-composer [aria-label="Stop reading"]', "mute": '.zr-composer [aria-label="Mute"]', "unmute": '.zr-composer [aria-label="Unmute"]'}[s["what"]]
         (pg.tap if touch else pg.click)(sel)
+        return True
+    if s["do"] == "mark":
+        runs = door.state()["handsfree"]
+        MARK["frames"] = runs[-1]["frames"] if runs else 0
+        return True
+    if s["do"] == "wait":
+        pg.wait_for_timeout(s["ms"])
         return True
     if s["do"] == "hash":
         to = s.get("to") or "#/gluck/" + door.state()["ids"][s["aria"]]
