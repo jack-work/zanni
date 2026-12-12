@@ -3,12 +3,14 @@ chrome's life (shown on pause, the bottom bar only while playing, gone on
 idle, on the pointer leaving and on focus leaving), the fill following a drag,
 the menu (speed, quality, sleep, chapters), help, fullscreen, thumbnails,
 the audio card, touch, and detach putting the media element back."""
+import json
 import os
 import sys
 
 from playwright.sync_api import sync_playwright
 
 PAGE = "file://" + os.path.abspath(sys.argv[1])
+CONTROLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "filo-audio-controls.json")
 MEDIA = "document.getElementById('media')"
 ROOT = "document.querySelector('.filo')"
 
@@ -326,6 +328,19 @@ with sync_playwright() as p:
     assert pos == ["fixed", 0], f"the page's own position for its box wins over filo's, got {pos}"
     pg.evaluate("h2.detach()")
     assert pg.evaluate("document.querySelector('#cast > video') !== null && !document.querySelector('#cast').classList.contains('filo')")
+
+    controls = json.load(open(CONTROLS))
+    for row in controls["rows"]:
+        cx = b.new_context(viewport={"width": row["viewport"][0], "height": row["viewport"][1]}, has_touch=row["touch"], is_mobile=row["touch"])
+        cp = cx.new_page()
+        ready(cp, controls["page"])
+        got = cp.evaluate("""s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), c = getComputedStyle(e).backgroundColor;
+          return {w: Math.round(r.width), h: Math.round(r.height), bg: c} }""", row["control"])
+        filled = got["bg"] not in ("transparent", "rgba(0, 0, 0, 0)")
+        name = f"{row['viewport'][0]}px {row['control']}"
+        assert row["min"] <= got["w"] <= row["max"] and row["min"] <= got["h"] <= row["max"], f"{name}: hit box {got['w']}x{got['h']} outside {row['min']}..{row['max']}"
+        assert filled == row["filled"], f"{name}: filled background {got['bg']}"
+        cx.close()
 
     ready(pg, "?kind=audio")
     assert has(pg, "filo-audio") and pg.evaluate("player.shown")
