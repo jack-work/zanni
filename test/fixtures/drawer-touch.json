@@ -108,6 +108,59 @@
       }
     },
     {
+      "name": "full: every button in the controls and the composer answers a finger across 44 px",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "hit": 44
+      }
+    },
+    {
+      "name": "full, Tree: every row answers a finger across 44 px",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "tap": "Tree"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "title": "Tree",
+        "hit": 44
+      }
+    },
+    {
+      "name": "full, State: every row answers a finger across 44 px",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "tap": "State"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "title": "State",
+        "hit": 44
+      }
+    },
+    {
       "name": "half, keyboard up: the composer and the first buttons sit above the keyboard",
       "steps": [
         {

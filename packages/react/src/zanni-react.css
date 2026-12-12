@@ -214,6 +214,12 @@
 .zr-pit-detail { padding: var(--z-space-2, 4px) var(--z-space-2, 4px) var(--z-space-4, 12px) calc(2rem + var(--z-space-3, 8px)); min-width: 0; overflow-wrap: anywhere; user-select: text; }
 @media (pointer: coarse) {
   .zr-pill::after { content: ""; position: absolute; inset: -5px; }
+  .zr-pill-pair > .zr-pill { min-width: 44px; }
+  .zr-pill-pair > .zr-pill + .zr-pill::after { left: 0; }
+  .zr-pill-pair > .zr-pill:has(+ .zr-pill)::after { right: 0; }
+  .zr-tree-row, .zr-tree-find { min-height: 44px; line-height: 44px; }
+  .zr-tree-indent { height: 44px; }
+  .zr-tree-disclosure::after { inset: calc((0.7em - 44px) / 2); }
 }
 
 .zr-composer {
