@@ -2,69 +2,239 @@
   "page": "examples/bacchetta.html",
   "screen": "Living room TV",
   "offers": [
-    { "id": "c0ffee-en", "label": "English", "language": "en" },
-    { "id": "c0ffee-fr", "label": "Français", "language": "fr" }
+    {
+      "id": "c0ffee-en",
+      "label": "English",
+      "language": "en"
+    },
+    {
+      "id": "c0ffee-fr",
+      "label": "Français",
+      "language": "fr"
+    }
   ],
   "rows": [
     {
       "name": "a screen that names its choice shows it, loaded",
-      "steps": [{ "now": { "itemId": "deadbeef01", "offers": true, "subtitle": "c0ffee-en", "subtitleState": "ready" } }],
-      "expect": { "visible": true, "disabled": false, "options": ["Off", "English (en)", "Français (fr)"], "value": "c0ffee-en", "status": "Loaded on screen" }
+      "steps": [
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitle": "c0ffee-en",
+            "subtitleState": "ready"
+          }
+        }
+      ],
+      "expect": {
+        "visible": true,
+        "disabled": false,
+        "options": [
+          "Off",
+          "English (en)",
+          "Français (fr)"
+        ],
+        "value": "c0ffee-en",
+        "status": "Loaded on screen"
+      }
     },
     {
       "name": "a new item turns a known choice unknown",
       "steps": [
-        { "now": { "itemId": "deadbeef01", "offers": true, "subtitle": "c0ffee-en", "subtitleState": "ready" } },
-        { "now": { "itemId": "deadbeef02" } }
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitle": "c0ffee-en",
+            "subtitleState": "ready"
+          }
+        },
+        {
+          "now": {
+            "itemId": "deadbeef02"
+          }
+        }
       ],
-      "expect": { "visible": true, "first": "Unknown on screen", "firstDisabled": true, "selected": 0, "status": "Screen selection unknown" }
+      "expect": {
+        "visible": true,
+        "first": "Unknown on screen",
+        "firstDisabled": true,
+        "selected": 0,
+        "status": "Screen selection unknown"
+      }
     },
     {
       "name": "casting to another screen turns a known choice unknown",
       "steps": [
-        { "now": { "itemId": "deadbeef01", "offers": true, "subtitle": "c0ffee-en", "subtitleState": "ready" } },
-        { "cast": "desktop" }
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitle": "c0ffee-en",
+            "subtitleState": "ready"
+          }
+        },
+        {
+          "cast": "desktop"
+        }
       ],
-      "expect": { "visible": true, "first": "Unknown on screen", "firstDisabled": true, "selected": 0, "status": "Screen selection unknown" }
+      "expect": {
+        "visible": true,
+        "first": "Unknown on screen",
+        "firstDisabled": true,
+        "selected": 0,
+        "status": "Screen selection unknown"
+      }
     },
     {
       "name": "a chosen id the screen did not offer is unknown, not Off",
-      "steps": [{ "now": { "itemId": "deadbeef01", "offers": true, "subtitle": "c0ffee-de", "subtitleState": "ready" } }],
-      "expect": { "visible": true, "first": "Unknown on screen", "firstDisabled": true, "selected": 0, "status": "Screen selection unknown" }
+      "steps": [
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitle": "c0ffee-de",
+            "subtitleState": "ready"
+          }
+        }
+      ],
+      "expect": {
+        "visible": true,
+        "first": "Unknown on screen",
+        "firstDisabled": true,
+        "selected": 0,
+        "status": "Screen selection unknown"
+      }
     },
     {
       "name": "unknown with nothing offered stays visible and cannot be picked from",
-      "steps": [{ "now": { "itemId": "deadbeef01", "subtitles": [], "subtitleState": "unknown" } }],
-      "expect": { "visible": true, "disabled": true, "first": "Unknown on screen", "status": "Screen selection unknown" }
+      "steps": [
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "subtitles": [],
+            "subtitleState": "unknown"
+          }
+        }
+      ],
+      "expect": {
+        "visible": true,
+        "disabled": true,
+        "first": "Unknown on screen",
+        "status": "Screen selection unknown"
+      }
     },
     {
       "name": "the unknown placeholder sends nothing when picked",
       "steps": [
-        { "now": { "itemId": "deadbeef01", "offers": true, "subtitleState": "unknown" } },
-        { "pickIndex": 0 }
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitleState": "unknown"
+          }
+        },
+        {
+          "pickIndex": 0
+        }
       ],
-      "expect": { "controls": [], "selected": 0, "status": "Screen selection unknown" }
+      "expect": {
+        "controls": [],
+        "selected": 0,
+        "status": "Screen selection unknown"
+      }
     },
     {
       "name": "a real pick from unknown reaches the screen and the placeholder stays until it answers",
       "steps": [
-        { "now": { "itemId": "deadbeef01", "offers": true, "subtitleState": "unknown" } },
-        { "pick": "c0ffee-fr" }
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitleState": "unknown"
+          }
+        },
+        {
+          "pick": "c0ffee-fr"
+        }
       ],
-      "expect": { "controls": [["subtitle", "c0ffee-fr"]], "selected": 0, "status": "Waiting for screen" }
+      "expect": {
+        "controls": [
+          [
+            "subtitle",
+            "c0ffee-fr"
+          ]
+        ],
+        "selected": 0,
+        "status": "Waiting for screen"
+      }
+    },
+    {
+      "name": "after a pick from an unlisted choice the placeholder is reselected while the screen answers",
+      "steps": [
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitle": "c0ffee-de",
+            "subtitleState": "ready"
+          }
+        },
+        {
+          "pick": "c0ffee-fr"
+        }
+      ],
+      "expect": {
+        "controls": [
+          [
+            "subtitle",
+            "c0ffee-fr"
+          ]
+        ],
+        "selected": 0,
+        "status": "Waiting for screen"
+      }
     },
     {
       "name": "a pick from a known state reaches the screen and the shown choice waits for its answer",
       "steps": [
-        { "now": { "itemId": "deadbeef01", "offers": true, "subtitle": "c0ffee-en", "subtitleState": "ready" } },
-        { "pick": "c0ffee-fr" }
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "offers": true,
+            "subtitle": "c0ffee-en",
+            "subtitleState": "ready"
+          }
+        },
+        {
+          "pick": "c0ffee-fr"
+        }
       ],
-      "expect": { "controls": [["subtitle", "c0ffee-fr"]], "value": "c0ffee-en", "status": "Waiting for screen" }
+      "expect": {
+        "controls": [
+          [
+            "subtitle",
+            "c0ffee-fr"
+          ]
+        ],
+        "value": "c0ffee-en",
+        "status": "Waiting for screen"
+      }
     },
     {
       "name": "no item and nothing offered hides the picker",
-      "steps": [{ "now": { "itemId": "deadbeef01", "subtitles": [], "subtitleState": "off" } }],
-      "expect": { "visible": false }
+      "steps": [
+        {
+          "now": {
+            "itemId": "deadbeef01",
+            "subtitles": [],
+            "subtitleState": "off"
+          }
+        }
+      ],
+      "expect": {
+        "visible": false
+      }
     }
   ]
 }

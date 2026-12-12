@@ -1,6 +1,7 @@
 """filo's TV remote surface against a declarative fixture: back()'s order,
 key() focusing the real scrubber and marking its event, controls(true), and
-which keydowns filo owns."""
+which keydowns filo owns. Events are read where they land, before the
+document sees them, so the box's capture listener is what marks them."""
 import json
 import os
 import sys
@@ -24,9 +25,9 @@ STATE = """() => {
 }"""
 SETUP = """() => {
   window.lastKey = null;
-  document.addEventListener('keydown', e => {
-    window.lastKey = { filoRemote: !!e.filoRemote, filoOwned: !!e.filoOwned };
-  });
+  const seen = e => ({ filoRemote: !!e.filoRemote, filoOwned: !!e.filoOwned, on: e.target === document.body ? 'body' : e.target.classList.contains('filo-track') ? 'filo-track' : e.target.tagName });
+  document.querySelector('.filo-track').addEventListener('keydown', e => { window.lastKey = seen(e); });
+  document.body.addEventListener('keydown', e => { if (e.target === document.body) window.lastKey = seen(e); });
 }"""
 
 failures = []
