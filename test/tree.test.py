@@ -23,6 +23,7 @@ FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
 HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
 SPOUSE, ROTATE, FOCUS_CUT = FIXTURE["spouse"], FIXTURE["rotate"], FIXTURE["focusCut"]
+GAPS = FIXTURE["gaps"]
 FULL, FLICKER, POPUP = FIXTURE["full"], FIXTURE["flicker"], FIXTURE["popup"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
@@ -490,6 +491,13 @@ with sync_playwright() as p:
         shown = "({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, button: document.querySelector('.tree-scheme').textContent, " + ", ".join(f"{role}: {SHOWN[role]}" for role in LOOK["roles"]) + "})"
         look = lambda: pg.evaluate(shown)
         check(look() == expected(LOOK["scheme"], LOOK["button"]), f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        for g in GAPS:
+            left, right = kin(pg, g["left"]), kin(pg, g["right"])
+            space = pg.evaluate(f"""(() => {{
+              const a = document.querySelector(".ordine-node[data-role='{left}']"), b = document.querySelector(".ordine-node[data-role='{right}']");
+              return parseFloat(b.style.left) - parseFloat(a.style.left) - parseFloat(a.style.width);
+            }})()""")
+            check(space == g["gap"], f"{name}: {g['left']} and {g['right']} ({g['kin']}) sit {g['gap']} px apart on the sheet ({space})")
         spouse = pg.evaluate("""(() => {
           const s = document.querySelector('.ordine-spouse'), b = document.querySelector('.ordine-lead');
           const cs = getComputedStyle(s), cb = getComputedStyle(b);
