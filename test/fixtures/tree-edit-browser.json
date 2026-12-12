@@ -1,0 +1,700 @@
+{
+ "about": "The tree page's edit mode in a real browser against the mock edit door (?edit=mock, on the invented fixture; as= picks who is signed in: ada edits, bram only reads, none is signed out; writes=off is the service before writes open). Per row, at every setup (plain loads the page with no ?edit at all; rival commits as the other mock editor through the mock's test hook; run signOut lapses the session): the steps (Edit on, tap a card by its name, a sheet tab, fill name fields, a note, a source, a join, Save, a strip button, tap cards for a collection, Undo the nth History row) and what the screen then shows: the control by the title, the strip's head and note, cards on the map and cards gone, the refusal's rules with the typed fields kept and the one-tap fix, History's subjects, the collection chips under the title and how many cards a pressed chip dims, a refused undo's rules and the commit it names, and whether the sheet is still open.",
+ "setups": [
+  {
+   "name": "phone",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "touch": true
+  },
+  {
+   "name": "desktop",
+   "viewport": {
+    "width": 1280,
+    "height": 800
+   },
+   "touch": false
+  }
+ ],
+ "rows": [
+  {
+   "name": "signed out: one quiet Sign in link, no edit control",
+   "as": null,
+   "steps": [],
+   "expect": {
+    "control": {
+     "signin": true,
+     "user": null,
+     "edit": false
+    }
+   }
+  },
+  {
+   "name": "signed in, not an editor: Signed in and Sign out, no Edit",
+   "as": "bram",
+   "steps": [],
+   "expect": {
+    "control": {
+     "signin": false,
+     "user": "Signed in",
+     "edit": false
+    }
+   }
+  },
+  {
+   "name": "an editor: the uid and an Edit button; Edit opens the strip at master's head",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    }
+   ],
+   "expect": {
+    "control": {
+     "signin": false,
+     "user": "ada",
+     "edit": true
+    },
+    "head": "c0de000",
+    "toggle": "Done"
+   }
+  },
+  {
+   "name": "fix a name: the sheet's diff, then the card shows the new name and the strip the commit",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Marrowby"
+    },
+    {
+     "fill": {
+      "given": "Hester",
+      "family": "Quillfeather"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "diff": "given: (none) → Hester · family: Marrowby → Quillfeather · sources: + s1 family knowledge"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "note": "Saved c0de001. Live.",
+    "cards": [
+     "Hester Quillfeather"
+    ],
+    "gone": [
+     "Marrowby"
+    ],
+    "sheet": false
+   }
+  },
+  {
+   "name": "a refused edit: Jack in Given with no parents lists both reasons, keeps the fields, commits nothing; the fix fills John",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "strip": "New person"
+    },
+    {
+     "fill": {
+      "given": "Jack",
+      "family": "Quillfeather"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de000",
+    "refused": [
+     "john",
+     "orphan"
+    ],
+    "kept": {
+     "given": "Jack",
+     "family": "Quillfeather"
+    },
+    "sheet": true,
+    "fix": {
+     "given": "John",
+     "nickname": "Jack"
+    }
+   }
+  },
+  {
+   "name": "a new person as a child of a union shows on the map",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "strip": "New person"
+    },
+    {
+     "fill": {
+      "given": "Bertram",
+      "family": "Quillfeather"
+     }
+    },
+    {
+     "join": "child:u2"
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "cards": [
+     "Bertram Quillfeather"
+    ],
+    "sheet": false
+   }
+  },
+  {
+   "name": "add a note with a new source",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Cuthbert Quillfeather"
+    },
+    {
+     "tab": "Note"
+    },
+    {
+     "note": "Kept the mill until 1890."
+    },
+    {
+     "source": {
+      "new": {
+       "kind": "letter",
+       "ref": "box of letters, 1890s"
+      }
+     }
+    },
+    {
+     "diff": "notes: + 1 paragraph · sources: + s1 letter"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "note": "Saved c0de001. Live.",
+    "sheet": false
+   }
+  },
+  {
+   "name": "create a household collection by tapping cards; its chip under the title dims everyone else",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "strip": "New collection"
+    },
+    {
+     "fill": {
+      "title": "The Lower Fennick house"
+     }
+    },
+    {
+     "pick": [
+      "Cuthbert Quillfeather",
+      "Odile Varnish",
+      "Ignatius Quillfeather"
+     ]
+    },
+    {
+     "count": "Tap people to add · 3 chosen"
+    },
+    {
+     "save": true
+    },
+    {
+     "chip": "The Lower Fennick house"
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "sheet": false,
+    "chips": [
+     "The Lower Fennick house"
+    ],
+    "dimmed": 17
+   }
+  },
+  {
+   "name": "undo the last edit from History: a revert commit, the old name back",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Wren"
+    },
+    {
+     "fill": {
+      "family": "Quillfeather"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    },
+    {
+     "strip": "History"
+    },
+    {
+     "undo": 0
+    }
+   ],
+   "expect": {
+    "head": "c0de002",
+    "cards": [
+     "Wren"
+    ],
+    "gone": [
+     "Wren Quillfeather"
+    ],
+    "history": [
+     "Revert \"Wren: family Quillfeather\"",
+     "Wren: family Quillfeather"
+    ]
+   }
+  },
+  {
+   "name": "a refused undo names the later commit and commits nothing",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Wren"
+    },
+    {
+     "fill": {
+      "family": "Quillfeather"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    },
+    {
+     "card": "Wren Quillfeather"
+    },
+    {
+     "tab": "Note"
+    },
+    {
+     "note": "Went to sea."
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    },
+    {
+     "strip": "History"
+    },
+    {
+     "undo": 1
+    }
+   ],
+   "expect": {
+    "head": "c0de002",
+    "undoRefused": [
+     "conflict"
+    ],
+    "undoNames": "c0de002"
+   }
+  },
+  {
+   "name": "a union edit that would give a child two birth families is refused and nothing is committed",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Fitz"
+    },
+    {
+     "tab": "Family"
+    },
+    {
+     "button": "Edit u7"
+    },
+    {
+     "addTo": {
+      "children": "Mabyn"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de000",
+    "refused": [
+     "birth"
+    ],
+    "sheet": true
+   }
+  },
+  {
+   "name": "a union edit adds a child and the map draws the new line",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Ambrose Quillfeather"
+    },
+    {
+     "tab": "Family"
+    },
+    {
+     "button": "Edit u1"
+    },
+    {
+     "addTo": {
+      "children": "Perpetua Clove"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "note": "Saved c0de001. Live.",
+    "sheet": false
+   }
+  },
+  {
+   "name": "removing a person asks once, names what goes with them, and the map loses them",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Barnaby"
+    },
+    {
+     "tab": "Family"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "gone": [
+     "Barnaby"
+    ],
+    "sheet": false
+   }
+  },
+  {
+   "name": "a parent for a married-in partner joins the tree a generation above them",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Perpetua Clove"
+    },
+    {
+     "tab": "Family"
+    },
+    {
+     "button": "Add a parent"
+    },
+    {
+     "fill": {
+      "given": "Ysolde",
+      "family": "Clove"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "cards": [
+     "Ysolde Clove"
+    ],
+    "sheet": false
+   }
+  },
+  {
+   "name": "writes not open yet: the strip says so and Save stays off",
+   "as": "ada",
+   "query": "&writes=off",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Wren"
+    },
+    {
+     "fill": {
+      "family": "Quillfeather"
+     }
+    },
+    {
+     "source": "known"
+    }
+   ],
+   "expect": {
+    "head": "c0de000",
+    "note": "Editing is not open yet: you can look around, but not save.",
+    "saveOff": true,
+    "sheet": true
+   }
+  },
+  {
+   "name": "a 409: the sheet reloads from the new head, keeps what was typed on top of the other editor's change, and saving again keeps both",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Marrowby"
+    },
+    {
+     "fill": {
+      "given": "Hester"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "rival": {
+      "path": "person",
+      "body": {
+       "op": "change",
+       "id": "marrowby",
+       "set": {
+        "maiden": "Pell"
+       },
+       "cite": {
+        "known": true
+       }
+      }
+     }
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "refused": [
+     "moved"
+    ],
+    "kept": {
+     "given": "Hester",
+     "maiden": "Pell"
+    },
+    "diff": "given: (none) → Hester · sources: + s2 family knowledge",
+    "sheet": true
+   }
+  },
+  {
+   "name": "after a 409, saving again lands the typed change and leaves the other editor's in place",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Marrowby"
+    },
+    {
+     "fill": {
+      "given": "Hester"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "rival": {
+      "path": "person",
+      "body": {
+       "op": "change",
+       "id": "marrowby",
+       "set": {
+        "maiden": "Pell"
+       },
+       "cite": {
+        "known": true
+       }
+      }
+     }
+    },
+    {
+     "save": true
+    },
+    {
+     "save": true
+    },
+    {
+     "card": "Hester Marrowby"
+    }
+   ],
+   "expect": {
+    "head": "c0de002",
+    "kept": {
+     "given": "Hester",
+     "maiden": "Pell"
+    },
+    "sheet": true
+   }
+  },
+  {
+   "name": "a 409 on a union edit keeps the member added here and the one the other editor added",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "card": "Ambrose Quillfeather"
+    },
+    {
+     "tab": "Family"
+    },
+    {
+     "button": "Edit u1"
+    },
+    {
+     "addTo": {
+      "children": "Perpetua Clove"
+     }
+    },
+    {
+     "source": "known"
+    },
+    {
+     "rival": {
+      "path": "union",
+      "body": {
+       "op": "change",
+       "id": "u1",
+       "partners": [
+        "ambrose",
+        "marrowby"
+       ],
+       "children": [
+        "cuthbert",
+        "wren",
+        "barnaby",
+        "rosalind"
+       ],
+       "cite": {
+        "known": true
+       }
+      }
+     }
+    },
+    {
+     "save": true
+    }
+   ],
+   "expect": {
+    "head": "c0de001",
+    "refused": [
+     "moved"
+    ],
+    "members": [
+     "Cuthbert Quillfeather",
+     "Wren",
+     "Barnaby",
+     "Rosalind Thatch",
+     "Perpetua Clove"
+    ]
+   }
+  },
+  {
+   "name": "a read that answers 401 says so in the sheet",
+   "as": "ada",
+   "steps": [
+    {
+     "edit": true
+    },
+    {
+     "run": "signOut"
+    },
+    {
+     "strip": "History"
+    }
+   ],
+   "expect": {
+    "historyFoot": "History could not be read: You are signed out. Sign in again to save."
+   }
+  },
+  {
+   "name": "the public page with no edit base asks for nothing but its own files and draws no control",
+   "as": null,
+   "plain": true,
+   "steps": [],
+   "expect": {
+    "quiet": true
+   }
+  }
+ ]
+}
