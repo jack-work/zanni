@@ -1,0 +1,12 @@
+{
+  "about": "The audio card's transport row, measured in a real browser. Each row: a viewport, a control, the hit box bounds in CSS px, and whether the control may wear a filled background. The play button stays a quiet outline no bigger than 56 px (the boss, 12-12: the 72 px filled square was massive), and every control keeps a 44 px target.",
+  "page": "?kind=audio",
+  "rows": [
+    {"viewport": [390, 844], "touch": true, "control": ".filo-play", "min": 44, "max": 56, "filled": false},
+    {"viewport": [390, 844], "touch": true, "control": ".filo-back", "min": 44, "max": 56, "filled": false},
+    {"viewport": [390, 844], "touch": true, "control": ".filo-fwd", "min": 44, "max": 56, "filled": false},
+    {"viewport": [390, 844], "touch": true, "control": ".filo-more", "min": 44, "max": 56, "filled": false},
+    {"viewport": [1000, 760], "touch": false, "control": ".filo-play", "min": 44, "max": 56, "filled": false},
+    {"viewport": [1000, 760], "touch": false, "control": ".filo-back-big", "min": 44, "max": 56, "filled": false}
+  ]
+}
