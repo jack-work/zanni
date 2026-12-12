@@ -350,12 +350,13 @@ with sync_playwright() as p:
     for theme in spec["themes"]:
         for scheme in spec["schemes"]:
             ready(cp, controls["page"])
-            cp.evaluate("""([theme, scheme]) => new Promise(done => {
+            loaded = cp.evaluate("""([theme, scheme]) => new Promise(done => {
               document.documentElement.setAttribute('data-scheme', scheme);
               document.documentElement.style.colorScheme = scheme;
-              if (theme === 'gesso') return done();
+              if (theme === 'gesso') return done(true);
               const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../assets/v2/z2-theme-' + theme + '.css';
-              l.onload = done; l.onerror = done; document.head.appendChild(l); })""", [theme, scheme])
+              l.onload = () => done(true); l.onerror = () => done(false); document.head.appendChild(l); })""", [theme, scheme])
+            assert loaded, f"{theme} {scheme}: the theme's stylesheet did not load, so its contrast row proves nothing"
             ratios = cp.evaluate("""([sel, parts]) => {
               const px = c => { const k = document.createElement('canvas').getContext('2d'); k.fillStyle = '#000'; k.fillStyle = c; k.fillRect(0, 0, 1, 1); return [...k.getImageData(0, 0, 1, 1).data]; };
               const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
