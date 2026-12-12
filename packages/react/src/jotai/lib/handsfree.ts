@@ -228,7 +228,7 @@ export class HandsFree {
       if (s.ended) return;
       this.probe.micDenied(err);
       this.dispose("mic", micFault(err));
-    });
+    }).catch((err: unknown) => this.dispose("mic", micFault(err)));
   }
 
   off(): void {

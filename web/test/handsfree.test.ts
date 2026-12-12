@@ -23,7 +23,7 @@ class FakeSocket implements SocketLike {
 }
 
 type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number };
-type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
+type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; open?: "throws"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
 
 type Otlp = { key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } };
 let posted: { url: string; body: any }[] = [];
@@ -68,7 +68,7 @@ function telemetry() {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01") {
+function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01", openMode?: Row["open"]) {
   const recording: boolean[] = [];
   const live = [0, 1].map(() => {
     const on: Record<string, (() => void)[]> = {};
@@ -121,6 +121,7 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
       };
     },
     open: () => {
+      if (openMode === "throws") throw new SyntaxError("bad url");
       const s = new FakeSocket();
       sockets.push(s);
       return s;
@@ -252,7 +253,7 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
 describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
-      const r = rig(row.media, row.capture, row.context, row.target);
+      const r = rig(row.media, row.capture, row.context, row.target, row.open);
       for (const step of row.steps) await r.run(step);
       const got = r.seen() as Record<string, unknown>;
       const partial = new Set(["attrs", "session"]);
