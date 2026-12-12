@@ -443,22 +443,17 @@
     }
 
     function listRows(req) {
-      var limit = Math.max(1, req.limit || 8), start = req.before ? Number(req.before) : 0;
+      var limit = Math.max(1, req.limit || (typeof req.query === 'string' ? 20 : 8)), start = req.before ? Number(req.before) : 0;
       var ids = core.order, refused = 0;
-      if (typeof req.query === 'string' && req.query) {
-        var terms = req.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        var has = function (v, t) { return typeof v === 'string' && v.toLowerCase().indexOf(t) >= 0; };
-        var starts = function (v, t) { return typeof v === 'string' && v.toLowerCase().indexOf(t) === 0; };
+      if (typeof req.query === 'string') {
+        var bare = function (v) { return typeof v === 'string' ? v.toLowerCase().replace(/^@/, '') : ''; };
+        var terms = req.query.trim().toLowerCase().split(/\s+/).map(bare).filter(function (t, i, all) { return t && all.indexOf(t) === i; });
         ids = core.order.filter(function (id) {
           var r = core.arias[id].row;
-          var all = terms.every(function (t) {
-            var bare = t.replace(/^@/, '');
-            return starts(id, bare) || starts(r.short, bare) || has(r.handle, t) || has(r.mantra, t) || (r.roles || []).some(function (x) { return has(x, t); });
-          });
-          if (!all) return false;
-          if (core.denied[id]) { refused++; return false; }
-          return true;
+          var words = [r.handle, r.mantra, r.name].concat(r.roles || []).map(bare).join('\n');
+          return !core.denied[id] && terms.every(function (t) { return bare(id).indexOf(t) === 0 || bare(r.short).indexOf(t) === 0 || words.indexOf(t) >= 0; });
         });
+        refused = Object.keys(core.denied).length;
       }
       var slice = ids.slice(start, start + limit).map(function (id) {
         var a = core.arias[id];
@@ -634,16 +629,29 @@
         reply(c, id, { default: 'sonn5-kic', names: names, outfits: names.map(function (n) { return { name: n, path: '/srv/demo/.config/figaro/outfits/' + n + '.toml', origin: 'user' }; }) });
       },
       'figaro.list': function (c, id, p) {
-        var find = (p && p.query && o.find) || {};
+        var find = (p && typeof p.query === 'string' && o.find) || {};
         if (find.refuse) { fail(c, id, -32020, find.refuse); return; }
-        if (p && typeof p.query === 'string' && (!p.query.trim() || p.query.length > 64)) { fail(c, id, -32602, 'figaro.list: query must be 1 to 64 characters'); return; }
-        if (p && typeof p.query === 'string' && p.limit > 50) { fail(c, id, -32602, 'figaro.list: limit is at most 50'); return; }
-        if (find.page) p = Object.assign({}, p, { limit: Math.min(p.limit || 8, find.page) });
+        var why = p && p.query !== undefined ? searchRefusal(p) : '';
+        if (why) { fail(c, id, -32020, why); return; }
+        if (find.page) p = Object.assign({}, p, { limit: Math.min(p.limit || 20, find.page) });
         var late = find.delays && find.delays[p.query];
         if (late) { timers.set(function () { reply(c, id, listRows(p || {})); }, late); return; }
         reply(c, id, listRows(p || {}));
       }
     };
+
+    function searchRefusal(p) {
+      var known = ['query', 'limit', 'before', 'global'];
+      for (var k in p) if (known.indexOf(k) < 0) return 'a search may not carry ' + k + '; it takes query, limit, before and global';
+      if (typeof p.query !== 'string') return 'query must be a string';
+      var q = p.query.trim();
+      if (!q) return 'query is empty';
+      if (q.length > 64) return 'query is over 64 characters (' + q.length + ')';
+      if (p.limit !== undefined && (typeof p.limit !== 'number' || p.limit % 1 || p.limit < 1)) return 'limit must be a positive integer';
+      if (p.limit > 50) return 'limit is over 50 (' + p.limit + ')';
+      if (!q.split(/\s+/).some(function (t) { return t.replace(/^@/, ''); })) return 'query has no term but @';
+      return '';
+    }
 
     function listedModel(provider, model) {
       var node = (core.forms['@models'] || {})[provider];
