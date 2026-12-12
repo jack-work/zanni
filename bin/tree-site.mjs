@@ -283,7 +283,10 @@ function main() {
   cpSync(values.template, values.out, { recursive: true });
   writable(values.out);
   html = html.replace(PLACEHOLDER, () => site.body).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(site.title)}</title>`);
-  if (editBase != null) html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="tree-edit-base" content="${esc(editBase)}">`);
+  if (editBase != null) {
+    html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="tree-edit-base" content="${esc(editBase)}">`);
+    html = html.replace("connect-src 'none'", `connect-src ${editBase === "/" ? "'self'" : editBase}`);
+  }
   if (values.noindex === "on") html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="robots" content="noindex, nofollow">`);
   writeFileSync(join(values.out, "index.html"), html);
   const stray = strayFiles(values.out);
