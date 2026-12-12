@@ -122,7 +122,7 @@ export function handsFreeFault(code: string, text: string): string {
   }
 }
 
-type ServerFrame = { type?: unknown; msg?: unknown; text?: unknown; code?: unknown; kept?: unknown; stop?: unknown; source?: unknown; threshold?: unknown; p?: unknown; ms?: unknown };
+type ServerFrame = { type?: unknown; maybe_sent?: unknown; msg?: unknown; text?: unknown; code?: unknown; kept?: unknown; stop?: unknown; source?: unknown; threshold?: unknown; p?: unknown; ms?: unknown };
 
 const UNKNOWN_CAPTURE: CaptureInfo = { kind: "worklet", mime: "pcm-s16le", sampleRate: 0, contextState: "unknown", recorderState: "none" };
 
@@ -394,10 +394,10 @@ export class HandsFree {
         if (n >= msg) left = "";
       } else if (f.type === "done") {
         s.probe.done(n);
-        finish(text);
+        finish(text, f.maybe_sent === true && text.trim() ? MAYBE_SENT : "");
       } else if (f.type === "error") {
         s.probe.failed(typeof f.code === "string" ? f.code : "", n);
-        finish(typeof f.kept === "string" ? f.kept : left, handsFreeFault(typeof f.code === "string" ? f.code : "", text));
+        finish(typeof f.kept === "string" ? f.kept : left, f.maybe_sent === true ? handsFreeFault("send-unknown", "") : handsFreeFault(typeof f.code === "string" ? f.code : "", text));
       }
     };
     sock.onclose = (ev) => finish(left, unknown(), ev ?? {});
@@ -553,13 +553,13 @@ export class HandsFree {
         return;
       case "done":
         s.probe.done(msg);
-        this.dispose("server", "", text);
+        this.dispose("server", f.maybe_sent === true && text ? MAYBE_SENT : "", text);
         return;
       case "error": {
         const code = typeof f.code === "string" ? f.code : "";
         s.code = code || "unknown";
         s.probe.failed(code, msg);
-        this.dispose("server", handsFreeFault(code, text), typeof f.kept === "string" ? f.kept : undefined);
+        this.dispose("server", f.maybe_sent === true ? handsFreeFault("send-unknown", "") : handsFreeFault(code, text), typeof f.kept === "string" ? f.kept : undefined);
         return;
       }
     }

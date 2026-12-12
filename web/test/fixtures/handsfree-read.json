@@ -1260,6 +1260,132 @@
         "ends": 0,
         "note": ""
       }
+    },
+    {
+      "name": "done with maybe_sent during the drain hands the words back with the warning",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "ship it"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 1,
+            "text": "ship it",
+            "maybe_sent": true
+          }
+        }
+      ],
+      "expect": {
+        "kept": [
+          "ship it"
+        ],
+        "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again."
+      }
+    },
+    {
+      "name": "an error with maybe_sent is named as maybe sent, whatever its code",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "ship it"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "x",
+            "msg": 1,
+            "kept": "ship it",
+            "maybe_sent": true
+          }
+        }
+      ],
+      "expect": {
+        "kept": [
+          "ship it"
+        ],
+        "note": "This may have been sent. Check the transcript before sending it again."
+      }
+    },
+    {
+      "name": "done with maybe_sent outside a drain carries the warning",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 1,
+            "text": "ship it",
+            "maybe_sent": true
+          }
+        }
+      ],
+      "expect": {
+        "kept": [
+          "ship it"
+        ],
+        "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again."
+      }
     }
   ]
 }
