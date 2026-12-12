@@ -263,6 +263,8 @@
   field-sizing: content;
 }
 .zr-input::placeholder { color: var(--z-muted); opacity: 1; }
+.zr-composer[data-readonly] .zr-input { border-style: dashed; caret-color: transparent; }
+.zr-pit[data-open] .zr-pit-head .zr-composer[data-readonly] .zr-input { max-height: min(30dvh, 11rem); }
 .zr-pill {
   position: relative;
   display: inline-flex;
