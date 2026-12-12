@@ -59,6 +59,7 @@
       "expect": {
         "hands": true,
         "audioInTap": [
+          true,
           true
         ],
         "pulled": true,
