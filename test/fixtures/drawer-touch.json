@@ -66,6 +66,27 @@
       }
     },
     {
+      "name": "half, list scrolled to its end: a small pull on the knob that settles back at half keeps the place",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "scroll": "end"
+        },
+        {
+          "drag": -30
+        }
+      ],
+      "expect": {
+        "snap": "half",
+        "scroll": "end"
+      },
+      "setups": [
+        "chromium phone"
+      ]
+    },
+    {
       "name": "half turned sideways: a screen too short for half takes the drawer to full, knob on screen",
       "steps": [
         {

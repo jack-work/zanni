@@ -1,9 +1,11 @@
 """figaro web's drawer under a finger, on a phone held as a home screen app.
-Every row of test/fixtures/drawer-touch.json runs at every setup: a fresh
-page attended on the mock door, the page's home screen rules applied as an
-installed app applies them, the steps, then what the screen must show.
-Chromium carries the notch's safe areas; WebKit has none to emulate. Shots of
-each row's last screen go to the optional third argument's directory."""
+Every row of test/fixtures/drawer-touch.json runs at every setup, or at the
+setups it names: a fresh page attended on the mock door, the page's home
+screen rules applied as an installed app applies them, the steps, then what
+the screen must show. Chromium carries the notch's safe areas; WebKit has none
+to emulate. A drag is a mouse on the knob, which WebKit's phone does not
+deliver, so drag rows name Chromium. Shots of each row's last screen go to the
+optional third argument's directory."""
 import json
 import os
 import sys
@@ -55,6 +57,8 @@ HIT = """(f) => {
   return out;
 }"""
 
+SCROLL = """() => { const b = document.querySelector('.zr-pit-body'); return { top: Math.round(b.scrollTop), end: Math.round(b.scrollHeight - b.clientHeight) }; }"""
+
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
   return { snap: p ? p.dataset.snap : null, title: t ? t.textContent.trim() : null }; }"""
 
@@ -77,6 +81,16 @@ class Finger:
 
     def tap(self, at):
         self.pg.touchscreen.tap(*at)
+
+    def drag(self, at, dy):
+        x, y = at
+        self.pg.mouse.move(x, y)
+        self.pg.mouse.down()
+        for i in range(1, 11):
+            self.pg.mouse.move(x, y + dy * i / 10)
+            self.pg.wait_for_timeout(30)
+        self.pg.wait_for_timeout(200)
+        self.pg.mouse.up()
 
     def insets(self, ins):
         if self.cdp and ins:
@@ -102,6 +116,8 @@ def step(pg, finger, setup, s):
     elif "keyboard" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
         pg.evaluate("(px) => window.__kb.open(px)", s["keyboard"])
+    elif "drag" in s:
+        finger.drag(centre(pg, "document.querySelector('.zr-pit-knob')"), s["drag"])
     elif "scroll" in s:
         pg.evaluate("document.querySelector('.zr-pit-body').scrollTop = 1e6")
     else:
@@ -114,6 +130,8 @@ def run(p, setup, door):
     for row in FIXTURE["rows"]:
         name = "%s: %s" % (setup["name"], row["name"])
         w, h = setup["viewport"]
+        if setup["name"] not in row.get("setups", [x["name"] for x in FIXTURE["setups"]]):
+            continue
         opts = dict(p.devices[setup["device"]]) if "device" in setup else {"device_scale_factor": 3, "is_mobile": True, "has_touch": True}
         opts["viewport"] = {"width": w, "height": h}
         opts["screen"] = {"width": w, "height": h}
@@ -143,6 +161,9 @@ def run(p, setup, door):
             boxes = pg.evaluate(SEEN, [sel, f])
             bad = [b for b in boxes if not (b["inside"] and b["bare"])]
             check(boxes and not bad, "%s: %s on screen inside %s..%s, uncovered (%s)" % (name, sel, f["top"], f["bottom"], bad or boxes or "none"))
+        if "scroll" in want:
+            at = pg.evaluate(SCROLL)
+            check(at["top"] > 0 and at["top"] >= at["end"] - 2, "%s: the list is still scrolled to its end (%s)" % (name, at))
         if "hit" in want:
             hits = pg.evaluate(HIT, f)
             small = [t for t in hits if t["w"] < want["hit"] or t["h"] < want["hit"]]
