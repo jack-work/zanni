@@ -21,7 +21,7 @@ class FakeSocket implements SocketLike {
 }
 
 type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; level?: number };
-type Row = { name: string; media?: "denied" | "unsupported" | "first-denied"; capture?: "slow" | "fails"; steps: Step[]; expect: Record<string, unknown> };
+type Row = { name: string; media?: "denied" | "unsupported" | "first-denied"; capture?: "slow" | "fails" | "first-fails-late"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -41,6 +41,8 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
   const order: string[] = [];
   let captureStops = 0;
   let captured: () => void = () => {};
+  let failCapture: () => void = () => {};
+  let captures = 0;
   let exit: (reason: EndReason) => void = () => {};
   let watching = 0;
   const audios: { state: string; closes: number; on: (() => void)[] }[] = [];
@@ -111,6 +113,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       const cap: Capture = { stop: () => captureStops++ };
       if (captureMode === "fails") return Promise.reject(Object.assign(new Error("worklet"), { name: "AbortError" }));
       if (captureMode === "slow") return new Promise<Capture>((resolve) => (captured = () => resolve(cap)));
+      if (captureMode === "first-fails-late" && captures++ === 0) return new Promise<Capture>((_resolve, reject) => (failCapture = () => reject(Object.assign(new Error("worklet"), { name: "AbortError" }))));
       return Promise.resolve(cap);
     },
     recording: (on) => (order.push("recording " + on), recording.push(on)),
@@ -163,6 +166,11 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       case "again":
         hf.off();
         hf.dispose("unmount");
+        return;
+      case "capturefail":
+        failCapture();
+        await flush();
+        await flush();
         return;
       case "captured":
         captured();

@@ -1231,6 +1231,35 @@
         "note": "Hands-free is switched off on the server for now. Try again later.",
         "end": "drop"
       }
+    },
+    {
+      "name": "a capture that fails after its session ended does not end the next session",
+      "capture": "first-fails-late",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "capturefail"
+        }
+      ],
+      "expect": {
+        "state": "asking",
+        "ends": 0,
+        "note": ""
+      }
     }
   ]
 }
