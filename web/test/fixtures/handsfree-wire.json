@@ -2908,6 +2908,34 @@
           "handsfree.partial.first"
         ]
       }
+    },
+    {
+      "name": "telemetry: a short hex address is not a figaro id and never leaves as figaro.aria",
+      "target": "home/c0ffee01",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "state": "listening"
+      }
     }
   ],
   "urls": [
@@ -2925,5 +2953,145 @@
       "lang": "x-bad",
       "url": "ws://127.0.0.1:9/chat/stt/handsfree?aria=home%2Fabc&lang=en-US"
     }
-  ]
+  ],
+  "allowed": {
+    "about": "The closed set the client may send (captains-log 2026/12/12/fig-telemetry-ingest.md, round 1): per event (a log body, or span: and a span name) the keys besides common, and each key's shape. Every record every row posts is checked against it.",
+    "common": [
+      "figchat.session",
+      "handsfree.session",
+      "handsfree.turn"
+    ],
+    "events": {
+      "handsfree.mic.start": [
+        "figaro.aria",
+        "figchat.standalone",
+        "figchat.ua",
+        "figchat.rev",
+        "handsfree.mime",
+        "handsfree.recorder_state",
+        "handsfree.audio_context_state",
+        "handsfree.ask_ms"
+      ],
+      "handsfree.mic.denied": [
+        "error.type"
+      ],
+      "handsfree.capture.start": [
+        "handsfree.capture_kind",
+        "handsfree.audio_context_state",
+        "handsfree.sample_rate"
+      ],
+      "handsfree.capture.first_frame": [
+        "handsfree.first_frame_ms"
+      ],
+      "handsfree.audio.suspended": [
+        "handsfree.audio_context_state"
+      ],
+      "handsfree.socket.open": [
+        "handsfree.connect_ms",
+        "handsfree.attempt"
+      ],
+      "handsfree.socket.close": [
+        "ws.close_code",
+        "handsfree.close_class",
+        "handsfree.close_clean",
+        "handsfree.close_reason",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent"
+      ],
+      "handsfree.socket.silent": [
+        "ws.close_code",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent"
+      ],
+      "handsfree.ready": [
+        "handsfree.stop_source"
+      ],
+      "handsfree.partial.first": [
+        "handsfree.ttfp_ms"
+      ],
+      "handsfree.decide": [
+        "handsfree.decision",
+        "handsfree.p",
+        "handsfree.decide_ms"
+      ],
+      "handsfree.sent": [
+        "figaro.aria",
+        "handsfree.send_ms"
+      ],
+      "handsfree.final": [
+        "handsfree.partials",
+        "handsfree.audio_ms"
+      ],
+      "handsfree.error": [
+        "error.type",
+        "handsfree.stage",
+        "handsfree.error_code"
+      ],
+      "handsfree.mic.stop": [
+        "handsfree.stop_reason",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent"
+      ],
+      "span:handsfree.session": [
+        "figchat.action",
+        "figaro.aria",
+        "figchat.standalone",
+        "figchat.ua",
+        "figchat.rev",
+        "handsfree.stop_reason",
+        "handsfree.sent",
+        "handsfree.partials",
+        "handsfree.frames_sent",
+        "handsfree.bytes_sent",
+        "ws.close_code",
+        "error.type"
+      ],
+      "span:handsfree.turn": [
+        "handsfree.outcome",
+        "handsfree.partials",
+        "handsfree.ttfp_ms",
+        "handsfree.decide_ms",
+        "handsfree.send_ms"
+      ]
+    },
+    "shapes": {
+      "figchat.session": "session",
+      "handsfree.session": "hex16",
+      "figaro.aria": "hex32",
+      "handsfree.turn": "int",
+      "figchat.action": "enum:handsfree|send|fork|create|attach",
+      "handsfree.stop_reason": "enum:user|silence|hidden|error|timeout|drop",
+      "handsfree.outcome": "enum:sent|cleared|error",
+      "handsfree.close_class": "enum:normal|server|network|auth",
+      "handsfree.decision": "enum:send|wait",
+      "handsfree.stage": "enum:mic|capture|socket|stt|decide|send",
+      "handsfree.error_code": "enum:bad-request|busy|idle|too-long|speech|unreachable|stop|decide|send|capture|unknown|no-ready|interrupted|bad-aria",
+      "handsfree.capture_kind": "enum:worklet|script|recorder",
+      "handsfree.audio_context_state": "enum:running|suspended|interrupted|closed",
+      "handsfree.recorder_state": "enum:none|inactive|recording|paused",
+      "handsfree.stop_source": "enum:form|default",
+      "handsfree.close_reason": "enum:none|other|client|bad-aria|no-ready|bad-request|busy|idle|too-long|speech|unreachable|stop|decide|send|capture|unknown",
+      "figchat.ua": "token",
+      "figchat.rev": "token",
+      "handsfree.mime": "token",
+      "error.type": "token",
+      "figchat.standalone": "bool",
+      "handsfree.close_clean": "bool",
+      "handsfree.ask_ms": "int",
+      "handsfree.connect_ms": "int",
+      "handsfree.first_frame_ms": "int",
+      "handsfree.ttfp_ms": "int",
+      "handsfree.decide_ms": "int",
+      "handsfree.send_ms": "int",
+      "handsfree.audio_ms": "int",
+      "handsfree.frames_sent": "int",
+      "handsfree.bytes_sent": "int",
+      "handsfree.partials": "int",
+      "handsfree.sent": "int",
+      "handsfree.attempt": "int",
+      "handsfree.sample_rate": "int",
+      "handsfree.p": "permille",
+      "ws.close_code": "closecode"
+    }
+  }
 }

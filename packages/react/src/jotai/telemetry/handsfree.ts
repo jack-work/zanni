@@ -103,6 +103,8 @@ export function closeReason(reason: string): string {
 }
 
 const STAGE: Record<string, string> = {
+  "bad-aria": "socket",
+  unknown: "socket",
   "bad-request": "socket",
   busy: "socket",
   unreachable: "socket",
@@ -330,7 +332,8 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
     if (!this.ids) return;
     const type = /^[a-z][a-z0-9-]{0,31}$/.test(code) ? code : "unknown";
     this.failure = type;
-    this.log("ERROR", "handsfree.error", { "error.type": type, "handsfree.stage": STAGE[type] ?? "socket", "handsfree.error_code": type });
+    const known = Object.hasOwn(STAGE, type) ? type : "unknown";
+    this.log("ERROR", "handsfree.error", { "error.type": type, "handsfree.stage": STAGE[known] ?? "socket", "handsfree.error_code": known });
     if (this.turn && this.turn.n === msg) this.closeTurn("error");
   }
 

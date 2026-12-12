@@ -253,6 +253,49 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
   return { run, seen };
 }
 
+const allowed = (fixture as unknown as { allowed: { common: string[]; events: Record<string, string[]>; shapes: Record<string, string> } }).allowed;
+
+function fits(shape: string, v: unknown): boolean {
+  if (shape.startsWith("enum:")) return typeof v === "string" && shape.slice(5).split("|").includes(v);
+  switch (shape) {
+    case "session":
+      return typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
+    case "hex16":
+      return typeof v === "string" && /^[0-9a-f]{16}$/.test(v);
+    case "hex32":
+      return typeof v === "string" && /^[0-9a-f]{32}$/.test(v);
+    case "token":
+      return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_.;=/+-]{0,63}$/.test(v);
+    case "bool":
+      return typeof v === "boolean";
+    case "int":
+      return typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 2 ** 40;
+    case "permille":
+      return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 1000;
+    case "closecode":
+      return typeof v === "number" && (v === 0 || (v >= 1000 && v <= 4999));
+  }
+  return false;
+}
+
+function outsideTheSet(): string[] {
+  const out: string[] = [];
+  const check = (event: string, attrs: Otlp[]) => {
+    const keys = new Set([...allowed.common, ...(allowed.events[event] ?? [])]);
+    if (!allowed.events[event]) out.push(event + ": not an allowed event");
+    for (const a of attrs) {
+      const v = a.value.stringValue ?? (a.value.intValue !== undefined ? Number(a.value.intValue) : a.value.boolValue);
+      if (!keys.has(a.key)) out.push(event + ": key " + a.key);
+      else if (!fits(allowed.shapes[a.key] ?? "", v)) out.push(event + ": " + a.key + "=" + JSON.stringify(v));
+    }
+  };
+  for (const p of posted) {
+    for (const r of p.body.resourceLogs ?? []) for (const sc of r.scopeLogs) for (const l of sc.logRecords) check(l.body.stringValue, l.attributes);
+    for (const r of p.body.resourceSpans ?? []) for (const sc of r.scopeSpans) for (const sp of sc.spans) check("span:" + sp.name, sp.attributes);
+  }
+  return out;
+}
+
 describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
@@ -265,6 +308,7 @@ describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
       for (const k of partial) if (k in row.expect) expect(got[k]).toMatchObject(row.expect[k] as object);
       const told = row.steps.flatMap((st) => [(st.frame as { text?: unknown } | undefined)?.text, (st.frame as { kept?: unknown } | undefined)?.kept, st.reason]);
       for (const words of told) if (typeof words === "string" && words.includes(" ")) expect(JSON.stringify(posted)).not.toContain(words);
+      expect(outsideTheSet()).toEqual([]);
       const named = (row.target ?? "").split("/").pop() ?? "";
       if (named && !/^[0-9a-f]{32}$/.test(named)) expect(JSON.stringify(posted)).not.toContain(named);
     });
