@@ -78,7 +78,7 @@ export class Reader {
   level(level: number): void {
     const now = this.deps.playback.now();
     this.lastLevel = level;
-    if (!this.calibrating && !this.inTail && !this.speaking) this.floor = this.floor ? this.floor * 0.95 + level * 0.05 : level;
+    if (!this.inTail && !this.speaking) this.floor = this.floor ? this.floor * 0.95 + level * 0.05 : level;
     if (this.calibrating) this.calibrating.levels.push([now - this.calibrating.at, level]);
     if (this.inTail) {
       const t = now - this.tailStart;
