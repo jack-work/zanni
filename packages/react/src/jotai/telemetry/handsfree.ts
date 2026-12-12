@@ -158,6 +158,10 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
     return { "handsfree.session": this.session, ...(this.turn ? { "handsfree.turn": this.turn.n } : {}), ...extra };
   }
 
+  private ariaAttr(): Record<string, AttrValue> {
+    return this.aria ? { "figaro.aria": this.aria } : {};
+  }
+
   private log(severity: "INFO" | "WARN" | "ERROR", body: string, extra: Record<string, AttrValue> = {}): void {
     if (!this.ids) return;
     logEvent(severity, body, this.common(extra), this.turn ? this.turn.ids : this.ids);
@@ -172,7 +176,8 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
     this.ids = newTrace();
     this.start = nanos();
     this.session = sessionHex();
-    this.aria = target.slice(target.lastIndexOf("/") + 1);
+    const id = target.slice(target.lastIndexOf("/") + 1);
+    this.aria = /^[0-9a-f]{32}$/.test(id) ? id : "";
     this.began = this.socketAt = this.turnFrom = this.clock.now();
     this.captureAt = 0;
     this.opened = this.closed = this.firstFrame = false;
@@ -194,7 +199,7 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
     this.captureAt = this.turnFrom = this.clock.now();
     const d = this.device();
     this.log("INFO", "handsfree.mic.start", {
-      "figaro.aria": this.aria,
+      ...this.ariaAttr(),
       "figchat.standalone": d.standalone,
       "figchat.ua": d.ua,
       "figchat.rev": d.rev,
@@ -296,13 +301,13 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
     if (!this.ids) return;
     if (this.turn && this.turn.n > msg) {
       this.turns++;
-      logEvent("INFO", "handsfree.sent", { "handsfree.session": this.session, "handsfree.turn": msg, "figaro.aria": this.aria, "handsfree.send_ms": 0 }, this.ids);
+      logEvent("INFO", "handsfree.sent", { "handsfree.session": this.session, "handsfree.turn": msg, ...this.ariaAttr(), "handsfree.send_ms": 0 }, this.ids);
       return;
     }
     const t = this.ensureTurn(msg);
     if (!t) return;
     t.sendMs = t.lastPartialAt ? this.since(t.lastPartialAt) : 0;
-    this.log("INFO", "handsfree.sent", { "figaro.aria": this.aria, "handsfree.send_ms": t.sendMs });
+    this.log("INFO", "handsfree.sent", { ...this.ariaAttr(), "handsfree.send_ms": t.sendMs });
     this.turns++;
     this.closeTurn("sent");
     this.turnFrom = this.clock.now();
@@ -364,7 +369,7 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
       attributes: {
         "figchat.action": "handsfree",
         "handsfree.session": this.session,
-        "figaro.aria": this.aria,
+        ...this.ariaAttr(),
         "figchat.standalone": d.standalone,
         "figchat.ua": d.ua,
         "figchat.rev": d.rev,

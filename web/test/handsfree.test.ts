@@ -23,7 +23,7 @@ class FakeSocket implements SocketLike {
 }
 
 type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number; state?: string };
-type Row = { name: string; media?: "denied" | "unsupported" | "capture-fails"; context?: string; steps: Step[]; expect: Record<string, unknown> };
+type Row = { name: string; media?: "denied" | "unsupported" | "capture-fails"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
 
 type Otlp = { key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } };
 let posted: { url: string; body: any }[] = [];
@@ -68,7 +68,7 @@ function telemetry() {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function rig(media: Row["media"], context = "running") {
+function rig(media: Row["media"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01") {
   let clock = 0;
   let onState: (state: string) => void = () => {};
   const probe = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
@@ -122,7 +122,7 @@ function rig(media: Row["media"], context = "running") {
         onState(step.state ?? "suspended");
         return;
       case "on":
-        hf.on("home/abc", { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) });
+        hf.on(target, { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) });
         return;
       case "grant":
         grant();
@@ -191,7 +191,7 @@ function rig(media: Row["media"], context = "running") {
 describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
-      const r = rig(row.media, row.context);
+      const r = rig(row.media, row.context, row.target);
       for (const step of row.steps) await r.run(step);
       const got = r.seen() as Record<string, unknown>;
       const partial = new Set(["attrs", "session"]);
@@ -200,6 +200,8 @@ describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
       for (const k of partial) if (k in row.expect) expect(got[k]).toMatchObject(row.expect[k] as object);
       const told = row.steps.flatMap((st) => [(st.frame as { text?: unknown } | undefined)?.text, (st.frame as { kept?: unknown } | undefined)?.kept, st.reason]);
       for (const words of told) if (typeof words === "string" && words.includes(" ")) expect(JSON.stringify(posted)).not.toContain(words);
+      const named = (row.target ?? "").split("/").pop() ?? "";
+      if (named && !/^[0-9a-f]{32}$/.test(named)) expect(JSON.stringify(posted)).not.toContain(named);
     });
   }
   for (const u of fixture.urls) {

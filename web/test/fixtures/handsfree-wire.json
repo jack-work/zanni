@@ -145,7 +145,7 @@
         "attrs": {
           "handsfree.sent": {
             "handsfree.turn": 1,
-            "figaro.aria": "abc",
+            "figaro.aria": "c0ffee01c0ffee01c0ffee01c0ffee01",
             "handsfree.send_ms": 100
           }
         }
@@ -1340,7 +1340,7 @@
         ],
         "attrs": {
           "handsfree.mic.start": {
-            "figaro.aria": "abc",
+            "figaro.aria": "c0ffee01c0ffee01c0ffee01c0ffee01",
             "figchat.standalone": true,
             "figchat.ua": "ios-26.1-safari",
             "figchat.rev": "c0ffee1",
@@ -1361,7 +1361,7 @@
         "session": {
           "status": "ok",
           "figchat.action": "handsfree",
-          "figaro.aria": "abc",
+          "figaro.aria": "c0ffee01c0ffee01c0ffee01c0ffee01",
           "figchat.standalone": true,
           "handsfree.sent": 1,
           "handsfree.partials": 1,
@@ -1502,6 +1502,51 @@
             "handsfree.close_class": "server"
           }
         }
+      }
+    },
+    {
+      "name": "telemetry: an address that is not a bare figaro id is never sent as figaro.aria",
+      "target": "home/my-figaro-name",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "hi"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "hi"
+          }
+        }
+      ],
+      "expect": {
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.capture.first_frame",
+          "handsfree.partial.first",
+          "handsfree.sent"
+        ]
       }
     }
   ],
