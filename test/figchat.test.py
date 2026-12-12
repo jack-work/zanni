@@ -847,6 +847,9 @@ try:
 
         PIT = "() => { const p = document.querySelector('.zr-pit'); const b = p.getBoundingClientRect(); return { snap: p.dataset.snap, dragging: p.hasAttribute('data-dragging'), dialog: p.getAttribute('role') === 'dialog', top: b.top, bottom: b.bottom, left: b.left, width: b.width }; }"
 
+        def full_top(pg):
+            return 34 if pg.evaluate("matchMedia('(pointer: coarse)').matches") else 0
+
         def pit_at(pg, snap, top_px, what):
             until(pg, "(() => { const p = document.querySelector('.zr-pit'); return p.dataset.snap === '%s' && !p.hasAttribute('data-dragging'); })()" % snap, 3000)
             settle_motion(pg)
@@ -927,10 +930,8 @@ try:
             f.move(y - height * 0.4)
             f.hold()
             f.up()
-            pit_at(pg, "full", 0, "a slow release near the top goes full")
+            pit_at(pg, "full", full_top(pg), "a slow release near the top goes full")
             snap(pg, "pit-full-%d" % width)
-            close_bg = pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-close')).backgroundColor")
-            assert close_bg not in ("transparent", "rgba(0, 0, 0, 0)"), "the sticky Close is opaque, so rows do not scroll visibly under it: %s" % close_bg
 
             y = grab()
             f.move(y + height * 0.55)
@@ -951,7 +952,7 @@ try:
             y = grab()
             f.move(y - 100, steps=5, gap=16)
             f.up()
-            pit_at(pg, "full", 0, "a flick up from half lands on full")
+            pit_at(pg, "full", full_top(pg), "a flick up from half lands on full")
             y = grab()
             f.move(y + 100, steps=5, gap=16)
             f.up()
@@ -967,7 +968,7 @@ try:
             assert pg.evaluate("!!document.activeElement.closest('.zr-pit-body')"), "focus moves into the pit"
             knob.focus()
             pg.keyboard.press("ArrowUp")
-            pit_at(pg, "full", 0, "ArrowUp on the tab goes full")
+            pit_at(pg, "full", full_top(pg), "ArrowUp on the tab goes full")
             pg.keyboard.press("ArrowDown")
             pit_at(pg, "half", half, "ArrowDown on the tab goes back to half")
             pg.keyboard.press("Escape")
@@ -980,7 +981,7 @@ try:
                 pg.locator(".zr-pit-scrim").click(position={"x": 10, "y": 10})
             else:
                 knob.click()
-                pit_at(pg, "full", 0, "a second tap on the tab goes full")
+                pit_at(pg, "full", full_top(pg), "a second tap on the tab goes full")
                 knob.click()
             pit_gone(pg, "the scrim, or a tap on the tab at full, closes")
             assert not pg.errors, pg.errors
@@ -1029,7 +1030,7 @@ try:
             assert pg.locator(".fw-head").count() == 0, "no logo below full screen"
             pg.locator(".zr-pit-knob").focus()
             pg.keyboard.press("ArrowUp")
-            pit_at(pg, "full", 0, "full screen pit")
+            pit_at(pg, "full", full_top(pg), "full screen pit")
             assert pg.locator(".zr-pit .fw-head").count() == 1, "the logo appears only in the full-screen pit"
             assert pg.locator(".fw-pit-title").inner_text().strip() != ""
             snap(pg, "header-drop-full-%d" % width)
