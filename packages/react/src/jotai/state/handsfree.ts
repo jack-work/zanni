@@ -37,6 +37,7 @@ export const toggleHandsFreeAtom = atom(null, async (get, set) => {
   if (!hf) {
     const stt = get(bootAtom).sttUrl;
     const { HandsFree, handsFreeSocketUrl } = await import("../lib/handsfree");
+    const { OtlpHandsFreeProbe } = await import("../telemetry/handsfree");
     hf = get(controller) ?? new HandsFree({
       media: browserMedia(),
       open: (target) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, navigator.language || "en-US")).href) as unknown as SocketLike,
@@ -44,6 +45,7 @@ export const toggleHandsFreeAtom = atom(null, async (get, set) => {
       recording: (on) => platformSession(on ? "play-and-record" : "auto"),
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
+      probe: new OtlpHandsFreeProbe(),
     });
     if (get(controller) !== hf) {
       hf.subscribe((snap) => set(handsFreeAtom, snap));

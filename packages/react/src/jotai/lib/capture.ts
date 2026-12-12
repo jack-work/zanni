@@ -1,5 +1,5 @@
 import workletUrl from "../../../../../assets/figchat/pcm-worklet.js?url";
-import type { Capture } from "./dictation";
+import type { Capture } from "./handsfree";
 import type { Media } from "./mic";
 
 type Ctor = typeof AudioContext;
@@ -26,6 +26,10 @@ export async function captureFrames(stream: MediaStream, onFrame: (pcm: ArrayBuf
   source.connect(node);
   if (ctx.state === "suspended") await ctx.resume();
   return {
+    info: { kind: "worklet", mime: "pcm-s16le", sampleRate: ctx.sampleRate, contextState: ctx.state, recorderState: "none" },
+    watch(fn: (state: string) => void) {
+      ctx.onstatechange = () => fn(ctx.state);
+    },
     stop() {
       node.port.onmessage = null;
       source.disconnect();

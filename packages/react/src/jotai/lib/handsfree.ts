@@ -1,4 +1,5 @@
 import { canRecord, micFault, type Media } from "./mic";
+import { NO_PROBE, type CaptureInfo, type HandsFreeProbe, type StopReason } from "../telemetry/handsfree";
 
 export const QUEUE_FRAMES = 50;
 export const CLOSE_WAIT_MS = 4000;
@@ -23,7 +24,7 @@ export interface SocketLike {
   readonly readyState: number;
   onopen: (() => void) | null;
   onmessage: ((ev: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((ev?: { readonly code?: number; readonly reason?: string; readonly wasClean?: boolean }) => void) | null;
   onerror: (() => void) | null;
   send(data: string | ArrayBuffer): void;
   close(code?: number): void;
@@ -31,6 +32,8 @@ export interface SocketLike {
 
 export interface Capture {
   stop(): void;
+  readonly info?: CaptureInfo;
+  watch?(fn: (state: string) => void): void;
 }
 
 export interface HandsFreeDeps {
@@ -40,6 +43,7 @@ export interface HandsFreeDeps {
   recording(on: boolean): void;
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
+  readonly probe?: HandsFreeProbe;
 }
 
 export interface HandsFreeSink {
@@ -78,7 +82,9 @@ export function handsFreeFault(code: string, text: string): string {
   }
 }
 
-type ServerFrame = { type?: unknown; msg?: unknown; text?: unknown; code?: unknown; kept?: unknown; stop?: unknown; source?: unknown };
+type ServerFrame = { type?: unknown; msg?: unknown; text?: unknown; code?: unknown; kept?: unknown; stop?: unknown; source?: unknown; threshold?: unknown; p?: unknown; ms?: unknown };
+
+const UNKNOWN_CAPTURE: CaptureInfo = { kind: "worklet", mime: "pcm-s16le", sampleRate: 0, contextState: "unknown", recorderState: "none" };
 
 const OFF: HandsFreeSnapshot = { state: "off", msg: 0, preview: "", note: "", stop: null };
 
@@ -96,9 +102,12 @@ export class HandsFree {
   private queue: ArrayBuffer[] = [];
   private closing: unknown;
   private sink: HandsFreeSink = { sent() {}, keep() {} };
+  private threshold = 0.9;
+  private readonly probe: HandsFreeProbe;
   private readonly listeners = new Set<(s: HandsFreeSnapshot) => void>();
 
   constructor(private readonly deps: HandsFreeDeps) {
+    this.probe = deps.probe ?? NO_PROBE;
     this.current = canRecord(deps.media) ? OFF : { ...OFF, state: "unsupported" };
   }
 
@@ -117,7 +126,7 @@ export class HandsFree {
 
   off(): void {
     const s = this.current.state;
-    if (s === "asking") this.quit("");
+    if (s === "asking") this.quit("", "user");
     else if (s === "listening") this.close();
   }
 
@@ -125,6 +134,7 @@ export class HandsFree {
     if (this.current.state !== "listening") return;
     const s = this.socket;
     if (s && s.readyState === 1) s.send(JSON.stringify({ type: "clear" }));
+    this.probe.cleared(this.current.msg);
     this.patch({ msg: this.current.msg + 1, preview: "" });
   }
 
@@ -134,6 +144,7 @@ export class HandsFree {
     if (s && s.readyState === 1) s.send(JSON.stringify({ type: "cancel" }));
     this.token++;
     this.teardown();
+    this.probe.end("user");
     this.set(OFF);
   }
 
@@ -160,16 +171,18 @@ export class HandsFree {
     this.socket = null;
     if (s) {
       s.onopen = s.onmessage = s.onclose = s.onerror = null;
+      this.probe.socketClose({ code: 1000, reason: "client", wasClean: true });
       s.close(1000);
     }
     this.queue = [];
     this.deps.recording(false);
   }
 
-  private quit(note: string, kept?: string): void {
+  private quit(note: string, reason: StopReason, kept?: string): void {
     const text = (kept ?? this.current.preview).trim();
     this.token++;
     this.teardown();
+    this.probe.end(reason);
     if (text) this.sink.keep(text);
     this.set({ ...OFF, note });
   }
@@ -177,14 +190,20 @@ export class HandsFree {
   private flush(): void {
     const s = this.socket;
     if (!s || s.readyState !== 1) return;
-    for (const frame of this.queue.splice(0)) s.send(frame);
+    for (const frame of this.queue.splice(0)) {
+      s.send(frame);
+      this.probe.frameSent(frame.byteLength);
+    }
   }
 
   private frame(token: number, pcm: ArrayBuffer): void {
     if (token !== this.token || this.current.state !== "listening") return;
+    this.probe.captured();
     const s = this.socket;
-    if (s && s.readyState === 1) s.send(pcm);
-    else {
+    if (s && s.readyState === 1) {
+      s.send(pcm);
+      this.probe.frameSent(pcm.byteLength);
+    } else {
       this.queue.push(pcm);
       if (this.queue.length > QUEUE_FRAMES) this.queue.shift();
     }
@@ -197,38 +216,60 @@ export class HandsFree {
     this.sink = sink;
     this.queue = [];
     this.set({ ...OFF, state: "asking", msg: 1 });
+    this.probe.begin(target);
     this.deps.recording(true);
     const socket = this.deps.open(target);
     socket.binaryType = "arraybuffer";
     this.socket = socket;
     socket.onopen = () => {
-      if (token === this.token) this.flush();
+      if (token !== this.token) return;
+      this.probe.socketOpen();
+      this.flush();
     };
     socket.onmessage = (ev) => {
       if (token === this.token) this.receive(ev.data);
     };
-    socket.onclose = () => {
+    socket.onclose = (ev) => {
       if (token !== this.token) return;
-      this.quit(this.current.state === "closing" ? "" : "Hands-free lost its connection.");
+      this.probe.socketClose({ code: ev?.code ?? 1006, reason: ev?.reason ?? "", wasClean: ev?.wasClean ?? false });
+      const closing = this.current.state === "closing";
+      this.quit(closing ? "" : "Hands-free lost its connection.", closing ? "user" : "drop");
     };
     socket.onerror = () => {};
-    devices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then((stream) => {
-      if (token !== this.token) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      this.stream = stream;
-      return this.deps.capture(stream, (pcm) => this.frame(token, pcm)).then((cap) => {
+    devices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(
+      (stream) => {
         if (token !== this.token) {
-          cap.stop();
+          stream.getTracks().forEach((t) => t.stop());
           return;
         }
-        this.capture = cap;
-        this.patch({ state: "listening" });
-      });
-    }).catch((err: unknown) => {
-      if (token === this.token) this.quit(micFault(err));
-    });
+        this.stream = stream;
+        this.probe.micGranted();
+        return this.deps.capture(stream, (pcm) => this.frame(token, pcm)).then(
+          (cap) => {
+            if (token !== this.token) {
+              cap.stop();
+              return;
+            }
+            this.capture = cap;
+            this.probe.captureStarted(cap.info ?? UNKNOWN_CAPTURE);
+            cap.watch?.((state) => {
+              if (token === this.token) this.probe.audioState(state);
+            });
+            this.patch({ state: "listening" });
+          },
+          (err: unknown) => {
+            if (token !== this.token) return;
+            this.probe.failed("capture", this.current.msg);
+            this.quit(micFault(err), "error");
+          },
+        );
+      },
+      (err: unknown) => {
+        if (token !== this.token) return;
+        this.probe.micDenied(err);
+        this.quit(micFault(err), "error");
+      },
+    );
   }
 
   private close(): void {
@@ -239,7 +280,7 @@ export class HandsFree {
     if (s && s.readyState === 1) s.send(JSON.stringify({ type: "end" }));
     this.patch({ state: "closing" });
     this.closing = this.deps.setTimeout(() => {
-      if (token === this.token) this.quit("");
+      if (token === this.token) this.quit("", "timeout");
     }, CLOSE_WAIT_MS);
   }
 
@@ -256,6 +297,8 @@ export class HandsFree {
     switch (f.type) {
       case "ready": {
         const rule = f.stop && typeof f.stop === "object" ? (f.stop as { text?: unknown; source?: unknown }) : {};
+        if (typeof f.threshold === "number" && f.threshold > 0 && f.threshold <= 1) this.threshold = f.threshold;
+        this.probe.ready(rule.source === "form" ? "form" : "default");
         this.patch({ stop: stopRule(rule.text, rule.source) });
         return;
       }
@@ -264,19 +307,28 @@ export class HandsFree {
         return;
       case "partial":
         if (msg < this.current.msg) return;
+        this.probe.partial(msg);
         this.patch({ msg, preview: text });
+        return;
+      case "check":
+        if (msg >= this.current.msg && typeof f.p === "number" && typeof f.ms === "number") this.probe.check(msg, f.p, f.ms, this.threshold);
         return;
       case "sent":
         if (msg < this.current.msg) return;
+        this.probe.sent(msg);
         this.sink.sent(msg, text);
         this.patch({ msg: msg + 1, preview: "" });
         return;
       case "done":
-        this.quit("", text);
+        this.probe.done(msg);
+        this.quit("", "user", text);
         return;
-      case "error":
-        this.quit(handsFreeFault(typeof f.code === "string" ? f.code : "", text), typeof f.kept === "string" ? f.kept : undefined);
+      case "error": {
+        const code = typeof f.code === "string" ? f.code : "";
+        this.probe.failed(code, msg);
+        this.quit(handsFreeFault(code, text), code === "idle" ? "silence" : "error", typeof f.kept === "string" ? f.kept : undefined);
         return;
+      }
     }
   }
 }

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OtlpHandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
+import { configureTraces, flushTraces } from "../../packages/react/src/jotai/telemetry/trace";
 import fixture from "./fixtures/handsfree-wire.json";
 import { HandsFree, handsFreeSocketUrl, type Capture, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
 
@@ -7,7 +9,7 @@ class FakeSocket implements SocketLike {
   readyState = 0;
   onopen: (() => void) | null = null;
   onmessage: ((ev: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((ev?: { code?: number; reason?: string; wasClean?: boolean }) => void) | null = null;
   onerror: (() => void) | null = null;
   sent: (string | ArrayBuffer)[] = [];
   closed: number[] = [];
@@ -20,12 +22,56 @@ class FakeSocket implements SocketLike {
   }
 }
 
-type Step = { do: string; n?: number; frame?: unknown; data?: string };
-type Row = { name: string; media?: "denied" | "unsupported"; steps: Step[]; expect: Record<string, unknown> };
+type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number; state?: string };
+type Row = { name: string; media?: "denied" | "unsupported" | "capture-fails"; context?: string; steps: Step[]; expect: Record<string, unknown> };
+
+type Otlp = { key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } };
+let posted: { url: string; body: any }[] = [];
+const flat = (attrs: Otlp[]) =>
+  Object.fromEntries(attrs.map((a) => [a.key, a.value.stringValue ?? (a.value.intValue !== undefined ? Number(a.value.intValue) : a.value.boolValue)]));
+
+beforeEach(() => {
+  posted = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      posted.push({ url, body: JSON.parse(init.body as string) });
+      return new Response("{}", { status: 200 });
+    }),
+  );
+  configureTraces("otel");
+});
+
+afterEach(() => {
+  configureTraces(null);
+  vi.unstubAllGlobals();
+});
+
+function telemetry() {
+  flushTraces();
+  const logs = posted
+    .filter((p) => p.url.endsWith("/v1/logs"))
+    .flatMap((p) => p.body.resourceLogs.flatMap((r: any) => r.scopeLogs.flatMap((s: any) => s.logRecords)))
+    .map((l: any) => ({ body: l.body.stringValue as string, severity: l.severityText as string, attrs: flat(l.attributes) }));
+  const spans = posted
+    .filter((p) => p.url.endsWith("/v1/traces"))
+    .flatMap((p) => p.body.resourceSpans.flatMap((r: any) => r.scopeSpans.flatMap((s: any) => s.spans)))
+    .map((sp: any) => ({ name: sp.name as string, status: sp.status.code === 2 ? "error" : "ok", attrs: flat(sp.attributes) }));
+  const session = spans.find((sp) => sp.name === "handsfree.session");
+  return {
+    events: logs.map((l) => (l.severity === "INFO" ? l.body : l.body + " " + l.severity)),
+    attrs: Object.fromEntries(logs.map((l) => [l.body, l.attrs])),
+    session: session ? { status: session.status, ...session.attrs } : null,
+    turns: spans.filter((sp) => sp.name === "handsfree.turn").map((sp) => sp.attrs["handsfree.outcome"]),
+  };
+}
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function rig(media: Row["media"]) {
+function rig(media: Row["media"], context = "running") {
+  let clock = 0;
+  let onState: (state: string) => void = () => {};
+  const probe = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
   const recording: boolean[] = [];
   const tracks: string[] = [];
   const sockets: FakeSocket[] = [];
@@ -47,8 +93,13 @@ function rig(media: Row["media"]) {
       return s;
     },
     capture: async (_s, onFrame) => {
+      if (media === "capture-fails") throw Object.assign(new Error("worklet"), { name: "AbortError" });
       push = onFrame;
-      const cap: Capture = { stop: () => (push = () => {}) };
+      const cap: Capture = {
+        stop: () => (push = () => {}),
+        info: { kind: "worklet", mime: "pcm-s16le", sampleRate: 48000, contextState: context, recorderState: "none" },
+        watch: (fn) => (onState = fn),
+      };
       return cap;
     },
     recording: (on) => recording.push(on),
@@ -57,11 +108,19 @@ function rig(media: Row["media"]) {
       return timers.length;
     },
     clearTimeout: () => {},
+    probe,
   };
   const hf = new HandsFree(deps);
   const sock = () => sockets[0];
   const run = async (step: Step) => {
+    clock += 100;
     switch (step.do) {
+      case "wait":
+        clock += step.ms ?? 0;
+        return;
+      case "context":
+        onState(step.state ?? "suspended");
+        return;
       case "on":
         hf.on("home/abc", { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) });
         return;
@@ -97,7 +156,7 @@ function rig(media: Row["media"]) {
       case "drop": {
         const s = sock()!;
         s.readyState = 3;
-        s.onclose?.();
+        s.onclose?.(step.code === undefined ? undefined : { code: step.code, reason: step.reason ?? "", wasClean: step.code === 1000 });
         return;
       }
       case "timeout":
@@ -123,6 +182,7 @@ function rig(media: Row["media"]) {
       closed: s?.closed ?? [],
       recording,
       tracks,
+      ...telemetry(),
     };
   };
   return { run, seen };
@@ -131,11 +191,16 @@ function rig(media: Row["media"]) {
 describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
-      const r = rig(row.media);
+      const r = rig(row.media, row.context);
       for (const step of row.steps) await r.run(step);
       const got = r.seen() as Record<string, unknown>;
-      const picked = Object.fromEntries(Object.keys(row.expect).map((k) => [k, got[k]]));
-      expect(picked).toEqual(row.expect);
+      if (process.env.HF_DUMP) console.log(JSON.stringify({ row: row.name, events: got.events, turns: got.turns, session: got.session, attrs: got.attrs }));
+      const partial = new Set(["attrs", "session"]);
+      const picked = Object.fromEntries(Object.keys(row.expect).filter((k) => !partial.has(k)).map((k) => [k, got[k]]));
+      expect(picked).toEqual(Object.fromEntries(Object.entries(row.expect).filter(([k]) => !partial.has(k))));
+      for (const k of partial) if (k in row.expect) expect(got[k]).toMatchObject(row.expect[k] as object);
+      const told = row.steps.flatMap((st) => [(st.frame as { text?: unknown } | undefined)?.text, (st.frame as { kept?: unknown } | undefined)?.kept, st.reason]);
+      for (const words of told) if (typeof words === "string" && words.includes(" ")) expect(JSON.stringify(posted)).not.toContain(words);
     });
   }
   for (const u of fixture.urls) {
