@@ -447,6 +447,7 @@
           cp -r ${./assets} assets
           cp -r ${./examples} examples
           python3 ${./test/ordine-view.test.py} examples/ordine.html 2>&1 | tee $out
+          python3 ${./test/ordine-phone.test.py} examples/ordine.html ${./test/fixtures/ordine-phone.json} 2>&1 | tee -a $out
         '';
 
         checks.proscenio = pkgs.runCommand "zanni-proscenio-test" {

@@ -1,0 +1,47 @@
+{
+  "about": "ordine's own page in a real browser on examples/ordine.html's synthetic order, one row per case: the viewport (and whether it is a touch screen), the steps taken in order (map: open the Command map; tap: tap a role's card in the middle; stale: report the feed stale; menu: tap the menu button) and what must then hold. fill: the map viewport is in albero's fill mode; canvas: the share of the window below the page's own top that the map takes, at least; chrome: the mast and the heading take no room (the bar is the top of the page's own area); bent: the lens has moved at least one card; target: every card wholly on screen is one target, its middle and its footer both reaching its pick, at least this many px each way; clear: the picked card sits wholly above the inspector sheet and inside the map; status: the live status is on screen, the topmost element where it sits, and starts with this text; menu: the Find field is on screen and on top, at least 44 px tall, and the legend shows; clamp: the summary of every card with a footer clamps to this many lines.",
+  "rows": [
+    {
+      "name": "a phone opens the Command map as a full-page canvas through the lens, the chrome folded away",
+      "viewport": { "width": 390, "height": 844 }, "touch": true,
+      "steps": ["map"],
+      "expect": { "fill": true, "canvas": 0.9, "chrome": true, "bent": true }
+    },
+    {
+      "name": "on a phone every card on screen is one target of at least 44 px, its footer included",
+      "viewport": { "width": 390, "height": 844 }, "touch": true,
+      "steps": ["map"],
+      "expect": { "target": 44 }
+    },
+    {
+      "name": "a tap on a card low on the sheet's side keeps it above the inspector sheet it opens",
+      "viewport": { "width": 390, "height": 844 }, "touch": true,
+      "steps": ["map", "tap:editorial"],
+      "expect": { "clear": "editorial" }
+    },
+    {
+      "name": "a stale feed on the phone map shows its status though the mast is folded",
+      "viewport": { "width": 390, "height": 844 }, "touch": true,
+      "steps": ["map", "stale"],
+      "expect": { "status": "Out of date" }
+    },
+    {
+      "name": "the menu button opens Find and the legend on the phone map",
+      "viewport": { "width": 390, "height": 844 }, "touch": true,
+      "steps": ["map", "menu"],
+      "expect": { "menu": true }
+    },
+    {
+      "name": "a desktop keeps the framed panel, unbent, with the chrome in place",
+      "viewport": { "width": 1280, "height": 800 }, "touch": false,
+      "steps": ["map"],
+      "expect": { "fill": false, "chrome": false, "bent": false }
+    },
+    {
+      "name": "a card with a lane footer clamps its summary to one line",
+      "viewport": { "width": 1280, "height": 800 }, "touch": false,
+      "steps": ["map"],
+      "expect": { "clamp": "1" }
+    }
+  ]
+}
