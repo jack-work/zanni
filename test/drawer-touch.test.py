@@ -46,7 +46,7 @@ HIT = """(f) => {
   const owns = (e, x, y) => { const at = document.elementFromPoint(x, y); return !!at && (at === e || e.contains(at)); };
   const reach = (e, x, y, dx, dy) => { let n = 0; while (n < 40) { const nx = x + dx * (n + 1), ny = y + dy * (n + 1); if (nx < 0 || ny < 0 || nx >= innerWidth || ny >= innerHeight || !owns(e, nx, ny)) break; n++; } return n; };
   const out = [];
-  for (const e of document.querySelectorAll('.zr-pit button:not(:disabled), .zr-pit [role=button], .zr-pit a[href], .zr-pit [role=treeitem]')) {
+  for (const e of document.querySelectorAll('.zr-pit button:not(:disabled), .zr-pit [role=button], .zr-pit a[href], .zr-pit [role=treeitem], .zr-pit .zr-tree-disclosure')) {
     const r = e.getBoundingClientRect();
     if (!r.width || !r.height || r.top < f.top || r.bottom > f.bottom || r.left < 0 || r.right > f.right) continue;
     const x = r.left + r.width / 2, y = r.top + r.height / 2;

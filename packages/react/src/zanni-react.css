@@ -219,7 +219,7 @@
   .zr-pill-pair > .zr-pill + .zr-pill::after { left: 0; right: -10px; }
   .zr-tree-row, .zr-tree-find { min-height: 44px; line-height: 44px; }
   .zr-tree-indent { height: 44px; }
-  .zr-tree-disclosure::after { inset: calc((0.7em - 44px) / 2); }
+  .zr-tree-disclosure::after { inset: calc((0.7em - 46px) / 2); }
 }
 
 .zr-composer {
