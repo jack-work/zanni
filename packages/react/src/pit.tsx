@@ -270,7 +270,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     };
     const start = (ev: TouchEvent) => {
       const p = ev.touches[0];
-      armed = ev.touches.length === 1 && !!p && el.scrollTop <= 0 && performance.now() - scrolled > PIT_SCROLL_GUARD_MS && begin(p.clientX, p.clientY, ev.timeStamp);
+      armed = ev.touches.length === 1 && !!p && el.scrollTop <= 0 && performance.now() - scrolled > PIT_SCROLL_GUARD_MS && begin(p.clientX, p.clientY, ev.timeStamp, PIT_TOUCH_SLOP);
       taken = false;
     };
     const move = (ev: TouchEvent) => {

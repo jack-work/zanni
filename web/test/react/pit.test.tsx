@@ -460,6 +460,25 @@ describe("Pit", () => {
     expect(drawer().hasAttribute("data-dragging")).toBe(true);
   });
 
+  it("waits out the same 10 px slop on the list, so a tap that rolls a little stays a tap", async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+    const list = document.querySelector<HTMLElement>(".zr-pit-body")!;
+    const at = (y: number) => ({ touches: [{ clientX: 100, clientY: y }] });
+    fireEvent.touchStart(list, at(500));
+    act(() => {
+      fireEvent.touchMove(list, at(508));
+    });
+    expect(drawer().hasAttribute("data-dragging")).toBe(false);
+    act(() => {
+      fireEvent.touchMove(list, at(512));
+    });
+    expect(drawer().hasAttribute("data-dragging")).toBe(true);
+    fireEvent.touchEnd(list, { touches: [] });
+  });
+
   it("leaves a sideways swipe on the head alone", () => {
     render(<Harness />);
     const box = screen.getByRole("textbox", { name: "Message" });
