@@ -1,0 +1,170 @@
+"""figaro web's drawer under a finger, on a phone held as a home screen app.
+Every row of test/fixtures/drawer-touch.json runs at every setup: a fresh
+page attended on the mock door, the page's home screen rules applied as an
+installed app applies them, the steps, then what the screen must show.
+Chromium carries the notch's safe areas; WebKit has none to emulate. Shots of
+each row's last screen go to the optional third argument's directory."""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playwright.sync_api import sync_playwright
+
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+
+bundle = os.path.abspath(sys.argv[1])
+FIXTURE = json.load(open(sys.argv[2]))
+SHOTS = sys.argv[3] if len(sys.argv) > 3 else None
+failures = []
+
+LIFT = """() => { const inner = [];
+  for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) if (rule instanceof CSSMediaRule && rule.conditionText.includes('display-mode: standalone')) for (const r of rule.cssRules) inner.push(r.cssText);
+  const s = new CSSStyleSheet(); s.replaceSync(inner.join('\\n')); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return inner.length; }"""
+
+FRAME = """() => {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';
+  document.body.appendChild(probe);
+  const s = getComputedStyle(probe);
+  const top = parseFloat(s.paddingTop) || 0, bottom = parseFloat(s.paddingBottom) || 0;
+  probe.remove();
+  const kb = window.__kb ? window.__kb.state.kb : 0;
+  return { top, bottom: innerHeight - kb - bottom, right: innerWidth };
+}"""
+
+SEEN = """([sel, f]) => [...document.querySelectorAll(sel)].map((e) => {
+  const r = e.getBoundingClientRect();
+  const at = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, f.bottom - 1));
+  const inside = r.top >= f.top - 0.5 && r.bottom <= f.bottom + 0.5 && r.left >= -0.5 && r.right <= f.right + 0.5;
+  return { sel, inside, bare: !!at && (e === at || e.contains(at)), box: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] };
+})"""
+
+HIT = """(f) => {
+  const owns = (e, x, y) => { const at = document.elementFromPoint(x, y); return !!at && (at === e || e.contains(at)); };
+  const reach = (e, x, y, dx, dy) => { let n = 0; while (n < 40) { const nx = x + dx * (n + 1), ny = y + dy * (n + 1); if (nx < 0 || ny < 0 || nx >= innerWidth || ny >= innerHeight || !owns(e, nx, ny)) break; n++; } return n; };
+  const out = [];
+  for (const e of document.querySelectorAll('.zr-pit button:not(:disabled), .zr-pit [role=button], .zr-pit a[href], .zr-pit [role=treeitem]')) {
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height || r.top < f.top || r.bottom > f.bottom || r.left < 0 || r.right > f.right) continue;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (!owns(e, x, y)) continue;
+    const w = reach(e, x, y, -1, 0) + reach(e, x, y, 1, 0) + 1, h = reach(e, x, y, 0, -1) + reach(e, x, y, 0, 1) + 1;
+    out.push({ name: (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 24), w, h });
+  }
+  return out;
+}"""
+
+STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
+  return { snap: p ? p.dataset.snap : null, title: t ? t.textContent.trim() : null }; }"""
+
+
+def check(cond, what):
+    print(("ok   " if cond else "FAIL ") + what)
+    if not cond:
+        failures.append(what)
+
+
+def settle(pg):
+    pg.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
+    pg.wait_for_timeout(300)
+
+
+class Finger:
+    def __init__(self, ctx, pg, setup):
+        self.pg = pg
+        self.cdp = ctx.new_cdp_session(pg) if setup["engine"] == "chromium" else None
+
+    def tap(self, at):
+        self.pg.touchscreen.tap(*at)
+
+    def insets(self, ins):
+        if self.cdp and ins:
+            self.cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": ins})
+
+
+def centre(pg, js):
+    r = pg.evaluate("() => { const e = " + js + "; if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }")
+    assert r, "nothing to touch: " + js
+    return r
+
+
+def step(pg, finger, setup, s):
+    if "knob" in s:
+        finger.tap(centre(pg, "document.querySelector('.zr-pit-knob')"))
+    elif "tap" in s:
+        finger.tap(centre(pg, "[...document.querySelectorAll('.zr-pit-body .zr-pit-row')].find((r) => (r.querySelector('.zr-pit-row-label') || r).textContent.trim() === %s)" % json.dumps(s["tap"])))
+    elif "rotate" in s:
+        w, h = setup["viewport"]
+        wide = s["rotate"] == "landscape"
+        pg.set_viewport_size({"width": h, "height": w} if wide else {"width": w, "height": h})
+        finger.insets(setup.get("landscape") if wide else setup.get("insets"))
+    elif "keyboard" in s:
+        finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
+        pg.evaluate("(px) => window.__kb.open(px)", s["keyboard"])
+    elif "scroll" in s:
+        pg.evaluate("document.querySelector('.zr-pit-body').scrollTop = 1e6")
+    else:
+        raise AssertionError("unknown step %s" % s)
+    settle(pg)
+
+
+def run(p, setup, door):
+    browser = getattr(p, setup["engine"]).launch()
+    for row in FIXTURE["rows"]:
+        name = "%s: %s" % (setup["name"], row["name"])
+        w, h = setup["viewport"]
+        opts = dict(p.devices[setup["device"]]) if "device" in setup else {"device_scale_factor": 3, "is_mobile": True, "has_touch": True}
+        opts["viewport"] = {"width": w, "height": h}
+        opts["screen"] = {"width": w, "height": h}
+        ctx = browser.new_context(**opts)
+        ctx.set_default_timeout(HANG_MS)
+        ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
+        pg = ctx.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(door.url + "#/gluck/" + MAIN)
+        until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+        pg.wait_for_selector(".zr-pit .zr-pit-head .zr-input")
+        pg.evaluate(LIFT)
+        finger = Finger(ctx, pg, setup)
+        finger.insets(setup.get("insets"))
+        settle(pg)
+        for s in row["steps"]:
+            step(pg, finger, setup, s)
+        want = row["expect"]
+        got = pg.evaluate(STATE)
+        f = pg.evaluate(FRAME)
+        if "snap" in want:
+            check(got["snap"] == want["snap"], "%s: the drawer rests at %s (%s)" % (name, want["snap"], got["snap"]))
+        if "title" in want:
+            check(got["title"] == want["title"], "%s: the drawer shows %s (%s)" % (name, want["title"], got["title"]))
+        for sel in want.get("seen", []):
+            boxes = pg.evaluate(SEEN, [sel, f])
+            bad = [b for b in boxes if not (b["inside"] and b["bare"])]
+            check(boxes and not bad, "%s: %s on screen inside %s..%s, uncovered (%s)" % (name, sel, f["top"], f["bottom"], bad or boxes or "none"))
+        if "hit" in want:
+            hits = pg.evaluate(HIT, f)
+            small = [t for t in hits if t["w"] < want["hit"] or t["h"] < want["hit"]]
+            check(hits and not small, "%s: %d buttons and rows on screen answer a finger across %d px (%s)" % (name, len(hits), want["hit"], small or "all"))
+        check(not errors, "%s: no page errors %s" % (name, errors))
+        if SHOTS:
+            slug = "".join(ch if ch.isalnum() else "-" for ch in name.lower())[:60].strip("-")
+            pg.screenshot(path=os.path.join(SHOTS, slug + ".png"))
+        ctx.close()
+    browser.close()
+
+
+door = Door(bundle, 12)
+try:
+    if SHOTS:
+        os.makedirs(SHOTS, exist_ok=True)
+    with sync_playwright() as p:
+        for setup in FIXTURE["setups"]:
+            run(p, setup, door)
+finally:
+    door.stop()
+if failures:
+    print("drawer touch: FAILED (%d failures)" % len(failures))
+    sys.exit(1)
+print("drawer touch: ok")

@@ -126,8 +126,8 @@ export function Pit({ head }: { head?: ReactNode }) {
         {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}
         {view === "list" ? name : TITLES[view]}
       </h2>
-      {view === "list" && attended && <ControlStatus attended={attended} />}
       {view === "list" && <ControlList />}
+      {view === "list" && attended && <ControlStatus attended={attended} />}
       {view !== "list" && (
         <div
           className="fw-pit-view"
