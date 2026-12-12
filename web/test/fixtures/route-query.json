@@ -1,0 +1,11 @@
+{
+  "about": "parseRoute on a hash that carries a query. routeFor encodes '?' as %3F, so a literal '?' in the hash starts a query that is not part of the route; it must never reach the aria id (12-12: the boss's hash ended '?rev=<sha>', the id went to /stt/handsfree with it and the gateway refused the socket in 0.2 s).",
+  "rows": [
+    { "hash": "#/gluck/c0ffee01c0ffee01c0ffee01c0ffee01?rev=e79a9e25401e", "route": { "store": "gluck", "aria": "c0ffee01c0ffee01c0ffee01c0ffee01" } },
+    { "hash": "#/gluck/c0ffee01c0ffee01c0ffee01c0ffee01:12?rev=e79a9e25401e", "route": { "store": "gluck", "aria": "c0ffee01c0ffee01c0ffee01c0ffee01", "turn": 12 } },
+    { "hash": "#/gluck?rev=e79a9e25401e", "route": { "store": "gluck", "aria": "" } },
+    { "hash": "#/?rev=e79a9e25401e", "route": null },
+    { "hash": "#/gluck/c0ffee01c0ffee01c0ffee01c0ffee01?", "route": { "store": "gluck", "aria": "c0ffee01c0ffee01c0ffee01c0ffee01" } },
+    { "hash": "#/gluck/a%3Fb", "route": { "store": "gluck", "aria": "a?b" } }
+  ]
+}
