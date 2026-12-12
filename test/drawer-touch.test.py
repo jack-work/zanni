@@ -1,9 +1,11 @@
 """figaro web's drawer under a finger, on a phone held as a home screen app.
-Every row of test/fixtures/drawer-touch.json runs at every setup: a fresh
-page attended on the mock door, the page's home screen rules applied as an
-installed app applies them, the steps, then what the screen must show.
-Chromium carries the notch's safe areas; WebKit has none to emulate. Shots of
-each row's last screen go to the optional third argument's directory."""
+Every row of test/fixtures/drawer-touch.json runs at the phone setups, or at
+the setups it names: a fresh page attended on the mock door, the page's home
+screen rules applied as an installed app applies them, the steps, then what
+the screen must show. Chromium carries the notch's safe areas; WebKit has none
+to emulate. A drag is a mouse on the knob, which WebKit's phone does not
+deliver, so drag rows name Chromium. Shots of each row's last screen go to the
+optional third argument's directory."""
 import json
 import os
 import sys
@@ -44,7 +46,7 @@ HIT = """(f) => {
   const owns = (e, x, y) => { const at = document.elementFromPoint(x, y); return !!at && (at === e || e.contains(at)); };
   const reach = (e, x, y, dx, dy) => { let n = 0; while (n < 40) { const nx = x + dx * (n + 1), ny = y + dy * (n + 1); if (nx < 0 || ny < 0 || nx >= innerWidth || ny >= innerHeight || !owns(e, nx, ny)) break; n++; } return n; };
   const out = [];
-  for (const e of document.querySelectorAll('.zr-pit button:not(:disabled), .zr-pit [role=button], .zr-pit a[href], .zr-pit [role=treeitem]')) {
+  for (const e of document.querySelectorAll('.zr-pit button:not(:disabled), .zr-pit [role=button], .zr-pit a[href], .zr-pit [role=treeitem], .zr-pit .zr-tree-disclosure')) {
     const r = e.getBoundingClientRect();
     if (!r.width || !r.height || r.top < f.top || r.bottom > f.bottom || r.left < 0 || r.right > f.right) continue;
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -54,6 +56,18 @@ HIT = """(f) => {
   }
   return out;
 }"""
+
+BARE = """([sel, f]) => [...document.querySelectorAll(sel)].flatMap((e) => {
+  const r = e.getBoundingClientRect();
+  if (!r.width || r.top < f.top || r.bottom > f.bottom) return [];
+  const owns = (x, y) => { const at = document.elementFromPoint(x, y); return !!at && (at === e || e.contains(at)); };
+  const y = r.top + r.height / 2;
+  return owns(r.left + r.width / 2, y) && owns(r.right - 6, y) ? [] : [(e.textContent || '').trim().slice(0, 24)];
+})"""
+
+SIZE = """(sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })"""
+
+SCROLL = """() => { const b = document.querySelector('.zr-pit-body'); return { top: Math.round(b.scrollTop), end: Math.round(b.scrollHeight - b.clientHeight) }; }"""
 
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
   return { snap: p ? p.dataset.snap : null, title: t ? t.textContent.trim() : null }; }"""
@@ -73,10 +87,24 @@ def settle(pg):
 class Finger:
     def __init__(self, ctx, pg, setup):
         self.pg = pg
+        self.mouse = setup.get("mouse", False)
         self.cdp = ctx.new_cdp_session(pg) if setup["engine"] == "chromium" else None
 
     def tap(self, at):
-        self.pg.touchscreen.tap(*at)
+        if self.mouse:
+            self.pg.mouse.click(*at)
+        else:
+            self.pg.touchscreen.tap(*at)
+
+    def drag(self, at, dy):
+        x, y = at
+        self.pg.mouse.move(x, y)
+        self.pg.mouse.down()
+        for i in range(1, 11):
+            self.pg.mouse.move(x, y + dy * i / 10)
+            self.pg.wait_for_timeout(30)
+        self.pg.wait_for_timeout(200)
+        self.pg.mouse.up()
 
     def insets(self, ins):
         if self.cdp and ins:
@@ -102,6 +130,8 @@ def step(pg, finger, setup, s):
     elif "keyboard" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
         pg.evaluate("(px) => window.__kb.open(px)", s["keyboard"])
+    elif "drag" in s:
+        finger.drag(centre(pg, "document.querySelector('.zr-pit-knob')"), s["drag"])
     elif "scroll" in s:
         pg.evaluate("document.querySelector('.zr-pit-body').scrollTop = 1e6")
     else:
@@ -114,7 +144,9 @@ def run(p, setup, door):
     for row in FIXTURE["rows"]:
         name = "%s: %s" % (setup["name"], row["name"])
         w, h = setup["viewport"]
-        opts = dict(p.devices[setup["device"]]) if "device" in setup else {"device_scale_factor": 3, "is_mobile": True, "has_touch": True}
+        if setup["name"] not in row.get("setups", [x["name"] for x in FIXTURE["setups"] if not x.get("mouse")]):
+            continue
+        opts = dict(p.devices[setup["device"]]) if "device" in setup else {"device_scale_factor": 3, "is_mobile": not setup.get("mouse"), "has_touch": not setup.get("mouse")}
         opts["viewport"] = {"width": w, "height": h}
         opts["screen"] = {"width": w, "height": h}
         ctx = browser.new_context(**opts)
@@ -143,6 +175,15 @@ def run(p, setup, door):
             boxes = pg.evaluate(SEEN, [sel, f])
             bad = [b for b in boxes if not (b["inside"] and b["bare"])]
             check(boxes and not bad, "%s: %s on screen inside %s..%s, uncovered (%s)" % (name, sel, f["top"], f["bottom"], bad or boxes or "none"))
+        for sel in want.get("bare", []):
+            covered = pg.evaluate(BARE, [sel, f])
+            check(not covered, "%s: nothing covers a %s on screen, middle or end (%s)" % (name, sel, covered or "none"))
+        for sel, (w, h) in want.get("size", {}).items():
+            sizes = pg.evaluate(SIZE, sel)
+            check(sizes and all((w is None or sw == w) and (h is None or sh == h) for sw, sh in sizes), "%s: every %s is %sx%s (%s)" % (name, sel, w, h, sizes))
+        if "scroll" in want:
+            at = pg.evaluate(SCROLL)
+            check(at["top"] > 0 and at["top"] >= at["end"] - 2, "%s: the list is still scrolled to its end (%s)" % (name, at))
         if "hit" in want:
             hits = pg.evaluate(HIT, f)
             small = [t for t in hits if t["w"] < want["hit"] or t["h"] < want["hit"]]

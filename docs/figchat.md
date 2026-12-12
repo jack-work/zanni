@@ -80,7 +80,8 @@ iOS reads the style when the app is added. An app added while the page still set
 bar: `env(safe-area-inset-top)` is the bar's height and the frost reaches about
 105 px down whatever the page paints. In a home screen app with a top inset the
 bar's padding adds `--top-clear` to the inset, and the full drawer stops at the
-same line (`--zr-top`); with a bottom inset the composer adds `--bottom-clear`
+same line (`--zr-top`), on a touch screen never closer to the top than its
+knob's reach (`--zr-pit-top`); with a bottom inset the composer adds `--bottom-clear`
 to its padding over the home indicator. Without an inset, and in a browser tab,
 neither applies. Both are set on `.fw` in `web/src/styles/app.css`; one line
 each retunes them.
