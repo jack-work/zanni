@@ -1175,6 +1175,62 @@
         "ends": 0,
         "note": ""
       }
+    },
+    {
+      "name": "a server with hands-free switched off says so plainly (error disabled, close 1008)",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "disabled",
+            "text": "hands-free is off"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free is switched off on the server for now. Try again later.",
+        "end": "server",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed"
+      }
+    },
+    {
+      "name": "a disabled refusal by close alone is named too",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "drop",
+          "code": 1008,
+          "reason": "disabled"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free is switched off on the server for now. Try again later.",
+        "end": "drop"
+      }
     }
   ]
 }

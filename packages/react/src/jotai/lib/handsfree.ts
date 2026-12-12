@@ -98,6 +98,8 @@ export function handsFreeFault(code: string, text: string): string {
       return "Hands-free stopped at the length limit.";
     case "bad-request":
       return "Hands-free refused this request.";
+    case "disabled":
+      return "Hands-free is switched off on the server for now. Try again later.";
     case "bad-aria":
       return "Hands-free was given a wrong address for this figaro. Open the figaro again and retry.";
     case "stop":
