@@ -324,12 +324,26 @@ and the pit state atoms.
 
 ## Hands-free
 
-Hands-free is a pit switch with no behaviour of its own yet; it lives in memory
-only (not in localStorage, sessionStorage or a cookie), so a reload starts with
-it off. What remains for it from dictation: `lib/capture.ts` (an AudioWorklet,
-`assets/figchat/pcm-worklet.js`, that turns the microphone into 40 ms frames of
-16 kHz mono s16le, 1280 bytes), `lib/mic.ts` (`canRecord`, `micFault`,
-`streamFault`) and `bootAtom.sttUrl` (`data-stt`).
+The pit's Hands-free row streams the microphone to the gateway, which listens,
+decides when a message is complete and sends it to the figaro itself; the page
+never sends a hands-free message. The wire is `/stt/handsfree` (at the edge
+`/chat/stt/handsfree`), contract in the captains-log
+`2026/12/12/handsfree-wire-contract.md`: 40 ms frames of 16 kHz mono s16le
+up (`lib/capture.ts`, the AudioWorklet `assets/figchat/pcm-worklet.js`), and
+down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
+text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
+client; `state/hands-free.ts` holds its snapshot.
+
+While it runs the composer is a read-only preview of the pending words that
+grows over several lines, with no Send: Clear drops the pending words and keeps
+listening, Stop (the pressed microphone) ends the session and puts the unsent
+words in the box, and a line above names the stop rule ("Sends when: over and
+out", the gateway's default, or the figaro's `system.handsfree.stop`, set with
+`figaro set`). When the gateway says a message was sent the preview empties and
+the turn arrives through the transcript like any other. A refused send, a
+failed decision or a lost connection turns hands-free off with the words in the
+box and the reason in the status line. Hands-free lives in memory only; a reload
+starts with it off. Opening another figaro turns it off.
 
 ## Glyph font
 
