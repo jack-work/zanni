@@ -112,7 +112,7 @@ body.tree-page {
 .tree-map .ordine-spouse {
   background: var(--z-card-spouse);
   border-style: dashed;
-  border-color: var(--z-line);
+  border-color: var(--z-muted);
   box-shadow: var(--ordine-shadow);
 }
 .tree-map .ordine-spouse .ordine-pick { padding: 6px 10px 3px; }

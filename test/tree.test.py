@@ -464,7 +464,8 @@ with sync_playwright() as p:
           const s = document.querySelector('.ordine-spouse'), b = document.querySelector('.ordine-lead');
           const cs = getComputedStyle(s), cb = getComputedStyle(b);
           return { width: Math.round(s.offsetWidth / b.offsetWidth * 100) / 100, height: Math.round(s.offsetHeight / b.offsetHeight * 100) / 100,
-                   rule: cs.borderTopStyle, ruleColour: cs.borderTopColor === cb.borderTopColor ? 'gold' : 'line' };
+                   rule: cs.borderTopStyle,
+                   ruleColour: cs.borderTopColor === cb.borderTopColor ? 'gold' : cs.borderTopColor === getComputedStyle(document.querySelector('.tree-hint')).color ? 'muted' : 'other' };
         })()""")
         check(spouse == SPOUSE, f"{name}: a married-in person's card is {SPOUSE['width']} of a card, with a {SPOUSE['rule']} rule that is not the gold one ({spouse})")
         click(".tree-scheme")
