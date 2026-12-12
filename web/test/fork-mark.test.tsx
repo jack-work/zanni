@@ -10,7 +10,7 @@ describe("a fork's first own turn", () => {
     const { container } = render(
       <TranscriptContext value={{ nameOf: (id) => (id === "p" ? "zanni" : id) }}>
         <ol>
-          <TurnView turn={turn("p")} speaking={null} fresh={false} />
+          <TurnView turn={turn("p")} fresh={false} />
         </ol>
       </TranscriptContext>,
     );
@@ -21,13 +21,13 @@ describe("a fork's first own turn", () => {
   it("falls back to the id's first eight characters, and is absent on an ordinary turn", () => {
     const { container, rerender } = render(
       <ol>
-        <TurnView turn={turn("c0ffee01c0ffee01")} speaking={null} fresh={false} />
+        <TurnView turn={turn("c0ffee01c0ffee01")} fresh={false} />
       </ol>,
     );
     expect(container.querySelector(".nodi-turn-fork")!.textContent).toBe("⑂ c0ffee01");
     rerender(
       <ol>
-        <TurnView turn={turn()} speaking={null} fresh={false} />
+        <TurnView turn={turn()} fresh={false} />
       </ol>,
     );
     expect(container.querySelector(".nodi-turn-fork")).toBeNull();

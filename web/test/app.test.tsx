@@ -14,7 +14,7 @@ function open(hash: string, step = 1) {
   ({ core, client } = mockDoor(step));
   window.location.hash = hash;
   store = createStore();
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
   return render(
     <Provider store={store}>
       <App />
@@ -464,7 +464,7 @@ describe("a close storm", () => {
     });
     window.location.hash = "#/home/" + "c0ffee01".repeat(4);
     const store = createStore();
-    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+    store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
     render(
       <Provider store={store}>
         <App />
@@ -666,7 +666,7 @@ describe("the landing", () => {
     ({ core, client } = mockDoor(1, 3000, declared));
     window.location.hash = "";
     const store = createStore();
-    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "", landing: true });
+    store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "", landing: true });
     render(
       <Provider store={store}>
         <App />

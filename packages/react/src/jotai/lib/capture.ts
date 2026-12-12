@@ -1,6 +1,9 @@
 import workletUrl from "../../../../../assets/figchat/pcm-worklet.js?url";
-import type { Capture } from "./dictation";
 import type { Media } from "./mic";
+
+export interface Capture {
+  stop(): void;
+}
 
 type Ctor = typeof AudioContext;
 

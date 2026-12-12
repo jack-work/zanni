@@ -17,7 +17,7 @@ function door(refuse?: { method: string; message: string }, landing = false) {
     (client.connection as { call: unknown }).call = (method: string, params: unknown) => (method === refuse.method ? (attempts.push(method), Promise.reject(new Error(refuse.message))) : call(method, params as never));
   }
   const store = createStore();
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "", landing });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "", landing });
   return store;
 }
 

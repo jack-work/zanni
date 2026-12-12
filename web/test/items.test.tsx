@@ -13,7 +13,7 @@ const kinds = (el: HTMLElement) => [...el.querySelectorAll(".nodi-turn-body > *"
 
 describe("a turn", () => {
   it("reads words, a fold of work, words", () => {
-    const { container } = render(<ol><TurnView turn={turn([prose(0), think(1), tool(2, "read"), tool(3, "read"), tool(4, "bash", { ms: 63_000 }), prose(5)])} speaking={null} fresh={false} /></ol>);
+    const { container } = render(<ol><TurnView turn={turn([prose(0), think(1), tool(2, "read"), tool(3, "read"), tool(4, "bash", { ms: 63_000 }), prose(5)])} fresh={false} /></ol>);
     expect(kinds(container)).toEqual(["nodi-prose", "zr-work", "nodi-prose"]);
     const group = container.querySelector<HTMLDetailsElement>(".zr-work")!;
     expect(group.open).toBe(true);
@@ -23,33 +23,29 @@ describe("a turn", () => {
   });
 
   it("leaves a single step and the words alone", () => {
-    const { container } = render(<ol><TurnView turn={turn([think(0), prose(1), tool(2, "bash"), prose(3)])} speaking={null} fresh={false} /></ol>);
+    const { container } = render(<ol><TurnView turn={turn([think(0), prose(1), tool(2, "bash"), prose(3)])} fresh={false} /></ol>);
     expect(kinds(container)).toEqual(["nodi-thinking", "nodi-prose", "nodi-tool", "nodi-prose"]);
   });
 
   it("marks a running group live", () => {
-    const { container } = render(<ol><TurnView turn={turn([think(0), tool(1, "bash", { status: "running" })], { open: true, sealed: false })} speaking={null} fresh={false} /></ol>);
+    const { container } = render(<ol><TurnView turn={turn([think(0), tool(1, "bash", { status: "running" })], { open: true, sealed: false })} fresh={false} /></ol>);
     expect(container.querySelector(".nodi-sum-label")!.textContent).toBe("Running 1 command");
   });
 
   it("carries the fresh mark only when told", () => {
-    const { container, rerender } = render(<ol><TurnView turn={turn([prose(0)])} speaking={null} fresh={false} /></ol>);
+    const { container, rerender } = render(<ol><TurnView turn={turn([prose(0)])} fresh={false} /></ol>);
     expect(container.querySelector(".nodi-turn")!.hasAttribute("data-fresh")).toBe(false);
-    rerender(<ol><TurnView turn={turn([prose(0)])} speaking={null} fresh={true} /></ol>);
+    rerender(<ol><TurnView turn={turn([prose(0)])} fresh={true} /></ol>);
     expect(container.querySelector(".nodi-turn")!.hasAttribute("data-fresh")).toBe(true);
   });
 
-  it("marks the prose node being spoken and boxes control characters in tool output", () => {
-    const { container } = render(<ol><TurnView turn={turn([prose(0), prose(1, "gnp\u202Eavaj")])} speaking={{ turn: 9, node: 1, chars: 4 }} fresh={false} /></ol>);
-    const nodes = container.querySelectorAll(".nodi-prose");
-    expect(nodes[0]!.hasAttribute("data-speaking")).toBe(false);
-    expect(nodes[1]!.getAttribute("data-speaking")).toBe("");
-    expect(nodes[1]!.getAttribute("data-spoken-chars")).toBe("4");
-    expect(nodes[1]!.textContent).toContain("U+202E");
+  it("boxes control characters in prose", () => {
+    const { container } = render(<ol><TurnView turn={turn([prose(0), prose(1, "gnp\u202Eavaj")])} fresh={false} /></ol>);
+    expect(container.querySelectorAll(".nodi-prose")[1]!.textContent).toContain("U+202E");
   });
 
   it("opens every fold of work by default, in the order the model made it", () => {
-    const { container } = render(<ol><TurnView turn={turn([think(0), tool(1, "bash", { args: '{"command":"ls"}' }), think(2), tool(3, "read"), prose(4)])} speaking={null} fresh={false} /></ol>);
+    const { container } = render(<ol><TurnView turn={turn([think(0), tool(1, "bash", { args: '{"command":"ls"}' }), think(2), tool(3, "read"), prose(4)])} fresh={false} /></ol>);
     const folds = [...container.querySelectorAll<HTMLDetailsElement>("details")];
     expect(folds.map((d) => d.className.split(" ")[0])).toEqual(["zr-work", "nodi-thinking", "nodi-tool", "nodi-thinking", "nodi-tool"]);
     expect(folds.every((d) => d.open)).toBe(true);
@@ -57,18 +53,18 @@ describe("a turn", () => {
 
   it("lets a fold be collapsed and keeps it collapsed while the turn streams on", () => {
     const first = turn([prose(0), tool(1, "bash", { status: "running", output: "a" })], { open: true, sealed: false });
-    const { container, rerender } = render(<ol><TurnView turn={first} speaking={null} fresh={false} /></ol>);
+    const { container, rerender } = render(<ol><TurnView turn={first} fresh={false} /></ol>);
     const fold = container.querySelector<HTMLDetailsElement>(".nodi-tool")!;
     fireEvent.click(fold.querySelector("summary")!);
     fold.open = false;
-    rerender(<ol><TurnView turn={turn([prose(0), tool(1, "bash", { status: "running", output: "a\nb" })], { open: true, sealed: false })} speaking={null} fresh={false} /></ol>);
+    rerender(<ol><TurnView turn={turn([prose(0), tool(1, "bash", { status: "running", output: "a\nb" })], { open: true, sealed: false })} fresh={false} /></ol>);
     expect(container.querySelector<HTMLDetailsElement>(".nodi-tool")!.open).toBe(false);
   });
 
   it("marks a tool by the pager's glyphs and shows the duration in brackets", () => {
     const { container } = render(
       <ol>
-        <TurnView turn={turn([tool(0, "bash", { ms: 1500 }), prose(1), tool(2, "bash", { status: "error" }), prose(3), tool(4, "bash", { status: "running" })])} speaking={null} fresh={false} />
+        <TurnView turn={turn([tool(0, "bash", { ms: 1500 }), prose(1), tool(2, "bash", { status: "error" }), prose(3), tool(4, "bash", { status: "running" })])} fresh={false} />
       </ol>,
     );
     const marks = [...container.querySelectorAll(".nodi-tool-mark")].map((n) => n.textContent);
@@ -79,7 +75,7 @@ describe("a turn", () => {
 
   it("shows the last ten lines of a long result and all of it on request", () => {
     const lines = Array.from({ length: 25 }, (_, i) => "line " + (i + 1)).join("\n");
-    const { container, getByText } = render(<ol><TurnView turn={turn([tool(0, "bash", { output: lines })])} speaking={null} fresh={false} /></ol>);
+    const { container, getByText } = render(<ol><TurnView turn={turn([tool(0, "bash", { output: lines })])} fresh={false} /></ol>);
     const out = () => container.querySelector(".nodi-tool-out")!.textContent!.split("\n");
     expect(out()).toHaveLength(10);
     expect(out()[0]).toBe("line 16");
@@ -89,7 +85,7 @@ describe("a turn", () => {
   });
 
   it("leaves a short result whole", () => {
-    const { container } = render(<ol><TurnView turn={turn([tool(0, "bash", { output: "a\nb\n" })])} speaking={null} fresh={false} /></ol>);
+    const { container } = render(<ol><TurnView turn={turn([tool(0, "bash", { output: "a\nb\n" })])} fresh={false} /></ol>);
     expect(container.querySelector(".nodi-more")).toBeNull();
     expect(container.querySelector(".nodi-tool-out")!.textContent).toBe("a\nb\n");
   });
