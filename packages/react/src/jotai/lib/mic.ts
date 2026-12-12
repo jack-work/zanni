@@ -14,7 +14,7 @@ export interface Media {
 export function micFault(err: unknown): string {
   const name = err && typeof err === "object" && "name" in err ? String((err as { name: unknown }).name) : "";
   const message = err instanceof Error ? err.message : "";
-  if (name === "NotAllowedError" || name === "SecurityError") return "Microphone blocked. Allow it for this site in the browser settings, then tap Record again.";
+  if (name === "NotAllowedError" || name === "SecurityError") return "Microphone blocked. Allow it for this site in the browser settings, then try again.";
   if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone found.";
   if (name === "NotReadableError" || name === "AbortError") return "The microphone is busy or not readable.";
   return "Could not record: " + (message || name || "unknown error");
