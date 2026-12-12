@@ -634,7 +634,7 @@
       ],
       "expect": {
         "state": "off",
-        "note": "Microphone blocked. Allow it for this site in the browser settings, then tap Record again.",
+        "note": "Microphone blocked. Allow it for this site in the browser settings, then try again.",
         "kept": [],
         "closed": [],
         "recording": [
