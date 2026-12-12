@@ -1189,7 +1189,7 @@
       }
     },
     {
-      "name": "signing out ends every track, closes the contexts and the socket (71ea5605)",
+      "name": "signing out ends every track, closes the contexts and the socket",
       "script": {
         "ready": {
           "type": "ready",
