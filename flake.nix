@@ -160,7 +160,7 @@
           pname = "figchat-shell";
           inherit version;
           ZANNI_VERSION = version;
-          FIG_REV = self.shortRev or self.dirtyShortRev or "dirty";
+          FIG_REV = self.shortRev or "dirty";
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
