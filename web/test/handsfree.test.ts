@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OtlpHandsFreeProbe, type HandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
+import { OtlpHandsFreeProbe, uaToken, type HandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
 import { configureTraces, flushTraces } from "../../packages/react/src/jotai/telemetry/trace";
 import fixture from "./fixtures/handsfree-wire.json";
 import { HandsFree, STALL_MS, handsFreeSocketUrl, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
@@ -311,6 +311,11 @@ describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
       expect(outsideTheSet()).toEqual([]);
       const named = (row.target ?? "").split("/").pop() ?? "";
       if (named && !/^[0-9a-f]{32}$/.test(named)) expect(JSON.stringify(posted)).not.toContain(named);
+    });
+  }
+  for (const u of (fixture as unknown as { uas: { ua: string; token: string }[] }).uas) {
+    it("user agent token " + (u.token || "(empty)"), () => {
+      expect(uaToken(u.ua)).toBe(u.token);
     });
   }
   for (const u of fixture.urls) {
