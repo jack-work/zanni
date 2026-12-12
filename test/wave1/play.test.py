@@ -4,11 +4,28 @@ Every unparked finished turn with prose has exactly one visible play icon in its
 head, the same size on every turn, in the same place on the line, in normal and
 hands-free mode and at both viewports. A turn with no prose has none.
 """
-from kit import Door, Report, bundle_arg, until
+import os
+
+from kit import Door, Report, bundle_arg, fixture, until
 
 from playwright.sync_api import sync_playwright
 
 MAIN = "c0ffee01" * 4
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "v2")
+SPEC = fixture("play-button.json")
+
+LOOK = """(sel) => { const b = document.querySelector(sel); const r = b.getBoundingClientRect(); const cs = getComputedStyle(b);
+  return { w: r.width, h: r.height, border: parseFloat(cs.borderTopWidth), bg: cs.backgroundColor }; }"""
+
+RATIOS = """([sel, parts]) => {
+  const px = (c) => { const k = document.createElement('canvas').getContext('2d'); k.fillStyle = '#000'; k.fillStyle = c; k.fillRect(0, 0, 1, 1); return [...k.getImageData(0, 0, 1, 1).data]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const e = document.querySelector(sel);
+  let n = e.parentElement, ground = null;
+  while (n && n.nodeType === 1) { const bg = getComputedStyle(n).backgroundColor; const c = px(bg); if (bg !== 'rgba(0, 0, 0, 0)' && c[3] > 0) { ground = c; break; } n = n.parentElement; }
+  const g = lum(ground || [255, 255, 255, 255]);
+  return Object.fromEntries(parts.map((p) => { const l = lum(px(getComputedStyle(e).getPropertyValue(p))); return [p, +((Math.max(l, g) + 0.05) / (Math.min(l, g) + 0.05)).toFixed(2)]; }));
+}"""
 
 FACTS = """() => [...document.querySelectorAll('.nodi-turn')].filter((t) => !t.hasAttribute('data-parked')).map((t) => {
   const icons = [...t.querySelectorAll('.nodi-turn-head .fw-play-icon')];
@@ -93,7 +110,38 @@ def main():
                     plays = pg.evaluate("window.__plays")
                     rep.check(len(plays) == 1 and plays[0].endswith("/out"), "%d: the button under the output plays only the output: %s" % (width, plays))
 
+                def look():
+                    nonlocal pg
+                    pg = ctx.new_page()
+                    for theme in SPEC["contrast"]["themes"]:
+                        pg.route("**/assets/z2-theme-%s.css" % theme, lambda route, request, t=theme: route.fulfill(path=os.path.join(ASSETS, "z2-theme-%s.css" % t), content_type="text/css"))
+                    pg.goto(door.url + "#/gluck/" + MAIN)
+                    until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
+                    t = ".nodi-turn[data-turn='%d'] " % SPEC["turn"]
+                    pg.wait_for_selector(t + SPEC["controls"][1])
+                    pg.locator(t + SPEC["controls"][1]).scroll_into_view_if_needed()
+                    pg.wait_for_timeout(500)
+                    for c in SPEC["controls"]:
+                        got = pg.evaluate(LOOK, t + c)
+                        rep.check(SPEC["box"]["min"] <= got["w"] <= SPEC["box"]["max"] and SPEC["box"]["min"] <= got["h"] <= SPEC["box"]["max"], "%d %s: a %s-%s px box, got %sx%s" % (width, c, SPEC["box"]["min"], SPEC["box"]["max"], got["w"], got["h"]))
+                        rep.check(got["w"] >= SPEC["hit"] and got["h"] >= SPEC["hit"], "%d %s: at least a %d px target" % (width, c, SPEC["hit"]))
+                        rep.check(got["border"] == SPEC["border"], "%d %s: a %d px outline, got %s" % (width, c, SPEC["border"], got["border"]))
+                        rep.check((got["bg"] in ("rgba(0, 0, 0, 0)", "transparent")) != SPEC["filled"], "%d %s: no fill at rest, got %s" % (width, c, got["bg"]))
+                    for theme in SPEC["contrast"]["themes"]:
+                        for scheme in SPEC["contrast"]["schemes"]:
+                            pg.evaluate("""([theme, scheme]) => new Promise((done) => {
+                              document.querySelectorAll('link[data-look]').forEach((l) => l.remove());
+                              document.documentElement.setAttribute('data-scheme', scheme);
+                              document.documentElement.style.colorScheme = scheme;
+                              const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/z2-theme-' + theme + '.css'; l.dataset.look = '';
+                              l.onload = done; l.onerror = done; document.head.appendChild(l); })""", [theme, scheme])
+                            for c in SPEC["controls"]:
+                                for part, ratio in pg.evaluate(RATIOS, [t + c, SPEC["contrast"]["parts"]]).items():
+                                    rep.check(ratio >= SPEC["contrast"]["min"], "%d %s %s %s: %s contrast %s, want %s" % (width, theme, scheme, c, part, ratio, SPEC["contrast"]["min"]))
+                    pg.close()
+
                 rep.run("play icon at %dx%d" % (width, height), run)
+                rep.run("play button look and contrast at %dx%d" % (width, height), look)
                 rep.run("two play buttons at %dx%d" % (width, height), two)
                 ctx.close()
             browser.close()

@@ -573,7 +573,7 @@ try:
             small = pg.evaluate("""[...document.querySelectorAll('.nodi-turn-tools button, .fw-output-btn')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[1] < 44)""")
             assert small == [], "every icon under a message is a 44 px target: %s" % small
             plays = pg.evaluate("[...document.querySelectorAll('.fw-play')].map(b => [b.textContent, getComputedStyle(b).borderTopWidth])")
-            assert plays and all(t == "\uf028" and w == "0px" for t, w in plays), "play is the speaker glyph with no rectangle: %s" % plays
+            assert plays and all(t == "\uf028" and w == "2px" for t, w in plays), "play is the speaker glyph in filo's 2 px outline: %s" % plays
             snap(pg, "thumbs-%d" % width)
             pg.close()
 
