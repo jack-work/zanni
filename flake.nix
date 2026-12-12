@@ -427,7 +427,7 @@
           export HOME=$TMPDIR
           cp -r ${./assets} assets
           cp -r ${./examples} examples
-          python3 ${./test/filo.test.py} examples/filo.html 2>&1 | tee $out
+          python3 ${./test/filo.test.py} examples/filo.html ${./test/fixtures/filo-audio-controls.json} 2>&1 | tee $out
         '';
 
         checks.ordine-view = pkgs.runCommand "zanni-ordine-view-test" {
