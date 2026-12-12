@@ -342,7 +342,16 @@ listening, Stop (the pressed microphone) ends the session and puts the unsent
 words in the box, and a line above names the stop rule ("Sends when: over and
 out", the gateway's default, or the figaro's `system.handsfree.stop`, set with
 `figaro set`). When the gateway says a message was sent the preview empties and
-the turn arrives through the transcript like any other. A refused send, a
+the turn arrives through the transcript like any other.
+
+Each hands-free session is one object in `lib/handsfree.ts`, the only code in
+fig web that asks for the microphone (a row in `web/test/fixtures/mic-owner.json`
+fails on any other caller). It holds the tracks, the AudioContext made in the
+Hands-free tap, the worklet and the socket, and it ends only through its one
+idempotent `dispose(reason)`: Stop, opening another figaro, leaving the view,
+signing out, `pagehide`, the page going hidden, and every server-side end all
+call it. Dispose ends every track and closes the context at once; the socket
+gets `end` and at most one more second to say `sent` or `done`. A refused send, a
 failed decision or a lost connection turns hands-free off with the words in the
 box and the reason in the status line. Hands-free lives in memory only; a reload
 starts with it off. Opening another figaro turns it off.

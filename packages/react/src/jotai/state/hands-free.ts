@@ -2,18 +2,18 @@ import { atom } from "jotai";
 import { sessionUrl } from "../telemetry/session";
 import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { canRecord } from "../lib/mic";
-import { HandsFree, handsFreeSocketUrl, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
+import { HandsFree, handsFreeSocketUrl, type EndReason, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
 import { bootAtom } from "./boot";
 import { draftAtom, holdSpoken, keyOf } from "./composer";
 import { attendedAtom } from "./route";
 
-export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null });
+export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0 });
 export const handsFreeKeyAtom = atom("");
 export const handsFreeSentAtom = atom(0);
 const controller = atom<HandsFree | null>(null);
 
 export function handsFreeLive(state: HandsFreeSnapshot["state"]): boolean {
-  return state === "asking" || state === "listening" || state === "closing";
+  return state === "asking" || state === "listening";
 }
 
 function platformSession(type: "play-and-record" | "auto"): void {
@@ -26,13 +26,11 @@ function platformSession(type: "play-and-record" | "auto"): void {
   }
 }
 
-let opened: AudioContext | null = null;
-
-function leaveOnHide(hf: HandsFree): () => void {
+function watchPage(exit: (reason: EndReason) => void): () => void {
   const hidden = () => {
-    if (document.visibilityState === "hidden") hf.off();
+    if (document.visibilityState === "hidden") exit("hidden");
   };
-  const gone = () => hf.off();
+  const gone = () => exit("pagehide");
   window.addEventListener("pagehide", gone);
   document.addEventListener("visibilitychange", hidden);
   return () => {
@@ -45,42 +43,24 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
   const at = get(attendedAtom);
   let hf = get(controller);
   if (hf && handsFreeLive(hf.snapshot().state)) {
-    hf.off();
+    hf.dispose("stop");
     return;
   }
   if (!at || get(handsFreeAtom).state === "unsupported") return;
-  if (opened) void opened.close().catch(() => {});
-  opened = openAudio();
   if (!hf) {
     const stt = get(bootAtom).sttUrl;
     hf = new HandsFree({
       media: browserMedia(),
+      openAudio,
       open: (target) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, navigator.language || "en-US")).href) as unknown as SocketLike,
-      capture: (stream, onFrame) => {
-        const ctx = opened;
-        opened = null;
-        return captureFrames(stream, onFrame, ctx);
-      },
-      recording: (on) => {
-        platformSession(on ? "play-and-record" : "auto");
-        if (!on && opened) {
-          void opened.close().catch(() => {});
-          opened = null;
-        }
-      },
+      capture: (stream, onFrame, audio) => captureFrames(stream, onFrame, audio as AudioContext),
+      watch: watchPage,
+      recording: (on) => platformSession(on ? "play-and-record" : "auto"),
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
+      now: () => performance.now(),
     });
-    let unhide: (() => void) | null = null;
-    const made = hf;
-    hf.subscribe((snap) => {
-      set(handsFreeAtom, snap);
-      if (handsFreeLive(snap.state) && !unhide) unhide = leaveOnHide(made);
-      if (!handsFreeLive(snap.state) && unhide) {
-        unhide();
-        unhide = null;
-      }
-    });
+    hf.subscribe((snap) => set(handsFreeAtom, snap));
     set(controller, hf);
   }
   const key = keyOf(at.store, at.aria);
@@ -94,8 +74,8 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
   });
 });
 
-export const stopHandsFreeAtom = atom(null, (get) => {
-  get(controller)?.off();
+export const endHandsFreeAtom = atom(null, (get, _set, reason: EndReason) => {
+  get(controller)?.dispose(reason);
 });
 
 export const clearHandsFreeAtom = atom(null, (get) => {

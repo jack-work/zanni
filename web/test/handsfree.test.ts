@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/handsfree-wire.json";
-import { HandsFree, handsFreeSocketUrl, type Capture, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
+import { HandsFree, STALL_MS, handsFreeSocketUrl, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
 
 class FakeSocket implements SocketLike {
   binaryType = "blob";
@@ -27,22 +27,55 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function rig(media: Row["media"], captureMode: Row["capture"]) {
   const recording: boolean[] = [];
-  const live = [{ readyState: "live" }, { readyState: "live" }];
+  const live = [0, 1].map(() => {
+    const on: Record<string, (() => void)[]> = {};
+    const t = {
+      readyState: "live",
+      stop: () => (t.readyState = "ended"),
+      addEventListener: (type: string, fn: () => void) => (on[type] ??= []).push(fn),
+      fire: (type: string) => (on[type] ?? []).forEach((fn) => fn()),
+    };
+    return t;
+  });
+  let clock = 0;
+  const order: string[] = [];
   let captureStops = 0;
   let captured: () => void = () => {};
+  let exit: (reason: EndReason) => void = () => {};
+  let watching = 0;
+  const audioOn: (() => void)[] = [];
+  const audio = { state: "running", closes: 0, fire: () => audioOn.forEach((fn) => fn()) };
   const sockets: FakeSocket[] = [];
-  const timers: (() => void)[] = [];
+  const timers: { fn: () => void; ms: number }[] = [];
   const sent: [number, string][] = [];
   const kept: string[] = [];
   let push: (pcm: ArrayBuffer, level: number) => void = () => {};
   let grant: () => void = () => {};
-  const stream = { getTracks: () => live.map((t) => ({ stop: () => (t.readyState = "ended") })) } as unknown as MediaStream;
+  const stream = { getTracks: () => live } as unknown as MediaStream;
   const asked = new Promise<MediaStream>((resolve, reject) => {
     grant = () => (media === "denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
   });
   asked.catch(() => {});
   const deps: HandsFreeDeps = {
     media: { devices: { getUserMedia: () => asked }, streaming: media !== "unsupported" },
+    openAudio: () => (order.push("openAudio"), {
+      get state() {
+        return audio.state;
+      },
+      close: () => {
+        audio.closes++;
+        audio.state = "closed";
+      },
+      addEventListener: (_type: "statechange", fn: () => void) => audioOn.push(fn),
+    }),
+    watch: (fn) => {
+      exit = fn;
+      watching++;
+      return () => {
+        watching--;
+        exit = () => {};
+      };
+    },
     open: () => {
       const s = new FakeSocket();
       sockets.push(s);
@@ -55,9 +88,10 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       if (captureMode === "slow") return new Promise<Capture>((resolve) => (captured = () => resolve(cap)));
       return Promise.resolve(cap);
     },
-    recording: (on) => recording.push(on),
-    setTimeout: (fn) => {
-      timers.push(fn);
+    recording: (on) => (order.push("recording " + on), recording.push(on)),
+    now: () => clock,
+    setTimeout: (fn, ms) => {
+      timers.push({ fn, ms });
       return timers.length;
     },
     clearTimeout: () => {},
@@ -95,6 +129,13 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       case "cancel":
         hf.cancel();
         return;
+      case "exit":
+        exit(step.reason as EndReason);
+        return;
+      case "again":
+        hf.off();
+        hf.dispose("unmount");
+        return;
       case "captured":
         captured();
         await flush();
@@ -109,7 +150,18 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
         return;
       }
       case "timeout":
-        timers.at(-1)?.();
+        timers.filter((t) => t.ms !== STALL_MS).at(-1)?.fn();
+        return;
+      case "track":
+        live[0]!.fire(step.reason ?? "mute");
+        return;
+      case "context":
+        audio.state = step.reason ?? "interrupted";
+        audio.fire();
+        return;
+      case "stall":
+        clock += step.n ?? 2000;
+        timers.filter((t) => t.ms === STALL_MS).at(-1)?.fn();
         return;
       default:
         throw new Error("unknown step " + step.do);
@@ -132,6 +184,12 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       recording,
       tracks: live.map((t) => t.readyState),
       captureStops,
+      order,
+      audio: audio.state,
+      audioCloses: audio.closes,
+      watching,
+      end: snap.end,
+      ends: snap.ends,
       sockets: sockets.length,
     };
   };

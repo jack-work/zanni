@@ -4,7 +4,7 @@ import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, bootAtom,
-  landAtom, linkAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
+  handsFreeAtom, landAtom, linkAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
@@ -36,6 +36,7 @@ export function App() {
   const attended = useAtomValue(attendedAtom);
   const route = useAtomValue(routeAtom);
   const running = useAtomValue(attendedRunningAtom);
+  const hands = useAtomValue(handsFreeAtom);
   const landing = useAtomValue(bootAtom).landing;
   const land = useSetAtom(landAtom);
   useEffect(() => {
@@ -49,6 +50,9 @@ export function App() {
       data-link={link}
       data-route={kind}
       data-running={running ? "" : undefined}
+      data-hands={hands.state}
+      data-hands-end={hands.end || undefined}
+      data-hands-ends={hands.ends || undefined}
     >
       <StatusBar />
       <div className="fw-body">

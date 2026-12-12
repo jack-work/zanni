@@ -8,7 +8,7 @@ import { linkAtom, runningAtom } from "../state/aria";
 import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
-import { clearHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, stopHandsFreeAtom } from "../state/hands-free";
+import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
@@ -76,7 +76,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const esc = useRef<(() => boolean) | undefined>(undefined);
   const hf = useAtomValue(handsFreeAtom);
   const hfKey = useAtomValue(handsFreeKeyAtom);
-  const stopHands = useSetAtom(stopHandsFreeAtom);
+  const endHands = useSetAtom(endHandsFreeAtom);
   const clearHands = useSetAtom(clearHandsFreeAtom);
   const sentTick = useAtomValue(handsFreeSentAtom);
   const handsLive = handsFreeLive(hf.state);
@@ -121,14 +121,14 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   }, [clearNote, key]);
 
   useEffect(() => {
-    if (handsLive && hfKey !== key) stopHands();
-  }, [handsLive, hfKey, key, stopHands]);
+    if (handsLive && hfKey !== key) endHands("figaro");
+  }, [handsLive, hfKey, key, endHands]);
 
-  useEffect(() => () => stopHands(), [stopHands]);
+  useEffect(() => () => endHands("unmount"), [endHands]);
 
   useEffect(() => {
-    if (handsLive && link === "signedout") stopHands();
-  }, [handsLive, link, stopHands]);
+    if (handsLive && link === "signedout") endHands("signed-out");
+  }, [handsLive, link, endHands]);
 
   useEffect(() => {
     if (!sentTick) return;
@@ -144,7 +144,6 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   useEffect(() => {
     if (hf.state === "asking") setSaid("Hands-free starting.");
     else if (hf.state === "listening") setSaid("Hands-free listening.");
-    else if (hf.state === "closing") setSaid("Hands-free stopping.");
     else if (wasLive.current) setSaid("Hands-free off.");
     const left = wasLive.current && !handsFreeLive(hf.state);
     wasLive.current = handsFreeLive(hf.state);
@@ -181,10 +180,10 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
             {hf.stop.source === "default" && <span className="fw-hands-how"> (default; set yours with figaro set system.handsfree.stop)</span>}
           </p>
         ) : undefined}
-        placeholder={hf.state === "asking" ? "Starting hands-free" : hf.state === "closing" ? "Finishing" : "Listening"}
+        placeholder={hf.state === "asking" ? "Starting hands-free" : "Listening"}
         sendLabel="Send"
         sendGlyph={glyphs.send}
-        command={{ glyph: voiceGlyph || glyphs.send, label: "Stop hands-free", title: "Stop hands-free", pressed: true, onClick: () => stopHands() }}
+        command={{ glyph: voiceGlyph || glyphs.send, label: "Stop hands-free", title: "Stop hands-free", pressed: true, onClick: () => endHands("stop") }}
         running={running}
         inputRef={input}
       />

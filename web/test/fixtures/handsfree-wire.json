@@ -1,5 +1,5 @@
 {
-  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, drop (socket closes), timeout (the last timer fires). expect: the final snapshot, each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls.",
+  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, clear, drop (socket closes), timeout (the last timer fires), exit (the page's pagehide or hidden fires), again (off and dispose called once more), track (a microphone track fires mute or ended), context (the capture AudioContext changes state), stall (time passes with no audio frame and the watchdog fires). expect: the final snapshot (end: the reason the one dispose ran with; ends: how many times it ran), the capture AudioContext's state and closes (audio, audioCloses), page listeners still attached (watching), each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls.",
   "rows": [
     {
       "name": "on, granted and open: listening on message 1, the mic held",
@@ -290,7 +290,7 @@
       }
     },
     {
-      "name": "off stops the mic, sends end and waits; done puts the unsent words in the box",
+      "name": "off releases the mic and the context at once and sends end; the server's done hands back the unsent words and the socket closes",
       "steps": [
         {
           "do": "on"
@@ -333,9 +333,7 @@
       ],
       "expect": {
         "state": "off",
-        "msg": 0,
         "preview": "",
-        "note": "",
         "sent": [],
         "kept": [
           "left over"
@@ -350,11 +348,20 @@
         "recording": [
           true,
           false
-        ]
+        ],
+        "end": "stop",
+        "ends": 1,
+        "audio": "closed",
+        "audioCloses": 1,
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "watching": 0
       }
     },
     {
-      "name": "while closing, partials still show",
+      "name": "if done does not come within a second, the preview goes to the box and the socket closes",
       "steps": [
         {
           "do": "on"
@@ -372,20 +379,71 @@
           }
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half a thought"
+          }
+        },
+        {
           "do": "off"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "kept": [
+          "half a thought"
+        ],
+        "closed": [
+          1000
+        ],
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "before done or the second, the mic is already released and the socket is only draining",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
           "frame": {
             "type": "partial",
             "msg": 1,
-            "text": "the tail"
+            "text": "half"
           }
+        },
+        {
+          "do": "off"
         }
       ],
       "expect": {
-        "state": "closing",
-        "preview": "the tail",
+        "state": "off",
+        "kept": [],
+        "closed": [],
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
         "client": [
           "end"
         ]
@@ -441,7 +499,7 @@
       }
     },
     {
-      "name": "if done never comes, the preview goes to the box when the wait runs out",
+      "name": "off hands the preview to the box without waiting for the server's done",
       "steps": [
         {
           "do": "on"
@@ -1280,7 +1338,7 @@
       }
     },
     {
-      "name": "off ends every track and the capture at once, before the server answers",
+      "name": "off ends every track, the capture and the context at once",
       "steps": [
         {
           "do": "on"
@@ -1302,7 +1360,7 @@
         }
       ],
       "expect": {
-        "state": "closing",
+        "state": "off",
         "tracks": [
           "ended",
           "ended"
@@ -1310,7 +1368,10 @@
         "captureStops": 1,
         "client": [
           "end"
-        ]
+        ],
+        "audio": "closed",
+        "end": "stop",
+        "ends": 1
       }
     },
     {
@@ -1478,7 +1539,7 @@
       }
     },
     {
-      "name": "a capture that fails releases the microphone",
+      "name": "a capture that fails releases the microphone and closes the context made in the tap",
       "capture": "fails",
       "steps": [
         {
@@ -1497,7 +1558,11 @@
         "note": "The microphone is busy or not readable.",
         "closed": [
           1000
-        ]
+        ],
+        "audio": "closed",
+        "audioCloses": 1,
+        "end": "mic",
+        "ends": 1
       }
     },
     {
@@ -1523,6 +1588,587 @@
         "closed": [
           1000
         ]
+      }
+    },
+    {
+      "name": "a hand-off already in flight when off is pressed still counts, and its words do not come back to the box",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "the tail"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "more words"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "the tail"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 2,
+            "text": ""
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "preview": "",
+        "sent": [
+          [
+            1,
+            "the tail"
+          ]
+        ],
+        "kept": [],
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "pagehide ends the session through the one dispose",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "exit",
+          "reason": "pagehide"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "pagehide",
+        "ends": 1,
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "audio": "closed",
+        "client": [
+          "end"
+        ],
+        "closed": [
+          1000
+        ],
+        "watching": 0
+      }
+    },
+    {
+      "name": "the page going hidden ends the session through the one dispose",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "exit",
+          "reason": "hidden"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "hidden",
+        "ends": 1,
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "closed": [
+          1000
+        ],
+        "watching": 0
+      }
+    },
+    {
+      "name": "dispose is idempotent: off and dispose again change nothing",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "again"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "stop",
+        "ends": 1,
+        "audioCloses": 1,
+        "captureStops": 1,
+        "closed": [
+          1000
+        ],
+        "recording": [
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "name": "a server error ends through the one dispose",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "x"
+          }
+        }
+      ],
+      "expect": {
+        "end": "server",
+        "ends": 1,
+        "audio": "closed",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "watching": 0
+      }
+    },
+    {
+      "name": "a dropped socket ends through the one dispose",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "drop"
+        }
+      ],
+      "expect": {
+        "end": "drop",
+        "ends": 1,
+        "audio": "closed",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "watching": 0
+      }
+    },
+    {
+      "name": "no ready ends through the one dispose",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "end": "silent",
+        "ends": 1,
+        "audio": "closed",
+        "watching": 0
+      }
+    },
+    {
+      "name": "a refused microphone ends through the one dispose and closes the context made in the tap",
+      "media": "denied",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "end": "mic",
+        "ends": 1,
+        "audio": "closed",
+        "audioCloses": 1,
+        "watching": 0
+      }
+    },
+    {
+      "name": "the context is made in on() itself, before permission is answered",
+      "steps": [
+        {
+          "do": "on"
+        }
+      ],
+      "expect": {
+        "state": "asking",
+        "audio": "running",
+        "watching": 1
+      }
+    },
+    {
+      "name": "a microphone track muted by the system (an iOS interruption) ends the session",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "cut off"
+          }
+        },
+        {
+          "do": "track",
+          "reason": "mute"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "interrupted",
+        "ends": 1,
+        "note": "Hands-free stopped: the microphone was interrupted.",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "captureStops": 1,
+        "closed": [
+          1000
+        ],
+        "kept": [
+          "cut off"
+        ]
+      }
+    },
+    {
+      "name": "a microphone track ending ends the session",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "track",
+          "reason": "ended"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "interrupted",
+        "ends": 1,
+        "note": "Hands-free stopped: the microphone was interrupted.",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "the capture context leaving running (interrupted) ends the session",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "context",
+          "reason": "interrupted"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "interrupted",
+        "ends": 1,
+        "note": "Hands-free stopped: the microphone was interrupted.",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "the capture context suspended under a running session ends it",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "context",
+          "reason": "suspended"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "interrupted",
+        "ends": 1,
+        "note": "Hands-free stopped: the microphone was interrupted.",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "no audio frame for 1.5 s while capturing ends the session (a frozen clock)",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "stall",
+          "n": 2000
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "interrupted",
+        "ends": 1,
+        "note": "Hands-free stopped: the microphone was interrupted.",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "frames keep the watchdog quiet",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "stall",
+          "n": 1000
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "end": ""
+      }
+    },
+    {
+      "name": "the audio session is set to play-and-record before the context is made",
+      "steps": [
+        {
+          "do": "on"
+        }
+      ],
+      "expect": {
+        "order": [
+          "recording true",
+          "openAudio"
+        ],
+        "audio": "running"
       }
     }
   ],
