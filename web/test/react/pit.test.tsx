@@ -1,6 +1,7 @@
 import { act, createEvent, fireEvent as rtlFireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import slop from "../fixtures/pit-slop.json";
 import { Button, PIT_HALF_MIN, Pit, Sheet, glyphs, pitDetents, pitDim, pitRubber, pitSettle, pitStep, pitStop, type PitFrame, type PitSnap } from "zanni-react";
 
 type StampedInit = PointerEventInit & { timeStamp?: number };
@@ -445,39 +446,37 @@ describe("Pit", () => {
     expect(drawer().hasAttribute("data-dragging")).toBe(false);
   });
 
-  it("waits out a touch slop of 10 px before it takes the drag", () => {
-    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
-    render(<Harness />);
-    const box = screen.getByRole("textbox", { name: "Message" });
-    fireEvent.pointerDown(box, { pointerId: 6, pointerType: "touch", button: 0, isPrimary: true, clientX: 100, clientY: 780, timeStamp: 0 });
-    act(() => {
-      fireEvent.pointerMove(window, { pointerId: 6, clientX: 100, clientY: 771, timeStamp: 30 });
+  for (const row of slop.rows) {
+    it(row.name, async () => {
+      await new Promise((r) => setTimeout(r, 0));
+      Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+      render(<Harness />);
+      const seen: boolean[] = [];
+      if (row.on === "head") {
+        const box = screen.getByRole("textbox", { name: "Message" });
+        fireEvent.pointerDown(box, { pointerId: 6, pointerType: "touch", button: 0, isPrimary: true, clientX: 100, clientY: row.y, timeStamp: 0 });
+        row.moves.forEach((y, i) => {
+          act(() => {
+            fireEvent.pointerMove(window, { pointerId: 6, clientX: 100, clientY: y, timeStamp: 30 * (i + 1) });
+          });
+          seen.push(drawer().hasAttribute("data-dragging"));
+        });
+        fireEvent.pointerUp(window, { pointerId: 6, clientX: 100, clientY: row.moves[row.moves.length - 1]!, timeStamp: 300 });
+      } else {
+        fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+        const list = document.querySelector<HTMLElement>(".zr-pit-body")!;
+        fireEvent.touchStart(list, { touches: [{ clientX: 100, clientY: row.y }] });
+        for (const y of row.moves) {
+          act(() => {
+            fireEvent.touchMove(list, { touches: [{ clientX: 100, clientY: y }] });
+          });
+          seen.push(drawer().hasAttribute("data-dragging"));
+        }
+        fireEvent.touchEnd(list, { touches: [] });
+      }
+      expect(seen).toEqual(row.dragging);
     });
-    expect(drawer().hasAttribute("data-dragging")).toBe(false);
-    act(() => {
-      fireEvent.pointerMove(window, { pointerId: 6, clientX: 100, clientY: 765, timeStamp: 60 });
-    });
-    expect(drawer().hasAttribute("data-dragging")).toBe(true);
-  });
-
-  it("waits out the same 10 px slop on the list, so a tap that rolls a little stays a tap", async () => {
-    await new Promise((r) => setTimeout(r, 0));
-    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
-    render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
-    const list = document.querySelector<HTMLElement>(".zr-pit-body")!;
-    const at = (y: number) => ({ touches: [{ clientX: 100, clientY: y }] });
-    fireEvent.touchStart(list, at(500));
-    act(() => {
-      fireEvent.touchMove(list, at(508));
-    });
-    expect(drawer().hasAttribute("data-dragging")).toBe(false);
-    act(() => {
-      fireEvent.touchMove(list, at(512));
-    });
-    expect(drawer().hasAttribute("data-dragging")).toBe(true);
-    fireEvent.touchEnd(list, { touches: [] });
-  });
+  }
 
   it("leaves a sideways swipe on the head alone", () => {
     render(<Harness />);
