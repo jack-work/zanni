@@ -95,6 +95,34 @@
         "r1",
         "n1"
       ]
+    },
+    {
+      "name": "a leading @ on a word or a field ranks as the bare word",
+      "query": "@ab",
+      "listed": [
+        {
+          "id": "m1",
+          "short": "m1",
+          "mantra": "about"
+        },
+        {
+          "id": "r1",
+          "short": "r1",
+          "roles": [
+            "@ab-seat"
+          ]
+        },
+        {
+          "id": "h1",
+          "short": "h1",
+          "handle": "@ab-lane"
+        }
+      ],
+      "expect": [
+        "h1",
+        "m1",
+        "r1"
+      ]
     }
   ]
 }

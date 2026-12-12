@@ -19,7 +19,8 @@ export interface FindReply {
 }
 
 export function findQuery(text: string): string {
-  return text.trim().replace(/\s+/g, " ").slice(0, FIND_MAX_CHARS).trim();
+  const words = text.trim().split(/\s+/).filter((w) => w.replace(/^@/, "") !== "");
+  return words.join(" ").slice(0, FIND_MAX_CHARS).trim();
 }
 
 export function findParams(query: string, before?: string): FindParams {
@@ -39,21 +40,32 @@ function fold(s: string | undefined): string {
   return (s ?? "").toLowerCase();
 }
 
+function bare(s: string): string {
+  return s.startsWith("@") ? s.slice(1) : s;
+}
+
 export type FindField = "id" | "handle" | "mantra" | "role";
 
 export function matchedBy(row: AriaRow, query: string): FindField | undefined {
-  const terms = fold(query).split(" ").filter(Boolean);
+  const terms = fold(query).split(" ").map(bare).filter(Boolean);
   if (!terms.length) return undefined;
   let best: FindField | undefined;
-  for (const raw of terms) {
-    const t = raw.replace(/^@/, "");
-    const by: FindField | undefined = fold(row.id).startsWith(t) || fold(row.short).startsWith(t) ? "id" : fold(row.handle).includes(raw) ? "handle" : fold(row.mantra).includes(raw) ? "mantra" : (row.roles ?? []).some((r) => fold(r).includes(raw)) ? "role" : undefined;
+  for (const t of terms) {
+    const by: FindField | undefined =
+      bare(fold(row.id)).startsWith(t) || bare(fold(row.short)).startsWith(t)
+        ? "id"
+        : fold(row.handle).includes(t)
+          ? "handle"
+          : fold(row.mantra).includes(t)
+            ? "mantra"
+            : (row.roles ?? []).some((r) => fold(r).includes(t))
+              ? "role"
+              : undefined;
     if (by === undefined) return undefined;
     if (best === undefined || RANK[by] < RANK[best]) best = by;
   }
   return best;
 }
-
 
 export function rankFound(rows: readonly AriaRow[], query: string): AriaRow[] {
   const seen = new Set<string>();

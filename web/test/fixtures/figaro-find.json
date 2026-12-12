@@ -422,6 +422,49 @@
         "controls": true,
         "field": ""
       }
+    },
+    {
+      "name": "a leading @ is ignored on handle and mantra words too, the handle hit first",
+      "type": [
+        "@atlas"
+      ],
+      "expect": {
+        "status": "2 figaros",
+        "found": [
+          "c0ffee01c0ffee01c0ffee01c0ffee01",
+          "7e1a00047e1a00047e1a00047e1a0004"
+        ],
+        "queries": [
+          "@atlas"
+        ]
+      }
+    },
+    {
+      "name": "a query of only @ asks nothing and shows the controls",
+      "type": [
+        "@"
+      ],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "field": "@"
+      }
+    },
+    {
+      "name": "a word of only @ beside real words is left out of the query",
+      "type": [
+        "@ gilt"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "c0ffee02c0ffee02c0ffee02c0ffee02"
+        ],
+        "queries": [
+          "gilt"
+        ]
+      }
     }
   ]
 }
