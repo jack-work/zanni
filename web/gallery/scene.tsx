@@ -97,6 +97,7 @@ async function boot(): Promise<void> {
   store.set(bootAtom, {
     stores: { [STORE]: client },
     store: STORE,
+    audioUrl: "/gallery/none/audio",
     sttUrl: "/gallery/none/stt",
     attachUrl: "/gallery/none/attach",
     mark: head,

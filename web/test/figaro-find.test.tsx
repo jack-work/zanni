@@ -30,7 +30,7 @@ async function attend(r: Row) {
   client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   window.location.hash = "#/desk/" + fixture.attend;
   const store = createStore();
-  store.set(bootAtom, { stores: { desk: client }, store: "desk", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { desk: client }, store: "desk", audioUrl: "audio", sttUrl: "stt", mark: "" });
   render(
     <Provider store={store}>
       <App />

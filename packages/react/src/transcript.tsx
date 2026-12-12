@@ -9,9 +9,11 @@ import { BlockView, Plain } from "./text";
 import { cellLine, keyColumns, rowFull, valueLines } from "./deltas";
 import type { DeltaCell, DeltaRow } from "./nodi-types";
 
+export type TapKind = "input" | "prose";
+
 export interface TranscriptHooks {
-  actions?: (turn: number) => ReactNode;
-  below?: (turn: number) => ReactNode;
+  actions?: (turn: number, playable: boolean, inquiry: boolean) => ReactNode;
+  below?: (kind: TapKind, turn: number) => ReactNode;
   nameOf?: (aria: string) => string;
 }
 
@@ -50,6 +52,9 @@ export function InputView({ input, turn }: { input: InputModel; turn: number }) 
 
 export interface ProseProps {
   item: ProseItem;
+  turn: number;
+  speaking: boolean;
+  spokenChars: number | undefined;
 }
 
 const HOLD_FROM = 2000;
@@ -76,21 +81,22 @@ function useHeldText(text: string, hold: number): string {
 }
 
 export const ProseView = memo(
-  function ProseView({ item }: ProseProps) {
+  function ProseView({ item, turn, speaking, spokenChars }: ProseProps) {
     const state = useRef(nodi.streamState());
     const text = useHeldText(item.text, item.settled ? 0 : holdFor(item.text.length));
     const blocks = useMemo(() => nodi.stream(state.current, text, !item.settled), [text, item.settled]);
     return (
-      <div className="nodi-prose" {...settled(item)}>
+      <div className="nodi-prose" {...settled(item)} {...(speaking ? { "data-speaking": "" } : {})} {...(speaking && spokenChars !== undefined ? { "data-spoken-chars": String(spokenChars) } : {})}>
         <div className="nodi-text">
           {blocks.map((b, i) => (
             <BlockView key={i} block={b} />
           ))}
         </div>
+        <div className="nodi-voice" data-voice-slot={turn + ":" + item.node} />
       </div>
     );
   },
-  (a, b) => a.item.text === b.item.text && a.item.settled === b.item.settled,
+  (a, b) => a.item.text === b.item.text && a.item.settled === b.item.settled && a.speaking === b.speaking && a.spokenChars === b.spokenChars && a.turn === b.turn,
 );
 
 export function ThinkingView({ item }: { item: ThinkingItem }) {
@@ -243,10 +249,18 @@ export function WorkGroup({ items }: { items: Work[] }) {
   );
 }
 
-function ItemView({ item }: { item: Item }) {
+export interface Speaking {
+  readonly turn: number;
+  readonly node: number;
+  readonly chars: number | undefined;
+}
+
+function ItemView({ item, turn, speaking }: { item: Item; turn: number; speaking: Speaking | null }) {
   switch (item.kind) {
-    case "prose":
-      return <ProseView item={item} />;
+    case "prose": {
+      const on = !!speaking && speaking.turn === turn && speaking.node === item.node;
+      return <ProseView item={item} turn={turn} speaking={on} spokenChars={on ? speaking.chars : undefined} />;
+    }
     case "thinking":
       return <ThinkingView item={item} />;
     case "steering":
@@ -260,8 +274,11 @@ function ItemView({ item }: { item: Item }) {
 
 export interface TurnViewProps {
   turn: TurnModel;
+  speaking: Speaking | null;
   fresh: boolean;
 }
+
+const spokenIn = (s: Speaking | null, turn: number): string => (s && s.turn === turn ? s.node + ":" + s.chars : "");
 
 const HEX_NAME = /^@?[0-9a-f]{8,}$/;
 
@@ -356,7 +373,7 @@ const TurnHeading = memo(function TurnHeading({ turn, forkedFrom }: { turn: numb
   );
 });
 
-const TurnTools = memo(function TurnTools({ turn, deltas, open, toggle }: { turn: number; deltas: number; open: boolean; toggle: () => void }) {
+const TurnTools = memo(function TurnTools({ turn, deltas, open, toggle, reply, asked }: { turn: number; deltas: number; open: boolean; toggle: () => void; reply: boolean; asked: boolean }) {
   const hooks = useContext(TranscriptContext);
   return (
     <span className="nodi-turn-tools">
@@ -365,13 +382,14 @@ const TurnTools = memo(function TurnTools({ turn, deltas, open, toggle }: { turn
           {glyphs.delta}
         </button>
       )}
-      {hooks.actions?.(turn)}
+      {hooks.actions?.(turn, reply, asked)}
     </span>
   );
 });
 
-function TurnBody({ turn: m, fresh }: TurnViewProps) {
+function TurnBody({ turn: m, speaking, fresh }: TurnViewProps) {
   const state = m.end ? (m.end.kind === "error" ? "failed" : "ended") : m.open ? "open" : "done";
+  const mine = speaking && speaking.turn === m.turn ? speaking : null;
   const rows = useMemo(() => groupWork(m.items), [m.items]);
   const hooks = useContext(TranscriptContext);
   const [deltasOpen, setDeltasOpen] = useState(false);
@@ -381,13 +399,14 @@ function TurnBody({ turn: m, fresh }: TurnViewProps) {
     <li className="nodi-turn zr-host" data-turn={m.turn} data-state={state} {...(fresh ? { "data-fresh": "" } : {})}>
       <div className="nodi-turn-head">
         <TurnHeading turn={m.turn} forkedFrom={m.forkedFrom} />
-        <TurnTools turn={m.turn} deltas={deltas.length} open={deltasOpen} toggle={toggle} />
+        <TurnTools turn={m.turn} deltas={deltas.length} open={deltasOpen} toggle={toggle} reply={!m.open && m.items.some((i) => i.kind === "prose")} asked={!!m.input && m.input.parts.length > 0} />
       </div>
       {deltasOpen && deltas.length > 0 && <DeltaTable rows={deltas} />}
       <div className="nodi-turn-body">
         {m.input && m.input.parts.length > 0 && <InputView input={m.input} turn={m.turn} />}
-        {m.input && m.input.parts.length > 0 && hooks.below?.(m.turn)}
-        {rows.map((row) => (row.kind === "group" ? <WorkGroup key={row.key} items={row.items} /> : <ItemView key={row.key + row.kind} item={row} />))}
+        {m.input && m.input.parts.length > 0 && hooks.below?.("input", m.turn)}
+        {rows.map((row) => (row.kind === "group" ? <WorkGroup key={row.key} items={row.items} /> : <ItemView key={row.key + row.kind} item={row} turn={m.turn} speaking={mine} />))}
+        {!m.open && m.items.some((i) => i.kind === "prose") && hooks.below?.("prose", m.turn)}
         {m.end &&
           (m.end.kind === "error" ? (
             <p className="nodi-error" {...(fresh ? { role: "alert" } : {})}>
@@ -405,5 +424,5 @@ function TurnBody({ turn: m, fresh }: TurnViewProps) {
 
 export const TurnView = memo(
   TurnBody,
-  (a, b) => a.turn === b.turn && a.fresh === b.fresh,
+  (a, b) => a.turn === b.turn && a.fresh === b.fresh && spokenIn(a.speaking, a.turn.turn) === spokenIn(b.speaking, b.turn.turn),
 );
