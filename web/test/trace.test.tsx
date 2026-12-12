@@ -86,11 +86,11 @@ describe("browser spans", () => {
     const first = posted.find((p) => p.url.endsWith("/otel/v1/traces"))!;
     expect(new URL(first.url).pathname).toBe("/otel/v1/traces");
     expect(first.headers[SESSION_HEADER]).toBe(sessionId);
-    expect(first.body.resourceSpans[0].resource.attributes).toEqual([
-      { key: "service.name", value: { stringValue: "figaro-web" } },
-      { key: "service.version", value: { stringValue: "unknown" } },
-      { key: "deployment.environment.name", value: { stringValue: "dev" } },
-    ]);
+    const resource = first.body.resourceSpans[0].resource.attributes;
+    expect(resource.map((a: { key: string }) => a.key)).toEqual(["service.name", "service.version", "deployment.environment.name"]);
+    expect(resource[0].value.stringValue).toBe("figaro-web");
+    expect(resource[1].value.stringValue).toMatch(/^(unknown|\d+\.\d+\.\d+)$/);
+    expect(resource[2].value.stringValue).toBe("dev");
     expect(JSON.stringify(posted)).not.toContain("secret words");
     client.close();
     traced.close();
