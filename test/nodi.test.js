@@ -123,9 +123,9 @@ async function test(name, fn) {
     assert.strictEqual(nodi.metricsLine(undefined), '');
   });
 
-  await test('sinks: neither nodi nor the speech transport writes server text through an HTML sink or an inline handler', () => {
+  await test('sinks: nodi writes no server text through an HTML sink or an inline handler', () => {
     const root = path.join(__dirname, '..', 'assets');
-    const files = ['nodi/nodi.js', 'figchat/speech.js'];
+    const files = ['nodi/nodi.js'];
     const bad = /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function|setAttribute\(\s*['"](?:on|style)|\.style\.|srcdoc|createContextualFragment|DOMParser/;
     files.forEach((f) => {
       const src = fs.readFileSync(path.join(root, f), 'utf8');

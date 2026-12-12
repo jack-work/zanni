@@ -70,6 +70,10 @@ export function handsFreeFault(code: string, text: string): string {
       return "Hands-free stopped at the length limit.";
     case "bad-request":
       return "Hands-free refused this request.";
+    case "bad-aria":
+      return "Hands-free was given a wrong address for this figaro. Open the figaro again and retry.";
+    case "stop":
+      return "Hands-free could not read this figaro's stop rule.";
     case "send":
       return "The figaro did not take the message; it is in the box.";
     case "decide":
@@ -101,6 +105,7 @@ export class HandsFree {
   private socket: SocketLike | null = null;
   private queue: ArrayBuffer[] = [];
   private closing: unknown;
+  private sentUpTo = 0;
   private sink: HandsFreeSink = { sent() {}, keep() {} };
   private threshold = 0.9;
   private readonly probe: HandsFreeProbe;
@@ -215,6 +220,7 @@ export class HandsFree {
     if (!devices) return;
     this.sink = sink;
     this.queue = [];
+    this.sentUpTo = 0;
     this.set({ ...OFF, state: "asking", msg: 1 });
     this.probe.begin(target);
     this.deps.recording(true);
@@ -231,9 +237,13 @@ export class HandsFree {
     };
     socket.onclose = (ev) => {
       if (token !== this.token) return;
-      this.probe.socketClose({ code: ev?.code ?? 1006, reason: ev?.reason ?? "", wasClean: ev?.wasClean ?? false });
+      const reason = ev?.reason ?? "";
+      this.probe.socketClose({ code: ev?.code ?? 1006, reason, wasClean: ev?.wasClean ?? false });
       const closing = this.current.state === "closing";
-      this.quit(closing ? "" : "Hands-free lost its connection.", closing ? "user" : "drop");
+      this.quit(
+        closing ? "" : /^[a-z][a-z0-9-]{0,31}$/.test(reason) && reason !== "client" ? handsFreeFault(reason, "") : "Hands-free lost its connection.",
+        closing ? "user" : "drop",
+      );
     };
     socket.onerror = () => {};
     devices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(
@@ -314,10 +324,11 @@ export class HandsFree {
         if (msg >= this.current.msg && typeof f.p === "number" && typeof f.ms === "number") this.probe.check(msg, f.p, f.ms, this.threshold);
         return;
       case "sent":
-        if (msg < this.current.msg) return;
+        if (msg <= this.sentUpTo) return;
+        this.sentUpTo = msg;
         this.probe.sent(msg);
         this.sink.sent(msg, text);
-        this.patch({ msg: msg + 1, preview: "" });
+        if (msg >= this.current.msg) this.patch({ msg: msg + 1, preview: "" });
         return;
       case "done":
         this.probe.done(msg);

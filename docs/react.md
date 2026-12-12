@@ -6,7 +6,7 @@ description: zanni-react, the React component package under packages/react. Read
 # zanni-react
 
 One package, one version (the zanni version). `zanni-react` is state-free: components take props and callbacks, peer
-dependency react only. `zanni-react/jotai` binds them to figaro-forms and Jotai: the state atoms, the audio session, mic and voice hub, and the bound components. `zanni-react/styles.css` is the CSS.
+dependency react only. `zanni-react/jotai` binds them to figaro-forms and Jotai: the state atoms and the bound components. `zanni-react/styles.css` is the CSS.
 
 | export | what |
 |---|---|
@@ -57,7 +57,7 @@ Serving contract for the backend (`gateway.spain-upkeep`):
 - `runtime/<version>/` is the same-origin ESM a host without a bundler maps the bare imports to: `react.js` (React, one copy, named exports and a default), `jsx-runtime.js`, `react-dom-client.js` (createRoot, hydrateRoot; it imports `react` and carries no second React), and `figaro-forms-glyphs.js`, built from the same pins as the page's own `package-lock.json`. The files are production builds with no imports among them except react-dom-client's `react`. Served under the same rules as the other directories, at `/zanni/runtime/<version>/`.
 - The route serves nothing else: jotai, figaro-forms (beyond its glyphs) and react-dom's other entries are not in the bundles and not served here.
 
-Externals, resolved by the page's import map (one React per page, one trace and one voice hub):
+Externals, resolved by the page's import map (one React per page and one trace):
 
 | bundle | bare imports it leaves |
 |---|---|
@@ -82,7 +82,7 @@ Styles: link `index.css` of the core beside the page's z2 token and control CSS,
 
 ## zanni-react/jotai
 `AriaView`, `StatusBar`, `BoundPit`, `TurnActions` and the atoms behind them (`bootAtom`,
-`routeAtom`, `rosterAtom`, `composerAtom`, `draftAtom`, `audioSessionAtom`, `micAtom`, `pitViewAtom` and the rest). Needs jotai
+`routeAtom`, `rosterAtom`, `composerAtom`, `draftAtom`, `pitViewAtom` and the rest). Needs jotai
 and figaro-forms 0.14 (both peer dependencies of this entry only). figaro web is `app.tsx`, `main.tsx` and `styles/`: it mounts
 these under `.fw` and styles the `fw-*` hooks. `web/test/react/boundary.test.ts` fails if the root entry imports jotai or
 figaro-forms values, or if shipped code carries a comment.
@@ -100,12 +100,12 @@ Attachments: `lib/attach.ts` (limits, `uploadFile`, the size and kind words) is 
 (`attachmentsAtom`), uploads one file at a time (`addFilesAtom`), and gives `sendAtom` the ids (`readyIdsAtom`, which uploads
 again what the gateway is about to forget). `bootAtom` carries `attachUrl` (`data-attach`, default `attach`).
 
-Voice and trace code is the app's: `jotai/audio` holds `PlayerIsland`, `speech` and `voce` and their types, `jotai/telemetry` holds the session id and the spans, and this entry exports only `configureTraces`, `traceDial` and `sessionUrl` from them.
+Trace code is the app's: `jotai/telemetry` holds the session id and the spans, and this entry exports only `configureTraces`, `traceDial` and `sessionUrl` from them.
 
-Browser spans: `telemetry/trace.ts` makes one root span per user action (`beginAction` or `traced`: send, speak, dictate, fork, attach), service
+Browser spans: `telemetry/trace.ts` makes one root span per user action (`beginAction` or `traced`: send, fork, create, attach), service
 `figaro-web`, attributes `figchat.session`, `figchat.action` and `figaro.aria`, never text, params or URLs. `traceDial` wraps the
-door's dial and stamps the latest action's W3C `traceparent` into `figaro.qua` params; `traceHeaders` does the same for the stt, audio
-key and attach fetches, next to `X-Figchat-Session`. Failures become an error span and a log record carrying only `error.type` and the
+door's dial and stamps the latest action's W3C `traceparent` into `figaro.qua` params; `traceHeaders` does the same for the
+attach fetches, next to `X-Figchat-Session`. Failures become an error span and a log record carrying only `error.type` and the
 status. `configureTraces(base)` (`data-otel`, default `otel`, resolved against the page, so `/chat/otel/v1/traces` and `/v1/logs`)
 batches every 10 s, on `pagehide` and when the page hides (sendBeacon, else keepalive fetch), keeps at most 512 of each, and gives up
 for the page after a 401, 403, 404 or 405. Set `data-otel=""` to turn it off.

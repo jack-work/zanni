@@ -1,31 +1,18 @@
-import { Button, Composer as ZComposer, Glyph, Hints, Tray, attachGlyph, glyphs, voiceGlyph } from "../../index";
+import { Composer as ZComposer, Hints, Tray, attachGlyph, glyphs, voiceGlyph } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Plain, bytes, clock } from "../../index";
+import { memo, useEffect, useMemo, useRef } from "react";
+import { Plain, bytes } from "../../index";
 import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
-import { voiceAtom } from "../state/audio";
-import { micAtom, micToggleAtom, composerFocusAtom } from "../state/mic";
 import { linkAtom, runningAtom } from "../state/aria";
-import { composerAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
+import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
-import { clearHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, stopHandsFreeAtom } from "../state/handsfree";
+import { clearHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, stopHandsFreeAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
 import type { Attended } from "../state/route";
-
-function useNow(period: number | null): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (period === null) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), period);
-    return () => clearInterval(id);
-  }, [period]);
-  return now;
-}
 
 function CommandHints({ line, why, shut, onPick, onShut, onOpen, tab, esc }: { line: string; why: string; shut: boolean; onPick: (item: Candidate) => void; onShut: () => void; onOpen: () => void; tab: { current: (() => void) | undefined }; esc: { current: (() => boolean) | undefined } }) {
   const sources = useAtomValue(commandSourcesAtom);
@@ -73,9 +60,6 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const link = useAtomValue(linkAtom);
   const send = useSetAtom(sendAtom);
   const clearNote = useSetAtom(composerNoteAtom);
-  const mic = useAtomValue(micAtom);
-  const voiceOn = useAtomValue(voiceAtom);
-  const toggleMic = useSetAtom(micToggleAtom);
   const focusTick = useAtomValue(composerFocusAtom);
   const live = link === "live";
   const input = useRef<HTMLTextAreaElement | null>(null);
@@ -146,10 +130,6 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     if (hf.note) clearNote({ key: hfKey, note: hf.note });
   }, [hf.note, hfKey, clearNote]);
 
-  const micNow = useNow(mic.state === "recording" ? 250 : null);
-  const micLabel = mic.state === "recording" ? "Stop " + clock(micNow - mic.began) : mic.state === "transcribing" ? "Wait" : "Record";
-  const micShown = mic.state !== "recording" && mic.state !== "transcribing" && draft ? draft : micLabel;
-
   if (link === "signedout") return <SignedOut />;
 
   if (hands) {
@@ -218,22 +198,6 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
       running={running}
       focusTick={focusTick}
       inputRef={input}
-      field={
-        cmd.on || !voiceOn || mic.state === "unsupported" ? undefined : (
-          <Button
-            variant="outline"
-            className="fw-mic"
-            aria-pressed={mic.state === "recording"}
-            aria-label={micShown === micLabel ? micLabel : micLabel + ": " + micShown}
-            disabled={mic.state === "asking" || mic.state === "transcribing"}
-            onClick={() => toggleMic()}
-          >
-            {voiceGlyph && <Glyph glyph={voiceGlyph} className="fw-mic-glyph" />}
-            <span className="fw-mic-label">{micShown}</span>
-            {mic.state === "recording" && <span className="fw-mic-meter" aria-hidden="true" />}
-          </Button>
-        )
-      }
     />
     <input
       ref={picker}

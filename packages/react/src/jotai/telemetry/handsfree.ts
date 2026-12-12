@@ -293,6 +293,12 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
   }
 
   sent(msg: number): void {
+    if (!this.ids) return;
+    if (this.turn && this.turn.n > msg) {
+      this.turns++;
+      logEvent("INFO", "handsfree.sent", { "handsfree.session": this.session, "handsfree.turn": msg, "figaro.aria": this.aria, "handsfree.send_ms": 0 }, this.ids);
+      return;
+    }
     const t = this.ensureTurn(msg);
     if (!t) return;
     t.sendMs = t.lastPartialAt ? this.since(t.lastPartialAt) : 0;

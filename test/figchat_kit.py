@@ -121,17 +121,6 @@ def draft(pg, text):
         pg.evaluate(DRAFT, text)
 
 
-def voice_on(pg):
-    pg.locator(".zr-pit-knob").focus()
-    pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[role=dialog] .fw-voice")
-    if pg.locator(".fw-voice").get_attribute("aria-pressed") != "true":
-        pg.locator(".fw-voice").click()
-    pg.keyboard.press("Escape")
-    pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
-    pg.wait_for_selector(".zr-compose-row > .fw-mic")
-
-
 def keystrokes(pg, count, gap=25):
     marks = []
     for i in range(count):

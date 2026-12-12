@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there.",
+  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. audioInTap: for each AudioContext the page made, whether the tap's user activation was still live (iOS starts a context made after an await suspended, and it never runs); pulled: the capture chain reaches the destination (WebKit pulls only such nodes). The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there.",
   "setups": [
     { "name": "phone", "engine": "chromium", "viewport": { "width": 390, "height": 844 }, "touch": true },
     { "name": "desktop", "engine": "chromium", "viewport": { "width": 1280, "height": 800 }, "touch": false }
@@ -9,7 +9,7 @@
       "name": "on: the box previews the words, read-only, with no Send and the stop rule under it",
       "script": { "ready": { "type": "ready", "stop": { "text": "over and out", "source": "default" } }, "events": [{ "at": 4, "frame": { "type": "partial", "msg": 1, "text": "check the build" } }] },
       "steps": [{ "do": "on" }, { "do": "until", "key": "preview", "is": "check the build" }, { "do": "shot", "as": "preview" }],
-      "expect": { "hands": true, "preview": "check the build", "readOnly": true, "send": 0, "stop": 1, "rule": "Sends when: over and out (default; set yours with figaro set system.handsfree.stop)" }
+      "expect": { "hands": true, "audioInTap": [true], "pulled": true, "preview": "check the build", "readOnly": true, "send": 0, "stop": 1, "rule": "Sends when: over and out (default; set yours with figaro set system.handsfree.stop)" }
     },
     {
       "name": "a long preview wraps onto several lines instead of running off one",

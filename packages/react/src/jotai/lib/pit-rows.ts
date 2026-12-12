@@ -1,6 +1,6 @@
-import { glyphs, voiceGlyph } from "../../index";
+import { glyphs } from "../../index";
 
-export type PitRowId = "new" | "models" | "outfits" | "state" | "tail-fork" | "fork-at" | "tree" | "recent" | "asks" | "queue" | "voice" | "hands-free";
+export type PitRowId = "new" | "models" | "outfits" | "state" | "tail-fork" | "fork-at" | "tree" | "recent" | "asks" | "queue" | "hands-free";
 export type PitView = "list" | "models" | "outfits" | "state" | "fork-at" | "tree" | "recent" | "asks" | "queue";
 
 export interface PitRowSpec {
@@ -21,7 +21,6 @@ export const PIT_ROWS: readonly PitRowSpec[] = [
   { id: "queue", label: "Queue", glyph: glyphs["pit.queue"], tile: "Queue" },
   { id: "models", label: "Models", glyph: glyphs["pit.models"] },
   { id: "outfits", label: "Outfits", glyph: glyphs["pit.models"] },
-  { id: "voice", label: "Voice", glyph: voiceGlyph, tile: "Voice" },
   { id: "hands-free", label: "Hands-free", glyph: glyphs["audio.play"], tile: "Hands-free" },
 ];
 

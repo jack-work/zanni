@@ -29,6 +29,21 @@ FAKE_MIC = """
     if (ctx.state === 'suspended') await ctx.resume();
     return out.stream;
   };
+  window.__ac = [];
+  window.__pulled = false;
+  const Made = C;
+  const Wrapped = function (opts) {
+    const ctx = new Made(opts);
+    window.__ac.push({ active: !!(navigator.userActivation && navigator.userActivation.isActive) });
+    return ctx;
+  };
+  Wrapped.prototype = Made.prototype;
+  window.AudioContext = Wrapped;
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (to instanceof AudioDestinationNode) window.__pulled = true;
+    return connect.call(this, to, ...rest);
+  };
   if (window.MediaDevices) Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { value: getUserMedia, configurable: true, writable: true });
   if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
 })();
@@ -53,6 +68,8 @@ SCREEN = """() => {
     lines: box && lh ? Math.round(box.clientHeight / lh * 10) / 10 : 0,
     previewLong: hands && !!box && box.value.length > 100,
     sideways: !!box && box.scrollWidth > box.clientWidth + 1,
+    audioInTap: (window.__ac || []).map((a) => a.active),
+    pulled: !!window.__pulled,
     turnText: [...document.querySelectorAll('.nodi-turn')].map((t) => t.textContent).join(' '),
   };
 }"""

@@ -1084,6 +1084,136 @@
       }
     },
     {
+      "name": "a malformed figaro address is named: error bad-aria, then close 1008",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-aria",
+            "text": "the aria query field must be <store>/<32 hex>, with nothing after it"
+          }
+        },
+        {
+          "do": "drop",
+          "code": 1008,
+          "reason": "bad-aria"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free was given a wrong address for this figaro. Open the figaro again and retry.",
+        "kept": []
+      }
+    },
+    {
+      "name": "a close 1008 'bad-aria' with no error frame is named the same",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "drop",
+          "code": 1008,
+          "reason": "bad-aria"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free was given a wrong address for this figaro. Open the figaro again and retry."
+      }
+    },
+    {
+      "name": "a close with a reason that is not a token reads as a lost connection",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "drop",
+          "code": 1011,
+          "reason": "Upstream Went Away"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free lost its connection."
+      }
+    },
+    {
+      "name": "a sent that lands after a clear still reaches the figaro's turn and leaves the next preview alone",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "ship it over and out"
+          }
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 2,
+            "text": "and then"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "ship it over and out"
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "msg": 2,
+        "preview": "and then",
+        "sent": [
+          [
+            1,
+            "ship it over and out"
+          ]
+        ]
+      }
+    },
+    {
       "name": "telemetry, the 12-12 class: the socket opens, no audio frame ever leaves, the server drops it: a silent WARN and an error session",
       "steps": [
         {

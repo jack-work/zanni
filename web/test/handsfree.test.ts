@@ -194,7 +194,6 @@ describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
       const r = rig(row.media, row.context);
       for (const step of row.steps) await r.run(step);
       const got = r.seen() as Record<string, unknown>;
-      if (process.env.HF_DUMP) console.log(JSON.stringify({ row: row.name, events: got.events, turns: got.turns, session: got.session, attrs: got.attrs }));
       const partial = new Set(["attrs", "session"]);
       const picked = Object.fromEntries(Object.keys(row.expect).filter((k) => !partial.has(k)).map((k) => [k, got[k]]));
       expect(picked).toEqual(Object.fromEntries(Object.entries(row.expect).filter(([k]) => !partial.has(k))));
