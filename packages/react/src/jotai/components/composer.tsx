@@ -133,7 +133,8 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
 
   useEffect(() => {
     if (!awaiting || awaiting.key !== key || !handsLive) return;
-    const reply = turns.find((t) => t.turn > awaiting.after);
+    const said = (t: (typeof turns)[number]) => (t.input?.parts ?? []).map((p) => p.text).join(" ").trim();
+    const reply = [...turns].reverse().find((t) => t.turn >= awaiting.after && said(t) === awaiting.text.trim()) ?? turns.find((t) => t.turn > awaiting.after);
     if (reply) speakHands(reply.turn);
   }, [awaiting, key, handsLive, turns, speakHands]);
 

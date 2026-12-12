@@ -12,7 +12,7 @@ import { turnsAtom } from "./aria";
 export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0 });
 export const handsFreeKeyAtom = atom("");
 export const handsFreeSentAtom = atom(0);
-export const handsFreeAwaitAtom = atom<{ key: string; after: number } | null>(null);
+export const handsFreeAwaitAtom = atom<{ key: string; after: number; text: string } | null>(null);
 const controller = atom<HandsFree | null>(null);
 
 export function handsFreeLive(state: HandsFreeSnapshot["state"]): boolean {
@@ -71,10 +71,10 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
   const key = keyOf(at.store, at.aria);
   set(handsFreeKeyAtom, key);
   hf.on(key, {
-    sent: () => {
+    sent: (_msg, text) => {
       set(handsFreeSentAtom, (n) => n + 1);
       const turns = get(turnsAtom(at.client, at.aria));
-      set(handsFreeAwaitAtom, { key, after: turns.reduce((m, t) => Math.max(m, t.turn), -1) });
+      set(handsFreeAwaitAtom, { key, text, after: turns.reduce((m, t) => Math.max(m, t.turn), -1) });
     },
     keep: (text) => {
       holdSpoken(key);
