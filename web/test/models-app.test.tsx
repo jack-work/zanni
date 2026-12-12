@@ -32,7 +32,7 @@ async function attend(o: { forms?: Record<string, unknown>; denied?: Record<stri
   client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
   render(
     <Provider store={store}>
       <App />

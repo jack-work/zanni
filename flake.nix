@@ -8,10 +8,6 @@
       url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=refs/tags/v0.24.8&rev=182db7b7e2555e84bd96bf1ccff9f671beeef978";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    figaro-forms-paced = {
-      url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=lane/fake-speech-paced&rev=e2fdb9296fbd0e81b6bca7e8f9819dd2c0e374f1";
-      flake = false;
-    };
   };
 
   outputs =
@@ -20,7 +16,6 @@
       nixpkgs,
       flake-utils,
       figaro-forms,
-      figaro-forms-paced,
       ...
     }:
     let
@@ -132,11 +127,6 @@
             rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel || pkgs.lib.hasPrefix "/test/fixtures" rel
               || (builtins.elem top ([ "web" "packages" "assets" "bin" "examples" ] ++ extra) && !(builtins.elem base [ "node_modules" "dist" ]));
         };
-        speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
-          mkdir $out
-          cp ${figaro-forms-paced}/packages/bridge/test/fake-speech.ts $out/
-          ln -s ${gateway}/lib/node_modules $out/node_modules
-        '';
       in
       {
         packages.default = pkgs.stdenv.mkDerivation {
@@ -641,7 +631,6 @@
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
             export FIGFUZZ_GATEWAY=${gateway}/bin/figaro-gateway
-            export FIGFUZZ_SPEECH_KIT=${speechKit}
             export PATH=${pkgs.nodejs}/bin:$PATH
             bundle=${self.packages.${system}.figchat-shell}
             exec ${fuzzPython}/bin/python ${./.}/test/fuzz/fuzz.py "$bundle" "$@"
@@ -658,7 +647,6 @@
             export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; }}
             export FIGFUZZ_GATEWAY=${gateway}/bin/figaro-gateway
-            export FIGFUZZ_SPEECH_KIT=${speechKit}
             export PYTHONDONTWRITEBYTECODE=1
             export PATH=${pkgs.nodejs}/bin:${benchPython}/bin:$PATH
             export BUNDLE=${self.packages.${system}.figchat-shell}
@@ -678,7 +666,7 @@
               python3 bench/figchat_bench.py "$BUNDLE" --sha ${self.shortRev or self.dirtyShortRev or "dirty"} --out "$work/result.json" || rc=$?
               python3 bench/check.py "$work/result.json" bench/budgets.json || rc=$?
               python3 test/fuzz/regress/run.py "$BUNDLE" || rc=$?
-              for c in composer gestures network audio paced scale scroll drawer keyboard standalone; do
+              for c in composer gestures network scale scroll drawer keyboard standalone; do
                 python3 test/fuzz/fuzz.py "$BUNDLE" --campaign $c --seed 1 --runs 2 --steps 25 --no-shrink --regress-dir "$work/found" || rc=$?
               done
               python3 test/timing.py "$work/timings.jsonl" "''${ZANNI_PERF_OUT:-$OLDPWD}/zanni-timings.json"

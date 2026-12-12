@@ -57,9 +57,8 @@ Only one player sounds at a time: starting one pauses or stops the other.
   samples are loud noise) and the stored copy is still offered after `end`.
 - The context is asked for at 24 kHz so frames are not resampled one by one;
   a browser that refuses gets its default rate and resamples.
-- voce does not touch `navigator.audioSession`. The page owns it (figaro web's
-  audio session machine sets `playback`, or `play-and-record` while hands-free or
-  the mic is on), so the ringer switch of an iPhone does not silence WebAudio.
+- voce does not touch `navigator.audioSession`. The page owns it: a page that
+  sets `playback` keeps the ringer switch of an iPhone from silencing WebAudio.
 
 ## States
 
@@ -87,6 +86,4 @@ size: 64 px button, thicker bar, larger thumb.
 ## Checks
 
 `node test/voce.test.js` covers PCM decoding (odd lengths refused), the
-schedule against a fake context and the state table. `test/figchat.test.py`
-plays a spoken reply through the PCM path with `MediaSource` removed from the
-window, listens for the signal on an analyser, and drives the scrubber.
+schedule against a fake context and the state table.

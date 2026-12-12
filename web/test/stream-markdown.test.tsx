@@ -5,7 +5,7 @@ import { nodi, ProseView } from "zanni-react";
 const reply = "# Findings\n\nThe cause is a stale cursor.\n\n- read backward\n- follow live\n\n```go\nfmt.Println(1)\n```\n\n| file | lines | note |\n|------|------:|:----:|\n| a.go | 12 | ok |\n| b.go | 7 | slow |\n\nThat is all.\n";
 
 const item = (text: string, settled: boolean) => ({ key: "t", kind: "prose" as const, node: 0, text, settled });
-const view = (text: string, settled: boolean) => <ProseView item={item(text, settled)} turn={1} speaking={false} spokenChars={undefined} />;
+const view = (text: string, settled: boolean) => <ProseView item={item(text, settled)} />;
 const blockEls = () => [...document.querySelectorAll(".nodi-text > *")];
 
 afterEach(() => {
