@@ -157,6 +157,12 @@ function fullButton(): HTMLButtonElement {
     map?.scheduleFit();
   };
   document.addEventListener("fullscreenchange", () => set(document.fullscreenElement != null));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !on() || document.fullscreenElement) return;
+    if (openCard()) return;
+    e.preventDefault();
+    set(false);
+  });
   button.addEventListener("click", () => {
     if (!native()) return set(!on());
     if (document.fullscreenElement) void document.exitFullscreen();
