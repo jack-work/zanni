@@ -1,0 +1,35 @@
+{
+  "about": "examples/themes.html: every component specimen in every theme and scheme. Each row is a piece of text the reader must read; its rendered colour against the ground it sits on must meet min (WCAG 2 ratio).",
+  "page": "examples/themes.html",
+  "themes": ["band", "figaro", "registro", "tree"],
+  "schemes": ["light", "dark"],
+  "grounds": {
+    "tree": { "light": "rgb(238, 241, 227)", "dark": "rgb(15, 26, 18)" },
+    "registro": { "light": "rgb(246, 237, 226)", "dark": "rgb(26, 13, 15)" }
+  },
+  "rows": [
+    { "part": "panel", "what": "panel heading", "selector": "[data-part=panel] h2", "min": 4.5 },
+    { "part": "panel", "what": "stamp", "selector": "[data-part=panel] .z2-stamp", "min": 4.5 },
+    { "part": "panel", "what": "KPI label", "selector": "[data-part=panel] .z2-kpi .z2-kl", "min": 4.5 },
+    { "part": "panel", "what": "KPI value", "selector": "[data-part=panel] .z2-kpi .z2-kv", "min": 4.5 },
+    { "part": "panel", "what": "KPI note", "selector": "[data-part=panel] .z2-kpi .z2-kn", "min": 4.5 },
+    { "part": "panel", "what": "KPI value past its line", "selector": "[data-part=panel] .z2-kpi.warn .z2-kv", "min": 4.5 },
+    { "part": "panel", "what": "KPI value failing", "selector": "[data-part=panel] .z2-kpi.bad .z2-kv", "min": 4.5 },
+    { "part": "table", "what": "table heading", "selector": "[data-part=table] th", "min": 4.5 },
+    { "part": "table", "what": "table cell", "selector": "[data-part=table] td", "min": 4.5 },
+    { "part": "capacity", "what": "pressed segment", "selector": "[data-part=capacity] .z2-seg-b[aria-checked=true]", "min": 4.5 },
+    { "part": "capacity", "what": "segment", "selector": "[data-part=capacity] .z2-seg-b[aria-checked=false]", "min": 4.5 },
+    { "part": "capacity", "what": "fresh", "selector": "[data-part=capacity] [data-state=fresh]", "min": 4.5 },
+    { "part": "capacity", "what": "stale", "selector": "[data-part=capacity] [data-state=stale]", "min": 4.5 },
+    { "part": "capacity", "what": "error", "selector": "[data-part=capacity] [data-state=error]", "min": 4.5 },
+    { "part": "sitenav", "what": "site mark", "selector": "[data-part=sitenav] .sitenav-mark", "min": 4.5 },
+    { "part": "sitenav", "what": "site link", "selector": "[data-part=sitenav] .sitenav-links a", "min": 4.5 },
+    { "part": "stilo", "what": "selected tab", "selector": "[data-part=stilo] .stilo-tab[aria-selected=true]", "min": 4.5 },
+    { "part": "stilo", "what": "tab", "selector": "[data-part=stilo] .stilo-tab[aria-selected=false]", "min": 4.5 },
+    { "part": "stilo", "what": "empty preview", "selector": "[data-part=stilo] .stilo-empty", "min": 4.5 },
+    { "part": "scriba", "what": "prose", "selector": "[data-part=scriba] p", "min": 4.5 },
+    { "part": "scriba", "what": "link", "selector": "[data-part=scriba] a", "min": 4.5 },
+    { "part": "scriba", "what": "code", "selector": "[data-part=scriba] code", "min": 4.5 },
+    { "part": "scriba", "what": "quote", "selector": "[data-part=scriba] blockquote", "min": 4.5 }
+  ]
+}

@@ -451,6 +451,7 @@
           cp -r ${./assets} assets
           cp -r ${./examples} examples
           python3 ${./test/ordine-view.test.py} examples/ordine.html 2>&1 | tee $out
+          python3 ${./test/ordine-phone.test.py} examples/ordine.html ${./test/fixtures/ordine-phone.json} 2>&1 | tee -a $out
         '';
 
         checks.proscenio = pkgs.runCommand "zanni-proscenio-test" {
@@ -505,6 +506,19 @@
           cp -r ${./assets} assets
           cp -r ${./examples} examples
           python3 ${./test/registro.test.py} examples/registro.html 2>&1 | tee $out
+        '';
+
+        checks.themes = pkgs.runCommand "zanni-themes-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          set -o pipefail
+          export HOME=$TMPDIR
+          cp -r ${./assets} assets
+          cp -r ${./examples} examples
+          python3 ${./test/themes.test.py} . ${./test/fixtures/themes.json} 2>&1 | tee $out
         '';
 
         checks.tips = pkgs.runCommand "zanni-tips-test" {

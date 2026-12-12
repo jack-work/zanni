@@ -3,7 +3,10 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const albero = require("../../assets/albero/albero.js") as { mount(doc: Document, options?: object): any };
+const albero = require("../../assets/albero/albero.js") as {
+  mount(doc: Document, options?: object): any;
+  reframe(change: object): string;
+};
 const strati = require("../../assets/strati/strati.js") as { mergeSegments(edges: object[]): object[] };
 interface CardCase {
   readonly name: string;
@@ -29,21 +32,36 @@ interface FocusCase {
 interface FitCase {
   readonly name: string;
   readonly viewport: { width: number; height: number };
-  readonly options: Record<string, number>;
-  readonly graph: { width: number; height: number; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
-  readonly opens: { zoom: string; whole: boolean };
+  readonly options: Record<string, number | string | object>;
+  readonly media?: Record<string, boolean>;
+  readonly graph: { width: number; height: number; groups?: object[]; labels?: object[]; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
+  readonly opens: { zoom: string; whole: boolean; fill: boolean; bent: boolean; regions: number };
 }
 
-const { cards, lines, focus, fit } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as {
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+interface CameraCase {
+  readonly name: string;
+  readonly change?: Record<string, unknown>;
+  readonly mounted?: { from: Size; to: Size };
+  readonly camera: "keep" | "fit";
+}
+
+const { cards, lines, focus, fit, camera } = JSON.parse(readFileSync("test/fixtures/albero.json", "utf8")) as {
   cards: CardCase[];
   lines: LineCase[];
   focus: FocusCase[];
   fit: FitCase[];
+  camera: CameraCase[];
 };
 const lente = require("../../assets/albero/lente.js") as { create(options?: object): object };
 
+let media: Record<string, boolean> = {};
 beforeAll(() => {
-  window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: media[q] ?? false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class { observe() {} disconnect() {} };
 });
 
@@ -100,9 +118,11 @@ describe("albero keeps keyboard focus on the card it was on when it redraws", ()
 });
 
 describe("albero's first fit through the lens", () => {
-  it.each(fit)("$name", ({ viewport, options, graph, opens }) => {
+  it.each(fit)("$name", ({ viewport, options, media: matching, graph, opens }) => {
+    media = matching ?? {};
     (globalThis as unknown as { lente: unknown }).lente = lente;
-    const map = albero.mount(document, { ...options, lens: lente.create() });
+    const inset = (options as { inset?: object }).inset;
+    const map = albero.mount(document, { ...options, ...(inset ? { inset: () => inset } : {}), lens: lente.create() });
     Object.defineProperty(map.viewport, "clientWidth", { value: viewport.width });
     Object.defineProperty(map.viewport, "clientHeight", { value: viewport.height });
     map.show(graph);
@@ -111,15 +131,49 @@ describe("albero's first fit through the lens", () => {
     map.bend();
     const camera = /translate\(([-\d.e]+)px, ?([-\d.e]+)px\) scale\(([-\d.e]+)\)/.exec(map.scene.style.transform)!.slice(1).map(Number);
     const [px, py, zoom] = camera as [number, number, number];
+    const bent = [...map.cards.children].some((n) => (n as HTMLElement).style.transform !== "");
     const whole = graph.nodes.every((b) => {
       const n = map.cards.querySelector(`[data-role="${b.id}"]`) as HTMLElement;
       const bent = /translate\(([-\d.e]+)px, ?([-\d.e]+)px\) scale\(([-\d.e]+)\)/.exec(n.style.transform);
       const [tx, ty, s] = bent ? bent.slice(1).map(Number) : [0, 0, 1];
       const cx = px + (b.x + b.width / 2 + tx!) * zoom, cy = py + (b.y + b.height / 2 + ty!) * zoom;
       const hx = (b.width / 2) * s! * zoom, hy = (b.height / 2) * s! * zoom;
-      return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height;
+      return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height - ((inset as { bottom?: number } | undefined)?.bottom ?? 0);
     });
-    expect({ zoom: map.controls[1].textContent, whole }).toEqual(opens);
+    const scene = map.scene.firstElementChild as HTMLElement;
+    const regions = [...scene.children].filter((n) => (n as HTMLElement).style.transform !== "").length;
+    expect({ zoom: map.controls[1].textContent, whole, fill: map.viewport.classList.contains("ordine-fill"), bent, regions }).toEqual(opens);
     map.detach();
+  });
+});
+
+describe("albero keeps or refits the camera after a change", () => {
+  it.each(camera)("$name", ({ change, mounted, camera: want }) => {
+    if (change) {
+      expect(albero.reframe(change)).toBe(want);
+      return;
+    }
+    const seen: (() => void)[] = [];
+    (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      constructor(fn: () => void) { seen.push(fn); }
+      observe() {}
+      disconnect() {}
+    };
+    let size = mounted!.from;
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = ((fn: FrameRequestCallback) => { fn(0); return 1; }) as typeof raf;
+    const map = albero.mount(document, { fill: true, minFit: 0.5, wholeFit: 0.2 });
+    Object.defineProperty(map.viewport, "clientWidth", { get: () => size.width });
+    Object.defineProperty(map.viewport, "clientHeight", { get: () => size.height });
+    const nodes = [0, 1, 2, 3].map((i) => ({ id: "c0de-" + i, kind: "lead", x: i * 260, y: i * 200, width: 236, height: 164 }));
+    map.show({ width: 1040, height: 800, nodes, edges: [], segments: [], junctions: [], groups: [], labels: [] });
+    map.drawCards(null, { node: (box: { id: string }) => map.card({ id: box.id, title: box.id, line: "", onPick: () => {} }, box) });
+    seen.forEach((fn) => fn());
+    const before = map.scene.style.transform;
+    size = mounted!.to;
+    seen.forEach((fn) => fn());
+    expect(map.scene.style.transform === before ? "keep" : "fit").toBe(want);
+    map.detach();
+    window.requestAnimationFrame = raf;
   });
 });

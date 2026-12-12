@@ -1,9 +1,25 @@
 {
-  "about": "Every theme property (--z-* and --accent-ink) a themed component reads, and does not declare itself, must be declared by each theme it wears; a read listed as optional must carry a fallback. One row per consumer: its stylesheet (a path from web/, or inline css), the themes it wears, the optional reads, and the reads expected missing.",
+  "about": "Every theme property (--z-* and --accent-ink) a themed component reads, and does not declare itself, must be declared by each theme it wears; a read listed as optional must carry a fallback. A rule that re-declares the first role of a pair (a stage that swaps the fill) re-declares the second too, or text in it keeps the page's colour. One row per consumer: its stylesheet (a path from web/, or inline css), the themes it wears, the optional reads, and the reads expected missing.",
+  "pairs": [["--z-accent", "--accent-ink"]],
   "rows": [
-    { "name": "ordine under registro and tree", "css": "../assets/ordine/ordine.css", "themes": ["registro", "tree"], "optional": ["--z-card", "--z-radius-2"], "missing": [] },
-    { "name": "the family tree page", "css": "src/tree/tree.css", "themes": ["tree"], "optional": [], "missing": [] },
-    { "name": "a role no theme declares is named", "inline": ".x { color: var(--z-nope); background: var(--z-ground); }", "themes": ["registro", "tree"], "optional": [], "missing": ["--z-nope"] },
-    { "name": "an optional read without a fallback is named", "inline": ".x { background: var(--z-card); }", "themes": ["tree"], "optional": ["--z-card"], "missing": ["--z-card"] }
+    {"name": "ordine under registro and tree", "css": "../assets/ordine/ordine.css", "themes": ["registro", "tree"], "optional": ["--z-card", "--z-radius-2"], "missing": []},
+    {"name": "the family tree page", "css": "src/tree/tree.css", "themes": ["tree"], "optional": [], "missing": []},
+    {"name": "stilo under every theme", "css": "../assets/stilo/stilo.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "scriba under every theme", "css": "../assets/scriba/scriba.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "sitenav under every theme", "css": "../assets/sitenav/sitenav.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "glyphmark under every theme", "css": "../assets/glyphmark/glyphmark.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "bacchetta under every theme", "css": "../assets/bacchetta/bacchetta.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "filo under every theme", "css": "../assets/filo/filo.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "proscenio under every theme", "css": "../assets/proscenio/proscenio.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "nodi under every theme", "css": "../assets/nodi/nodi.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "voce under every theme", "css": "../assets/voce/voce.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "zanni-react under every theme", "css": "../packages/react/src/zanni-react.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "fig web under every theme", "css": "src/styles/app.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "order under every theme", "css": "src/order/order.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "order frame under every theme", "css": "src/order/frame.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
+    {"name": "the Scope look under every theme", "css": "../assets/v2/z2-registro.css", "themes": ["band", "figaro", "registro", "tree"], "optional": ["--z-sticky-h"], "missing": []},
+    {"name": "a role no theme declares is named", "inline": ".x { color: var(--z-nope); background: var(--z-ground); }", "themes": ["registro", "tree"], "optional": [], "missing": ["--z-nope"]},
+    {"name": "a stage that swaps the fill and not the text colour is named", "inline": ".stage { --z-accent: var(--z-graph-accent); } .x { color: var(--accent-ink); }", "themes": ["tree"], "optional": [], "missing": ["unpaired --z-accent"]},
+    {"name": "an optional read without a fallback is named", "inline": ".x { background: var(--z-card); }", "themes": ["tree"], "optional": ["--z-card"], "missing": ["--z-card"]}
   ]
 }

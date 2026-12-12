@@ -4,6 +4,7 @@ import { webSocketDial } from "figaro-forms";
 import { endpointUrl, edgeSession, sessionProbe } from "figaro-forms/auth";
 import head from "../../assets/parla/figaro-head.png";
 import "./styles/index.css";
+import "./look/wear";
 import { App } from "./app";
 import { TailClient, bootAtom, configureTraces, sessionUrl, traceDial } from "zanni-react/jotai";
 
