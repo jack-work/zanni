@@ -4,11 +4,11 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Plain, bytes } from "../../index";
 import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
-import { linkAtom, runningAtom } from "../state/aria";
+import { linkAtom, runningAtom, turnsAtom } from "../state/aria";
 import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
-import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom } from "../state/hands-free";
+import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeAwaitAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
@@ -78,6 +78,10 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const hfKey = useAtomValue(handsFreeKeyAtom);
   const endHands = useSetAtom(endHandsFreeAtom);
   const clearHands = useSetAtom(clearHandsFreeAtom);
+  const stopReading = useSetAtom(stopReadingAtom);
+  const speakHands = useSetAtom(speakHandsFreeAtom);
+  const awaiting = useAtomValue(handsFreeAwaitAtom);
+  const turns = useAtomValue(turnsAtom(client, aria));
   const sentTick = useAtomValue(handsFreeSentAtom);
   const handsLive = handsFreeLive(hf.state);
   const hands = handsLive && hfKey === key;
@@ -127,6 +131,12 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   useEffect(() => () => endHands("unmount"), [endHands]);
 
   useEffect(() => {
+    if (!awaiting || awaiting.key !== key || !handsLive) return;
+    const reply = turns.find((t) => t.turn > awaiting.after);
+    if (reply) speakHands(reply.turn);
+  }, [awaiting, key, handsLive, turns, speakHands]);
+
+  useEffect(() => {
     if (handsLive && link === "signedout") endHands("signed-out");
   }, [handsLive, link, endHands]);
 
@@ -144,6 +154,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   useEffect(() => {
     if (hf.state === "asking") setSaid("Hands-free starting.");
     else if (hf.state === "listening") setSaid("Hands-free listening.");
+    else if (hf.state === "speaking") setSaid("Reading the reply.");
     else if (wasLive.current) setSaid("Hands-free off.");
     const left = wasLive.current && !handsFreeLive(hf.state);
     wasLive.current = handsFreeLive(hf.state);
@@ -173,14 +184,18 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
         readOnly
         noSend
         mode="hands-free"
-        attach={{ glyph: glyphs.dead, label: "Clear", title: "Drop these words and keep listening", disabled: hf.state !== "listening" || !hf.preview, onClick: () => clearHands() }}
-        hints={hf.stop ? (
+        attach={hf.state === "speaking"
+          ? { glyph: glyphs.dead, label: "Stop reading", title: "Stop reading the reply and listen again", onClick: () => stopReading() }
+          : { glyph: glyphs.dead, label: "Clear", title: "Drop these words and keep listening", disabled: hf.state !== "listening" || !hf.preview, onClick: () => clearHands() }}
+        hints={hf.sending ? (
+          <p className="fw-hands-rule" data-sending="">Sending</p>
+        ) : hf.stop ? (
           <p className="fw-hands-rule" data-source={hf.stop.source}>
             Sends when: <Plain text={hf.stop.text} />
             {hf.stop.source === "default" && <span className="fw-hands-how"> (default; set yours with figaro set system.handsfree.stop)</span>}
           </p>
         ) : undefined}
-        placeholder={hf.state === "asking" ? "Starting hands-free" : "Listening"}
+        placeholder={hf.state === "asking" ? "Starting hands-free" : hf.state === "speaking" ? "Paused while reading" : "Listening"}
         sendLabel="Send"
         sendGlyph={glyphs.send}
         command={{ glyph: voiceGlyph || glyphs.send, label: "Stop hands-free", title: "Stop hands-free", pressed: true, onClick: () => endHands("stop") }}

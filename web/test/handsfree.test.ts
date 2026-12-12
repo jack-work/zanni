@@ -20,7 +20,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string };
+type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; level?: number };
 type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -46,7 +46,9 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
   const audioOn: (() => void)[] = [];
   const audio = { state: "running", closes: 0, fire: () => audioOn.forEach((fn) => fn()) };
   const sockets: FakeSocket[] = [];
-  const timers: { fn: () => void; ms: number }[] = [];
+  const timers: { fn: () => void; ms: number; due: number; gone: boolean }[] = [];
+  const says: FakeSocket[] = [];
+  const play = { ticks: [] as number[], scheduled: 0, stops: 0, closes: 0 };
   const sent: [number, string][] = [];
   const kept: string[] = [];
   let push: (pcm: ArrayBuffer, level: number) => void = () => {};
@@ -81,6 +83,22 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       sockets.push(s);
       return s;
     },
+    openPlayback: () => ({
+      outputLatencyMs: 20,
+      now: () => clock,
+      schedule: (pcm, rate, at) => {
+        play.scheduled++;
+        return at + (pcm.byteLength / 2 / rate) * 1000;
+      },
+      tick: (at) => play.ticks.push(Math.round(at)),
+      stop: () => play.stops++,
+      close: () => play.closes++,
+    }),
+    openSay: () => {
+      const s = new FakeSocket();
+      says.push(s);
+      return s;
+    },
     capture: (_s, onFrame) => {
       push = onFrame;
       const cap: Capture = { stop: () => captureStops++ };
@@ -91,10 +109,13 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
     recording: (on) => (order.push("recording " + on), recording.push(on)),
     now: () => clock,
     setTimeout: (fn, ms) => {
-      timers.push({ fn, ms });
+      timers.push({ fn, ms, due: clock + ms, gone: false });
       return timers.length;
     },
-    clearTimeout: () => {},
+    clearTimeout: (id) => {
+      const t = timers[(id as number) - 1];
+      if (t) t.gone = true;
+    },
   };
   const hf = new HandsFree(deps);
   const sock = () => sockets[0];
@@ -115,7 +136,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
         return;
       }
       case "frames":
-        for (let i = 0; i < (step.n ?? 1); i++) push(new ArrayBuffer(1280), 0.5);
+        for (let i = 0; i < (step.n ?? 1); i++) push(new Uint8Array(1280).fill(1).buffer, 0.5);
         return;
       case "say":
         sock()?.onmessage?.({ data: JSON.stringify(step.frame) });
@@ -149,8 +170,47 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
         s.onclose?.(step.code === undefined ? undefined : { code: step.code, reason: step.reason ?? "" });
         return;
       }
-      case "timeout":
-        timers.filter((t) => t.ms !== STALL_MS).at(-1)?.fn();
+      case "timeout": {
+        const t = timers.filter((x) => x.ms !== STALL_MS && !x.gone).at(-1);
+        if (t) {
+          t.gone = true;
+          t.fn();
+        }
+        return;
+      }
+      case "advance": {
+        const until = clock + (step.n ?? 0);
+        for (;;) {
+          const next = timers.filter((x) => !x.gone && x.ms !== STALL_MS && x.due <= until).sort((a, b) => a.due - b.due)[0];
+          if (!next) break;
+          clock = Math.max(clock, next.due);
+          next.gone = true;
+          next.fn();
+        }
+        clock = until;
+        return;
+      }
+      case "level":
+        for (let i = 0; i < (step.n ?? 1); i++) push(new Uint8Array(1280).fill(1).buffer, step.level ?? 0);
+        return;
+      case "speak":
+        hf.speak(step.turn ?? 0);
+        return;
+      case "stopreading":
+        hf.stopReading();
+        return;
+      case "sayopen": {
+        const s = says[0]!;
+        s.readyState = 1;
+        s.onopen?.();
+        return;
+      }
+      case "saytext":
+        says[0]?.onmessage?.({ data: JSON.stringify(step.frame) });
+        return;
+      case "chunk":
+        says[0]?.onmessage?.({ data: new ArrayBuffer(Math.round(((step.n ?? 1000) * 24000 * 2) / 1000)) });
+        return;
         return;
       case "track":
         live[0]!.fire(step.reason ?? "mute");
@@ -184,6 +244,14 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       recording,
       tracks: live.map((t) => t.readyState),
       captureStops,
+      says: says.length,
+      sayClient: (says[0]?.sent ?? []).filter((x): x is string => typeof x === "string").map((x) => JSON.parse(x) as Record<string, unknown>),
+      sayClosed: says[0]?.closed ?? [],
+      play,
+      clientFrames: (s?.sent ?? []).filter((x): x is string => typeof x === "string").map((x) => JSON.parse(x) as Record<string, unknown>),
+      zeroFrames: (s?.sent ?? []).filter((x): x is ArrayBuffer => typeof x !== "string").filter((b) => new Uint8Array(b).every((v) => v === 0)).length,
+      sending: snap.sending,
+      tailMs: snap.tailMs,
       order,
       audio: audio.state,
       audioCloses: audio.closes,
