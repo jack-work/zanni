@@ -186,6 +186,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
       {voice}
       <HandsFreeReplies attended={attended} />
       <ZComposer
+        key="hands-free"
         className="fw-composer fw-hands-free"
         label="Hands-free transcript"
         value={hf.preview}
