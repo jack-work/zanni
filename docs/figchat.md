@@ -351,7 +351,22 @@ Hands-free tap, the worklet and the socket, and it ends only through its one
 idempotent `dispose(reason)`: Stop, opening another figaro, leaving the view,
 signing out, `pagehide`, the page going hidden, and every server-side end all
 call it. Dispose ends every track and closes the context at once; the socket
-gets `end` and at most one more second to say `sent` or `done`. A refused send, a
+gets `end` and at most one more second to say `sent` or `done`.
+
+Mute stops every microphone track and closes the capture context; nothing is
+recorded and no frame leaves until Unmute, a tap that asks for the microphone
+again in a new context. The socket and the pending words stay.
+
+When the gateway's `ready` says `speaking`, the session reads aloud the reply
+to each message it sent (never a reply to a typed message): it asks
+`/audio/<aria>?follow=say` for that turn and plays the PCM through its own
+playback context, made in the Hands-free tap. Half-duplex: while a reply
+plays the session sends zeros instead of the microphone and tells the gateway
+`speaking`; after playback drains it keeps sending zeros for the room tail
+(measured once per session from the go-ahead tick and the microphone level),
+plays the tick so it ends at `quiet`, and then listens again. The composer says
+"Paused while reading" and offers Stop reading; "Sending" shows between the
+server's yes and `sent`. A refused send, a
 failed decision or a lost connection turns hands-free off with the words in the
 box and the reason in the status line. Hands-free lives in memory only; a reload
 starts with it off. Opening another figaro turns it off.
