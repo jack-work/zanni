@@ -7,7 +7,7 @@ class FakeSocket implements SocketLike {
   readyState = 0;
   onopen: (() => void) | null = null;
   onmessage: ((ev: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((ev?: { code?: number; reason?: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   sent: (string | ArrayBuffer)[] = [];
   closed: number[] = [];
