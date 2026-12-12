@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OtlpHandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
+import { OtlpHandsFreeProbe, type HandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
 import { configureTraces, flushTraces } from "../../packages/react/src/jotai/telemetry/trace";
 import fixture from "./fixtures/handsfree-wire.json";
 import { HandsFree, STALL_MS, handsFreeSocketUrl, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
@@ -23,7 +23,7 @@ class FakeSocket implements SocketLike {
 }
 
 type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number };
-type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; open?: "throws"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
+type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; open?: "throws"; probe?: "throws"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
 
 type Otlp = { key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } };
 let posted: { url: string; body: any }[] = [];
@@ -68,7 +68,7 @@ function telemetry() {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01", openMode?: Row["open"]) {
+function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01", openMode?: Row["open"], probeMode?: Row["probe"]) {
   const recording: boolean[] = [];
   const live = [0, 1].map(() => {
     const on: Record<string, (() => void)[]> = {};
@@ -81,7 +81,11 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
     return t;
   });
   let clock = 0;
-  const probe = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
+  const otlp = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
+  const probe: HandsFreeProbe =
+    probeMode === "throws"
+      ? (new Proxy({}, { get: () => () => { throw new Error("probe"); } }) as HandsFreeProbe)
+      : otlp;
   const order: string[] = [];
   let captureStops = 0;
   let captured: () => void = () => {};
@@ -253,7 +257,7 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
 describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
-      const r = rig(row.media, row.capture, row.context, row.target, row.open);
+      const r = rig(row.media, row.capture, row.context, row.target, row.open, row.probe);
       for (const step of row.steps) await r.run(step);
       const got = r.seen() as Record<string, unknown>;
       const partial = new Set(["attrs", "session"]);

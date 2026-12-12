@@ -1,5 +1,5 @@
 import { canRecord, micFault, type Media } from "./mic";
-import { NO_PROBE, type CaptureInfo, type HandsFreeProbe, type StopReason } from "../telemetry/handsfree";
+import { NO_PROBE, guardProbe, type CaptureInfo, type HandsFreeProbe, type StopReason } from "../telemetry/handsfree";
 
 export const QUEUE_FRAMES = 50;
 export const READY_WAIT_MS = 10000;
@@ -162,7 +162,7 @@ export class HandsFree {
   private readonly probe: HandsFreeProbe;
 
   constructor(private readonly deps: HandsFreeDeps) {
-    this.probe = deps.probe ?? NO_PROBE;
+    this.probe = guardProbe(deps.probe ?? NO_PROBE);
     this.current = canRecord(deps.media) ? OFF : { ...OFF, state: "unsupported" };
   }
 

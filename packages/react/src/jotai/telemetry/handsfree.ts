@@ -407,3 +407,17 @@ export const NO_PROBE: HandsFreeProbe = {
   failed() {},
   end() {},
 };
+
+export function guardProbe(probe: HandsFreeProbe): HandsFreeProbe {
+  const safe = {} as Record<keyof HandsFreeProbe, (...args: never[]) => void>;
+  for (const name of Object.keys(NO_PROBE) as (keyof HandsFreeProbe)[]) {
+    safe[name] = (...args: never[]) => {
+      try {
+        (probe[name] as (...a: never[]) => void).apply(probe, args);
+      } catch {
+        return;
+      }
+    };
+  }
+  return safe as unknown as HandsFreeProbe;
+}
