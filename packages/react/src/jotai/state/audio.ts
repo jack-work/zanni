@@ -32,9 +32,9 @@ export function unlockAudio(session: AudioSession): void {
   session.apply();
 }
 
-export const toggleVoiceAtom = atom(null, (get, set) => {
-  const session = get(audioSessionAtom);
-  unlockAudio(session);
+export const toggleVoiceAtom = atom(null, (get, set, handsFreeLive: boolean) => {
+  if (handsFreeLive) voce.unlock(window);
+  else unlockAudio(get(audioSessionAtom));
   set(voiceAtom, !get(voiceAtom));
 });
 

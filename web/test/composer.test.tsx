@@ -337,6 +337,22 @@ describe("the buttons under a message", () => {
     expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
   });
 
+  it("leave the platform audio session to hands-free while it is live when Voice is toggled", async () => {
+    const platform = { type: "play-and-record" };
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
+    await ready();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
+    press(".fw-voice");
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
+    expect(platform.type).toBe("play-and-record");
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
+    press(".fw-voice");
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("false"));
+    expect(platform.type).toBe("playback");
+  });
+
   it("hold Play back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {
     await ready();
     act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));

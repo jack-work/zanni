@@ -366,7 +366,8 @@ starts with it off. Opening another figaro turns it off.
 `packages/react/src/jotai/lib/audio-session.ts` tracks whether read-aloud is
 playing (idle or playing) and asks the platform for `playback`
 (`navigator.audioSession`), so the ringer switch does not silence it. voce does
-not touch the session; hands-free sets its own while it records.
+not touch the session. While hands-free is live it owns the type
+(play-and-record), and Voice's toggle leaves it alone.
 
 - Play on a turn replays its stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
   When that answers 404 or 410 the player is dropped and the page asks the
