@@ -485,6 +485,21 @@
           python3 ${./test/bacchetta.test.py} examples/bacchetta.html 2>&1 | tee $out
         '';
 
+        checks.filo-captions = pkgs.runCommand "zanni-filo-captions-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir -p site/test/fixtures
+          cp -r ${./assets} site/assets
+          cp -r ${./examples} site/examples
+          cp -r ${./test/fixtures/filo-captions} site/test/fixtures/filo-captions
+          python3 ${./test/filo-captions.test.py} site ${./test/fixtures/filo-native-captions.json} 2>&1 | tee $out
+        '';
+
         checks.registro = pkgs.runCommand "zanni-registro-test" {
           nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
