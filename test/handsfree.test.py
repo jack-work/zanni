@@ -37,6 +37,7 @@ FAKE_MIC = """
   window.WebSocket = function (url, p) {
     const ws = p === undefined ? new Socket(url) : new Socket(url, p);
     if (/stt\/handsfree/.test(String(url))) window.__hfs.push(ws);
+    (window.__urls = window.__urls || []).push(String(url).replace(/session=[^&]*/, ''));
     return ws;
   };
   window.WebSocket.prototype = Socket.prototype;
@@ -179,6 +180,10 @@ def step(pg, door, s, touch, setup, row):
         else:
             pg.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
         return True
+    if s["do"] == "signout":
+        urllib.request.urlopen(door.base + "/__session?gone=1").read()
+        urllib.request.urlopen(door.base + "/__drop").read()
+        return True
     if s["do"] == "forget":
         urllib.request.urlopen(door.base + "/__forget?id=" + MAIN).read()
         return True
@@ -241,7 +246,10 @@ with sync_playwright() as p:
                         print("     %s: %s" % (type(e).__name__, str(e).splitlines()[0]))
                     check(done, "%s: step %d %s" % (name, i + 1, json.dumps(s)))
                     if not done:
-                        print("     screen:", json.dumps({k: v for k, v in screen(pg, door).items() if k != "turnText"})[:600])
+                        got = screen(pg, door)
+                        print("     screen:", json.dumps({k: got.get(k) for k in ("handsState", "sayTurns", "sayFollow", "sayCancels", "sent", "zeros", "client", "note", "end")}))
+                        print("     urls:", pg.evaluate("window.__urls"), "errors:", errors)
+                        print("     more:", json.dumps({k: v for k, v in got.items() if k != "turnText"})[:600])
                         break
                 if done:
                     got = screen(pg, door)
