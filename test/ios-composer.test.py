@@ -544,8 +544,8 @@ with sync_playwright() as p:
     pg.locator(".zr-send").tap()
     until(pg, "document.querySelector('.zr-input').value === ''", 5000)
     assert [m["text"] for m in pills_door.state()["sent"]][:2] == ["first", "second"], "a tap on send sends, every time: %s" % pills_door.state()["sent"]
-    pg.locator(".nodi-turn[data-turn='26'] .fw-inline-btn").first.scroll_into_view_if_needed()
-    for b in pg.locator(".nodi-turn[data-turn='26'] .fw-inline-btn").all():
+    pg.locator(".nodi-turn[data-turn='26'] .fw-output-btn").first.scroll_into_view_if_needed()
+    for b in pg.locator(".nodi-turn[data-turn='26'] .fw-output-btn").all():
         box = b.bounding_box()
         assert box["width"] >= 44 and box["height"] >= 44, "a message button is thumb size: %s" % box
         b.evaluate("n => n.scrollIntoView({ block: 'center' })")

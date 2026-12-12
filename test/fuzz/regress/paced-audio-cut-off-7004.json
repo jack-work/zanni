@@ -31,9 +31,6 @@
    "to": "toggle"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "fault",
    "op": {
     "op": "door.bearer",
@@ -102,15 +99,9 @@
    "kind": "[plain]"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "send",
    "n": 20,
    "kind": "[long] again"
-  },
-  {
-   "k": "mic"
   },
   {
    "k": "fault",
@@ -142,9 +133,6 @@
   {
    "k": "page2",
    "to": "voice"
-  },
-  {
-   "k": "mic"
   },
   {
    "k": "fault",
@@ -185,9 +173,6 @@
    "k": "navigate"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "send",
    "n": 37,
    "kind": "[plain]"
@@ -198,9 +183,6 @@
     "op": "door.bearer",
     "ms": 1500
    }
-  },
-  {
-   "k": "mic"
   }
  ]
 }

@@ -1,8 +1,7 @@
 """Hands-free autoplay (11-20): with hands-free on a newly arrived reply plays by itself and
-announces itself with the ping; replies that arrive back to back play in order; a reply that arrives while the
-microphone is recording is held, then plays with the ping when the recording stops. With voice off no reply
-is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (the recording case
-needs the fake microphone and runs in Chromium only; headless WebKit exposes no audio sources and crashes on a stored clip, so there it asserts that a player takes the reply unasked, or does not)."""
+announces itself with the ping; replies that arrive back to back play in order. With voice off no reply
+is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit
+exposes no audio sources and crashes on a stored clip, so there it asserts that a player takes the reply unasked, or does not)."""
 from kit import Door, Report, bundle_arg, draft, until, voice_on
 
 from playwright.sync_api import sync_playwright
@@ -61,7 +60,7 @@ def main():
     try:
         with sync_playwright() as p:
             engines = {
-                "chromium": (p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]), {"viewport": {"width": 1280, "height": 800}, "permissions": ["microphone"]}),
+                "chromium": (p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]), {"viewport": {"width": 1280, "height": 800}, "permissions": ["microphone"]}),
                 "webkit": (p.webkit.launch(), {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}),
             }
 
@@ -121,16 +120,6 @@ def main():
                 say(pg, "just a [plain] hello two")
                 pg.wait_for_selector(".nodi-turn[data-turn='28'] .voce[data-state='idle']", timeout=60000)
 
-            def held(pg, door):
-                pg.locator(".fw-mic").click()
-                until(pg, "document.querySelector('.fw').dataset.mic === 'recording'", 15000)
-                say(pg, "just a [plain] hello")
-                until(pg, "document.querySelector('.fw').dataset.audio === 'recording-with-pending'", 20000)
-                pg.wait_for_timeout(1500)
-                rep.check(not sources(pg.evaluate("window.__au")), "chromium held: nothing plays while recording")
-                pg.locator(".fw-mic").click()
-                pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-state='idle']", timeout=40000)
-
             def silent(pg, door):
                 say(pg, "just a [plain] hello")
                 until(pg, "(() => { const t = document.querySelector(\".nodi-turn[data-turn='27']\"); return !!t && t.dataset.state !== 'open'; })()", 40000)
@@ -186,13 +175,6 @@ def main():
                 if engine == "chromium":
                     rep.run(engine + ": voice off, Play plays the stored copy", check_play)
 
-            def check_held():
-                events, _, mounted = session("chromium", held, True)
-                rep.check(len(sources(events)) >= 5, "chromium held: the held reply played after the recording stopped (%d sources)" % len(sources(events)))
-                ps, at = ping_times(events), turn_start(events, 27)
-                rep.check(len(ps) >= 1 and at is not None and ps[-1] <= at + 200, "chromium held: ping, then the reply (%s, %s)" % (ps, at))
-
-            rep.run("chromium: a reply during recording is held, then pings and plays", check_held)
             for browser, _ in engines.values():
                 browser.close()
     finally:

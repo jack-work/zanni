@@ -4,7 +4,7 @@ import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  landAtom, linkAtom, voiceAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
+  landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
@@ -36,7 +36,6 @@ export function App() {
   const attended = useAtomValue(attendedAtom);
   const route = useAtomValue(routeAtom);
   const running = useAtomValue(attendedRunningAtom);
-  const mic = useAtomValue(micAtom);
   const voice = useAtomValue(voiceAtom);
   const session = useAtomValue(audioSessionAtom);
   const landing = useAtomValue(bootAtom).landing;
@@ -56,7 +55,6 @@ export function App() {
       data-link={link}
       data-route={kind}
       data-running={running ? "" : undefined}
-      data-mic={mic.state}
       data-voice={voice ? "" : undefined}
       data-audio={phase}
     >

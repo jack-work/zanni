@@ -5,7 +5,7 @@ import { App } from "../src/app";
 import { AriaClient } from "figaro-forms/aria";
 import { SESSION_HEADER, sessionId } from "../../packages/react/src/jotai/telemetry/session";
 import { beginAction, configureTraces, flushTraces, traceDial, traceHeaders, traced } from "../../packages/react/src/jotai/telemetry/trace";
-import { bootAtom, retranscribe } from "zanni-react/jotai";
+import { bootAtom, uploadFile } from "zanni-react/jotai";
 import { mockDoor } from "./mock";
 
 const MAIN = "c0ffee01".repeat(4);
@@ -28,7 +28,7 @@ function mockOtel(status = 200) {
     vi.fn(async (url: string, init: RequestInit) => {
       const otel = new URL(url, document.baseURI).pathname.includes("/otel/");
       if (!otel) seen.push(init.headers as Record<string, string>);
-      if (!otel) return new Response(JSON.stringify({ text: "hi" }), { status: 200 });
+      if (!otel) return new Response(JSON.stringify({ id: "c0de" }), { status: 200 });
       posted.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(init.body as string) });
       return new Response("{}", { status });
     }),
@@ -92,13 +92,13 @@ describe("browser spans", () => {
     traced.close();
   });
 
-  it("fetches to stt carry traceparent and the session header", async () => {
-    await traced("dictate", { "figaro.aria": MAIN }, () => retranscribe("stt", "home/abc:1/in"));
+  it("an attach upload carries traceparent and the session header", async () => {
+    await traced("attach", { "figaro.aria": MAIN }, () => uploadFile("attach", new File(["x"], "a.png", { type: "image/png" })));
     expect(seen[0]!.traceparent).toMatch(SHAPE);
     expect(seen[0]![SESSION_HEADER]).toBe(sessionId);
     flushTraces();
     await waitFor(() => expect(spansOf().length).toBe(1));
-    expect(spansOf()[0].name).toBe("dictate");
+    expect(spansOf()[0].name).toBe("attach");
     expect(SHAPE.exec(seen[0]!.traceparent!)![1]).toBe(spansOf()[0].traceId);
   });
 

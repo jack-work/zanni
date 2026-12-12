@@ -129,7 +129,7 @@ def voice_on(pg):
         pg.locator(".fw-voice").click()
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
-    pg.wait_for_selector(".zr-compose-row > .fw-mic")
+    pg.wait_for_selector(".fw[data-voice]")
 
 
 def keystrokes(pg, count, gap=25):

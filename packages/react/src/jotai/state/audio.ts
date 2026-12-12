@@ -40,7 +40,6 @@ export function createAudioSession(): AudioSession {
 export const audioSessionAtom = atom<AudioSession>(createAudioSession());
 
 export const voiceAtom = atom(false);
-export const handsFreeAtom = atom(false);
 
 export function unlockAudio(session: AudioSession): void {
   voce.unlock(window);
@@ -50,21 +49,7 @@ export function unlockAudio(session: AudioSession): void {
 export const toggleVoiceAtom = atom(null, (get, set) => {
   const session = get(audioSessionAtom);
   unlockAudio(session);
-  const next = !get(voiceAtom);
-  set(voiceAtom, next);
-  if (!next && get(handsFreeAtom)) {
-    set(handsFreeAtom, false);
-    session.setHandsFree(false);
-  }
-});
-
-export const toggleHandsFreeAtom = atom(null, (get, set) => {
-  const session = get(audioSessionAtom);
-  unlockAudio(session);
-  const next = !get(handsFreeAtom);
-  set(handsFreeAtom, next);
-  session.setHandsFree(next);
-  if (next) set(voiceAtom, true);
+  set(voiceAtom, !get(voiceAtom));
 });
 
 export const speakingAtom = atom<{ aria: string; turn: number; node: number; chars: number | undefined } | null>(null);
@@ -76,18 +61,6 @@ export interface VoiceControl {
 }
 
 export const voiceControlAtom = atom<VoiceControl | null>(null);
-
-export interface InquiryPlay {
-  readonly turn: number;
-  readonly seq: number;
-  readonly then: boolean;
-}
-
-export const inquiryPlayAtom = atom<InquiryPlay | null>(null);
-
-export const playInquiryAtom = atom(null, (get, set, req: { turn: number; then: boolean }) => {
-  set(inquiryPlayAtom, { ...req, seq: (get(inquiryPlayAtom)?.seq ?? 0) + 1 });
-});
 
 export const replayAtom = atom(null, (get, _set, turn: number) => {
   const at = get(attendedAtom);

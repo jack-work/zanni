@@ -102,7 +102,6 @@ class PageState:
         self.voice = False
         self.on_at = None
         self.off_at = None
-        self.bad_mic_since = None
         self.stops = []
 
     def mark_stop(self):
@@ -179,11 +178,8 @@ def facts(page):
     return page.evaluate("""() => {
       const A = window.__au;
       if (!A) return null;
-      const mic = document.querySelector('.fw-mic');
       const live = [...document.querySelectorAll('[data-state]')].filter((e) => /^(live|draining)$/.test(e.dataset.state)).length;
-      return { now: A.wall(), ctx: (A.played.length && A.played[A.played.length - 1].ctxNow) || 0, chunks: A.chunks, played: A.played.map((p) => ({ id: p.id, t: p.t, e: p.e, at: p.at, dur: p.dur, stopAt: p.stopAt, ended: !!p.ended, ctxNow: p.ctxNow })), frames: A.frames, sockets: A.sockets, starts: A.starts, overlaps: A.overlaps, tracks: A.liveTracks(),
-               mic: mic ? { label: mic.getAttribute('aria-label').split(': ')[0], disabled: mic.disabled, pressed: mic.getAttribute('aria-pressed') } : null,
-               level: document.documentElement.style.getPropertyValue('--fw-mic-level'), live };
+      return { now: A.wall(), ctx: (A.played.length && A.played[A.played.length - 1].ctxNow) || 0, chunks: A.chunks, played: A.played.map((p) => ({ id: p.id, t: p.t, e: p.e, at: p.at, dur: p.dur, stopAt: p.stopAt, ended: !!p.ended, ctxNow: p.ctxNow })), frames: A.frames, sockets: A.sockets, starts: A.starts, overlaps: A.overlaps, tracks: A.liveTracks(), live };
     }""")
 
 
@@ -252,8 +248,6 @@ class Audio(Network):
             return {"k": "send", "n": i, "kind": rng.choice(PROMPTS)}
         if r < 0.32:
             return {"k": "voice", "to": rng.choice(["on", "on", "off", "toggle"])}
-        if r < 0.44:
-            return {"k": "mic"}
         if r < 0.54:
             return {"k": "wait", "ms": rng.choice([100, 300, 800, 2000])}
         if r < 0.60:
@@ -269,7 +263,7 @@ class Audio(Network):
         if r < 0.84:
             return {"k": "speech", "pcmPerText": rng.choice([0, 480, 9600, 96000])}
         if r < 0.89:
-            return {"k": "page2", "to": rng.choice(["open", "open", "close", "voice", "mic"])}
+            return {"k": "page2", "to": rng.choice(["open", "open", "close", "voice"])}
         if r < 0.93:
             return {"k": "bounce"}
         if r < 0.95:
@@ -309,14 +303,6 @@ class Audio(Network):
             except Exception:
                 pass
 
-    def mic_toggle(self, page):
-        loc = page.locator(".fw-mic")
-        if loc.count() and loc.first.is_enabled():
-            try:
-                loc.first.click(timeout=1500)
-            except Exception:
-                pass
-
     def apply(self, run, a):
         k = a["k"]
         page = run.page
@@ -325,8 +311,6 @@ class Audio(Network):
             if not self.ps(run, page).voice:
                 self.ps(run, page).mark_stop()
             page.wait_for_timeout(150)
-        elif k == "mic":
-            self.mic_toggle(page)
             page.wait_for_timeout(250)
         elif k == "speech":
             run.stack.speech_call("/set", {"pcmPerText": a["pcmPerText"]})
@@ -351,7 +335,6 @@ class Audio(Network):
             st.voice = False
             st.on_at = st.off_at = None
             st.stops = []
-            st.bad_mic_since = None
 
     def bounce(self, run):
         page = run.page
@@ -394,8 +377,6 @@ class Audio(Network):
             pages.pop(1)
         elif to == "voice":
             self.set_voice(run, st.page, "on")
-        elif to == "mic":
-            self.mic_toggle(st.page)
 
     def keep_facts(self, run, st):
         try:
@@ -426,28 +407,10 @@ class Audio(Network):
                 late = [t for t in f["starts"] if t > st.off_at + 500]
                 if late:
                     raise Failure("audio-after-stop", "voice was turned off %d ms ago and %d chunks started playing since" % (f["now"] - st.off_at, len(late)))
-            mic = f["mic"]
-            if mic and mic["label"] == "Record" and f["tracks"] > 0:
-                st.bad_mic_since = st.bad_mic_since or time.time()
-                if time.time() - st.bad_mic_since > 4:
-                    raise Failure("mic-leak", "the mic button reads Record while %d capture tracks stay live" % f["tracks"])
-            else:
-                st.bad_mic_since = None
 
     def before_quiescent(self, run):
         super().before_quiescent(run)
         run.stack.speech_call("/set", {"pcmPerText": 480})
-        for st in run.state["ps"]:
-            if st.page.is_closed():
-                continue
-            end = time.time() + 14
-            while time.time() < end:
-                label = st.page.evaluate("document.querySelector('.fw-mic') ? document.querySelector('.fw-mic').getAttribute('aria-label').split(': ')[0] : null")
-                if label is None or label == "Record":
-                    break
-                if label.startswith("Stop"):
-                    self.mic_toggle(st.page)
-                st.page.wait_for_timeout(300)
 
     def extra_quiescent(self, run):
         drawn = {t["no"]: t for t in run.dom_turns() if t["no"] is not None}
@@ -480,12 +443,6 @@ class Audio(Network):
                 for fr in f["frames"]:
                     kinds[fr["type"]] = kinds.get(fr["type"], 0) + 1
                 print("  audio page: frames %s, %d chunks played, %d gum, speech %s" % (kinds, len(f["starts"]), 0, run.stack.speech_call()["calls"][:3]))
-            if f["mic"] and f["mic"]["label"] not in ("Record",):
-                raise Failure("mic-stuck", "the mic button still reads %s after every recording was stopped" % clip(f["mic"]["label"]))
-            if f["tracks"]:
-                raise Failure("mic-leak", "%d capture tracks still live with the mic idle" % f["tracks"])
-            if f["level"].strip():
-                raise Failure("mic-stuck", "--fw-mic-level is still %s with the mic idle" % clip(f["level"]))
         end = time.time() + self.leak_wait
         while time.time() < end:
             state = run.stack.speech_call()
@@ -496,9 +453,6 @@ class Audio(Network):
         open_calls = [c for c in state["calls"] if not c["closed"]]
         if open_calls:
             raise Failure("speech-leak", "%d speech calls still open %d s after every turn sealed (%s)" % (len(open_calls), self.leak_wait, clip(open_calls[0]["url"], 90)))
-        open_streams = [s for s in state["streams"] if not s["closed"]]
-        if open_streams:
-            raise Failure("stt-leak", "%d speech-to-text streams still open with the mic idle" % len(open_streams))
         seen = {}
         for c in state["calls"]:
             q = c["url"].split("key=", 1)[-1].split("&", 1)[0]

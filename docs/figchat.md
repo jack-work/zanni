@@ -1,13 +1,14 @@
 ---
 name: figchat
-description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech and mic paths, the audio session, the bundle layout, or before binding it to a door.
+description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech path, the audio session, the bundle layout, or before binding it to a door.
 ---
 
 # figaro web (figchat)
 
 The web chat for figaro. It attends one aria at a time over a door that speaks
 the `figaro-forms/aria` contract (JSON-RPC over WebSocket), draws it in nodi's
-DOM shape, and lets its user send, steer, stop, fork, dictate and listen.
+DOM shape, and lets its user send, steer, stop, fork and listen. It has no dictation
+button: the keyboard dictates.
 
 The visible title is "figaro web". Identifiers (`packages.figchat-shell`,
 `bin/figchat-bundle`, `test/figchat.test.*`) keep the old name.
@@ -219,7 +220,7 @@ refetched when the connection reopens).
 memoised by client: `turnsAtom` (nodi's model, turns reused while unchanged),
 `runningAtom`, `workAtom` (verb and start of the open turn), `noteAtom`;
 `linkAtom` (the attended aria's phase, else the connection); `composerAtom`
-and `draftAtom` per aria; `micAtom`; `voiceAtom`, `handsFreeAtom`,
+and `draftAtom` per aria; `voiceAtom`, `handsFreeAtom`,
 `speakingAtom`; `pitViewAtom` and the pit state atoms. Players are imperative and live in `VoiceHub`,
 not in atoms.
 
@@ -312,30 +313,26 @@ not in atoms.
   (✎, ↳ while running), the pills round and 36px; when the draft outgrows the
   row the input takes the full width and the pills sit under it, and the change
   glides on transform alone (reduced motion snaps). Glyphs from figaro-forms by
-  name. Every pill acts: attach opens the file picker, command toggles command mode, send sends. The record glyph is `voice` (🎙︎ until the table carries it) and
-  the attach glyph will be `attach` (📎︎), keyed by name, not by character.
+  name. Every pill acts: attach opens the file picker, command toggles command mode, send sends. The attach glyph will be `attach` (📎︎), keyed by name, not by character.
   Every glyph in a pill, a pit row or a message button is centred by its ink,
   not its advance box (`Glyph`, `ink.tsx`): VT323 and the fallback faces sit on
   different baselines, so the glyph is drawn once on a canvas, its ink box read
   back, and the offset held as a zero-length animation of `translate`, which the CSP
-  allows where a style attribute or an inserted rule is refused. The buttons under a message are 44px with a 36px glyph. The record button is glyph-only until voice
-  is on, then widens. Errors and the mic's notes take that same line. A draft is kept
+  allows where a style attribute or an inserted rule is refused. The play button under a reply is 44px with a 36px glyph. Errors take that same line. A draft is kept
   per aria in localStorage, saved 400ms after typing, cleared on send.
 - Fork sits in the aria header; Fork here and Play in each turn's action bar
   (on hover or focus with a fine pointer, always on the last turn and on touch).
 - Adjacent thinking and tool nodes fold into one work group titled by what
   happened in it ("Explored 3 files, ran 1 command").
-- Small buttons sit right under a message, no sheet and no scrim: your message
-  has play (its clip, key `.../in`, played in place) and re-transcribe
-  (`POST stt/key/<key>`, then a use button puts the text in the composer); a
-  reply has play, the same as the turn's own. Hands-free hides them and keeps
-  the large Play.
+- A reply has Play right under it, no sheet and no scrim, the same as the
+  turn's own. Your message has none. Hands-free hides it and keeps the large
+  Play.
 
 ## Audio
 
 `packages/react/src/jotai/lib/audio-session.ts` is one state machine over the page's audio: idle,
 playing, recording, recording-with-pending. It owns `navigator.audioSession`:
-`play-and-record` while hands-free or the mic is on, `playback` otherwise.
+`play-and-record` while hands-free is on, `playback` otherwise.
 voce no longer touches the session.
 
 - Play on a turn replays its stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
@@ -351,29 +348,24 @@ voce no longer touches the session.
   that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
 - Hands-free implies voice. Each arriving reply is announced with a short
-  ping before its audio. A reply that arrives while the user records is held with
-  no sound; when he stops there is one ping and the held replies play in
-  arrival order.
+  ping before its audio. `setRecording` holds arriving replies with no sound
+  while something records (hands-free capture); when it stops there is one
+  ping and the held replies play in arrival order.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
-- Dictation streams. Arming the mic opens a WebSocket to `stt/stream` (at the
-  edge `/chat/stt/stream`) with `aria=<store>/<aria>`, `lang` and the session
-  id, before permission or speech. An AudioWorklet (`assets/figchat/pcm-worklet.js`)
-  sends 40 ms frames of 16 kHz mono s16le (1280 bytes); up to two seconds wait
-  in a queue until the socket opens. Partials and finals fill the composer
-  while the user is still speaking; stop sends `{"type":"end"}` and the `done`
-  text settles the draft. At most five minutes. A level meter under the record
-  button moves from the first frame. Sending is an ordinary prompt. The frame
-  contract is `2026/11/21/stt-stream-contract.md` in the captains-log.
+- Capture for hands-free: `lib/capture.ts` turns the microphone into 40 ms
+  frames of 16 kHz mono s16le (1280 bytes) through an AudioWorklet
+  (`assets/figchat/pcm-worklet.js`); `lib/mic.ts` has `canRecord` and
+  `micFault`. Nothing in the composer records.
 
 The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 `audio.cancel`, `error`) is in figaro-forms `docs/gateway.md`.
 
 ## Glyph font
 
-The compose bar's two icons, the microphone (U+F130, `glyphs.voice`) and the
-paperclip (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play
-button's speaker (U+F028, `glyphs['audio.play']`), come from a three-glyph
+The microphone (U+F130, `glyphs.voice`, the Voice tile), the paperclip
+(U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play button's
+speaker (U+F028, `glyphs['audio.play']`) come from a three-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
 952 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
@@ -397,8 +389,8 @@ Server text enters only through `Plain` (`packages/react/src/text.tsx`), which b
 control and bidi characters. No `dangerouslySetInnerHTML` and friends:
 `test/text-sinks.test.ts` fails on any HTML-parsing sink in `web/src` or `packages/react/src`. Inline
 `style` is used only for the measured `--fw-composer-h` on the root, through
-the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/dictation.ts`, `jotai/lib/stt.ts`
-(re-transcribe), the speech transport and the figaro-forms client do.
+the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/attach.ts`, the speech
+transport and the figaro-forms client do.
 
 ## Benchmarks
 
@@ -432,7 +424,7 @@ through; `--page` is the server's page cap (default 3000), raise it so a
 
 ## Checks
 
-`checks.figchat`: Vitest (routes, the Tree, work groups, mic machine, audio
+`checks.figchat`: Vitest (routes, the Tree, work groups, audio
 session, voice hub, composer, drafts, the pit Sheet, the app against
 `examples/aria-mock.js` in-process), the nodi and voce node tests, the mock door
 and speech tests in `test/figchat.test.js`, and `test/figchat.test.py`, which
@@ -442,11 +434,11 @@ measures the composer (idle at most 76px, running at most 120px, the strip one
 line, the last node above the composer), covers history, paging, deep links,
 attach (photo and PDF in WebKit at iPhone size reach a turn and the reply names them, a refused file shows the gateway's words),
 command mode (the colon, the verbs, a refused verb's reason, `:fork :12`, `:ls`, Enter on an empty line, the two-step Esc),
-hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, voice, hands-free hold, the mic,
+hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, voice, hands-free,
 the pits, and runs once with reduced motion to assert nothing computes a
 duration over 1ms.
 
-Left out: tables in markdown, a preview of a recording before it is sent.
+Left out: tables in markdown.
 
 A bare root (no hash) creates an aria: once the link is live and the hash is
 still empty, the page asks the door for a figaro with the `landing` outfit,

@@ -2,11 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { act } from "@testing-library/react";
-import { Button, Composer, KEYBOARD_CLOSE_SETTLE_MS, trackViewport } from "zanni-react";
+import { Composer, KEYBOARD_CLOSE_SETTLE_MS, trackViewport } from "zanni-react";
 
-function Harness({ submit = () => {}, running = false, onAttach = () => {}, onCommand = () => {}, commandOn = false, field = false, prompt }: { submit?: () => void; onAttach?: () => void; onCommand?: () => void; commandOn?: boolean; running?: boolean; field?: boolean; prompt?: string }) {
+function Harness({ submit = () => {}, running = false, onAttach = () => {}, onCommand = () => {}, commandOn = false, prompt }: { submit?: () => void; onAttach?: () => void; onCommand?: () => void; commandOn?: boolean; running?: boolean; prompt?: string }) {
   const [v, setV] = useState("");
-  return <Composer value={v} onChange={setV} prompt={prompt} onSubmit={submit} sendLabel={running ? "Steer" : "Send"} sendGlyph={running ? "↳" : "✎"} attach={{ glyph: "❝", label: "Attach", onClick: onAttach }} command={{ glyph: "∴", label: "Command", pressed: commandOn, onClick: onCommand }} running={running} field={field ? <Button>Record</Button> : undefined} heightVar="--test-h" />;
+  return <Composer value={v} onChange={setV} prompt={prompt} onSubmit={submit} sendLabel={running ? "Steer" : "Send"} sendGlyph={running ? "↳" : "✎"} attach={{ glyph: "❝", label: "Attach", onClick: onAttach }} command={{ glyph: "∴", label: "Command", pressed: commandOn, onClick: onCommand }} running={running} heightVar="--test-h" />;
 }
 
 const box = () => screen.getByLabelText("Message", { selector: "textarea" }) as HTMLTextAreaElement;
@@ -87,14 +87,7 @@ describe("Composer", () => {
     expect(submit).toHaveBeenCalledTimes(1);
     rerender(<Harness submit={submit} running />);
     expect(screen.getByRole("button", { name: "Steer" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Record" })).toBeNull();
     expect(document.querySelector("form")!.hasAttribute("data-running")).toBe(true);
-  });
-
-  it("puts a field in the input's place and keeps the draft", () => {
-    render(<Harness field />);
-    expect(screen.getByRole("button", { name: "Record" })).toBeTruthy();
-    expect(screen.getByTestId("composer-input").hidden).toBe(true);
   });
 
   it("writes its height to a CSS variable and draws no strip", () => {
@@ -179,14 +172,11 @@ describe("the composer row stacks only when the draft outgrows it", () => {
     expect(document.activeElement).toBe(node);
   });
 
-  it("never stacks a command line, and a record button takes its own full row", () => {
-    const { unmount } = render(<Harness prompt=":" />);
+  it("never stacks a command line", () => {
+    render(<Harness prompt=":" />);
     tall(80);
     fireEvent.change(box(), { target: { value: "a long command line that wraps" } });
     expect(row().hasAttribute("data-stack")).toBe(false);
-    unmount();
-    render(<Harness field />);
-    expect(row().hasAttribute("data-stack")).toBe(true);
   });
 
   it("glides the input from where it stood when the row stacks, and snaps under reduced motion", () => {

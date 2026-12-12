@@ -24,9 +24,6 @@
    "k": "send",
    "n": 43,
    "kind": "[long]"
-  },
-  {
-   "k": "mic"
   }
  ],
  "platform": "linux"

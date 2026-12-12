@@ -9,9 +9,6 @@
  "strict": [],
  "actions": [
   {
-   "k": "mic"
-  },
-  {
    "k": "send",
    "n": 28,
    "kind": "[long] again"
@@ -21,17 +18,11 @@
    "to": "on"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "fault",
    "op": {
     "op": "speech.fail",
     "count": 1
    }
-  },
-  {
-   "k": "mic"
   },
   {
    "k": "fault",

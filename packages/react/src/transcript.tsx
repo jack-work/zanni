@@ -9,11 +9,9 @@ import { BlockView, Plain } from "./text";
 import { cellLine, keyColumns, rowFull, valueLines } from "./deltas";
 import type { DeltaCell, DeltaRow } from "./nodi-types";
 
-export type TapKind = "input" | "prose";
-
 export interface TranscriptHooks {
-  actions?: (turn: number, playable: boolean, inquiry: boolean) => ReactNode;
-  below?: (kind: TapKind, turn: number) => ReactNode;
+  actions?: (turn: number, playable: boolean) => ReactNode;
+  below?: (turn: number) => ReactNode;
   nameOf?: (aria: string) => string;
 }
 
@@ -373,7 +371,7 @@ const TurnHeading = memo(function TurnHeading({ turn, forkedFrom }: { turn: numb
   );
 });
 
-const TurnTools = memo(function TurnTools({ turn, deltas, open, toggle, reply, asked }: { turn: number; deltas: number; open: boolean; toggle: () => void; reply: boolean; asked: boolean }) {
+const TurnTools = memo(function TurnTools({ turn, deltas, open, toggle, reply }: { turn: number; deltas: number; open: boolean; toggle: () => void; reply: boolean }) {
   const hooks = useContext(TranscriptContext);
   return (
     <span className="nodi-turn-tools">
@@ -382,7 +380,7 @@ const TurnTools = memo(function TurnTools({ turn, deltas, open, toggle, reply, a
           {glyphs.delta}
         </button>
       )}
-      {hooks.actions?.(turn, reply, asked)}
+      {hooks.actions?.(turn, reply)}
     </span>
   );
 });
@@ -399,14 +397,13 @@ function TurnBody({ turn: m, speaking, fresh }: TurnViewProps) {
     <li className="nodi-turn zr-host" data-turn={m.turn} data-state={state} {...(fresh ? { "data-fresh": "" } : {})}>
       <div className="nodi-turn-head">
         <TurnHeading turn={m.turn} forkedFrom={m.forkedFrom} />
-        <TurnTools turn={m.turn} deltas={deltas.length} open={deltasOpen} toggle={toggle} reply={!m.open && m.items.some((i) => i.kind === "prose")} asked={!!m.input && m.input.parts.length > 0} />
+        <TurnTools turn={m.turn} deltas={deltas.length} open={deltasOpen} toggle={toggle} reply={!m.open && m.items.some((i) => i.kind === "prose")} />
       </div>
       {deltasOpen && deltas.length > 0 && <DeltaTable rows={deltas} />}
       <div className="nodi-turn-body">
         {m.input && m.input.parts.length > 0 && <InputView input={m.input} turn={m.turn} />}
-        {m.input && m.input.parts.length > 0 && hooks.below?.("input", m.turn)}
         {rows.map((row) => (row.kind === "group" ? <WorkGroup key={row.key} items={row.items} /> : <ItemView key={row.key + row.kind} item={row} turn={m.turn} speaking={mine} />))}
-        {!m.open && m.items.some((i) => i.kind === "prose") && hooks.below?.("prose", m.turn)}
+        {!m.open && m.items.some((i) => i.kind === "prose") && hooks.below?.(m.turn)}
         {m.end &&
           (m.end.kind === "error" ? (
             <p className="nodi-error" {...(fresh ? { role: "alert" } : {})}>
