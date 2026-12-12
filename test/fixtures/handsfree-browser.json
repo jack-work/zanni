@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. audioInTap: for each AudioContext the page made, whether the tap's user activation was still live (iOS starts a context made after an await suspended, and it never runs); pulled: the capture chain reaches the destination (WebKit pulls only such nodes). The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there. Exits: hash (a route: to the list, or to another figaro), event (pagehide, or the page going hidden), forget (the figaro is gone from the store), drawer (snap the drawer). liveTracks counts microphone tracks whose readyState is still live; openSockets counts hands-free sockets not yet closed; stored is whether any localStorage value holds the spoken words; stopVisible is whether the composer's Stop is on screen and topmost at its centre. said is the hands-free live region's words; focus is where focus sits after the steps (box, body or other); expect_by_setup adds keys for one setup. drawer top snaps the drawer as high as it goes (ArrowUp on the knob); key presses Stop from the keyboard; setups limits a row to some setups.",
+  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. audioInTap: for each AudioContext the page made, whether the tap's user activation was still live (iOS starts a context made after an await suspended, and it never runs); pulled: the capture chain reaches the destination (WebKit pulls only such nodes). The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there. Exits: hash (a route: to the list, or to another figaro), event (pagehide, or the page going hidden), forget (the figaro is gone from the store), drawer (snap the drawer). liveTracks counts microphone tracks whose readyState is still live; openSockets counts hands-free sockets not yet closed; stored is whether any localStorage value holds the spoken words; stopVisible is whether the composer's Stop is on screen and topmost at its centre. said is the hands-free live region's words; focus is where focus sits after the steps (box, body or other); expect_by_setup adds keys for one setup. drawer top snaps the drawer as high as it goes (ArrowUp on the knob); key presses Stop from the keyboard; setups limits a row to some setups. end and ends come from the shell's data-hands-end and data-hands-ends: the reason the session's one dispose ran with, and how many times it ran (R1); contexts is the state of every AudioContext the page made.",
   "setups": [
     {
       "name": "phone",
@@ -69,7 +69,11 @@
         "rule": "Sends when: over and out (default; set yours with figaro set system.handsfree.stop)",
         "liveTracks": 1,
         "openSockets": 1,
-        "said": "Hands-free listening."
+        "said": "Hands-free listening.",
+        "end": "",
+        "contexts": [
+          "running"
+        ]
       }
     },
     {
@@ -191,6 +195,11 @@
         },
         {
           "do": "until",
+          "key": "draft",
+          "is": "half a thought"
+        },
+        {
+          "do": "until",
           "key": "liveTracks",
           "is": 0
         },
@@ -217,7 +226,12 @@
         "openSockets": 0,
         "tracksMade": 1,
         "stored": false,
-        "said": "Hands-free off."
+        "said": "Hands-free off.",
+        "end": "stop",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     },
     {
@@ -332,7 +346,12 @@
         "send": 1,
         "sent": [],
         "liveTracks": 0,
-        "stored": false
+        "stored": false,
+        "end": "server",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     },
     {
@@ -380,7 +399,12 @@
         "hands": false,
         "draft": "deploy it over and out",
         "note": "The figaro did not take the message; it is in the box.",
-        "send": 1
+        "send": 1,
+        "end": "server",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     },
     {
@@ -435,11 +459,16 @@
         "client": [
           "end"
         ],
-        "stored": false
+        "stored": false,
+        "end": "unmount",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     },
     {
-      "name": "opening another figaro ends every track and closes the socket; the words stay with the first figaro",
+      "name": "opening another figaro ends every track and closes the socket (the aria view remounts, so the end is unmount); the words stay with the first figaro",
       "script": {
         "ready": {
           "type": "ready",
@@ -490,7 +519,12 @@
         "client": [
           "end"
         ],
-        "stored": false
+        "stored": false,
+        "end": "unmount",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     },
     {
@@ -544,6 +578,11 @@
         "openSockets": 0,
         "client": [
           "end"
+        ],
+        "end": "pagehide",
+        "ends": 1,
+        "contexts": [
+          "closed"
         ]
       }
     },
@@ -598,6 +637,11 @@
         "openSockets": 0,
         "client": [
           "end"
+        ],
+        "end": "hidden",
+        "ends": 1,
+        "contexts": [
+          "closed"
         ]
       }
     },
@@ -648,7 +692,12 @@
       "expect": {
         "liveTracks": 0,
         "openSockets": 0,
-        "tracksMade": 1
+        "tracksMade": 1,
+        "end": "unmount",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     },
     {
@@ -712,7 +761,12 @@
       "expect": {
         "hands": false,
         "liveTracks": 0,
-        "openSockets": 0
+        "openSockets": 0,
+        "end": "stop",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     },
     {
@@ -759,6 +813,16 @@
         },
         {
           "do": "until",
+          "key": "draft",
+          "is": "half a thought"
+        },
+        {
+          "do": "until",
+          "key": "said",
+          "is": "Hands-free off."
+        },
+        {
+          "do": "until",
           "key": "liveTracks",
           "is": 0
         }
@@ -768,7 +832,12 @@
         "focus": "box",
         "said": "Hands-free off.",
         "draft": "half a thought",
-        "liveTracks": 0
+        "liveTracks": 0,
+        "end": "stop",
+        "ends": 1,
+        "contexts": [
+          "closed"
+        ]
       }
     }
   ]

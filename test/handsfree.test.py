@@ -45,7 +45,7 @@ FAKE_MIC = """
   const Made = C;
   const Wrapped = function (opts) {
     const ctx = new Made(opts);
-    window.__ac.push({ active: !!(navigator.userActivation && navigator.userActivation.isActive) });
+    window.__ac.push({ active: !!(navigator.userActivation && navigator.userActivation.isActive), ctx });
     return ctx;
   };
   Wrapped.prototype = Made.prototype;
@@ -93,6 +93,9 @@ SCREEN = """() => {
     said: (document.querySelector('.fw-hands-said') || {}).textContent || '',
     focus: document.activeElement === box ? 'box' : !document.activeElement || document.activeElement === document.body ? 'body' : 'other',
     audioInTap: (window.__ac || []).map((a) => a.active),
+    contexts: (window.__ac || []).map((a) => a.ctx.state),
+    end: document.querySelector('.fw').dataset.handsEnd || '',
+    ends: Number(document.querySelector('.fw').dataset.handsEnds || 0),
     pulled: !!window.__pulled,
     turnText: [...document.querySelectorAll('.nodi-turn')].map((t) => t.textContent).join(' '),
   };

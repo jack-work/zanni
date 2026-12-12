@@ -270,7 +270,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     };
     const start = (ev: TouchEvent) => {
       const p = ev.touches[0];
-      armed = ev.touches.length === 1 && !!p && el.scrollTop <= 0 && performance.now() - scrolled > PIT_SCROLL_GUARD_MS && begin(p.clientX, p.clientY, ev.timeStamp);
+      armed = ev.touches.length === 1 && !!p && el.scrollTop <= 0 && performance.now() - scrolled > PIT_SCROLL_GUARD_MS && begin(p.clientX, p.clientY, ev.timeStamp, PIT_TOUCH_SLOP);
       taken = false;
     };
     const move = (ev: TouchEvent) => {
@@ -309,6 +309,23 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
       el.removeEventListener("touchcancel", end);
     };
   }, [mounted, begin, track, release]);
+
+  const [, redecided] = useState(0);
+  useEffect(() => {
+    if (snap === "closed" || side) return;
+    let width = window.innerWidth;
+    const turned = () => {
+      if (window.innerWidth === width || drag.current) return;
+      width = window.innerWidth;
+      const cur = live.current;
+      const next = pitDetents(cur.detents, viewportHeight());
+      decided.current = next;
+      if (!next.includes(cur.snap)) cur.onSnapChange(next[next.length - 1] ?? "closed");
+      else redecided((n) => n + 1);
+    };
+    window.addEventListener("resize", turned);
+    return () => window.removeEventListener("resize", turned);
+  }, [snap, side]);
 
   const set = (next: PitSnap) => {
     if (next !== snap) onSnapChange(next);

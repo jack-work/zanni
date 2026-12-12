@@ -514,7 +514,7 @@ with sync_playwright() as p:
     pg.wait_for_selector(".zr-pit[data-snap='full']")
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
     pit = pg.evaluate("(() => { const p = document.querySelector('.zr-pit').getBoundingClientRect(); const b = document.querySelector('.zr-pit-body').getBoundingClientRect(); return [p.top, b.bottom]; })()")
-    near(pit[0], 0, "with the keyboard up there is no room for half, so the pit opens full")
+    near(pit[0], 34, "with the keyboard up there is no room for half, so the pit opens full, its knob's reach below the top")
     near(pit[1], 844 - KB, "the full pit ends at the keyboard's edge, not behind it")
     assert not pg.errors, pg.errors
     pg.context.close()

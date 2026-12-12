@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OtlpHandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
 import { configureTraces, flushTraces } from "../../packages/react/src/jotai/telemetry/trace";
 import fixture from "./fixtures/handsfree-wire.json";
-import { HandsFree, handsFreeSocketUrl, type Capture, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
+import { HandsFree, STALL_MS, handsFreeSocketUrl, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
 
 class FakeSocket implements SocketLike {
   binaryType = "blob";
@@ -22,7 +22,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number; state?: string };
+type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number };
 type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
 
 type Otlp = { key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } };
@@ -69,26 +69,57 @@ function telemetry() {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01") {
-  let clock = 0;
-  let onState: (state: string) => void = () => {};
-  const probe = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
   const recording: boolean[] = [];
-  const live = [{ readyState: "live" }, { readyState: "live" }];
+  const live = [0, 1].map(() => {
+    const on: Record<string, (() => void)[]> = {};
+    const t = {
+      readyState: "live",
+      stop: () => (t.readyState = "ended"),
+      addEventListener: (type: string, fn: () => void) => (on[type] ??= []).push(fn),
+      fire: (type: string) => (on[type] ?? []).forEach((fn) => fn()),
+    };
+    return t;
+  });
+  let clock = 0;
+  const probe = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
+  const order: string[] = [];
   let captureStops = 0;
   let captured: () => void = () => {};
+  let exit: (reason: EndReason) => void = () => {};
+  let watching = 0;
+  const audioOn: (() => void)[] = [];
+  const audio = { state: context, closes: 0, fire: () => audioOn.forEach((fn) => fn()) };
   const sockets: FakeSocket[] = [];
-  const timers: (() => void)[] = [];
+  const timers: { fn: () => void; ms: number }[] = [];
   const sent: [number, string][] = [];
   const kept: string[] = [];
   let push: (pcm: ArrayBuffer, level: number) => void = () => {};
   let grant: () => void = () => {};
-  const stream = { getTracks: () => live.map((t) => ({ stop: () => (t.readyState = "ended") })) } as unknown as MediaStream;
+  const stream = { getTracks: () => live } as unknown as MediaStream;
   const asked = new Promise<MediaStream>((resolve, reject) => {
     grant = () => (media === "denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
   });
   asked.catch(() => {});
   const deps: HandsFreeDeps = {
     media: { devices: { getUserMedia: () => asked }, streaming: media !== "unsupported" },
+    openAudio: () => (order.push("openAudio"), {
+      get state() {
+        return audio.state;
+      },
+      close: () => {
+        audio.closes++;
+        audio.state = "closed";
+      },
+      addEventListener: (_type: "statechange", fn: () => void) => audioOn.push(fn),
+    }),
+    watch: (fn) => {
+      exit = fn;
+      watching++;
+      return () => {
+        watching--;
+        exit = () => {};
+      };
+    },
     open: () => {
       const s = new FakeSocket();
       sockets.push(s);
@@ -99,15 +130,15 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
       const cap: Capture = {
         stop: () => captureStops++,
         info: { kind: "worklet", mime: "pcm-s16le", sampleRate: 48000, contextState: context, recorderState: "none" },
-        watch: (fn) => (onState = fn),
       };
       if (captureMode === "fails") return Promise.reject(Object.assign(new Error("worklet"), { name: "AbortError" }));
       if (captureMode === "slow") return new Promise<Capture>((resolve) => (captured = () => resolve(cap)));
       return Promise.resolve(cap);
     },
-    recording: (on) => recording.push(on),
-    setTimeout: (fn) => {
-      timers.push(fn);
+    recording: (on) => (order.push("recording " + on), recording.push(on)),
+    now: () => clock,
+    setTimeout: (fn, ms) => {
+      timers.push({ fn, ms });
       return timers.length;
     },
     clearTimeout: () => {},
@@ -120,9 +151,6 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
     switch (step.do) {
       case "wait":
         clock += step.ms ?? 0;
-        return;
-      case "context":
-        onState(step.state ?? "suspended");
         return;
       case "on":
         hf.on(target, { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) });
@@ -153,6 +181,13 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
       case "cancel":
         hf.cancel();
         return;
+      case "exit":
+        exit(step.reason as EndReason);
+        return;
+      case "again":
+        hf.off();
+        hf.dispose("unmount");
+        return;
       case "captured":
         captured();
         await flush();
@@ -167,7 +202,18 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
         return;
       }
       case "timeout":
-        timers.at(-1)?.();
+        timers.filter((t) => t.ms !== STALL_MS).at(-1)?.fn();
+        return;
+      case "track":
+        live[0]!.fire(step.reason ?? "mute");
+        return;
+      case "context":
+        audio.state = step.reason ?? "interrupted";
+        audio.fire();
+        return;
+      case "stall":
+        clock += step.n ?? 2000;
+        timers.filter((t) => t.ms === STALL_MS).at(-1)?.fn();
         return;
       default:
         throw new Error("unknown step " + step.do);
@@ -190,6 +236,12 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
       recording,
       tracks: live.map((t) => t.readyState),
       captureStops,
+      order,
+      audio: audio.state,
+      audioCloses: audio.closes,
+      watching,
+      end: snap.end,
+      ends: snap.ends,
       sockets: sockets.length,
       ...telemetry(),
     };

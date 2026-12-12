@@ -10,7 +10,7 @@ import { mock, type MockCore } from "./mock";
 
 interface Row {
   name: string;
-  door?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number };
+  door?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number; as?: { via: string; principal: string; box?: string; providers?: string[] }; owners?: string[] };
   open?: string[];
   link?: "down";
   strict?: boolean;

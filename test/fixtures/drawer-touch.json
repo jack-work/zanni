@@ -1,0 +1,181 @@
+{
+  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every setup. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), scroll (the drawer's list to its end). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
+  "setups": [
+    {
+      "name": "chromium phone",
+      "engine": "chromium",
+      "viewport": [
+        390,
+        844
+      ],
+      "insets": {
+        "top": 47,
+        "bottom": 34,
+        "left": 0,
+        "right": 0
+      },
+      "landscape": {
+        "top": 0,
+        "bottom": 21,
+        "left": 47,
+        "right": 47
+      }
+    },
+    {
+      "name": "webkit phone",
+      "engine": "webkit",
+      "device": "iPhone 15",
+      "viewport": [
+        390,
+        844
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "name": "half: the drawer's title and buttons are on screen, above the home indicator",
+      "steps": [
+        {
+          "knob": "tap"
+        }
+      ],
+      "expect": {
+        "snap": "half",
+        "seen": [
+          ".fw-pit-title",
+          ".fw-controls"
+        ]
+      }
+    },
+    {
+      "name": "half: the list scrolls inside the visible half, its end and Close above the home indicator",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "scroll": "end"
+        }
+      ],
+      "expect": {
+        "snap": "half",
+        "seen": [
+          ".fw-pit-status",
+          ".zr-pit-close"
+        ]
+      }
+    },
+    {
+      "name": "half turned sideways: a screen too short for half takes the drawer to full, knob on screen",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "rotate": "landscape"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "seen": [
+          ".zr-pit-knob-bar",
+          ".fw-controls"
+        ]
+      }
+    },
+    {
+      "name": "full turned sideways and back: the drawer stays full and its knob stays on screen",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "rotate": "landscape"
+        },
+        {
+          "rotate": "portrait"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "seen": [
+          ".zr-pit-knob-bar",
+          ".fw-controls"
+        ]
+      }
+    },
+    {
+      "name": "full: every button in the controls and the composer answers a finger across 44 px",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "hit": 44
+      }
+    },
+    {
+      "name": "full, Tree: every row answers a finger across 44 px",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "tap": "Tree"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "title": "Tree",
+        "hit": 44
+      }
+    },
+    {
+      "name": "full, State: every row answers a finger across 44 px",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "tap": "State"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "title": "State",
+        "hit": 44
+      }
+    },
+    {
+      "name": "half, keyboard up: the composer and the first buttons sit above the keyboard",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "keyboard": 336
+        }
+      ],
+      "expect": {
+        "seen": [
+          ".zr-pit-head .zr-input",
+          ".fw-controls .zr-pit-li:first-child"
+        ]
+      }
+    }
+  ]
+}

@@ -30,8 +30,8 @@ export function openAudio(): AudioContext | null {
   return ctx;
 }
 
-export async function captureFrames(stream: MediaStream, onFrame: (pcm: ArrayBuffer, level: number) => void, opened: AudioContext | null = null): Promise<Capture> {
-  const ctx = opened ?? openAudio()!;
+export async function captureFrames(stream: MediaStream, onFrame: (pcm: ArrayBuffer, level: number) => void, audio: AudioContext): Promise<Capture> {
+  const ctx = audio;
   await ctx.audioWorklet.addModule(workletUrl);
   const source = ctx.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(ctx, "figchat-pcm", { numberOfInputs: 1, numberOfOutputs: 1 });
@@ -52,7 +52,6 @@ export async function captureFrames(stream: MediaStream, onFrame: (pcm: ArrayBuf
       source.disconnect();
       node.disconnect();
       mute.disconnect();
-      void ctx.close();
     },
   };
 }

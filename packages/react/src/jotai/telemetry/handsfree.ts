@@ -1,6 +1,6 @@
 import { childOf, logEvent, nanos, newTrace, recordSpan, type AttrValue, type SpanIds } from "./trace";
 
-export type StopReason = "user" | "silence" | "error" | "timeout" | "drop";
+export type StopReason = "user" | "silence" | "hidden" | "error" | "timeout" | "drop";
 export type TurnOutcome = "sent" | "cleared" | "error";
 export type CloseClass = "normal" | "server" | "network" | "auth";
 
@@ -114,6 +114,7 @@ const STAGE: Record<string, string> = {
   send: "send",
   capture: "capture",
   "no-ready": "socket",
+  interrupted: "capture",
 };
 
 const sessionHex = (): string => newTrace().spanId;
