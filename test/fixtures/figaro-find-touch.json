@@ -1,0 +1,31 @@
+{
+  "about": "Browser rows over the default mock door (test/figchat-server.js), whose Scratch figaros carry the word 'scratch' in their mantras. Run by test/figaro-find.test.py on each setup.",
+  "setups": [
+    {
+      "name": "webkit phone",
+      "engine": "webkit",
+      "device": "iPhone 15",
+      "viewport": [
+        390,
+        844
+      ]
+    },
+    {
+      "name": "chromium touch",
+      "engine": "chromium",
+      "viewport": [
+        390,
+        844
+      ],
+      "scale": 3
+    }
+  ],
+  "keyboard": 336,
+  "query": "scratch",
+  "expect": {
+    "atLeast": 5,
+    "minTarget": 44,
+    "snapOnFocus": "full",
+    "snapAfterTap": "closed"
+  }
+}

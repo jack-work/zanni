@@ -4,6 +4,7 @@ import { PIT_ROWS, EFFORT_KEY, byLastUsed, valueAt, type PitRowId, type PitView 
 import { MODEL_KEY } from "../lib/models";
 import { useAsks } from "./asks";
 import { ControlStatus } from "./control-status";
+import { FigaroSearch } from "./figaro-search";
 import { linkAtom } from "../state/aria";
 import { handsFreeAtom, toggleHandsFreeAtom } from "../state/hands-free";
 import { bootAtom } from "../state/boot";
@@ -126,8 +127,12 @@ export function Pit({ head }: { head?: ReactNode }) {
         {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}
         {view === "list" ? name : TITLES[view]}
       </h2>
-      {view === "list" && <ControlList />}
-      {view === "list" && attended && <ControlStatus attended={attended} />}
+      {view === "list" && (
+        <FigaroSearch>
+          <ControlList />
+          {attended && <ControlStatus attended={attended} />}
+        </FigaroSearch>
+      )}
       {view !== "list" && (
         <div
           className="fw-pit-view"
