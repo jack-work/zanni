@@ -41,6 +41,11 @@
         "id": "abcdef06abcdef06abcdef06abcdef06",
         "mantra": "Lane for the web",
         "state": "idle"
+      },
+      "xss": {
+        "id": "abcdef07abcdef07abcdef07abcdef07",
+        "mantra": "<img src=x>",
+        "state": "idle"
       }
     }
   },
@@ -514,6 +519,24 @@
         "controls": true,
         "fieldFocused": false,
         "snap": "half"
+      }
+    },
+    {
+      "name": "a mantra with markup is shown as text and builds no element",
+      "type": [
+        "img"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "abcdef07abcdef07abcdef07abcdef07"
+        ],
+        "queries": [
+          "img"
+        ],
+        "labels": [
+          "<img src=x>"
+        ]
       }
     }
   ]
