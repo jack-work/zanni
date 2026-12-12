@@ -407,6 +407,30 @@ def full(pg, name):
     check(off != "none", f"{name}: a second press brings the title back ({off})")
 
 
+def escape_guards(pg, name, click):
+    full_on = "document.documentElement.classList.contains('tree-full-on')"
+    state = "[document.querySelector('.ordine-scene').style.transform, location.hash, " + full_on + "]"
+    pg.evaluate("() => { window.__escape = []; addEventListener('keydown', e => { if (e.key === 'Escape') window.__escape.push(e.defaultPrevented); }); }")
+    pg.wait_for_timeout(400)
+    before = pg.evaluate(state)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(300)
+    after, prevented = pg.evaluate(state), pg.evaluate("window.__escape")
+    check(after == before and prevented == [False] and not after[2], f"{name}: Escape out of full screen with no card open changes nothing and is not taken ({before} / {after}, prevented {prevented})")
+    pg.locator(".tree-full").click()
+    until(pg, full_on)
+    founder = pg.evaluate("document.querySelector('.ordine-root').dataset.role")
+    click(".ordine-root .ordine-pick")
+    until(pg, f"location.hash === '#{founder}'")
+    pg.keyboard.press("Escape")
+    until(pg, f"location.hash === '#t-{founder}'", 1000)
+    first = pg.evaluate(state)
+    pg.keyboard.press("Escape")
+    until(pg, "!" + full_on, 1000)
+    second = pg.evaluate(full_on)
+    check(first[1] == f"#t-{founder}" and first[2] and not second, f"{name}: in full screen with a card open, the first Escape closes the card and keeps full screen, the second leaves it ({first}, then full screen {second})")
+
+
 def gesture(pg, name, g):
     target = kin(pg, g["card"])
     r = pg.locator(card(target)).bounding_box()
@@ -493,6 +517,8 @@ with sync_playwright() as p:
             gesture(pg, name, g)
 
         full(pg, name)
+        if name in FULL["escape"]:
+            escape_guards(pg, name, click)
         popup(pg, name, click)
         if name in FOCUS_CUT:
             focus_cut(pg, name)
