@@ -1,0 +1,144 @@
+{
+  "page": "examples/filo.html",
+  "rows": [
+    {
+      "name": "a native track matched by language and name is the one shown",
+      "native": [
+        {
+          "label": "English",
+          "language": "en"
+        },
+        {
+          "label": "Français",
+          "language": "fr"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        },
+        {
+          "id": "c0ffee-fr",
+          "language": "fr",
+          "label": "Français",
+          "hls": "Français"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "English": "showing",
+          "Français": "disabled"
+        },
+        "transport": "native",
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "an unoffered native track showing stops filo's own and says why, leaving that track to the native player",
+      "native": [
+        {
+          "label": "English",
+          "language": "en"
+        },
+        {
+          "label": "Director",
+          "language": "de"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        },
+        {
+          "show": "Director"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "English": "disabled",
+          "Director": "showing"
+        },
+        "error": "native_track_conflict",
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a missing native track falls back to one same-origin sidecar after a second",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 1800
+        }
+      ],
+      "expect": {
+        "transport": "sidecar",
+        "sidecars": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "name": "a native track that registers late replaces the sidecar fallback",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 1800
+        },
+        {
+          "add": {
+            "label": "English",
+            "language": "en"
+          }
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": {
+        "modes": {
+          "English": "showing"
+        },
+        "transport": "native",
+        "sidecars": 0
+      }
+    }
+  ]
+}

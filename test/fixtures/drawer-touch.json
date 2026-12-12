@@ -29,6 +29,15 @@
         390,
         844
       ]
+    },
+    {
+      "name": "chromium desktop",
+      "engine": "chromium",
+      "viewport": [
+        1280,
+        800
+      ],
+      "mouse": true
     }
   ],
   "rows": [
@@ -64,6 +73,41 @@
           ".zr-pit-close"
         ]
       }
+    },
+    {
+      "name": "half: no row of the list is covered, not even at its right end where Close used to sit",
+      "steps": [
+        {
+          "knob": "tap"
+        }
+      ],
+      "expect": {
+        "snap": "half",
+        "bare": [
+          ".zr-pit-body .zr-pit-row"
+        ]
+      }
+    },
+    {
+      "name": "half, list scrolled to its end: a small pull on the knob that settles back at half keeps the place",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "scroll": "end"
+        },
+        {
+          "drag": -30
+        }
+      ],
+      "expect": {
+        "snap": "half",
+        "scroll": "end"
+      },
+      "setups": [
+        "chromium phone"
+      ]
     },
     {
       "name": "half turned sideways: a screen too short for half takes the drawer to full, knob on screen",
@@ -108,6 +152,26 @@
       }
     },
     {
+      "name": "half turned sideways, then pulled 150 px down: with no half on that screen it closes",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "rotate": "landscape"
+        },
+        {
+          "drag": 150
+        }
+      ],
+      "expect": {
+        "snap": "closed"
+      },
+      "setups": [
+        "chromium phone"
+      ]
+    },
+    {
       "name": "full: every button in the controls and the composer answers a finger across 44 px",
       "steps": [
         {
@@ -119,7 +183,13 @@
       ],
       "expect": {
         "snap": "full",
-        "hit": 44
+        "hit": 44,
+        "size": {
+          ".zr-pill-pair > .zr-pill": [
+            36,
+            36
+          ]
+        }
       }
     },
     {
@@ -175,6 +245,37 @@
           ".zr-pit-head .zr-input",
           ".fw-controls .zr-pit-li:first-child"
         ]
+      }
+    },
+    {
+      "name": "a mouse keeps the old sizes: 28 px tree rows and 36 px paired pills",
+      "setups": [
+        "chromium desktop"
+      ],
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "tap": "Tree"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "title": "Tree",
+        "size": {
+          ".zr-tree-row": [
+            null,
+            28
+          ],
+          ".zr-pill-pair > .zr-pill": [
+            36,
+            36
+          ]
+        }
       }
     }
   ]
