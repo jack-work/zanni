@@ -48,8 +48,8 @@ map.fit();
   smallest zoom the Fit button goes to, `minFit` by default), `fitTip`,
   `whole` (a label: Fit then goes back to the readable first fit and a second
   button with this label zooms out to `wholeFit`; `wholeTip`), `inset()`
-  (`{top}`, px the fit keeps clear at the top of the viewport, for a title laid
-  over the map), `uncut` (true, or a function asked at each fit: every fit that is not held
+  (`{top, bottom}`, px the fit and the focus keep clear at the top and the
+  bottom of the viewport, for a title or a sheet laid over the map), `uncut` (true, or a function asked at each fit: every fit that is not held
   (the first, Fit, `whole`, a resize) nudges the pan, and the zoom down
   toward `readable`, so the fewest cards cross the viewport's edge; none when a
   pan within half the viewport allows it), `onCamera({held})` (called on every
@@ -71,7 +71,9 @@ map.fit();
   the sheet's top shown. The Fit button shows the whole sheet, however small,
   unless `whole` is set: then Fit goes back to the readable fit and the
   `whole` button shows the whole sheet.
-  Only transforms and stroke coordinates change per frame; no layout. Reduced
+  Group regions and labels follow the bend (a region by its warped corners, a
+  label by the local scale). Only transforms and stroke coordinates change
+  per frame; no layout. Reduced
   motion turns the lens off. `lente.create({ ease: { from, to } })` fades the
   lens out as the zoom climbs from `from` to `to`: past `to` it is a plain
   zoom, since every card near the focus is readable already.
@@ -82,17 +84,10 @@ map.fit();
   in no unit is a block alone. Strokes that leave a block follow it, and a
   stroke between two blocks that bend differently takes a level jog midway.
   The tree passes each family's children with their married-in spouses.
-- `magnify` (a factor, with a lens): a tap or click on the canvas, not on a
-  card, magnifies the family of the nearest card: the hub it is a source of
-  (or, for a childless card, the hub it is a target of), its sources and
-  targets (`graph.hubs`). The camera glides (260 ms) to the factor times the
-  zoom, no more than fits the family in `magnifyShare` (.8) of the room and
-  `magnifyZoom` (1), and never below the zoom it had; the family is centred,
-  or, when wider than the room, laid edge to edge with its parents in the
-  middle. The family bends as one block kept flat at full size, while the
-  lens bends everything else hard (floor `magnifyFloor`, .2). A second tap or
-  Escape glides back. `viewport.dataset.magnified` is `'true'` meanwhile; Fit
-  and the whole button drop it.
+- `fillWhen` (a media query) limits `fill` and the lens to while it matches:
+  outside it the map keeps the framed fit, unbent. The viewport carries the
+  class `ordine-fill` while filling, so a page can lay itself out around it.
+  Ordine passes `(max-width: 680px)`.
 - `albero.reframe(change)` is the camera's rule after a change: `{ kind: 'show' }`
   fits, `{ kind: 'pick' }` keeps the camera, and `{ kind: 'resize', from, to,
   fill }` keeps it only for a fill map whose width is unchanged and whose
@@ -112,6 +107,8 @@ map.fit();
   draw; `extra` receives `{ lines, svg, tip, polyline }` to add strokes of its
   own (ordine's handoffs).
 - `bend()` reapplies the lens now (it runs on every camera move).
+- `centreOn(id)` pans that card to the focus (the middle of the room the
+  inset leaves) and holds the camera there, so the next fit keeps it.
 - `fit()` fits now, `scheduleFit()` on the next frame (call it after a redraw);
   `clear()` empties the sheet; `detach()` removes every listener.
 - The helpers it builds with, for a consumer's own elements: `el`, `svg`,

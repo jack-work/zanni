@@ -1,16 +1,21 @@
 var albero = (function () {
   'use strict';
 
+  const lente = typeof require === 'function'
+    ? require('./lente.js')
+    : (typeof self !== 'undefined' ? (self.lente || (self.zanni && self.zanni.lente)) : null);
+
   function mount(doc, options = {}) {
     const win = doc.defaultView, ns = 'http://www.w3.org/2000/svg';
     const ready = options.ready || (() => true),
       sheetHeight = options.sheet || (() => graph.height);
     const minFit = options.minFit ?? .55, wholeFit = options.wholeFit ?? minFit;
-    let floor = minFit;
-    const lens = options.lens || null, fill = !!(options.fill || lens);
+    let floor = minFit, whole = false;
+    const lens = options.lens || null;
+    const filling = options.fillWhen ? win.matchMedia(options.fillWhen) : null;
+    const fill = () => !!(options.fill || lens) && (!filling || filling.matches);
     const readable = options.readable || 0;
     let graph = null, zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, restoring = false;
-    let lifted = null, glide = 0, bentBoxes = new Map();
     const listeners = [];
     const still = win.matchMedia('(prefers-reduced-motion: reduce)');
     function el(tag, text, cls) {
@@ -72,9 +77,9 @@ var albero = (function () {
       button(
         'Fit',
         () => {
-          settle();
           held = false;
           floor = options.whole ? minFit : wholeFit;
+          whole = !options.whole;
           fit();
         },
         'z2-btn',
@@ -85,9 +90,9 @@ var albero = (function () {
       controls.push(button(
         options.whole,
         () => {
-          settle();
           held = false;
           floor = wholeFit;
+          whole = true;
           fit();
         },
         'z2-btn ordine-whole',
@@ -107,22 +112,29 @@ var albero = (function () {
       cards = el('div');
     scene.append(groups, lines, cards);
     viewport.append(scene);
+    function marked() {
+      const on = fill();
+      viewport.classList.toggle('ordine-fill', on);
+      return on;
+    }
+    marked();
 
     function room() {
-      const top = Math.max(0, Math.min(viewport.clientHeight - 1, options.inset?.().top || 0));
+      const inset = options.inset?.() || {}, h = viewport.clientHeight;
+      const top = Math.max(0, Math.min(h - 1, inset.top || 0));
+      const bottom = Math.max(0, Math.min(h - 1 - top, inset.bottom || 0));
       return {
         x: 0,
         y: top,
         w: Math.max(1, viewport.clientWidth),
-        h: Math.max(1, viewport.clientHeight - top),
+        h: Math.max(1, h - top - bottom),
       };
     }
     function focus() {
-      if (lifted) return lifted.at;
       const r = room();
       return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     }
-    const lensOn = () => !!lens && !still.matches;
+    const lensOn = () => !!lens && fill() && !still.matches;
     function filled(p) {
       const f = focus();
       return {
@@ -167,7 +179,7 @@ var albero = (function () {
     }
     function boundPan() {
       if (!graph || !viewport.clientWidth) return;
-      if (fill) {
+      if (fill()) {
         pan = filled(pan);
         return;
       }
@@ -193,7 +205,7 @@ var albero = (function () {
     const shapes = new WeakMap();
     function bentBy(w) {
       planned ??= lente.plan(graph.nodes, graph.units || [], graph.segments || []);
-      return (lifted?.plan ?? planned).bend(w);
+      return planned.bend(w);
     }
     function scheduleBend() {
       if (!lens || bendFrame) return;
@@ -233,12 +245,9 @@ var albero = (function () {
         focus: focus(),
         width: viewport.clientWidth,
         height: viewport.clientHeight,
-        weight: lifted ? 1 : undefined,
-        keep: keepOf(),
       };
-      const w = bentBy(on ? lens.at(view) : lente.flat), warped = new Map();
+      const raw = on ? lens.at(view) : lente.flat, w = bentBy(raw), warped = new Map();
       for (const b of graph.nodes) warped.set(b.id, w.box(b.id));
-      bentBoxes = warped;
       for (const n of cards.children) {
         const b = graph.nodes.find((box) => box.id === (n.dataset.role || n.dataset.item)),
           c = b && warped.get(b.id);
@@ -248,6 +257,23 @@ var albero = (function () {
           ? `translate(${c.x - b.x - b.width / 2}px,${c.y - b.y - b.height / 2}px) scale(${c.s})`
           : '';
       }
+      const regions = [...groups.children], marks = graph.groups || [];
+      [...marks, ...(graph.labels || [])].forEach((g, i) => {
+        const n = regions[i];
+        if (!n) return;
+        n.style.transformOrigin = '0 0';
+        if (!on) {
+          n.style.transform = '';
+          return;
+        }
+        const dx = raw.x(g.x) - g.x, dy = raw.y(g.y) - g.y;
+        const sx = (raw.x(g.x + g.width) - raw.x(g.x)) / g.width;
+        const sy = (raw.y(g.y + g.height) - raw.y(g.y)) / g.height;
+        const scale = i < marks.length
+          ? `${sx},${sy}`
+          : raw.box({ x: g.x, y: g.y, width: 160, height: 24 }).s;
+        n.style.transform = `translate(${dx}px,${dy}px) scale(${scale})`;
+      });
       for (const n of lines.children) {
         const shape = shapeOf(n);
         const pts = shape.kind === 'path' ? w.path(shape.points) : shape.points.map(w.point);
@@ -276,8 +302,8 @@ var albero = (function () {
               )
           : centre;
       const fitsOn = (axis, z) => {
-        const at = middle[axis], whole = axis === 'x' ? graph.width : graph.height;
-        const a = Math.max(at, whole - at) * z;
+        const at = middle[axis], extent = axis === 'x' ? graph.width : graph.height;
+        const a = Math.max(at, extent - at) * z;
         return (lensOn() ? lens.span(a, size, axis, z) : a) <= half[axis];
       };
       const fits = z => fitsOn('x', z) && fitsOn('y', z);
@@ -297,7 +323,6 @@ var albero = (function () {
           Math.min(1, (2 * half.x) / graph.width, (2 * half.y) / graph.height),
         );
         if (lensOn()) {
-          const whole = floor === wholeFit;
           const tune = z => {
             const least = whole ? .05 : Math.min(1, readable / z);
             for (const axis of ['x', 'y']) {
@@ -317,7 +342,7 @@ var albero = (function () {
           }
         } else {
           zoom = search(Math.min(wholeFit, plain), 1, fits);
-          if (floor !== wholeFit && readable) zoom = Math.max(zoom, Math.min(1, readable));
+          if (!whole && readable) zoom = Math.max(zoom, Math.min(1, readable));
         }
         const aim = () => {
           const head =
@@ -354,7 +379,10 @@ var albero = (function () {
     }
     function fit() {
       if (!graph || !ready() || !viewport.clientWidth) return;
-      if (fill) return fitFill();
+      if (marked()) {
+        if (viewport.style.height) viewport.style.height = '';
+        return fitFill();
+      }
       const room = Math.max(560, Math.min(920, win.innerHeight - 250));
       if (!held) {
         zoom = Math.max(
@@ -405,131 +433,6 @@ var albero = (function () {
     function scheduleFit() {
       if (frame) win.cancelAnimationFrame(frame);
       frame = win.requestAnimationFrame(() => { frame = 0; fit(); });
-    }
-    function settle() {
-      if (glide) win.cancelAnimationFrame(glide);
-      glide = 0;
-      if (!lifted) return;
-      Object.assign(lens.floor, lifted.floor);
-      lifted = null;
-      viewport.dataset.magnified = '';
-    }
-    function keepOf() {
-      if (!lifted) return undefined;
-      const f = focus(), b = lifted.block, t = lifted.t;
-      const base = lens.flat * Math.min(viewport.clientWidth, viewport.clientHeight);
-      const side = (lo, hi, axis) => [
-        base + (Math.max(0, f[axis] - (pan[axis] + lo * zoom)) - base) * t,
-        base + (Math.max(0, pan[axis] + hi * zoom - f[axis]) - base) * t,
-      ];
-      return { x: side(b.x, b.x + b.width, 'x'), y: side(b.y, b.y + b.height, 'y') };
-    }
-    function travel(to, done) {
-      if (glide) win.cancelAnimationFrame(glide);
-      const from = { zoom, pan, at: focus(), floor: { ...lens.floor }, t: lifted.t };
-      const mix = (a, b, t) => a + (b - a) * t;
-      const step = t => {
-        zoom = mix(from.zoom, to.zoom, t);
-        pan = { x: mix(from.pan.x, to.pan.x, t), y: mix(from.pan.y, to.pan.y, t) };
-        lifted.at = { x: mix(from.at.x, to.at.x, t), y: mix(from.at.y, to.at.y, t) };
-        lifted.t = mix(from.t, to.t, t);
-        lens.floor.x = mix(from.floor.x, to.floor.x, t);
-        lens.floor.y = mix(from.floor.y, to.floor.y, t);
-        applyCamera();
-      };
-      if (still.matches) {
-        step(1);
-        done?.();
-        return;
-      }
-      const start = win.performance.now(), length = 260;
-      const tick = now => {
-        const t = Math.min(1, (now - start) / length);
-        step(1 - Math.pow(1 - t, 3));
-        glide = t < 1 ? win.requestAnimationFrame(tick) : 0;
-        if (t >= 1) done?.();
-      };
-      glide = win.requestAnimationFrame(tick);
-    }
-    function nearest(at) {
-      let best = null, gap = Infinity;
-      for (const b of graph.nodes) {
-        const half = { x: b.width / 2, y: b.height / 2 };
-        const c = bentBoxes.get(b.id) ?? { x: b.x + half.x, y: b.y + half.y, s: 1, half };
-        const x = pan.x + c.x * zoom, y = pan.y + c.y * zoom;
-        const dx = Math.max(0, Math.abs(at.x - x) - c.half.x * c.s * zoom);
-        const dy = Math.max(0, Math.abs(at.y - y) - c.half.y * c.s * zoom);
-        if (Math.hypot(dx, dy) < gap) { gap = Math.hypot(dx, dy); best = b; }
-      }
-      return best;
-    }
-    function magnify(at) {
-      if (!lens || !graph) return;
-      if (lifted) {
-        const was = lifted.held;
-        travel({ ...lifted.back, floor: lifted.floor, t: 0 }, () => {
-          settle();
-          held = was;
-        });
-        return;
-      }
-      const card = nearest(at);
-      if (!card) return;
-      const family = familyOf(card.id), ids = new Set(family.ids);
-      const members = graph.nodes.filter(b => ids.has(b.id));
-      const heads = graph.nodes.filter(b => family.heads.includes(b.id));
-      const hx = Math.min(...heads.map(b => b.x)), hy = Math.min(...heads.map(b => b.y));
-      const near = {
-        x: (hx + Math.max(...heads.map(b => b.x + b.width))) / 2,
-        y: (hy + Math.max(...heads.map(b => b.y + b.height))) / 2,
-      };
-      const x0 = Math.min(...members.map(b => b.x)), y0 = Math.min(...members.map(b => b.y));
-      const block = {
-        x: x0,
-        y: y0,
-        width: Math.max(...members.map(b => b.x + b.width)) - x0,
-        height: Math.max(...members.map(b => b.y + b.height)) - y0,
-      };
-      const r = room(), share = options.magnifyShare ?? .8;
-      const fits = Math.min((r.w * share) / block.width, (r.h * share) / block.height);
-      const z = Math.max(Math.min(options.magnifyZoom ?? 1, zoom * options.magnify, fits), zoom);
-      const strong = Math.min(lens.floor.x, lens.floor.y, options.magnifyFloor ?? .2);
-      const middle = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-      const back = { zoom, pan, at: focus() };
-      const units = [
-        ...(graph.units || []).map(u => u.filter(id => !ids.has(id))),
-        [...ids],
-      ];
-      lifted = {
-        at: back.at, floor: { ...lens.floor }, back, block, held, t: 0,
-        plan: lente.plan(graph.nodes, units, graph.segments || []),
-      };
-      viewport.dataset.magnified = 'true';
-      held = true;
-      travel({
-        zoom: z,
-        pan: {
-          x: settleOn(block.x, block.width, near.x, r.x, r.w, z),
-          y: settleOn(block.y, block.height, near.y, r.y, r.h, z),
-        },
-        at: middle,
-        floor: { x: strong, y: strong },
-        t: 1,
-      });
-    }
-    function settleOn(lo, size, near, start, length, z) {
-      const middle = start + length / 2;
-      if (size * z <= length) return middle - (lo + size / 2) * z;
-      const p = middle - near * z;
-      return Math.min(start - lo * z, Math.max(start + length - (lo + size) * z, p));
-    }
-    function familyOf(id) {
-      const hubs = graph.hubs || [];
-      const own = hubs.filter(h => h.sources.includes(id) && h.targets.length);
-      const of = own.length ? own : hubs.filter(h => h.targets.includes(id));
-      const heads = [...new Set(of.flatMap(h => h.sources))];
-      const ids = [...heads, ...of.flatMap(h => h.targets)];
-      return ids.length ? { ids, heads } : { ids: [id], heads: [id] };
     }
     function zoomAt(value, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
       const old = zoom;
@@ -682,7 +585,7 @@ var albero = (function () {
     const tapSlop = 12;
     listen(viewport, 'pointerdown', e => {
       const onNode = !!e.target.closest('.ordine-node');
-      if ((onNode && !fill) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if ((onNode && !fill()) || (e.pointerType === 'mouse' && e.button !== 0)) return;
       draggedAt = 0;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (!onNode) viewport.setPointerCapture(e.pointerId);
@@ -719,22 +622,9 @@ var albero = (function () {
     }
     function endPointer(e) { pointers.delete(e.pointerId); drag = null; pinch = null; }
     listen(viewport, 'pointerup', e => {
-      const far = drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 3;
-      if (drag?.moved && (drag.onNode || far)) draggedAt = e.timeStamp;
+      if (drag?.onNode && drag.moved) draggedAt = e.timeStamp;
       endPointer(e);
     });
-    if (options.magnify) {
-      listen(viewport, 'click', e => {
-        if (e.defaultPrevented || e.detail === 0 || e.target.closest('.ordine-node')) return;
-        const r = viewport.getBoundingClientRect();
-        magnify({ x: e.clientX - r.left, y: e.clientY - r.top });
-      });
-      listen(win, 'keydown', e => {
-        if (e.key !== 'Escape' || !lifted || e.defaultPrevented) return;
-        e.preventDefault();
-        magnify();
-      });
-    }
     listen(viewport, 'click', e => {
       const fromDrag = draggedAt && e.detail > 0 && e.timeStamp - draggedAt < 500;
       draggedAt = 0;
@@ -759,7 +649,7 @@ var albero = (function () {
       applyCamera();
     });
     listen(viewport, 'wheel', e => {
-      if (!e.ctrlKey && fill) {
+      if (!e.ctrlKey && fill()) {
         e.preventDefault();
         const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX,
           dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
@@ -774,13 +664,21 @@ var albero = (function () {
       zoomAt(zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
     if (lens) listen(still, 'change', () => { held = false; fit(); bend(); });
+    if (filling) listen(filling, 'change', () => {
+      marked();
+      held = false;
+      whole = false;
+      floor = minFit;
+      fit();
+      bend();
+    });
     let seen = null;
     function resized() {
       const size = { width: viewport.clientWidth, height: viewport.clientHeight };
-      const change = { kind: 'resize', from: seen, to: size, fill };
+      const change = { kind: 'resize', from: seen, to: size, fill: fill() };
       seen = size;
       if (reframe(change) === 'keep') return applyCamera();
-      if (fill && change.from) held = false;
+      if (fill() && change.from) held = false;
       scheduleFit();
     }
     const observer = new win.ResizeObserver(resized);
@@ -791,6 +689,13 @@ var albero = (function () {
       viewport, scene, cards, lines, controls,
       el, svg, button, tipped, place, listen,
       card, show, clear, fit, scheduleFit, bend,
+      centreOn(id) {
+        const box = graph && graph.nodes.find(b => b.id === id);
+        if (!box || !viewport.clientWidth) return;
+        centre(box);
+        applyCamera();
+        bend();
+      },
       drawCards: (before, draw) => drawCards(before, draw),
       drawLines,
       graph: () => graph,
@@ -798,7 +703,6 @@ var albero = (function () {
         observer.disconnect();
         if (frame) win.cancelAnimationFrame(frame);
         if (bendFrame) win.cancelAnimationFrame(bendFrame);
-        if (glide) win.cancelAnimationFrame(glide);
         listeners.forEach(remove => remove());
       }
     };

@@ -41,6 +41,13 @@ export interface Look {
   readonly spouse?: number;
 }
 
+export const TREE_LOOK: Look = {
+  card: { width: 236, height: 164 },
+  gap: 30,
+  branchGap: 96,
+  spouse: 0.86,
+};
+
 interface Seat {
   readonly id: string;
   readonly gen: number;

@@ -7,6 +7,9 @@ var ordine = (function () {
   const tree = typeof require === 'function'
     ? require('../albero/albero.js')
     : (typeof self !== 'undefined' ? (self.albero || (self.zanni && self.zanni.albero)) : null);
+  const lente = typeof require === 'function'
+    ? require('../albero/lente.js')
+    : (typeof self !== 'undefined' ? (self.lente || (self.zanni && self.zanni.lente)) : null);
 
   function hierarchy(model) {
     const roles = new Map(model.roles.map(r => [r.id, r]));
@@ -409,6 +412,11 @@ var ordine = (function () {
       label: 'Command map. Drag to pan. Use the buttons or pinch to zoom.',
       ready: () => view === 'map' && !shell.hidden,
       sheet: () => sheet,
+      lens: lente ? lente.create() : null,
+      fillWhen: '(max-width: 680px)',
+      readable: .54,
+      anchor: () => model && model.root,
+      inset: () => ({ bottom: sheetOver() }),
     });
     const { el, button, tipped, place, listen, viewport, cards } = map;
     if (win.z2 && typeof win.z2.tips === 'function' && !doc.documentElement.ordineTips) {
@@ -451,7 +459,16 @@ var ordine = (function () {
       'Draw the declared UI and deployment handoffs of the selected role. '
       + 'Declared rules, not message traffic or access.');
     tools.append(driftToggle, handoffs, ...map.controls);
-    bar.append(tabs, tools);
+    const toggleMenu = () => {
+      const open = !host.classList.contains('ordine-menu');
+      host.classList.toggle('ordine-menu', open);
+      menu.setAttribute('aria-expanded', String(open));
+    };
+    const menu = button('⋯', toggleMenu, 'z2-btn ordine-menu-button',
+      'Find, the live status and the legend.');
+    menu.setAttribute('aria-label', 'Menu');
+    menu.setAttribute('aria-expanded', 'false');
+    bar.append(tabs, tools, menu);
 
     const body = el('div', undefined, 'ordine-body'), stage = el('div', undefined, 'ordine-stage');
     const meta = el('p', '', 'ordine-meta');
@@ -883,10 +900,19 @@ var ordine = (function () {
       if (options.onSelect) options.onSelect(selected, expanded);
     }
     function choose(id) {
+      const was = selected, lifted = !!sheetOver();
       selected = id;
       if (!id || id === model.root) expanded = null;
       else if (leads().includes(id) && tally(members(model, id))) expanded = id;
       relayout();
+      if (id && sheetOver()) map.centreOn(id);
+      else if (!id && was && lifted) map.centreOn(was);
+    }
+    function sheetOver() {
+      if (!viewport.classList.contains('ordine-fill') || details.hidden) return 0;
+      if (win.getComputedStyle(details).position !== 'fixed') return 0;
+      const v = viewport.getBoundingClientRect(), d = details.getBoundingClientRect();
+      return Math.max(0, v.bottom - d.top);
     }
     function toggle(id) {
       expanded = expanded === id ? null : id;

@@ -1,10 +1,13 @@
 {
-  "about": "tree-site.mjs on a template, per case: the template's index.html and whether the run writes the site (exit 0) or refuses it (exit 1, the message, and no out directory left behind).",
+  "about": "tree-site.mjs on a template, per case: the template's index.html, any extra arguments, and whether the run writes the site (exit 0, with text the page carries or lacks, the content policy's connect-src among it) or refuses it (exit 1, the message, and no out directory left behind).",
   "cases": [
     {
       "name": "the command-map template is filled",
       "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
-      "exit": 0
+      "exit": 0,
+      "lacks": [
+        "name=\"tree-edit-base\""
+      ]
     },
     {
       "name": "a template without the tree root is refused before anything is written",
@@ -17,6 +20,82 @@
       "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main id=\"tree-root\"></main></body></html>",
       "exit": 1,
       "message": "the template has no <main id=\"tree-root\" data-tree=\"map\"></main>: it is not a command-map tree page"
+    },
+    {
+      "name": "--edit-base / turns the sign-in probe on, same origin",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--edit-base",
+        "/"
+      ],
+      "exit": 0,
+      "carries": [
+        "<meta name=\"tree-edit-base\" content=\"/\">"
+      ]
+    },
+    {
+      "name": "--edit-base takes a whole edit host by its https origin",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--edit-base",
+        "https://edit.tree.example"
+      ],
+      "exit": 0,
+      "carries": [
+        "<meta name=\"tree-edit-base\" content=\"https://edit.tree.example\">"
+      ]
+    },
+    {
+      "name": "--edit-base refuses anything but / or an https origin",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--edit-base",
+        "javascript:alert(1)"
+      ],
+      "exit": 1,
+      "message": "--edit-base is / or an https origin"
+    },
+    {
+      "name": "without --edit-base the page's policy lets it connect nowhere",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "exit": 0,
+      "carries": [
+        "connect-src 'none'"
+      ],
+      "lacks": [
+        "connect-src 'self'"
+      ]
+    },
+    {
+      "name": "--edit-base / lets the page connect to its own origin, and only that",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--edit-base",
+        "/"
+      ],
+      "exit": 0,
+      "carries": [
+        "connect-src 'self';"
+      ],
+      "lacks": [
+        "connect-src 'none'"
+      ]
+    },
+    {
+      "name": "--edit-base with an https origin lets the page connect to that origin only",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--edit-base",
+        "https://edit.tree.example"
+      ],
+      "exit": 0,
+      "carries": [
+        "connect-src https://edit.tree.example;"
+      ],
+      "lacks": [
+        "connect-src 'none'",
+        "connect-src 'self'"
+      ]
     }
   ]
 }

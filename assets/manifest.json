@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.60.0",
+  "version": "0.61.0",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
@@ -501,7 +501,7 @@
       "summary": "Generic tree map: cards placed from a laid-out graph, orthogonal elbow strokes with junctions and arrow tips, a dotted grid, pan by drag or touch, pinch and button zoom with a percent readout, and Fit. Knows nodes, edges, groups and labels, nothing about what they stand for; ordine's command map and the family tree draw with it.",
       "marker": "<!-- zanni:albero -->",
       "standalone": true,
-      "files": ["albero.js"],
+      "files": ["lente.js", "albero.js"],
       "docs": "docs/albero.md"
     },
     "ordine": {

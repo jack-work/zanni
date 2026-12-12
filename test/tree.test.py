@@ -23,6 +23,7 @@ FIXTURE = json.load(open(sys.argv[2]))
 SETUPS, LOOK, GESTURES, KEYS = FIXTURE["setups"], FIXTURE["look"], FIXTURE["gestures"], FIXTURE["keyboard"]
 HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
 SPOUSE, ROTATE, FOCUS_CUT = FIXTURE["spouse"], FIXTURE["rotate"], FIXTURE["focusCut"]
+GAPS = FIXTURE["gaps"]
 FULL, FLICKER, POPUP = FIXTURE["full"], FIXTURE["flicker"], FIXTURE["popup"]
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
@@ -367,16 +368,18 @@ def focus_cut(pg, name):
 INSIDE = "(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; })()"
 
 
+CENTRED = "(() => { const v = document.querySelector('.ordine-viewport').getBoundingClientRect(), r = document.querySelector('.ordine-root').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (v.left + v.right) / 2) < 2; })()"
+
+
 def rotate(pg, name, setup):
-    was = pg.evaluate("document.querySelector('.ordine-zoom').textContent")
     size = pg.viewport_size
     pg.set_viewport_size({"width": size["height"], "height": size["width"]})
     pg.wait_for_timeout(400)
-    turned = pg.evaluate(INSIDE)
+    turned = pg.evaluate(INSIDE) and pg.evaluate(CENTRED)
     pg.set_viewport_size(size)
     pg.wait_for_timeout(400)
     back = [pg.evaluate("document.querySelector('.ordine-zoom').textContent"), pg.evaluate(INSIDE)]
-    check(turned and back == [was, True], f"{name}: turned to {size['height']}x{size['width']} and back, the map refits: the founder in the panel both ways, the zoom it had ({was}) again ({turned}, {back})")
+    check(turned and back == [setup["zoom"], True], f"{name}: turned to {size['height']}x{size['width']} and back, the map refits: the founder in the panel both ways and centred across the turned panel, the first paint's {setup['zoom']} again ({turned}, {back})")
 
 
 def full(pg, name):
@@ -386,10 +389,47 @@ def full(pg, name):
     until(pg, "document.documentElement.classList.contains('tree-full-on')")
     on = pg.evaluate("[getComputedStyle(document.querySelector('.tree-head')).display, document.querySelector('.tree-full').getAttribute('aria-label')]")
     check(on == ["none", FULL["exit"]], f"{name}: full screen hides the title and the button reads {FULL['exit']} ({on})")
+    if name in FULL["escape"]:
+        native = pg.evaluate("document.fullscreenEnabled")
+        b.click()
+        until(pg, "!document.documentElement.classList.contains('tree-full-on')")
+        b.focus()
+        pg.keyboard.press("Enter")
+        until(pg, "document.documentElement.classList.contains('tree-full-on')")
+        pg.keyboard.press("Escape")
+        until(pg, "!document.documentElement.classList.contains('tree-full-on')", 1000)
+        off = pg.evaluate("[getComputedStyle(document.querySelector('.tree-head')).display, document.activeElement?.classList.contains('tree-full')]")
+        check(off[0] != "none" and off[1] and not native, f"{name}: without the Fullscreen API, entered by keyboard, Escape leaves full screen, brings the title back and keeps focus on the button ({off}, fullscreenEnabled {native})")
+        b.click()
+        until(pg, "document.documentElement.classList.contains('tree-full-on')")
     b.click()
     until(pg, "!document.documentElement.classList.contains('tree-full-on')")
     off = pg.evaluate("getComputedStyle(document.querySelector('.tree-head')).display")
     check(off != "none", f"{name}: a second press brings the title back ({off})")
+
+
+def escape_guards(pg, name, click):
+    full_on = "document.documentElement.classList.contains('tree-full-on')"
+    state = "[document.querySelector('.ordine-scene').style.transform, location.hash, " + full_on + "]"
+    pg.evaluate("() => { window.__escape = []; addEventListener('keydown', e => { if (e.key === 'Escape') window.__escape.push(e.defaultPrevented); }); }")
+    pg.wait_for_timeout(400)
+    before = pg.evaluate(state)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(300)
+    after, prevented = pg.evaluate(state), pg.evaluate("window.__escape")
+    check(after == before and prevented == [False] and not after[2], f"{name}: Escape out of full screen with no card open changes nothing and is not taken ({before} / {after}, prevented {prevented})")
+    pg.locator(".tree-full").click()
+    until(pg, full_on)
+    founder = pg.evaluate("document.querySelector('.ordine-root').dataset.role")
+    click(".ordine-root .ordine-pick")
+    until(pg, f"location.hash === '#{founder}'")
+    pg.keyboard.press("Escape")
+    until(pg, f"location.hash === '#t-{founder}'", 1000)
+    first = pg.evaluate(state)
+    pg.keyboard.press("Escape")
+    until(pg, "!" + full_on, 1000)
+    second = pg.evaluate(full_on)
+    check(first[1] == f"#t-{founder}" and first[2] and not second, f"{name}: in full screen with a card open, the first Escape closes the card and keeps full screen, the second leaves it ({first}, then full screen {second})")
 
 
 def gesture(pg, name, g):
@@ -451,11 +491,19 @@ with sync_playwright() as p:
         shown = "({theme: document.documentElement.dataset.theme, scheme: document.documentElement.dataset.scheme, button: document.querySelector('.tree-scheme').textContent, " + ", ".join(f"{role}: {SHOWN[role]}" for role in LOOK["roles"]) + "})"
         look = lambda: pg.evaluate(shown)
         check(look() == expected(LOOK["scheme"], LOOK["button"]), f"{name}: the page opens in {LOOK['theme']}, {LOOK['scheme']} ({look()})")
+        for g in GAPS:
+            left, right = kin(pg, g["left"]), kin(pg, g["right"])
+            space = pg.evaluate(f"""(() => {{
+              const a = document.querySelector(".ordine-node[data-role='{left}']"), b = document.querySelector(".ordine-node[data-role='{right}']");
+              return parseFloat(b.style.left) - parseFloat(a.style.left) - parseFloat(a.style.width);
+            }})()""")
+            check(space == g["gap"], f"{name}: {g['left']} and {g['right']} ({g['kin']}) sit {g['gap']} px apart on the sheet ({space})")
         spouse = pg.evaluate("""(() => {
           const s = document.querySelector('.ordine-spouse'), b = document.querySelector('.ordine-lead');
           const cs = getComputedStyle(s), cb = getComputedStyle(b);
           return { width: Math.round(s.offsetWidth / b.offsetWidth * 100) / 100, height: Math.round(s.offsetHeight / b.offsetHeight * 100) / 100,
-                   rule: cs.borderTopStyle, ruleColour: cs.borderTopColor === cb.borderTopColor ? 'gold' : 'line' };
+                   rule: cs.borderTopStyle,
+                   ruleColour: cs.borderTopColor === cb.borderTopColor ? 'gold' : cs.borderTopColor === getComputedStyle(document.querySelector('.tree-hint')).color ? 'muted' : 'other' };
         })()""")
         check(spouse == SPOUSE, f"{name}: a married-in person's card is {SPOUSE['width']} of a card, with a {SPOUSE['rule']} rule that is not the gold one ({spouse})")
         click(".tree-scheme")
@@ -477,11 +525,13 @@ with sync_playwright() as p:
             gesture(pg, name, g)
 
         full(pg, name)
-        if name in ROTATE["setups"]:
-            rotate(pg, name, setup)
+        if name in FULL["escape"]:
+            escape_guards(pg, name, click)
         popup(pg, name, click)
         if name in FOCUS_CUT:
             focus_cut(pg, name)
+        if name in ROTATE["setups"]:
+            rotate(pg, name, setup)
         for f in (f for f in FLICKER["rows"] if f["setup"] == name):
             flicker(pg, name, f)
 

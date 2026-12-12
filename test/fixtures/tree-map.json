@@ -1,5 +1,5 @@
 {
-  "about": "What the family tree hands the command map, per invented family: every input (people, unions, the year it is drawn as of) and, in the data's own ids, each person's card (kind, title, status square, subline, relation, footer), the parent-to-child edges, the couples joined by a marriage link, and text that must never reach the page; and, where a case says so, that the page's JSON island holds no angle bracket and gives the names back.",
+  "about": "What the family tree hands the command map, per invented family: every input (people, unions, the year it is drawn as of) and, in the data's own ids, each person's card (kind, title, status square, subline, relation, footer), the parent-to-child edges, the couples joined by a marriage link, and text that must never reach the page; and, where a case says so, that the page's JSON island holds no angle bracket and gives the names back; and, where a case has collections, the chips the island carries (title, kind, members in the data's ids).",
   "cases": [
     {
       "name": "a couple and two children: the founder is the root card with no footer, the spouse is hollow-marked, the children's relation names both parents",
@@ -383,6 +383,317 @@
           "Ox Hale"
         ]
       }
+    },
+    {
+      "name": "collections become chips: a household keeps its members, a branch is its root's descendants and their spouses, a set naming nobody in the tree is dropped",
+      "asOf": 2026,
+      "people": [
+        {
+          "id": "ada",
+          "name": "Ada Pemberly",
+          "given": "Ada",
+          "born": {
+            "date": "1850",
+            "place": "Hollowmere"
+          }
+        },
+        {
+          "id": "bo",
+          "name": "Bo Quent",
+          "given": "Bo",
+          "died": {
+            "date": "1920"
+          }
+        },
+        {
+          "id": "cy",
+          "name": "Cy Pemberly",
+          "given": "Cy"
+        },
+        {
+          "id": "di",
+          "name": "Di Pemberly",
+          "given": "Di",
+          "born": {
+            "date": "1990",
+            "place": "Ferncastle"
+          }
+        }
+      ],
+      "unions": [
+        {
+          "id": "u1",
+          "partners": [
+            "ada",
+            "bo"
+          ],
+          "children": [
+            "cy",
+            "di"
+          ]
+        }
+      ],
+      "nodes": {
+        "ada": {
+          "kind": "root",
+          "title": "Ada Pemberly",
+          "mark": "idle",
+          "line": "b. 1850, Hollowmere",
+          "summary": "Founder",
+          "footer": ""
+        },
+        "bo": {
+          "kind": "spouse",
+          "title": "Bo Quent",
+          "mark": "dormant",
+          "line": "Generation I",
+          "summary": "Married to Ada Pemberly",
+          "footer": "2 children"
+        },
+        "di": {
+          "kind": "lead",
+          "title": "Di Pemberly",
+          "mark": "idle",
+          "line": "Generation II",
+          "summary": "Child of Ada Pemberly and Bo Quent",
+          "footer": ""
+        }
+      },
+      "edges": [
+        [
+          "ada",
+          "cy"
+        ],
+        [
+          "ada",
+          "di"
+        ],
+        [
+          "bo",
+          "cy"
+        ],
+        [
+          "bo",
+          "di"
+        ]
+      ],
+      "couples": [
+        [
+          "ada",
+          "bo"
+        ]
+      ],
+      "absent": [
+        "1990",
+        "Ferncastle"
+      ],
+      "collections": [
+        {
+          "id": "c1",
+          "title": "The mill house",
+          "kind": "household",
+          "members": [
+            "cy",
+            "di"
+          ]
+        },
+        {
+          "id": "c2",
+          "title": "Ada's line",
+          "kind": "branch",
+          "root": "ada"
+        },
+        {
+          "id": "c3",
+          "title": "Nobody here",
+          "kind": "set",
+          "members": [
+            "zz"
+          ]
+        }
+      ],
+      "chips": [
+        {
+          "title": "The mill house",
+          "kind": "household",
+          "members": [
+            "cy",
+            "di"
+          ]
+        },
+        {
+          "title": "Ada's line",
+          "kind": "branch",
+          "members": [
+            "ada",
+            "bo",
+            "cy",
+            "di"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a married-in partner's parent hangs a generation above them, says whose parent they are, and the founder stays the founder",
+      "asOf": 2026,
+      "people": [
+        {
+          "id": "ada",
+          "name": "Ada Pemberly",
+          "given": "Ada",
+          "born": {
+            "date": "1850",
+            "place": "Hollowmere"
+          }
+        },
+        {
+          "id": "bo",
+          "name": "Bo Quent",
+          "given": "Bo",
+          "died": {
+            "date": "1920"
+          }
+        },
+        {
+          "id": "cy",
+          "name": "Cy Pemberly",
+          "given": "Cy"
+        },
+        {
+          "id": "di",
+          "name": "Di Pemberly",
+          "given": "Di",
+          "born": {
+            "date": "1990",
+            "place": "Ferncastle"
+          }
+        },
+        {
+          "id": "gil",
+          "name": "Gil Arden",
+          "given": "Gil"
+        },
+        {
+          "id": "fen",
+          "name": "Fen Pemberly",
+          "given": "Fen"
+        },
+        {
+          "id": "hal",
+          "name": "Hal Arden",
+          "given": "Hal"
+        }
+      ],
+      "unions": [
+        {
+          "id": "u1",
+          "partners": [
+            "ada",
+            "bo"
+          ],
+          "children": [
+            "cy",
+            "di"
+          ]
+        },
+        {
+          "id": "u2",
+          "partners": [
+            "cy",
+            "gil"
+          ],
+          "children": [
+            "fen"
+          ]
+        },
+        {
+          "id": "u3",
+          "partners": [
+            "hal"
+          ],
+          "children": [
+            "gil"
+          ]
+        }
+      ],
+      "nodes": {
+        "ada": {
+          "kind": "root",
+          "title": "Ada Pemberly",
+          "mark": "idle",
+          "line": "b. 1850, Hollowmere",
+          "summary": "Founder",
+          "footer": ""
+        },
+        "hal": {
+          "kind": "spouse",
+          "title": "Hal Arden",
+          "mark": "dormant",
+          "line": "Generation I",
+          "summary": "Parent of Gil Arden",
+          "footer": "1 child"
+        },
+        "gil": {
+          "kind": "lead",
+          "title": "Gil Arden",
+          "mark": "idle",
+          "line": "Generation II",
+          "summary": "Child of Hal Arden",
+          "footer": "1 child"
+        },
+        "fen": {
+          "kind": "lead",
+          "title": "Fen Pemberly",
+          "mark": "idle",
+          "line": "Generation III",
+          "summary": "Child of Cy Pemberly and Gil Arden",
+          "footer": ""
+        }
+      },
+      "edges": [
+        [
+          "ada",
+          "cy"
+        ],
+        [
+          "ada",
+          "di"
+        ],
+        [
+          "bo",
+          "cy"
+        ],
+        [
+          "bo",
+          "di"
+        ],
+        [
+          "hal",
+          "gil"
+        ],
+        [
+          "cy",
+          "fen"
+        ],
+        [
+          "gil",
+          "fen"
+        ]
+      ],
+      "couples": [
+        [
+          "ada",
+          "bo"
+        ],
+        [
+          "cy",
+          "gil"
+        ]
+      ],
+      "absent": [
+        "1990",
+        "Ferncastle"
+      ]
     }
   ]
 }
