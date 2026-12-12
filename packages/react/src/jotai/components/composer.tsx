@@ -4,8 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { bytes, clock } from "../../index";
 import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
-import { voiceAtom } from "../state/audio";
-import { micAtom, micToggleAtom, composerFocusAtom } from "../state/mic";
+import { dictateAtom, micAtom, micToggleAtom, composerFocusAtom } from "../state/mic";
 import { linkAtom, runningAtom } from "../state/aria";
 import { composerAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
@@ -73,7 +72,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const send = useSetAtom(sendAtom);
   const clearNote = useSetAtom(composerNoteAtom);
   const mic = useAtomValue(micAtom);
-  const voiceOn = useAtomValue(voiceAtom);
+  const dictate = useAtomValue(dictateAtom);
   const toggleMic = useSetAtom(micToggleAtom);
   const focusTick = useAtomValue(composerFocusAtom);
   const live = link === "live";
@@ -171,7 +170,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
       focusTick={focusTick}
       inputRef={input}
       field={
-        cmd.on || !voiceOn || mic.state === "unsupported" ? undefined : (
+        cmd.on || !dictate || mic.state === "unsupported" ? undefined : (
           <Button
             variant="outline"
             className="fw-mic"

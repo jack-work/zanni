@@ -564,7 +564,7 @@ def main():
     a = ap.parse_args()
     real = a.door == "real"
     if real:
-        st = Stack(a.bundle, gateway=os.environ["FIGFUZZ_GATEWAY"], speech=True, door_url=os.environ["QX_DOOR"], token_file=os.environ["QX_KEY"])
+        st = Stack(a.bundle, gateway=os.environ["FIGFUZZ_GATEWAY"], door_url=os.environ["QX_DOOR"], token_file=os.environ["QX_KEY"])
         aria = os.environ["QX_SCRATCH"]
     else:
         st = Stack(a.bundle, step=15, door_flags=HISTORY)

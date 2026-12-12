@@ -1,16 +1,30 @@
 import { atom } from "jotai";
-import { voce } from "../audio/voce";
 import { sessionUrl } from "../telemetry/session";
 import { beginAction, type Action } from "../telemetry/trace";
 import { captureFrames, browserMedia } from "../lib/capture";
 import type { Dictation, SocketLike } from "../lib/dictation";
 import { canRecord, joinDictation, type MicSnapshot } from "../lib/mic";
-import { audioSessionAtom, unlockAudio } from "./audio";
 import { bootAtom } from "./boot";
 import { dictatedAtom, draftAtom, keyOf } from "./composer";
 import { attendedAtom } from "./route";
 
 export const MIC_LEVEL_VAR = "--fw-mic-level";
+
+export const dictateAtom = atom(false);
+
+export const toggleDictateAtom = atom(null, (get, set) => {
+  set(dictateAtom, !get(dictateAtom));
+});
+
+function recordingSession(on: boolean): void {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = on ? "play-and-record" : "auto";
+  } catch {
+    return;
+  }
+}
 
 export const micAtom = atom<MicSnapshot>({ state: canRecord(browserMedia()) ? "idle" : "unsupported", began: 0, note: "" });
 const controller = atom<Dictation | null>(null);
@@ -27,8 +41,6 @@ function writeLevel(value: number): void {
 export const micToggleAtom = atom(null, async (get, set) => {
   const at = get(attendedAtom);
   if (!at) return;
-  const session = get(audioSessionAtom);
-  unlockAudio(session);
   let mic = get(controller);
   if (!mic) {
     const stt = get(bootAtom).sttUrl;
@@ -38,10 +50,7 @@ export const micToggleAtom = atom(null, async (get, set) => {
       now: () => Date.now(),
       open: (target) => new WebSocket(sessionUrl(dictationSocketUrl(stt, target, navigator.language || "en-US")).href) as unknown as SocketLike,
       capture: captureFrames,
-      recording: (on) => {
-        session.setRecording(on);
-        voce.record(window, on);
-      },
+      recording: recordingSession,
       level: writeLevel,
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),

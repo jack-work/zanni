@@ -19,7 +19,7 @@ async function open() {
   ({ client } = mockDoor(1));
   window.location.hash = "#/";
   const store = createStore();
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
   return render(
     <Provider store={store}>
       <App />

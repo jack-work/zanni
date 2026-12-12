@@ -1,13 +1,14 @@
 ---
 name: figchat
-description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech and mic paths, the audio session, the bundle layout, or before binding it to a door.
+description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the mic path, the bundle layout, or before binding it to a door.
 ---
 
 # figaro web (figchat)
 
 The web chat for figaro. It attends one aria at a time over a door that speaks
 the `figaro-forms/aria` contract (JSON-RPC over WebSocket), draws it in nodi's
-DOM shape, and lets its user send, steer, stop, fork, dictate and listen.
+DOM shape, and lets its user send, steer, stop, fork and dictate. It speaks nothing: there is no
+read-aloud and no audio playback.
 
 The visible title is "figaro web". Identifiers (`packages.figchat-shell`,
 `bin/figchat-bundle`, `test/figchat.test.*`) keep the old name.
@@ -15,8 +16,8 @@ The visible title is "figaro web". Identifiers (`packages.figchat-shell`,
 zanni's rule "no framework and no runtime" yields for figaro web only, by
 the owner's order. The zanni components stay framework-free; figaro web wraps them.
 `nodi`'s pure functions (`model`, `blocks`, `stream`, `spans`, `reveal`, `metricsLine`)
-and `voce`, the player, are imported from `assets/`; React draws the DOM that
-`nodi.css` and `voce.css` style, so those sheets apply unchanged.
+are imported from `assets/`; React draws the DOM that `nodi.css` styles, so that
+sheet applies unchanged.
 
 ## Source and build
 
@@ -27,22 +28,22 @@ order app. React 19, Jotai 3, TypeScript,
 Vite, Vitest. `figaro-forms` comes as a vendored npm tarball in `web/vendor`,
 pinned by `package-lock.json`; `bin/figchat-vendor-forms TAG` replaces it
 (`nix build <figaro-forms on keel>?ref=refs/tags/TAG#tarball`) and writes
-`vendor/SOURCE.json`. nodi, voce and `assets/figchat/speech.js` are UMD files;
-a small Vite transform in `vite.config.ts` turns them into default exports.
+`vendor/SOURCE.json`. nodi is a UMD file; a small Vite transform in
+`vite.config.ts` turns it into a default export.
 
 `packages.figchat-shell` is `buildNpmPackage`: tsc, `vite build`, Vitest, then
 `bin/figchat-bundle` flattens `dist` into the layout the edge serves. The build
 is deterministic (`nix build --rebuild` gives the same `SHA256SUMS`).
 
-`npm run dev` in `web/` serves the app with Vite; `/rpc`, `/audio` and `/stt`
+`npm run dev` in `web/` serves the app with Vite; `/rpc` and `/stt`
 proxy to `FIGCHAT_DOOR` (default `http://127.0.0.1:8099`, run
 `node test/figchat-server.js <bundle>` for a mock door that prints its port).
 
 ## Deploy contract
 
 A flat directory: `index.html` served at `/chat/`, every other file under
-`/chat/assets/`. The page dials `door`, `audio`, `stt` and `attach` relative to itself,
-so behind the edge they reach `/chat/rpc`, `/chat/audio`, `/chat/stt` and
+`/chat/assets/`. The page dials `door`, `stt` and `attach` relative to itself,
+so behind the edge they reach `/chat/rpc`, `/chat/stt` and
 `/chat/attach` (`lib/figchat-routes.nix` strips `/chat`; `attach` needs the edge
 route for the gateway's `POST /attach`, figaro-forms 0.11.1 and later). Same origin only, no inline script or
 style: `bin/figchat-bundle` refuses an `index.html` that has one, and the edge
@@ -217,9 +218,8 @@ refetched when the connection reopens).
 memoised by client: `turnsAtom` (nodi's model, turns reused while unchanged),
 `runningAtom`, `workAtom` (verb and start of the open turn), `noteAtom`;
 `linkAtom` (the attended aria's phase, else the connection); `composerAtom`
-and `draftAtom` per aria; `micAtom`; `voiceAtom`, `handsFreeAtom`,
-`speakingAtom`; `pitViewAtom` and the pit state atoms. Players are imperative and live in `VoiceHub`,
-not in atoms.
+and `draftAtom` per aria; `micAtom`, `dictateAtom`; `handsFreeAtom`; `pitViewAtom`
+and the pit state atoms.
 
 ## What the app does
 
@@ -316,44 +316,25 @@ not in atoms.
   not its advance box (`Glyph`, `ink.tsx`): VT323 and the fallback faces sit on
   different baselines, so the glyph is drawn once on a canvas, its ink box read
   back, and the offset held as a zero-length animation of `translate`, which the CSP
-  allows where a style attribute or an inserted rule is refused. The buttons under a message are 44px with a 36px glyph. The record button is glyph-only until voice
-  is on, then widens. Errors and the mic's notes take that same line. A draft is kept
+  allows where a style attribute or an inserted rule is refused. The buttons under a message are 44px with a 36px glyph. The record button appears only while
+  Dictate is on, and takes the input's place. Errors and the mic's notes take that same line. A draft is kept
   per aria in localStorage, saved 400ms after typing, cleared on send.
-- Fork sits in the aria header; Fork here and Play in each turn's action bar
+- Fork sits in the aria header; Fork here in each turn's action bar
   (on hover or focus with a fine pointer, always on the last turn and on touch).
 - Adjacent thinking and tool nodes fold into one work group titled by what
   happened in it ("Explored 3 files, ran 1 command").
-- Small buttons sit right under a message, no sheet and no scrim: your message
-  has play (its clip, key `.../in`, played in place) and re-transcribe
-  (`POST stt/key/<key>`, then a use button puts the text in the composer); a
-  reply has play, the same as the turn's own. Hands-free hides them and keeps
-  the large Play.
+- A small button sits right under your message, no sheet and no scrim:
+  re-transcribe (`POST stt/key/<key>` on its clip, key `.../in`, then a use
+  button puts the text in the composer). Hands-free hides it.
 
-## Audio
+## Dictation
 
-`packages/react/src/jotai/lib/audio-session.ts` is one state machine over the page's audio: idle,
-playing, recording, recording-with-pending. It owns `navigator.audioSession`:
-`play-and-record` while hands-free or the mic is on, `playback` otherwise.
-voce no longer touches the session.
-
-- Play on a turn replays its stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
-  When that answers 404 or 410 the player is dropped and the page asks the
-  gateway to speak the turn: `{type:"say", turn}` on `/audio/<aria>`, which opens
-  the socket for the ask. The gateway answers `audio.start` with `say: true`
-  (played like a live reply, with no ping and no hold), or `audio.stored` (play
-  the stored copy again), or `error` with `bad-turn`, `open`, `silent`, `busy` or
-  `speech`, shown on the strip for four seconds. A turn is asked once per press.
-  Live audio the gateway speaks while the voice is off is ignored; audio asked
-  for with Play is not.
-- Voice speaks replies from the gateway's `/audio/<aria>` into the prose node
-  that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
-  a reply arriving while another speaks waits its turn.
-- Hands-free implies voice. Each arriving reply is announced with a short
-  ping before its audio. A reply that arrives while the user records is held with
-  no sound; when he stops there is one ping and the held replies play in
-  arrival order.
-- Voice and hands-free live in memory only: not in localStorage,
-  sessionStorage or a cookie. A reload starts with both off.
+- Dictate (a pit tile) swaps the input for the record button. Dictate and
+  hands-free live in memory only: not in localStorage, sessionStorage or a
+  cookie. A reload starts with both off. Hands-free is a switch with no
+  behaviour of its own yet.
+- While the mic records, `navigator.audioSession` is `play-and-record`; it is
+  `auto` otherwise.
 - Dictation streams. Arming the mic opens a WebSocket to `stt/stream` (at the
   edge `/chat/stt/stream`) with `aria=<store>/<aria>`, `lang` and the session
   id, before permission or speech. An AudioWorklet (`assets/figchat/pcm-worklet.js`)
@@ -364,14 +345,11 @@ voce no longer touches the session.
   button moves from the first frame. Sending is an ordinary prompt. The frame
   contract is `2026/11/21/stt-stream-contract.md` in the captains-log.
 
-The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
-`audio.cancel`, `error`) is in figaro-forms `docs/gateway.md`.
-
 ## Glyph font
 
 The compose bar's two icons, the microphone (U+F130, `glyphs.voice`) and the
-paperclip (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play
-button's speaker (U+F028, `glyphs['audio.play']`), come from a three-glyph
+paperclip (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the speaker
+(U+F028, `glyphs['audio.play']`, the Hands-free tile), come from a three-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
 952 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
@@ -396,7 +374,7 @@ control and bidi characters. No `dangerouslySetInnerHTML` and friends:
 `test/text-sinks.test.ts` fails on any HTML-parsing sink in `web/src` or `packages/react/src`. Inline
 `style` is used only for the measured `--fw-composer-h` on the root, through
 the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/dictation.ts`, `jotai/lib/stt.ts`
-(re-transcribe), the speech transport and the figaro-forms client do.
+(re-transcribe) and the figaro-forms client do.
 
 ## Benchmarks
 
@@ -430,17 +408,16 @@ through; `--page` is the server's page cap (default 3000), raise it so a
 
 ## Checks
 
-`checks.figchat`: Vitest (routes, the Tree, work groups, mic machine, audio
-session, voice hub, composer, drafts, the pit Sheet, the app against
-`examples/aria-mock.js` in-process), the nodi and voce node tests, the mock door
-and speech tests in `test/figchat.test.js`, and `test/figchat.test.py`, which
+`checks.figchat`: Vitest (routes, the Tree, work groups, mic machine,
+composer, drafts, the pit Sheet, the app against `examples/aria-mock.js`
+in-process), the nodi node tests, the mock door tests in `test/figchat.test.js`, and `test/figchat.test.py`, which
 runs Chromium at 390 and 1280 (light and dark) against `test/figchat-server.js`:
 the built bundle under the edge CSP and the mock over a real WebSocket. It
 measures the composer (idle at most 76px, running at most 120px, the strip one
 line, the last node above the composer), covers history, paging, deep links,
 attach (photo and PDF in WebKit at iPhone size reach a turn and the reply names them, a refused file shows the gateway's words),
 command mode (the colon, the verbs, a refused verb's reason, `:fork :12`, `:ls`, Enter on an empty line, the two-step Esc),
-hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, voice, hands-free hold, the mic,
+hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, dictate, hands-free, the mic,
 the pits, and runs once with reduced motion to assert nothing computes a
 duration over 1ms.
 

@@ -14,20 +14,9 @@ export function sessionHeaders(extra: Record<string, string> = {}): Record<strin
   return { ...extra, [SESSION_HEADER]: sessionId };
 }
 
-export function withSession(url: string): string {
-  const at = url.indexOf("#");
-  const base = at < 0 ? url : url.slice(0, at);
-  const hash = at < 0 ? "" : url.slice(at);
-  const drop = base.replace(new RegExp("([?&])" + SESSION_PARAM + "=[^&]*&?"), "$1").replace(/[?&]$/, "");
-  return drop + (drop.includes("?") ? "&" : "?") + SESSION_PARAM + "=" + sessionId + hash;
-}
-
 export function sessionUrl(url: URL): URL {
   const out = new URL(url.href);
   out.searchParams.set(SESSION_PARAM, sessionId);
   return out;
 }
 
-export function audioKeyUrl(audioUrl: string, key: string): string {
-  return audioUrl.replace(/\/$/, "") + "/key/" + key.split("/").map(encodeURIComponent).join("/");
-}

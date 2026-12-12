@@ -32,7 +32,7 @@ async function attend(door: Row["door"], strict = false) {
   client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40, ...(callTimeoutMs ? { callTimeoutMs } : {}) });
   window.location.hash = "#/home/" + core.ids.main;
   const store = createStore();
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
   const app = (
     <Provider store={store}>
       <App />

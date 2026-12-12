@@ -9,7 +9,7 @@ const entry = process.env.ZANNI_REACT_ENTRY === "react-jotai" ? "react-jotai" : 
 const out = process.env.ZANNI_REACT_OUT ?? `dist-${entry}`;
 
 function zanniModules(): Plugin {
-  const files = new Set(["nodi/nodi.js", "voce/voce.js", "figchat/speech.js"].map((f) => resolve(assets, f)));
+  const files = new Set(["nodi/nodi.js"].map((f) => resolve(assets, f)));
   return {
     name: "zanni-modules",
     enforce: "pre",

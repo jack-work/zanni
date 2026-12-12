@@ -41,7 +41,7 @@ export type { FigaroSaysProps } from "./figaro-says";
 export type { FoldProps } from "./fold";
 export { BlockView, Plain } from "./text";
 export { InputView, ProseView, SteeringView, ThinkingView, ToolView, TurnView, UnknownView, WorkGroup, TranscriptContext } from "./transcript";
-export type { ProseProps, Speaking, TapKind, TranscriptHooks, TurnViewProps } from "./transcript";
+export type { ProseProps, TranscriptHooks, TurnViewProps } from "./transcript";
 export { groupWork, liveVerb, stepsTitle, toolKind, workOf } from "./work";
 export type { Row, ToolKind, Work, Work_ } from "./work";
 export { DELTA_KEY_CAP, FORKED_FROM_KEYS, cellFull, cellLine, deltaRowsOf, flatten, headLine, isForkKey, keyColumns, rowFull, sanitize, valueLines } from "./deltas";

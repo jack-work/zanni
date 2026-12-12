@@ -1,10 +1,10 @@
 import { useAtomValue, useSetAtom } from "jotai";
-import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
 import {
-  AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  landAtom, linkAtom, voiceAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
+  AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, bootAtom,
+  landAtom, linkAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
@@ -37,8 +37,6 @@ export function App() {
   const route = useAtomValue(routeAtom);
   const running = useAtomValue(attendedRunningAtom);
   const mic = useAtomValue(micAtom);
-  const voice = useAtomValue(voiceAtom);
-  const session = useAtomValue(audioSessionAtom);
   const landing = useAtomValue(bootAtom).landing;
   const land = useSetAtom(landAtom);
   useEffect(() => {
@@ -46,10 +44,6 @@ export function App() {
   }, [landing, link === "live"]);
   useViewport();
   const [diag, setDiag] = useDiagSwitch();
-  const phase = useSyncExternalStore(
-    (fn) => session.subscribe(fn),
-    () => session.phase(),
-  );
   return (
     <div
       className="fw zr-shell"
@@ -57,8 +51,6 @@ export function App() {
       data-route={kind}
       data-running={running ? "" : undefined}
       data-mic={mic.state}
-      data-voice={voice ? "" : undefined}
-      data-audio={phase}
     >
       <StatusBar />
       <div className="fw-body">

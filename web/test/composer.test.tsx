@@ -19,7 +19,7 @@ function attend(step: number) {
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
   held = store;
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
   return render(
     <Provider store={store}>
       <App />
@@ -329,16 +329,13 @@ describe("the buttons under a message", () => {
   };
   const press = (selector: string) => act(() => (document.querySelector(selector) as HTMLElement).click());
 
-  it("sit under a message of yours with play and re-transcribe; a reply has its play in the turn head, not a row of its own", async () => {
+  it("sit under a message of yours with re-transcribe alone; a reply has no play anywhere", async () => {
     await ready();
     const mine = [...document.querySelectorAll(under + '.fw-inline[data-kind="input"] .fw-inline-btn')].map((b) => b.getAttribute("data-action"));
-    expect(mine).toEqual(["play", "retranscribe"]);
-    expect(document.querySelector('.fw-inline[data-kind="prose"]')).toBeNull();
-    expect(document.querySelector(under + ".nodi-turn-head .fw-play-icon")!.getAttribute("aria-label")).toBe("Play inquiry and reply");
-    expect(document.querySelector(under + ".nodi-turn-body .fw-output-play [data-action=\"play\"]")!.getAttribute("aria-label")).toBe("Play reply");
+    expect(mine).toEqual(["retranscribe"]);
+    expect(document.querySelector('[data-action="play"], .voce')).toBeNull();
     expect(document.querySelector(".zr-scrim[data-open]")).toBeNull();
     expect(document.querySelector(".fw-sheet")).toBeNull();
-    expect(document.querySelector(under + '.fw-inline [data-action="play"]')!.textContent).toBe("\uf028");
     expect(document.querySelector(under + '.fw-inline [data-action="retranscribe"]')!.textContent).toBe("↩");
     expect(document.querySelector(".zr-send")!.textContent).toBe("✎");
   });
@@ -368,37 +365,6 @@ describe("the buttons under a message", () => {
     await waitFor(() => expect(document.querySelector(".fw-inline-note")!.textContent).toBe("No recording for this message."));
     expect(document.querySelector(".fw-inline-heard")).toBeNull();
   });
-
-  it("play a reply where it is drawn", async () => {
-    stubFetch(() => new Response("", { status: 206 }));
-    await ready();
-    press(under + ".fw-output-play [data-action=\"play\"]");
-    expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
-  });
-
-  it("play inquiry then reply from the top button", async () => {
-    stubFetch(() => new Response("", { status: 206 }));
-    await ready();
-    press(under + ".nodi-turn-head .fw-play-icon");
-    await waitFor(() => expect(document.querySelector(under + '.fw-inline[data-kind="input"] .fw-inline-player .voce')).toBeTruthy());
-  });
-
-  it("play your own clip right under it", async () => {
-    stubFetch(() => new Response("", { status: 206 }));
-    await ready();
-    press(under + '.fw-inline[data-kind="input"] [data-action="play"]');
-    expect(document.querySelector(under + '.fw-inline[data-kind="input"] .fw-inline-player .voce')).toBeTruthy();
-  });
-
-  it("give way to the large Play in hands-free mode", async () => {
-    await ready();
-    expect(document.querySelector(".fw-play-big")).toBeNull();
-    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
-    press(".fw-hands");
-    await waitFor(() => expect(document.querySelector(".fw-inline")).toBeNull());
-    expect(document.querySelectorAll(".fw-play-big").length).toBeGreaterThan(0);
-  });
 });
 
 describe("the composer's pills", () => {
@@ -421,14 +387,14 @@ describe("the composer's pills", () => {
     expect(document.querySelector(".fw-mic")).toBeNull();
   });
 
-  it("puts one wide record button in the input's place in voice mode, and keeps the draft", async () => {
+  it("puts one wide record button in the input's place in dictate mode, and keeps the draft", async () => {
     attend(1);
     held.set(micAtom, { state: "idle", began: 0, note: "" });
     await live();
     fireEvent.change(input(), { target: { value: "half a thought" } });
     act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
-    act(() => (document.querySelector(".fw-voice") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-dictate")).toBeTruthy());
+    act(() => (document.querySelector(".fw-dictate") as HTMLElement).click());
     const record = await waitFor(() => document.querySelector<HTMLElement>(".zr-compose-row > .fw-mic")!);
     expect(record.querySelector(".zr-ink")!.textContent).toBe(glyphs.voice);
     expect(record.querySelector(".fw-mic-label")!.textContent).toBe("half a thought");
@@ -437,14 +403,14 @@ describe("the composer's pills", () => {
     expect(input().value).toBe("half a thought");
   });
 
-  it("keeps the input in voice mode when the browser cannot record, so the reader can still type", async () => {
+  it("keeps the input in dictate mode when the browser cannot record, so the reader can still type", async () => {
     attend(1);
     held.set(micAtom, { state: "unsupported", began: 0, note: "" });
     await live();
     act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
-    act(() => (document.querySelector(".fw-voice") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(document.querySelector(".fw-dictate")).toBeTruthy());
+    act(() => (document.querySelector(".fw-dictate") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-dictate")!.getAttribute("aria-pressed")).toBe("true"));
     expect(document.querySelector(".fw-mic")).toBeNull();
     expect(input().hidden).toBe(false);
     fireEvent.change(input(), { target: { value: "typed anyway" } });
@@ -457,7 +423,7 @@ describe("a missing aria", () => {
     ({ core, client } = mockDoor(1));
     window.location.hash = "#/home/" + "f".repeat(32);
     const store = createStore();
-    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+    store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
     render(
       <Provider store={store}>
         <App />
@@ -484,7 +450,7 @@ describe("a send the link drops while it is signed out", () => {
     client = new AriaClient({ dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40, sessionRefused: async () => gate.refusing });
     window.location.hash = "#/home/" + MAIN;
     const store = createStore();
-    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+    store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
     render(
       <Provider store={store}>
         <App />

@@ -58,7 +58,7 @@ describe("browser spans", () => {
     const traced = new AriaClient({ dial: traceDial(core.dial), pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
     window.location.hash = "#/home/" + MAIN;
     const store = createStore();
-    store.set(bootAtom, { stores: { home: traced }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+    store.set(bootAtom, { stores: { home: traced }, store: "home", sttUrl: "stt", mark: "" });
     render(
       <Provider store={store}>
         <App />
@@ -127,13 +127,13 @@ describe("browser spans", () => {
 
     const beacon = vi.fn(() => true);
     vi.stubGlobal("navigator", { ...navigator, sendBeacon: beacon });
-    beginAction("speak").end();
+    beginAction("dictate").end();
     window.dispatchEvent(new Event("pagehide"));
     expect(beacon).toHaveBeenCalledTimes(1);
     const [url, blob] = beacon.mock.calls[0] as unknown as [string, Blob];
     expect(url).toMatch(/\/otel\/v1\/traces$/);
     expect(blob.type).toBe("application/json");
-    expect(JSON.parse(await blob.text()).resourceSpans[0].scopeSpans[0].spans[0].name).toBe("speak");
+    expect(JSON.parse(await blob.text()).resourceSpans[0].scopeSpans[0].spans[0].name).toBe("dictate");
   });
 
   it("stops exporting after the edge refuses the route", async () => {

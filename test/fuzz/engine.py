@@ -78,7 +78,7 @@ class Run:
     def __init__(self, browser, bundle, campaign, profile, gateway=None, engine=None):
         self.campaign = campaign
         self.profile = profile
-        self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, speech=campaign.needs_speech, door_flags=campaign.door_flags, store=campaign.store)
+        self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, door_flags=campaign.door_flags, store=campaign.store)
         self.engine, opts = browser.context_options(profile, engine)
         if opts.get("is_mobile"):
             opts["reduced_motion"] = "no-preference"
@@ -335,7 +335,6 @@ class Campaign:
     profiles = ("phone", "desktop")
     engines = ("chromium", "webkit")
     needs_gateway = False
-    needs_speech = False
     door_flags = ()
     store = None
     init_script = None

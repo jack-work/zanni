@@ -250,7 +250,5 @@ details[open] > .nodi-sum > .nodi-caret { rotate: 90deg; }
   letter-spacing: 0.04em;
   color: var(--z-muted);
 }
-.nodi-voice:empty { display: none; }
-.nodi-voice { margin-top: var(--z-space-2, 4px); }
 .nodi [hidden], .nodi-turns [hidden], .nodi-tool-body [hidden] { display: none !important; }
 .nodi-pre code { font: inherit; }

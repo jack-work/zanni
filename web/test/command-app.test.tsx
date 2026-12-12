@@ -14,7 +14,7 @@ async function attend() {
   ({ core, client } = mockDoor(1));
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
-  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
   render(
     <Provider store={store}>
       <App />

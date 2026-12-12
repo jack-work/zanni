@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SESSION_HEADER, audioKeyUrl, mintSessionId, sessionHeaders, sessionId, sessionUrl, withSession } from "../../packages/react/src/jotai/telemetry/session";
+import { SESSION_HEADER, mintSessionId, sessionHeaders, sessionId, sessionUrl } from "../../packages/react/src/jotai/telemetry/session";
 import { retranscribe } from "zanni-react/jotai";
 
 const SHAPE = /^[A-Za-z0-9_-]{16}$/;
@@ -22,12 +22,8 @@ describe("session id", () => {
     expect(document.cookie).not.toContain(sessionId);
   });
 
-  it("rides a url as ?session=, once, after any query and before any fragment", () => {
-    expect(withSession("audio/key/a")).toBe("audio/key/a?session=" + sessionId);
-    expect(withSession("audio/key/a?x=1#t")).toBe("audio/key/a?x=1&session=" + sessionId + "#t");
-    expect(withSession(withSession("audio/key/a"))).toBe("audio/key/a?session=" + sessionId);
+  it("rides a socket url as ?session=, after any query", () => {
     expect(sessionUrl(new URL("wss://h/chat/rpc?token=1")).href).toBe("wss://h/chat/rpc?token=1&session=" + sessionId);
-    expect(audioKeyUrl("audio/", "home/ab:3/out")).toBe("audio/key/home/ab%3A3/out");
   });
 });
 

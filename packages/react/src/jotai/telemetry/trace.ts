@@ -1,7 +1,7 @@
 import type { Dial } from "figaro-forms";
 import { sessionHeaders, sessionId } from "./session";
 
-export type ActionName = "send" | "speak" | "dictate" | "fork" | "create" | "attach";
+export type ActionName = "send" | "dictate" | "fork" | "create" | "attach";
 
 export const SERVICE_NAME = "figaro-web";
 export const FLUSH_MS = 10_000;
@@ -119,16 +119,6 @@ export async function traced<T>(name: ActionName, extra: Readonly<Record<string,
 export function latestAction(): Action | null {
   if (!last) return null;
   return last.endedAt === 0 || Date.now() - last.endedAt <= JOIN_WINDOW_MS ? last.action : null;
-}
-
-export function settleSpeak(failure?: unknown): void {
-  const now = last?.endedAt === 0 ? last.action : null;
-  if (now?.name === "speak") now.end(failure);
-}
-
-export function settleSpeakFor(state: string): void {
-  if (state === "playing" || state === "live") settleSpeak();
-  else if (state === "error" || state === "lost" || state === "expired") settleSpeak(new Error("PlaybackError"));
 }
 
 export function traceHeaders(extra: Record<string, string> = {}): Record<string, string> {

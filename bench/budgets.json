@@ -48,14 +48,6 @@
    "budget": 7115,
    "margin": 0.1
   },
-  "bundle.lazy.voice-hub.brotli": {
-   "budget": 1616,
-   "margin": 0.1
-  },
-  "bundle.lazy.voice-hub.gzip": {
-   "budget": 1780,
-   "margin": 0.1
-  },
   "composer_row.stack.frame_ms.p95": {
    "budget": 16.7,
    "margin": 1.0
