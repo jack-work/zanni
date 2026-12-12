@@ -2,12 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { bootAtom, micAtom } from "zanni-react/jotai";
-import { dictatedAtom, draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
+import { bootAtom } from "zanni-react/jotai";
+import { draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
 import type { Dial } from "figaro-forms";
 import { AriaClient } from "figaro-forms/aria";
-import { glyphs } from "figaro-forms/glyphs";
 
 const MAIN = "c0ffee01".repeat(4);
 let core: MockCore;
@@ -48,22 +47,6 @@ describe("the composer", () => {
     await waitFor(() => expect(input().value).toBe(""));
     await waitFor(() => expect(document.querySelector('.nodi-turn[data-turn="27"]')).toBeTruthy(), { timeout: 5000 });
     expect(document.querySelector('.nodi-turn[data-turn="27"] .nodi-input')!.textContent).toContain("please run the tests");
-  });
-
-  it("names the dictation clip when the sent text is the dictated text, and only then", async () => {
-    attend(1);
-    await live();
-    held.set(dictatedAtom("home/" + MAIN), { id: "202611-0123456789abcdef", text: "say this" });
-    fireEvent.change(input(), { target: { value: "say this " } });
-    fireEvent.keyDown(input(), { key: "Enter" });
-    await waitFor(() => expect(core.calls.filter((c) => c.method === "figaro.qua")).toHaveLength(1));
-    expect(core.calls.find((c) => c.method === "figaro.qua")!.params.dictation).toBe("202611-0123456789abcdef");
-    await waitFor(() => expect(held.get(dictatedAtom("home/" + MAIN))).toBeNull());
-    held.set(dictatedAtom("home/" + MAIN), { id: "202611-0123456789abcdef", text: "say this" });
-    fireEvent.change(input(), { target: { value: "say this, edited" } });
-    fireEvent.keyDown(input(), { key: "Enter" });
-    await waitFor(() => expect(core.calls.filter((c) => c.method === "figaro.qua")).toHaveLength(2));
-    expect(core.calls.filter((c) => c.method === "figaro.qua")[1]!.params.dictation).toBeUndefined();
   });
 
   it("sends on Enter, breaks the line on Shift+Enter", async () => {
@@ -309,61 +292,12 @@ describe("drafts", () => {
   });
 });
 
-describe("the buttons under a message", () => {
-  const stubFetch = (handler: (url: string, init?: RequestInit) => Response | Promise<Response>) => {
-    const calls: string[] = [];
-    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      calls.push(url);
-      return handler(url, init);
-    });
-    return calls;
-  };
-
-  afterEach(() => vi.unstubAllGlobals());
-
-  const under = '.nodi-turn[data-turn="26"] ';
-  const ready = async () => {
+describe("a message of yours", () => {
+  it("has no buttons under it and nothing that plays or re-transcribes", async () => {
     attend(1);
     await live();
-    await waitFor(() => expect(document.querySelector(under + '.fw-inline[data-kind="input"]')).toBeTruthy());
-  };
-  const press = (selector: string) => act(() => (document.querySelector(selector) as HTMLElement).click());
-
-  it("sit under a message of yours with re-transcribe alone; a reply has no play anywhere", async () => {
-    await ready();
-    const mine = [...document.querySelectorAll(under + '.fw-inline[data-kind="input"] .fw-inline-btn')].map((b) => b.getAttribute("data-action"));
-    expect(mine).toEqual(["retranscribe"]);
-    expect(document.querySelector('[data-action="play"], .voce')).toBeNull();
-    expect(document.querySelector(".zr-scrim[data-open]")).toBeNull();
-    expect(document.querySelector(".fw-sheet")).toBeNull();
-    expect(document.querySelector(under + '.fw-inline [data-action="retranscribe"]')!.textContent).toBe("↩");
-    expect(document.querySelector(".zr-send")!.textContent).toBe("✎");
-  });
-
-  it("do not open anything when a message is tapped", async () => {
-    await ready();
-    press(under + ".nodi-said");
-    expect(document.querySelector(".zr-sheet, .zr-scrim[data-open]")).toBeNull();
-  });
-
-  it("re-transcribe the stored clip by its key and offer the new text for the composer", async () => {
-    const calls = stubFetch(() => new Response(JSON.stringify({ text: "re-heard words", duration_ms: 900, audio_id: "x" }), { status: 200 }));
-    await ready();
-    fireEvent.change(input(), { target: { value: "typed" } });
-    press(under + '.fw-inline[data-kind="input"] [data-action="retranscribe"]');
-    await waitFor(() => expect(document.querySelector(".fw-inline-heard")!.textContent).toContain("re-heard words"));
-    expect(calls[0]).toBe("stt/key/home/" + MAIN + "%3A26/in");
-    press('.fw-inline-heard [data-action="use"]');
-    expect(document.querySelector(".fw-inline-heard")).toBeNull();
-    expect(input().value).toBe("typed re-heard words");
-  });
-
-  it("say so when no recording is held under the key", async () => {
-    stubFetch(() => new Response(JSON.stringify({ error: "no clip" }), { status: 404 }));
-    await ready();
-    press(under + '.fw-inline[data-kind="input"] [data-action="retranscribe"]');
-    await waitFor(() => expect(document.querySelector(".fw-inline-note")!.textContent).toBe("No recording for this message."));
-    expect(document.querySelector(".fw-inline-heard")).toBeNull();
+    await waitFor(() => expect(document.querySelector('.nodi-turn[data-turn="26"] .nodi-input')).toBeTruthy());
+    expect(document.querySelector('.fw-inline, [data-action="play"], [data-action="retranscribe"], .voce')).toBeNull();
   });
 });
 
@@ -387,34 +321,13 @@ describe("the composer's pills", () => {
     expect(document.querySelector(".fw-mic")).toBeNull();
   });
 
-  it("puts one wide record button in the input's place in dictate mode, and keeps the draft", async () => {
+  it("offers no way to dictate: no record button, no Dictate tile", async () => {
     attend(1);
-    held.set(micAtom, { state: "idle", began: 0, note: "" });
-    await live();
-    fireEvent.change(input(), { target: { value: "half a thought" } });
-    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-dictate")).toBeTruthy());
-    act(() => (document.querySelector(".fw-dictate") as HTMLElement).click());
-    const record = await waitFor(() => document.querySelector<HTMLElement>(".zr-compose-row > .fw-mic")!);
-    expect(record.querySelector(".zr-ink")!.textContent).toBe(glyphs.voice);
-    expect(record.querySelector(".fw-mic-label")!.textContent).toBe("half a thought");
-    expect(record.getAttribute("aria-label")).toBe("Record: half a thought");
-    expect(input().hidden).toBe(true);
-    expect(input().value).toBe("half a thought");
-  });
-
-  it("keeps the input in dictate mode when the browser cannot record, so the reader can still type", async () => {
-    attend(1);
-    held.set(micAtom, { state: "unsupported", began: 0, note: "" });
     await live();
     act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-dictate")).toBeTruthy());
-    act(() => (document.querySelector(".fw-dictate") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-dictate")!.getAttribute("aria-pressed")).toBe("true"));
-    expect(document.querySelector(".fw-mic")).toBeNull();
+    await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
+    expect(document.querySelector('.fw-mic, .fw-dictate, [data-action="dictate"]')).toBeNull();
     expect(input().hidden).toBe(false);
-    fireEvent.change(input(), { target: { value: "typed anyway" } });
-    expect(input().value).toBe("typed anyway");
   });
 });
 

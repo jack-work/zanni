@@ -6,7 +6,6 @@ import { useAsks } from "./asks";
 import { ControlStatus } from "./control-status";
 import { linkAtom } from "../state/aria";
 import { handsFreeAtom, toggleHandsFreeAtom } from "../state/hands-free";
-import { dictateAtom, toggleDictateAtom } from "../state/mic";
 import { bootAtom } from "../state/boot";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
@@ -163,8 +162,6 @@ function ControlList() {
   const queue = useAtomValue(queueStateAtom);
   const row = useAtomValue(attendedRowAtom);
   const asks = useAsks();
-  const dictate = useAtomValue(dictateAtom);
-  const toggleDictate = useSetAtom(toggleDictateAtom);
   const handsFree = useAtomValue(handsFreeAtom);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
@@ -179,7 +176,6 @@ function ControlList() {
     queue: queue?.rows.length ? String(queue.rows.length) : "",
     models: valueAt(bound?.root, MODEL_KEY) ?? "",
     outfits: row?.outfit_name ?? "",
-    dictate: dictate ? "on" : "off",
     "hands-free": handsFree ? "on" : "off",
   };
   const act: Record<PitRowId, () => void> = {
@@ -199,7 +195,6 @@ function ControlList() {
     queue: () => setView("queue"),
     models: () => setView("models"),
     outfits: () => setView("outfits"),
-    dictate: () => toggleDictate(),
     "hands-free": () => toggleHandsFree(),
   };
   const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" || id === "hands-free" ? !attended : false);
@@ -212,8 +207,8 @@ function ControlList() {
       label={r.tile ?? r.label}
       meta={r.tile ? undefined : meta[r.id]}
       action={r.id}
-      className={r.id === "dictate" ? "fw-dictate" : r.id === "hands-free" ? "fw-hands" : "fw-pit-act"}
-      pressed={r.id === "dictate" ? dictate : r.id === "hands-free" ? handsFree : undefined}
+      className={r.id === "hands-free" ? "fw-hands" : "fw-pit-act"}
+      pressed={r.id === "hands-free" ? handsFree : undefined}
       disabled={off(r.id)}
       onClick={() => {
         markUsed(r.id);

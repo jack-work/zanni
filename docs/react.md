@@ -6,7 +6,7 @@ description: zanni-react, the React component package under packages/react. Read
 # zanni-react
 
 One package, one version (the zanni version). `zanni-react` is state-free: components take props and callbacks, peer
-dependency react only. `zanni-react/jotai` binds them to figaro-forms and Jotai: the state atoms, the mic, and the bound components. `zanni-react/styles.css` is the CSS.
+dependency react only. `zanni-react/jotai` binds them to figaro-forms and Jotai: the state atoms and the bound components. `zanni-react/styles.css` is the CSS.
 
 | export | what |
 |---|---|
@@ -82,7 +82,7 @@ Styles: link `index.css` of the core beside the page's z2 token and control CSS,
 
 ## zanni-react/jotai
 `AriaView`, `StatusBar`, `BoundPit`, `TurnActions` and the atoms behind them (`bootAtom`,
-`routeAtom`, `rosterAtom`, `composerAtom`, `draftAtom`, `micAtom`, `pitViewAtom` and the rest). Needs jotai
+`routeAtom`, `rosterAtom`, `composerAtom`, `draftAtom`, `pitViewAtom` and the rest). Needs jotai
 and figaro-forms 0.14 (both peer dependencies of this entry only). figaro web is `app.tsx`, `main.tsx` and `styles/`: it mounts
 these under `.fw` and styles the `fw-*` hooks. `web/test/react/boundary.test.ts` fails if the root entry imports jotai or
 figaro-forms values, or if shipped code carries a comment.
@@ -102,10 +102,10 @@ again what the gateway is about to forget). `bootAtom` carries `attachUrl` (`dat
 
 Trace code is the app's: `jotai/telemetry` holds the session id and the spans, and this entry exports only `configureTraces`, `traceDial` and `sessionUrl` from them.
 
-Browser spans: `telemetry/trace.ts` makes one root span per user action (`beginAction` or `traced`: send, dictate, fork, attach), service
+Browser spans: `telemetry/trace.ts` makes one root span per user action (`beginAction` or `traced`: send, fork, create, attach), service
 `figaro-web`, attributes `figchat.session`, `figchat.action` and `figaro.aria`, never text, params or URLs. `traceDial` wraps the
-door's dial and stamps the latest action's W3C `traceparent` into `figaro.qua` params; `traceHeaders` does the same for the stt
-and attach fetches, next to `X-Figchat-Session`. Failures become an error span and a log record carrying only `error.type` and the
+door's dial and stamps the latest action's W3C `traceparent` into `figaro.qua` params; `traceHeaders` does the same for the
+attach fetches, next to `X-Figchat-Session`. Failures become an error span and a log record carrying only `error.type` and the
 status. `configureTraces(base)` (`data-otel`, default `otel`, resolved against the page, so `/chat/otel/v1/traces` and `/v1/logs`)
 batches every 10 s, on `pagehide` and when the page hides (sendBeacon, else keepalive fetch), keeps at most 512 of each, and gives up
 for the page after a 401, 403, 404 or 405. Set `data-otel=""` to turn it off.

@@ -10,13 +10,11 @@ import { forkOfAtom, pitSnapAtom, treeStateAtom } from "../state/pit";
 import { routeFor } from "../lib/route";
 import { rosterAtom } from "../state/roster";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
-import { micCancelAtom } from "../state/mic";
 import { linkAtom } from "../state/aria";
 import type { Attended } from "../state/route";
 import { Composer } from "./composer";
 import { CommandHelp } from "./command-help";
 import { Pit } from "./pit";
-import { InlineActions } from "./inline-actions";
 import { TurnActions } from "./turn-actions";
 
 const DEEP_LIMIT = 60;
@@ -59,8 +57,6 @@ export function AriaView({ attended }: { attended: Attended }) {
 
   const link = useAtomValue(linkAtom);
   const fork = useSetAtom(forkAtom);
-  const cancelMic = useSetAtom(micCancelAtom);
-  useEffect(() => () => cancelMic(), [cancelMic]);
   const forking = useAtomValue(composerAtom(keyOf(attended.store, aria))).forking;
   const row = roster.rows.find((r) => r.id === aria);
   const heading = row ? labelOf(row) : shortId(aria);
@@ -158,7 +154,6 @@ export function AriaView({ attended }: { attended: Attended }) {
   const transcript = useMemo(
     () => ({
       actions: (turn: number) => <TurnActions turn={turn} />,
-      below: (turn: number) => <InlineActions turn={turn} />,
       nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
     }),
     [tree],

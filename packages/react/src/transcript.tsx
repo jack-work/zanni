@@ -11,7 +11,6 @@ import type { DeltaCell, DeltaRow } from "./nodi-types";
 
 export interface TranscriptHooks {
   actions?: (turn: number) => ReactNode;
-  below?: (turn: number) => ReactNode;
   nameOf?: (aria: string) => string;
 }
 
@@ -386,7 +385,6 @@ function TurnBody({ turn: m, fresh }: TurnViewProps) {
       {deltasOpen && deltas.length > 0 && <DeltaTable rows={deltas} />}
       <div className="nodi-turn-body">
         {m.input && m.input.parts.length > 0 && <InputView input={m.input} turn={m.turn} />}
-        {m.input && m.input.parts.length > 0 && hooks.below?.(m.turn)}
         {rows.map((row) => (row.kind === "group" ? <WorkGroup key={row.key} items={row.items} /> : <ItemView key={row.key + row.kind} item={row} />))}
         {m.end &&
           (m.end.kind === "error" ? (

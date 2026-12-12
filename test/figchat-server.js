@@ -24,7 +24,7 @@ if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream 
 const core = mock.create(Object.assign({ step, fixture, orders }, bench));
 let shut = false;
 let signedOut = false;
-const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, stt: [], retranscribed: [], stream: [] };
+const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0 };
 const sessions = [];
 const noteSession = (kind, req, url) => sessions.push({ kind, header: req.headers['x-figchat-session'] || '', query: url.searchParams.get('session') || '', traceparent: req.headers.traceparent || '' });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -54,7 +54,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, stt: seen.stt, retranscribed: seen.retranscribed, sessions, stream: seen.stream, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {
@@ -128,29 +128,6 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  if (url.pathname === '/stt' && req.method === 'POST') {
-    noteSession('stt', req, url);
-    let size = 0;
-    const type = req.headers['content-type'] || '';
-    req.on('data', (c) => { size += c.length; });
-    req.on('end', () => {
-      seen.stt.push({ type, size, aria: url.searchParams.get('aria') });
-      const ok = /^audio\/(webm|mp4|ogg)/.test(type);
-      const code = !ok ? 415 : size > 10 * 1024 * 1024 ? 413 : 200;
-      res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' });
-      res.end(JSON.stringify(code === 200 ? { text: 'what is the crossing count', duration_ms: 1500, audio_id: 'stt-1' } : { error: code === 415 ? 'unsupported audio type' : 'too large' }));
-    });
-    return;
-  }
-  if (url.pathname.startsWith('/stt/key/') && req.method === 'POST') {
-    noteSession('stt-key', req, url);
-    const key = decodeURIComponent(url.pathname.slice('/stt/key/'.length));
-    seen.retranscribed.push(key);
-    const clip = /\/in$/.test(key);
-    res.writeHead(clip ? 200 : 400, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' });
-    res.end(JSON.stringify(clip ? { text: 're-heard words', duration_ms: 900, audio_id: 'stt-1' } : { error: 'not a clip key' }));
-    return;
-  }
   res.writeHead(404); res.end('no');
 });
 
@@ -199,45 +176,11 @@ function reader(socket, onText, onBinary) {
   });
 }
 
-function sttStream(req, socket, url) {
-  const run = { aria: url.searchParams.get('aria'), lang: url.searchParams.get('lang'), at: Date.now(), frames: [], first: 0, ended: false, cancelled: false, closedAt: 0 };
-  seen.stream.push(run);
-  handshake(req, socket);
-  sockets.add(socket);
-  const send = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
-  const finals = [];
-  send({ type: 'ready' });
-  const fail = (code, text) => { send({ type: 'error', code, text }); socket.end(frame(8, Buffer.alloc(0))); };
-  reader(socket, (text) => {
-    let msg;
-    try { msg = JSON.parse(text); } catch (e) { fail('bad-request', 'not json'); return; }
-    if (msg.type === 'end') {
-      run.ended = true;
-      send({ type: 'done', audio_id: 'stream-1', duration_ms: run.frames.length * 40, text: finals.join(' ') + (finals.length ? ' ' : '') + 'please' });
-      socket.end(frame(8, Buffer.alloc(0)));
-    } else if (msg.type === 'cancel') {
-      run.cancelled = true;
-      socket.end(frame(8, Buffer.alloc(0)));
-    } else fail('bad-request', 'unknown frame');
-  }, (buf) => {
-    if (buf.length % 2 || buf.length > 6400) { fail('bad-request', 'bad pcm frame'); return; }
-    if (!run.first) run.first = Date.now();
-    run.frames.push(buf.length);
-    const n = run.frames.length;
-    if (n === 5) send({ type: 'partial', text: 'what is', offset_ms: 0 });
-    else if (n === 10) { finals.push('what is the crossing count'); send({ type: 'final', text: 'what is the crossing count', offset_ms: 0, duration_ms: 400 }); }
-    else if (n === 12) send({ type: 'partial', text: 'please', offset_ms: 500 });
-  });
-  socket.on('close', () => { run.closedAt = Date.now(); sockets.delete(socket); });
-  socket.on('error', () => sockets.delete(socket));
-}
-
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
   const origin = req.headers.origin || '';
   const same = origin === 'http://' + req.headers.host || (!origin && !!process.env.FIGCHAT_BARE_ORIGIN);
-  if (same && url.pathname === '/stt/stream' && /^gluck\/[0-9a-f]{32}$/.test(url.searchParams.get('aria') || '')) { noteSession('stt-ws', req, url); sttStream(req, socket, url); return; }
   if (url.pathname !== '/rpc' || !same) { seen.refused++; socket.destroy(); return; }
   if (signedOut) { seen.redirected++; socket.end('HTTP/1.1 302 Found\r\nLocation: /auth/\r\nContent-Length: 0\r\n\r\n'); return; }
   seen.upgrades++;

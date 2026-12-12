@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { SESSION_HEADER, mintSessionId, sessionHeaders, sessionId, sessionUrl } from "../../packages/react/src/jotai/telemetry/session";
-import { retranscribe } from "zanni-react/jotai";
 
 const SHAPE = /^[A-Za-z0-9_-]{16}$/;
 
@@ -24,15 +23,5 @@ describe("session id", () => {
 
   it("rides a socket url as ?session=, after any query", () => {
     expect(sessionUrl(new URL("wss://h/chat/rpc?token=1")).href).toBe("wss://h/chat/rpc?token=1&session=" + sessionId);
-  });
-});
-
-describe("stt calls", () => {
-  it("send the header on re-transcription", async () => {
-    const f = vi.fn(async () => new Response(JSON.stringify({ text: "hi" }), { status: 200 }));
-    await retranscribe("stt", "home/abc:1/in", f as unknown as typeof fetch);
-    const calls = f.mock.calls as unknown as [string, RequestInit][];
-    expect(calls).toHaveLength(1);
-    expect((calls[0]![1].headers as Record<string, string>)[SESSION_HEADER]).toBe(sessionId);
   });
 });

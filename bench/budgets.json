@@ -24,22 +24,6 @@
    "budget": 521538,
    "margin": 0.05
   },
-  "bundle.lazy.dictation.brotli": {
-   "budget": 1392,
-   "margin": 0.1
-  },
-  "bundle.lazy.dictation.gzip": {
-   "budget": 1577,
-   "margin": 0.1
-  },
-  "bundle.lazy.pcm-worklet.brotli": {
-   "budget": 1018,
-   "margin": 0.1
-  },
-  "bundle.lazy.pcm-worklet.gzip": {
-   "budget": 1142,
-   "margin": 0.1
-  },
   "bundle.lazy.pit-views.brotli": {
    "budget": 6449,
    "margin": 0.1

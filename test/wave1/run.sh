@@ -3,7 +3,7 @@ set -u
 bundle=$(realpath "$1")
 cd "$(dirname "$0")"
 fail=0
-for t in tree find landing fork pills glyphs lag knob latest mic pit older asks tail; do
+for t in tree find landing fork pills glyphs lag knob latest pit older asks tail; do
   [ -f "$t.test.py" ] || continue
   echo "== $t"
   python3 "$t.test.py" "$bundle" || fail=1

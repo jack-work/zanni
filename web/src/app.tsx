@@ -4,7 +4,7 @@ import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, bootAtom,
-  landAtom, linkAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
+  landAtom, linkAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
@@ -36,7 +36,6 @@ export function App() {
   const attended = useAtomValue(attendedAtom);
   const route = useAtomValue(routeAtom);
   const running = useAtomValue(attendedRunningAtom);
-  const mic = useAtomValue(micAtom);
   const landing = useAtomValue(bootAtom).landing;
   const land = useSetAtom(landAtom);
   useEffect(() => {
@@ -50,7 +49,6 @@ export function App() {
       data-link={link}
       data-route={kind}
       data-running={running ? "" : undefined}
-      data-mic={mic.state}
     >
       <StatusBar />
       <div className="fw-body">
