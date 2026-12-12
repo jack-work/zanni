@@ -341,6 +341,29 @@ with sync_playwright() as p:
         assert row["min"] <= got["w"] <= row["max"] and row["min"] <= got["h"] <= row["max"], f"{name}: hit box {got['w']}x{got['h']} outside {row['min']}..{row['max']}"
         assert filled == row["filled"], f"{name}: filled background {got['bg']}"
         cx.close()
+    spec = controls["contrast"]
+    cx = b.new_context(viewport={"width": 390, "height": 844})
+    cp = cx.new_page()
+    for theme in spec["themes"]:
+        for scheme in spec["schemes"]:
+            ready(cp, controls["page"])
+            cp.evaluate("""([theme, scheme]) => new Promise(done => {
+              document.documentElement.setAttribute('data-scheme', scheme);
+              document.documentElement.style.colorScheme = scheme;
+              if (theme === 'gesso') return done();
+              const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../assets/v2/z2-theme-' + theme + '.css';
+              l.onload = done; l.onerror = done; document.head.appendChild(l); })""", [theme, scheme])
+            ratios = cp.evaluate("""([sel, parts]) => {
+              const px = c => { const k = document.createElement('canvas').getContext('2d'); k.fillStyle = '#000'; k.fillStyle = c; k.fillRect(0, 0, 1, 1); return [...k.getImageData(0, 0, 1, 1).data]; };
+              const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+              const e = document.querySelector(sel); let n = e, ground = null;
+              while (n && n.nodeType === 1) { const c = px(getComputedStyle(n).backgroundColor); if (c[3] > 0 && getComputedStyle(n).backgroundColor !== 'rgba(0, 0, 0, 0)') { ground = c; break; } n = n.parentElement; }
+              if (!ground) ground = px(getComputedStyle(e).getPropertyValue('--filo-ground').trim());
+              const g = lum(ground);
+              return Object.fromEntries(parts.map(p => { const l = lum(px(getComputedStyle(e).getPropertyValue(p))); return [p, +((Math.max(l, g) + 0.05) / (Math.min(l, g) + 0.05)).toFixed(2)]; })); }""", [spec["control"], spec["parts"]])
+            for part, ratio in ratios.items():
+                assert ratio >= spec["min"], f"{theme} {scheme}: {spec['control']} {part} contrast {ratio} < {spec['min']}"
+    cx.close()
 
     ready(pg, "?kind=audio")
     assert has(pg, "filo-audio") and pg.evaluate("player.shown")
