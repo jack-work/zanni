@@ -402,7 +402,8 @@
         ],
         "client": [
           "end"
-        ]
+        ],
+        "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again."
       }
     },
     {
@@ -499,7 +500,7 @@
       }
     },
     {
-      "name": "off hands the preview to the box without waiting for the server's done",
+      "name": "if done does not come within the drain, the words go back to the box marked as maybe sent (the gateway may still be handing them off)",
       "steps": [
         {
           "do": "on"
@@ -536,7 +537,7 @@
         "kept": [
           "half a thought"
         ],
-        "note": "",
+        "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again.",
         "closed": [
           1000
         ]
@@ -3262,6 +3263,161 @@
         "end": "hidden",
         "ends": 1,
         "watching": 0
+      }
+    },
+    {
+      "name": "the socket closing during the drain with words left marks them maybe sent",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "drop"
+        }
+      ],
+      "expect": {
+        "kept": [
+          "half"
+        ],
+        "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again."
+      }
+    },
+    {
+      "name": "an error frame during the drain keeps its note",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "send",
+            "text": "refused",
+            "msg": 1,
+            "kept": "half"
+          }
+        }
+      ],
+      "expect": {
+        "kept": [
+          "half"
+        ],
+        "note": "The figaro did not take the message; it is in the box."
+      }
+    },
+    {
+      "name": "done during the drain hands back the unsent words with no warning",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 1,
+            "text": "half"
+          }
+        }
+      ],
+      "expect": {
+        "kept": [
+          "half"
+        ],
+        "note": ""
+      }
+    },
+    {
+      "name": "a late microphone refusal from an ended session does not end the next one",
+      "media": "first-denied",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "state": "asking",
+        "ends": 0,
+        "note": ""
       }
     }
   ],

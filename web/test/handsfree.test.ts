@@ -21,7 +21,7 @@ class FakeSocket implements SocketLike {
 }
 
 type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; level?: number };
-type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; steps: Step[]; expect: Record<string, unknown> };
+type Row = { name: string; media?: "denied" | "unsupported" | "first-denied"; capture?: "slow" | "fails"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -57,7 +57,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
   const live2 = [{ readyState: "live", stop() { this.readyState = "ended"; }, addEventListener() {} }];
   let asks = 0;
   const asked = new Promise<MediaStream>((resolve, reject) => {
-    grant = () => (media === "denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
+    grant = () => (media === "denied" || media === "first-denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
   });
   asked.catch(() => {});
   const deps: HandsFreeDeps = {

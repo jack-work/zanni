@@ -4,6 +4,7 @@ import { Reader, type Playback } from "./handsfree-say";
 export const QUEUE_FRAMES = 50;
 export const READY_WAIT_MS = 10000;
 export const DRAIN_MS = 1000;
+export const MAYBE_SENT = "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again.";
 export const STALL_MS = 1500;
 
 export type HandsFreeState = "unsupported" | "off" | "asking" | "listening" | "speaking" | "muted";
@@ -248,7 +249,9 @@ export class HandsFree {
           this.patch({ state: s.reader?.reading ? "speaking" : "listening" });
         }
       });
-    }).catch((err: unknown) => this.dispose("mic", micFault(err)));
+    }).catch((err: unknown) => {
+      if (s === this.session && !s.ended) this.dispose("mic", micFault(err));
+    });
   }
 
   off(): void {
@@ -312,14 +315,16 @@ export class HandsFree {
   private drain(s: Session, sock: SocketLike, msg: number, preview: string): void {
     let left = preview;
     let done = false;
-    const finish = (text: string) => {
+    const finish = (text: string, note = "") => {
       if (done) return;
       done = true;
       this.deps.clearTimeout(timer);
       sock.onopen = sock.onmessage = sock.onclose = sock.onerror = null;
       sock.close(1000);
       if (text.trim()) s.sink.keep(text.trim());
+      if (note && !this.session && this.current.state === "off") this.patch({ note });
     };
+    const unknown = () => (left.trim() ? MAYBE_SENT : "");
     sock.onopen = null;
     sock.onmessage = (ev) => {
       if (typeof ev.data !== "string") return;
@@ -336,12 +341,12 @@ export class HandsFree {
         s.sink.sent(n, text.trim());
         if (n >= msg) left = "";
       } else if (f.type === "done") finish(text);
-      else if (f.type === "error") finish(typeof f.kept === "string" ? f.kept : left);
+      else if (f.type === "error") finish(typeof f.kept === "string" ? f.kept : left, handsFreeFault(typeof f.code === "string" ? f.code : "", text));
     };
-    sock.onclose = () => finish(left);
+    sock.onclose = () => finish(left, unknown());
     sock.onerror = () => {};
     sock.send(JSON.stringify({ type: "end" }));
-    const timer = this.deps.setTimeout(() => finish(left), DRAIN_MS);
+    const timer = this.deps.setTimeout(() => finish(left, unknown()), DRAIN_MS);
   }
 
   private set(next: HandsFreeSnapshot): void {
