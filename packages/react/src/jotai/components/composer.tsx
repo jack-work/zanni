@@ -1,13 +1,14 @@
-import { Composer as ZComposer, Hints, Tray, attachGlyph, glyphs } from "../../index";
+import { Composer as ZComposer, Hints, Tray, attachGlyph, glyphs, voiceGlyph } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { memo, useEffect, useMemo, useRef } from "react";
-import { bytes } from "../../index";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { Plain, bytes } from "../../index";
 import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
 import { linkAtom, runningAtom } from "../state/aria";
 import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
+import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
@@ -73,6 +74,15 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const removeFile = useSetAtom(removeAttachmentAtom);
   const tab = useRef<(() => void) | undefined>(undefined);
   const esc = useRef<(() => boolean) | undefined>(undefined);
+  const hf = useAtomValue(handsFreeAtom);
+  const hfKey = useAtomValue(handsFreeKeyAtom);
+  const endHands = useSetAtom(endHandsFreeAtom);
+  const clearHands = useSetAtom(clearHandsFreeAtom);
+  const sentTick = useAtomValue(handsFreeSentAtom);
+  const handsLive = handsFreeLive(hf.state);
+  const hands = handsLive && hfKey === key;
+  const [said, setSaid] = useState("");
+  const wasLive = useRef(false);
 
   const leave = () => setCmd(COMMAND_OFF);
   const typeDraft = (next: string) => {
@@ -110,10 +120,80 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     clearNote({ key, note: "" });
   }, [clearNote, key]);
 
+  useEffect(() => {
+    if (handsLive && hfKey !== key) endHands("figaro");
+  }, [handsLive, hfKey, key, endHands]);
+
+  useEffect(() => () => endHands("unmount"), [endHands]);
+
+  useEffect(() => {
+    if (handsLive && link === "signedout") endHands("signed-out");
+  }, [handsLive, link, endHands]);
+
+  useEffect(() => {
+    if (!sentTick) return;
+    toBottom();
+    setSaid("Sent.");
+  }, [sentTick, toBottom]);
+
+  useEffect(() => {
+    if (hf.note) clearNote({ key: hfKey, note: hf.note });
+    else if (hf.state === "asking") clearNote({ key: hfKey, note: "" });
+  }, [hf.note, hf.state, hfKey, clearNote]);
+
+  useEffect(() => {
+    if (hf.state === "asking") setSaid("Hands-free starting.");
+    else if (hf.state === "listening") setSaid("Hands-free listening.");
+    else if (wasLive.current) setSaid("Hands-free off.");
+    const left = wasLive.current && !handsFreeLive(hf.state);
+    wasLive.current = handsFreeLive(hf.state);
+    if (left && (!document.activeElement || document.activeElement === document.body) && !window.matchMedia?.("(pointer: coarse)").matches) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }, [hf.state]);
+
+  const voice = (
+    <p className="fw-hands-said" role="status" aria-live="polite">
+      {said}
+    </p>
+  );
+
   if (link === "signedout") return <SignedOut />;
+
+  if (hands) {
+    return (
+      <>
+      {voice}
+      <ZComposer
+        className="fw-composer fw-hands-free"
+        label="Hands-free transcript"
+        value={hf.preview}
+        onChange={() => {}}
+        onSubmit={() => {}}
+        readOnly
+        noSend
+        mode="hands-free"
+        attach={{ glyph: glyphs.dead, label: "Clear", title: "Drop these words and keep listening", disabled: hf.state !== "listening" || !hf.preview, onClick: () => clearHands() }}
+        hints={hf.stop ? (
+          <p className="fw-hands-rule" data-source={hf.stop.source}>
+            Sends when: <Plain text={hf.stop.text} />
+            {hf.stop.source === "default" && <span className="fw-hands-how"> (default; set yours with figaro set system.handsfree.stop)</span>}
+          </p>
+        ) : undefined}
+        placeholder={hf.state === "asking" ? "Starting hands-free" : "Listening"}
+        sendLabel="Send"
+        sendGlyph={glyphs.send}
+        command={{ glyph: voiceGlyph || glyphs.send, label: "Stop hands-free", title: "Stop hands-free", pressed: true, onClick: () => endHands("stop") }}
+        running={running}
+        inputRef={input}
+      />
+      </>
+    );
+  }
 
   return (
     <>
+    {voice}
     {snap === "closed" && <QueuePile />}
     <ZComposer
       className="fw-composer"

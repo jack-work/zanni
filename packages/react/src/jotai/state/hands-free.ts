@@ -1,7 +1,83 @@
 import { atom } from "jotai";
+import { sessionUrl } from "../telemetry/session";
+import { browserMedia, captureFrames, openAudio } from "../lib/capture";
+import { canRecord } from "../lib/mic";
+import { HandsFree, handsFreeSocketUrl, type EndReason, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
+import { bootAtom } from "./boot";
+import { draftAtom, holdSpoken, keyOf } from "./composer";
+import { attendedAtom } from "./route";
 
-export const handsFreeAtom = atom(false);
+export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0 });
+export const handsFreeKeyAtom = atom("");
+export const handsFreeSentAtom = atom(0);
+const controller = atom<HandsFree | null>(null);
+
+export function handsFreeLive(state: HandsFreeSnapshot["state"]): boolean {
+  return state === "asking" || state === "listening";
+}
+
+function platformSession(type: "play-and-record" | "auto"): void {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = type;
+  } catch {
+    return;
+  }
+}
+
+function watchPage(exit: (reason: EndReason) => void): () => void {
+  const hidden = () => {
+    if (document.visibilityState === "hidden") exit("hidden");
+  };
+  const gone = () => exit("pagehide");
+  window.addEventListener("pagehide", gone);
+  document.addEventListener("visibilitychange", hidden);
+  return () => {
+    window.removeEventListener("pagehide", gone);
+    document.removeEventListener("visibilitychange", hidden);
+  };
+}
 
 export const toggleHandsFreeAtom = atom(null, (get, set) => {
-  set(handsFreeAtom, !get(handsFreeAtom));
+  const at = get(attendedAtom);
+  let hf = get(controller);
+  if (hf && handsFreeLive(hf.snapshot().state)) {
+    hf.dispose("stop");
+    return;
+  }
+  if (!at || get(handsFreeAtom).state === "unsupported") return;
+  if (!hf) {
+    const stt = get(bootAtom).sttUrl;
+    hf = new HandsFree({
+      media: browserMedia(),
+      openAudio,
+      open: (target) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, navigator.language || "en-US")).href) as unknown as SocketLike,
+      capture: (stream, onFrame, audio) => captureFrames(stream, onFrame, audio as AudioContext),
+      watch: watchPage,
+      recording: (on) => platformSession(on ? "play-and-record" : "auto"),
+      setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimeout: (id) => window.clearTimeout(id as number),
+      now: () => performance.now(),
+    });
+    hf.subscribe((snap) => set(handsFreeAtom, snap));
+    set(controller, hf);
+  }
+  const key = keyOf(at.store, at.aria);
+  set(handsFreeKeyAtom, key);
+  hf.on(key, {
+    sent: () => set(handsFreeSentAtom, (n) => n + 1),
+    keep: (text) => {
+      holdSpoken(key);
+      set(draftAtom(key), (draft) => (draft.trim() ? draft.replace(/\s*$/, " ") : "") + text);
+    },
+  });
+});
+
+export const endHandsFreeAtom = atom(null, (get, _set, reason: EndReason) => {
+  get(controller)?.dispose(reason);
+});
+
+export const clearHandsFreeAtom = atom(null, (get) => {
+  get(controller)?.clear();
 });

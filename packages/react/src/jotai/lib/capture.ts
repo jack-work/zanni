@@ -19,21 +19,32 @@ export function browserMedia(): Media {
   };
 }
 
-export async function captureFrames(stream: MediaStream, onFrame: (pcm: ArrayBuffer, level: number) => void): Promise<Capture> {
-  const Ctx = audioContext()!;
+export function openAudio(): AudioContext | null {
+  const Ctx = audioContext();
+  if (!Ctx) return null;
   const ctx = new Ctx({ latencyHint: "interactive" });
+  if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+  return ctx;
+}
+
+export async function captureFrames(stream: MediaStream, onFrame: (pcm: ArrayBuffer, level: number) => void, audio: AudioContext): Promise<Capture> {
+  const ctx = audio;
   await ctx.audioWorklet.addModule(workletUrl);
   const source = ctx.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(ctx, "figchat-pcm", { numberOfInputs: 1, numberOfOutputs: 0 });
+  const node = new AudioWorkletNode(ctx, "figchat-pcm", { numberOfInputs: 1, numberOfOutputs: 1 });
+  const mute = ctx.createGain();
+  mute.gain.value = 0;
   node.port.onmessage = (ev: MessageEvent<{ pcm: ArrayBuffer; level: number }>) => onFrame(ev.data.pcm, ev.data.level);
   source.connect(node);
+  node.connect(mute);
+  mute.connect(ctx.destination);
   if (ctx.state === "suspended") await ctx.resume();
   return {
     stop() {
       node.port.onmessage = null;
       source.disconnect();
       node.disconnect();
-      void ctx.close();
+      mute.disconnect();
     },
   };
 }
