@@ -375,6 +375,23 @@ body.fw-page {
 :root[data-vt="fork"]::view-transition-group(fw-composer) {
   animation-duration: 200ms;
 }
+.fw-hands-rule {
+  margin: 0;
+  font: 400 1.0625rem / 1.25 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  color: var(--z-ink);
+  overflow-wrap: anywhere;
+}
+.fw-hands-how { color: var(--z-muted); }
+.fw-hands-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 @keyframes fw-fork-out { to { opacity: 0; translate: 0 -8px; } }
 @keyframes fw-fork-in { from { opacity: 0; translate: 0 18px; } }
 @keyframes fw-fork-mark { from { opacity: 0; translate: -12px 0; } }
@@ -568,7 +585,6 @@ body.fw-page {
 .nodi-turn-tools .fw-play-icon { margin-block: -6px; }
 .fw-output-play { display: flex; justify-content: flex-start; padding-block: 8px; }
 .fw-output-play .fw-output-btn { margin-block: -8px; }
-.nodi-turn-tools .fw-play-big { min-width: 52px; }
 .nodi-turn-tools .fw-fork-here { min-height: 44px; margin-block: -4px; font-size: 1.1875rem; }
 .fw-form-edit-key { margin: 0; overflow-wrap: anywhere; color: var(--z-ink); }
 .fw-form-edit-note { color: var(--z-fail); font-style: normal; }

@@ -821,8 +821,8 @@ try:
         door_h = door(12)
         attend(pg, door_h, MAIN)
         toggle_hands(pg)
-        assert hands_pressed(pg) == "true"
-        assert pg.locator(".fw-output-play").count() == 0 and pg.locator(".fw-play-big").count() > 0, "hands-free keeps the large Play and drops the small one under a reply"
+        until(pg, "!document.querySelector('.fw-output-play') && [...document.querySelectorAll('.nodi-turn-head [data-action=play]')].every((b) => b.disabled)", 10000)
+        assert hands_pressed(pg) == "true", "hands-free is on, and read-aloud's Play waits for it"
         toggle_hands(pg)
         assert hands_pressed(pg) == "false"
         pg.goto("about:blank")
@@ -880,7 +880,6 @@ try:
             b.click()
             pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
             until(pg, "['loading','playing','idle'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
-            assert pg.locator(".fw-play-big").count() == 0
             assert not pg.errors, pg.errors
             ctx.close()
 

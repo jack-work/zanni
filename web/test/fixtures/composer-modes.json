@@ -1,0 +1,9 @@
+{
+  "about": "zanni's Composer under its mode props. props: the Composer props beyond value, onChange, onSubmit and the send label. expect: whether a Send button is drawn, whether the box is read-only, whether the form carries data-readonly, and how many submits Enter and a form submit cause.",
+  "rows": [
+    { "name": "plain: Send drawn, the box editable, Enter and submit both send", "props": {}, "expect": { "send": true, "readOnly": false, "dataReadonly": false, "enterSubmits": 1, "formSubmits": 1 } },
+    { "name": "readOnly: the box cannot be typed in, Send stays", "props": { "readOnly": true }, "expect": { "send": true, "readOnly": true, "dataReadonly": true, "enterSubmits": 1, "formSubmits": 1 } },
+    { "name": "noSend: no Send button, and neither Enter nor a form submit sends", "props": { "noSend": true }, "expect": { "send": false, "readOnly": false, "dataReadonly": false, "enterSubmits": 0, "formSubmits": 0 } },
+    { "name": "readOnly and noSend (hands-free): a preview with nothing to press", "props": { "readOnly": true, "noSend": true }, "expect": { "send": false, "readOnly": true, "dataReadonly": true, "enterSubmits": 0, "formSubmits": 0 } }
+  ]
+}

@@ -1,12 +1,12 @@
 import { Button, Glyph, glyphs } from "../../index";
 import { useAtomValue, useSetAtom } from "jotai";
 import { replayAtom } from "../state/audio";
-import { handsFreeAtom } from "../state/hands-free";
+import { handsFreeAtom, handsFreeLive } from "../state/hands-free";
 import { attendedAtom } from "../state/route";
 
 export function InlineActions({ turn }: { turn: number }) {
   const at = useAtomValue(attendedAtom);
-  const handsFree = useAtomValue(handsFreeAtom);
+  const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const replay = useSetAtom(replayAtom);
   if (!at || handsFree) return null;
   return (

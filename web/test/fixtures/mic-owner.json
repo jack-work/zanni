@@ -1,0 +1,9 @@
+{
+  "about": "R1 (captains-log 2026/12/12/fig-handsfree-design.md, section 3): the hands-free session is the only owner of the microphone and of the capture graph. Each rule names a source pattern and the only files under packages/react/src and web/src allowed to contain it.",
+  "roots": ["../packages/react/src", "src"],
+  "rules": [
+    { "name": "only the hands-free session asks for the microphone", "pattern": "getUserMedia\\s*\\(", "only": ["packages/react/src/jotai/lib/handsfree.ts"] },
+    { "name": "only capture builds the microphone graph", "pattern": "createMediaStreamSource\\s*\\(|new AudioWorkletNode\\s*\\(", "only": ["packages/react/src/jotai/lib/capture.ts"] },
+    { "name": "only the hands-free state wires capture into a session", "pattern": "captureFrames\\s*\\(|openAudio\\s*[,(]", "only": ["packages/react/src/jotai/lib/capture.ts", "packages/react/src/jotai/lib/handsfree.ts", "packages/react/src/jotai/state/hands-free.ts"] }
+  ]
+}

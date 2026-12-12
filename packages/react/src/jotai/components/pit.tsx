@@ -7,7 +7,7 @@ import { ControlStatus } from "./control-status";
 import { FigaroSearch } from "./figaro-search";
 import { linkAtom } from "../state/aria";
 import { toggleVoiceAtom, voiceAtom } from "../state/audio";
-import { handsFreeAtom, toggleHandsFreeAtom } from "../state/hands-free";
+import { handsFreeAtom, handsFreeLive, toggleHandsFreeAtom } from "../state/hands-free";
 import { bootAtom } from "../state/boot";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
@@ -170,7 +170,8 @@ function ControlList() {
   const asks = useAsks();
   const voice = useAtomValue(voiceAtom);
   const toggleVoice = useSetAtom(toggleVoiceAtom);
-  const handsFree = useAtomValue(handsFreeAtom);
+  const handsFreeState = useAtomValue(handsFreeAtom).state;
+  const handsFree = handsFreeLive(handsFreeState);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);
@@ -207,7 +208,7 @@ function ControlList() {
     voice: () => toggleVoice(),
     "hands-free": () => toggleHandsFree(),
   };
-  const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" || id === "hands-free" ? !attended : false);
+  const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" ? !attended : id === "hands-free" ? !attended || handsFreeState === "unsupported" : false);
 
   const sorted = byLastUsed(PIT_ROWS, used);
   const draw = (r: (typeof PIT_ROWS)[number]) => (

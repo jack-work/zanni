@@ -6,7 +6,7 @@ import { audioKeyUrl, withSession } from "../telemetry/session";
 import { traceHeaders } from "../telemetry/trace";
 import { audioSessionAtom, cancelSpeechAtom, speakingAtom, speechTransportAtom, voiceAtom, voiceControlAtom } from "../state/audio";
 import { bootAtom } from "../state/boot";
-import { handsFreeAtom } from "../state/hands-free";
+import { handsFreeAtom, handsFreeLive } from "../state/hands-free";
 import { composerNoteAtom, keyOf } from "../state/composer";
 import type { Attended } from "../state/route";
 
@@ -59,7 +59,7 @@ export function useVoice({ aria, store }: Attended): void {
   const transport = useAtomValue(speechTransportAtom);
   const session = useAtomValue(audioSessionAtom);
   const voiceOn = useAtomValue(voiceAtom);
-  const handsFree = useAtomValue(handsFreeAtom);
+  const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const follow = voiceOn && !handsFree;
   const cancelTick = useAtomValue(cancelSpeechAtom);
   const audioUrl = useAtomValue(bootAtom).audioUrl;

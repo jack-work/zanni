@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { bootAtom } from "zanni-react/jotai";
+import { bootAtom, handsFreeAtom } from "zanni-react/jotai";
 import { draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
 import type { Dial } from "figaro-forms";
@@ -337,26 +337,16 @@ describe("the buttons under a message", () => {
     expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
   });
 
-  it("give way to the large Play in hands-free mode", async () => {
+  it("hold Play back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {
     await ready();
-    expect(document.querySelector(".fw-play-big")).toBeNull();
-    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
-    press(".fw-hands");
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
     await waitFor(() => expect(document.querySelector(".fw-output-play")).toBeNull());
-    expect(document.querySelectorAll(".fw-play-big").length).toBeGreaterThan(0);
-  });
-
-  it("stop hands-free before Play speaks, so a reply never plays inside a live session", async () => {
-    stubFetch(() => new Response("", { status: 206 }));
-    await ready();
-    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
-    press(".fw-hands");
-    await waitFor(() => expect(document.querySelector(".fw-hands")!.getAttribute("aria-pressed")).toBe("true"));
-    press(under + ".nodi-turn-head .fw-play-big");
-    await waitFor(() => expect(document.querySelector(".fw-hands")!.getAttribute("aria-pressed")).toBe("false"));
-    expect(document.querySelector(under + ".fw-output-play")).toBeTruthy();
+    const head = document.querySelector<HTMLButtonElement>(under + ".nodi-turn-head [data-action='play']")!;
+    expect(head.disabled).toBe(true);
+    expect(head.title).toBe("Hands-free speaks replies while it is on");
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
+    await waitFor(() => expect(document.querySelector(under + ".fw-output-play")).toBeTruthy());
+    expect(document.querySelector<HTMLButtonElement>(under + ".nodi-turn-head [data-action='play']")!.disabled).toBe(false);
   });
 });
 

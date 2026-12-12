@@ -326,8 +326,40 @@ not in atoms.
 - Adjacent thinking and tool nodes fold into one work group titled by what
   happened in it ("Explored 3 files, ran 1 command").
 - A reply has Play right under it, no sheet and no scrim, the same as the
-  turn's own. Your message has none. Hands-free hides it and keeps the large
-  Play.
+  turn's own. Your message has none. While hands-free is live it is hidden
+  and the turn's own Play is disabled.
+
+## Hands-free
+
+The pit's Hands-free row streams the microphone to the gateway, which listens,
+decides when a message is complete and sends it to the figaro itself; the page
+never sends a hands-free message. The wire is `/stt/handsfree` (at the edge
+`/chat/stt/handsfree`), contract in the captains-log
+`2026/12/12/handsfree-wire-contract.md`: 40 ms frames of 16 kHz mono s16le
+up (`lib/capture.ts`, the AudioWorklet `assets/figchat/pcm-worklet.js`), and
+down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
+text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
+client; `state/hands-free.ts` holds its snapshot.
+
+While it runs the composer is a read-only preview of the pending words that
+grows over several lines, with no Send: Clear drops the pending words and keeps
+listening, Stop (the pressed microphone) ends the session and puts the unsent
+words in the box, and a line above names the stop rule ("Sends when: over and
+out", the gateway's default, or the figaro's `system.handsfree.stop`, set with
+`figaro set`). When the gateway says a message was sent the preview empties and
+the turn arrives through the transcript like any other.
+
+Each hands-free session is one object in `lib/handsfree.ts`, the only code in
+fig web that asks for the microphone (a row in `web/test/fixtures/mic-owner.json`
+fails on any other caller). It holds the tracks, the AudioContext made in the
+Hands-free tap, the worklet and the socket, and it ends only through its one
+idempotent `dispose(reason)`: Stop, opening another figaro, leaving the view,
+signing out, `pagehide`, the page going hidden, and every server-side end all
+call it. Dispose ends every track and closes the context at once; the socket
+gets `end` and at most one more second to say `sent` or `done`. A refused send, a
+failed decision or a lost connection turns hands-free off with the words in the
+box and the reason in the status line. Hands-free lives in memory only; a reload
+starts with it off. Opening another figaro turns it off.
 
 ## Audio
 
@@ -349,8 +381,8 @@ voce no longer touches the session.
   that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
 - Read-aloud and hands-free stay apart. While hands-free is on, Voice does
-  not follow live replies (hands-free speaks its own), and Play turns
-  hands-free off before it plays.
+  not follow live replies (hands-free speaks its own), and a turn's Play
+  is disabled, its title saying why.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
 - Capture for hands-free: `lib/capture.ts` turns the microphone into 40 ms

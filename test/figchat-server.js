@@ -25,7 +25,7 @@ if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream 
 const core = mock.create(Object.assign({ step, fixture, orders }, bench));
 let shut = false;
 let signedOut = false;
-const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, says: [] };
+const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, says: [], handsfree: [] };
 const expired = new Set([5, 6]);
 const sessions = [];
 const noteSession = (kind, req, url) => sessions.push({ kind, header: req.headers['x-figchat-session'] || '', query: url.searchParams.get('session') || '', traceparent: req.headers.traceparent || '' });
@@ -56,7 +56,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, audio: seen.audio, attach: seen.attach, sessions, says: seen.says, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, audio: seen.audio, attach: seen.attach, sessions, says: seen.says, handsfree: seen.handsfree, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {
@@ -82,6 +82,22 @@ const server = http.createServer((req, res) => {
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
       core.setOrders(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{}');
+    });
+    return;
+  }
+  if (url.pathname === '/__forget') {
+    const ok = core.forget(url.searchParams.get('id') || '');
+    res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json' });
+    res.end('{}');
+    return;
+  }
+  if (url.pathname === '/__handsfree' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      handsfreeScript = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end('{}');
     });
@@ -255,6 +271,56 @@ function audioSocket(req, socket, aria) {
   socket.on('error', done);
 }
 
+const HANDSFREE_DEFAULT = {
+  ready: { type: 'ready', stop: { text: 'over and out', source: 'default' }, threshold: 0.9, gap_ms: 100 },
+  events: [
+    { at: 5, frame: { type: 'partial', msg: 1, text: 'check the build' } },
+    { at: 10, frame: { type: 'partial', msg: 1, text: 'check the build and tell me what broke over and out' } },
+    { at: 15, frame: { type: 'sent', msg: 1, text: 'check the build and tell me what broke over and out' } },
+    { at: 20, frame: { type: 'partial', msg: 2, text: 'then' } }
+  ]
+};
+let handsfreeScript = HANDSFREE_DEFAULT;
+
+function handsFree(req, socket, url) {
+  const script = handsfreeScript;
+  const target = url.searchParams.get('aria') || '';
+  const aria = target.slice(target.indexOf('/') + 1);
+  const run = { aria: target, lang: url.searchParams.get('lang'), frames: 0, client: [], sent: [], closedAt: 0 };
+  seen.handsfree.push(run);
+  handshake(req, socket);
+  sockets.add(socket);
+  const send = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
+  let msg = 1;
+  let pending = '';
+  const emit = (f) => {
+    if (f.type === 'partial') { if (f.msg < msg) return; pending = f.text; }
+    if (f.type === 'sent') {
+      if (f.msg < msg) return;
+      if (!core.prompt(aria, f.text)) { send({ type: 'error', code: 'send', text: 'refused', msg: f.msg, kept: f.text }); socket.end(frame(8, Buffer.alloc(0))); return; }
+      run.sent.push(f.text);
+      msg = f.msg + 1;
+      pending = '';
+    }
+    send(f);
+  };
+  send(script.ready);
+  reader(socket, (text) => {
+    let m;
+    try { m = JSON.parse(text); } catch (e) { send({ type: 'error', code: 'bad-request', text: 'not json' }); socket.end(frame(8, Buffer.alloc(0))); return; }
+    run.client.push(m.type);
+    if (m.type === 'end') { send({ type: 'done', msg, text: pending }); socket.end(frame(8, Buffer.alloc(0))); }
+    else if (m.type === 'cancel') socket.end(frame(8, Buffer.alloc(0)));
+    else if (m.type === 'clear') { msg++; pending = ''; }
+  }, (buf) => {
+    if (buf.length % 2 || buf.length > 6400) { send({ type: 'error', code: 'bad-request', text: 'bad pcm frame' }); socket.end(frame(8, Buffer.alloc(0))); return; }
+    run.frames++;
+    for (const e of script.events) if (e.at === run.frames) emit(e.frame);
+  });
+  socket.on('close', () => { run.closedAt = Date.now(); sockets.delete(socket); });
+  socket.on('error', () => sockets.delete(socket));
+}
+
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
@@ -262,6 +328,7 @@ server.on('upgrade', (req, socket) => {
   const same = origin === 'http://' + req.headers.host || (!origin && !!process.env.FIGCHAT_BARE_ORIGIN);
   const am = /^\/audio\/([0-9a-f]{32})$/.exec(url.pathname);
   if (same && am) { noteSession('audio-ws', req, url); audioSocket(req, socket, am[1]); return; }
+  if (same && url.pathname === '/stt/handsfree' && /^[a-z0-9-]+\/[0-9a-f]{32}$/.test(url.searchParams.get('aria') || '')) { noteSession('handsfree-ws', req, url); handsFree(req, socket, url); return; }
   if (url.pathname !== '/rpc' || !same) { seen.refused++; socket.destroy(); return; }
   if (signedOut) { seen.redirected++; socket.end('HTTP/1.1 302 Found\r\nLocation: /auth/\r\nContent-Length: 0\r\n\r\n'); return; }
   seen.upgrades++;

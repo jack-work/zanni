@@ -1,7 +1,7 @@
 """Read-aloud autoplay: with Voice on a newly arrived reply plays by itself, and replies that arrive
 back to back play in order; with hands-free on as well, nothing plays by itself (hands-free speaks its own
-replies); with Voice off no reply is synthesised until a turn's Play is pressed. Chromium and WebKit with
-the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
+replies, so read-aloud mounts no player; Chromium with a fake microphone). With Voice off no reply
+is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
 asserts that a player takes the reply unasked, or does not)."""
 from kit import Door, Report, bundle_arg, draft, until, voice_on
 
@@ -50,7 +50,7 @@ def main():
     try:
         with sync_playwright() as p:
             engines = {
-                "chromium": (p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]), {"viewport": {"width": 1280, "height": 800}, "permissions": ["microphone"]}),
+                "chromium": (p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]), {"viewport": {"width": 1280, "height": 800}, "permissions": ["microphone"]}),
                 "webkit": (p.webkit.launch(), {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}),
             }
 
@@ -114,7 +114,8 @@ def main():
 
             def guarded(pg, door):
                 voice_on(pg)
-                silent(pg, door)
+                until(pg, "(() => { const t = document.querySelector(\".nodi-turn[data-turn='27']\"); return !!t && t.dataset.state !== 'open'; })()", 40000)
+                pg.wait_for_timeout(1000)
 
             def silent(pg, door):
                 say(pg, "just a [plain] hello")
@@ -140,8 +141,7 @@ def main():
 
                 def check_guarded(engine=engine):
                     events, says, mounted = session(engine, guarded, True)
-                    rep.check("27" not in mounted, "%s voice and hands-free on: no player took the reply (%s)" % (engine, mounted))
-                    rep.check(not sources(events), "%s voice and hands-free on: nothing played by itself" % engine)
+                    rep.check("27" not in mounted, "%s voice and hands-free on: read-aloud mounted no player for the reply (%s)" % (engine, mounted))
 
                 def check_silent(engine=engine):
                     events, says, mounted = session(engine, silent, False)
@@ -167,7 +167,8 @@ def main():
 
                 rep.run(engine + ": with voice on a reply autoplays", check_one)
                 rep.run(engine + ": back-to-back replies play in order", check_two)
-                rep.run(engine + ": with hands-free on, read-aloud does not autoplay", check_guarded)
+                if engine == "chromium":
+                    rep.run(engine + ": with hands-free on, read-aloud does not autoplay", check_guarded)
                 rep.run(engine + ": voice off, nothing is synthesised unasked", check_silent)
                 if engine == "chromium":
                     rep.run(engine + ": voice off, Play plays the stored copy", check_play)
