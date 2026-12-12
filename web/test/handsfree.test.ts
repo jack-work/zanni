@@ -20,7 +20,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-type Step = { do: string; n?: number; frame?: unknown; data?: string };
+type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string };
 type Row = { name: string; media?: "denied" | "unsupported"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -97,7 +97,7 @@ function rig(media: Row["media"]) {
       case "drop": {
         const s = sock()!;
         s.readyState = 3;
-        s.onclose?.();
+        s.onclose?.(step.code === undefined ? undefined : { code: step.code, reason: step.reason ?? "" });
         return;
       }
       case "timeout":

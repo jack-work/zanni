@@ -23,7 +23,7 @@ export interface SocketLike {
   readonly readyState: number;
   onopen: (() => void) | null;
   onmessage: ((ev: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((ev?: { code?: number; reason?: string }) => void) | null;
   onerror: (() => void) | null;
   send(data: string | ArrayBuffer): void;
   close(code?: number): void;
@@ -66,6 +66,10 @@ export function handsFreeFault(code: string, text: string): string {
       return "Hands-free stopped at the length limit.";
     case "bad-request":
       return "Hands-free refused this request.";
+    case "bad-aria":
+      return "Hands-free was given a wrong address for this figaro. Open the figaro again and retry.";
+    case "stop":
+      return "Hands-free could not read this figaro's stop rule.";
     case "send":
       return "The figaro did not take the message; it is in the box.";
     case "decide":
@@ -95,6 +99,7 @@ export class HandsFree {
   private socket: SocketLike | null = null;
   private queue: ArrayBuffer[] = [];
   private closing: unknown;
+  private sentUpTo = 0;
   private sink: HandsFreeSink = { sent() {}, keep() {} };
   private readonly listeners = new Set<(s: HandsFreeSnapshot) => void>();
 
@@ -196,6 +201,7 @@ export class HandsFree {
     if (!devices) return;
     this.sink = sink;
     this.queue = [];
+    this.sentUpTo = 0;
     this.set({ ...OFF, state: "asking", msg: 1 });
     this.deps.recording(true);
     const socket = this.deps.open(target);
@@ -207,9 +213,10 @@ export class HandsFree {
     socket.onmessage = (ev) => {
       if (token === this.token) this.receive(ev.data);
     };
-    socket.onclose = () => {
+    socket.onclose = (ev) => {
       if (token !== this.token) return;
-      this.quit(this.current.state === "closing" ? "" : "Hands-free lost its connection.");
+      const reason = ev?.reason ?? "";
+      this.quit(this.current.state === "closing" ? "" : /^[a-z][a-z0-9-]{0,31}$/.test(reason) && reason !== "client" ? handsFreeFault(reason, "") : "Hands-free lost its connection.");
     };
     socket.onerror = () => {};
     devices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then((stream) => {
@@ -267,9 +274,10 @@ export class HandsFree {
         this.patch({ msg, preview: text });
         return;
       case "sent":
-        if (msg < this.current.msg) return;
+        if (msg <= this.sentUpTo) return;
+        this.sentUpTo = msg;
         this.sink.sent(msg, text);
-        this.patch({ msg: msg + 1, preview: "" });
+        if (msg >= this.current.msg) this.patch({ msg: msg + 1, preview: "" });
         return;
       case "done":
         this.quit("", text);
