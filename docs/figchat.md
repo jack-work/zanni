@@ -85,15 +85,17 @@ to its padding over the home indicator. Without an inset, and in a browser tab,
 neither applies. Both are set on `.fw` in `web/src/styles/app.css`; one line
 each retunes them.
 
-The numbers (scootch-up, 12-08). The v0.45.0 look the boss was used to put the
+The numbers (chrome-half, 12-12). The v0.45.0 look the boss was used to put the
 status row's text at the inset plus 6 px (59 + 6 = 65 on a 393x852 iPhone) and,
 with its launch one status bar short, the input 79 px above the screen's
-bottom. iphone-ui added 44 px above the row (the frost clearance) and 59 px
-below the input (the shell now reaches the bottom): the row's text at 109, the
-input 20 px above the bottom. `--top-clear: 15px` and `--bottom-clear: 38px` give
-back about 65% of each: the text at 80, the input 58 px above the bottom. The
-row now starts inside the frost's tail (about 105 px reach under
-black-translucent); raise `--top-clear` if the text blurs.
+bottom. For Liquid Glass, iphone-ui moved both down: 44 px above the row (the
+frost clearance, `--fw-band`) and one status bar below the input (the shell now
+reaches the bottom; the launch gap is the top inset, 59 px): the row's text at
+109, the input 20 px above the bottom. The boss asked for half of each move:
+`--top-clear` is half the 44 px band (22 px) and `--bottom-clear` half the
+launch gap (`env(safe-area-inset-top) / 2`, 29.5 px): the text at 87, the input
+49.5 px above the bottom. The row starts inside the frost's tail (about 105 px
+reach under black-translucent).
 
 ### Icon
 
