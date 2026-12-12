@@ -113,6 +113,7 @@ const STAGE: Record<string, string> = {
   decide: "decide",
   send: "send",
   capture: "capture",
+  "no-ready": "socket",
 };
 
 const sessionHex = (): string => newTrace().spanId;

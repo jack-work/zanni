@@ -5,7 +5,7 @@ import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { canRecord } from "../lib/mic";
 import { HandsFree, handsFreeSocketUrl, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
 import { bootAtom } from "./boot";
-import { draftAtom, keyOf } from "./composer";
+import { draftAtom, holdSpoken, keyOf } from "./composer";
 import { attendedAtom } from "./route";
 
 export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null });
@@ -28,6 +28,19 @@ function platformSession(type: "play-and-record" | "auto"): void {
 }
 
 let opened: AudioContext | null = null;
+
+function leaveOnHide(hf: HandsFree): () => void {
+  const hidden = () => {
+    if (document.visibilityState === "hidden") hf.off();
+  };
+  const gone = () => hf.off();
+  window.addEventListener("pagehide", gone);
+  document.addEventListener("visibilitychange", hidden);
+  return () => {
+    window.removeEventListener("pagehide", gone);
+    document.removeEventListener("visibilitychange", hidden);
+  };
+}
 
 export const toggleHandsFreeAtom = atom(null, (get, set) => {
   const at = get(attendedAtom);
@@ -60,14 +73,26 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       clearTimeout: (id) => window.clearTimeout(id as number),
       probe: new OtlpHandsFreeProbe(),
     });
-    hf.subscribe((snap) => set(handsFreeAtom, snap));
+    let unhide: (() => void) | null = null;
+    const made = hf;
+    hf.subscribe((snap) => {
+      set(handsFreeAtom, snap);
+      if (handsFreeLive(snap.state) && !unhide) unhide = leaveOnHide(made);
+      if (!handsFreeLive(snap.state) && unhide) {
+        unhide();
+        unhide = null;
+      }
+    });
     set(controller, hf);
   }
   const key = keyOf(at.store, at.aria);
   set(handsFreeKeyAtom, key);
   hf.on(key, {
     sent: () => set(handsFreeSentAtom, (n) => n + 1),
-    keep: (text) => set(draftAtom(key), (draft) => (draft.trim() ? draft.replace(/\s*$/, " ") : "") + text),
+    keep: (text) => {
+      holdSpoken(key);
+      set(draftAtom(key), (draft) => (draft.trim() ? draft.replace(/\s*$/, " ") : "") + text);
+    },
   });
 });
 

@@ -26,10 +26,21 @@ FAKE_MIC = """
     const out = ctx.createMediaStreamDestination();
     tone.connect(out);
     tone.start();
+    out.stream.getTracks().forEach((t) => window.__tracks.push(t));
     if (ctx.state === 'suspended') await ctx.resume();
     return out.stream;
   };
   window.__ac = [];
+  window.__tracks = [];
+  window.__hfs = [];
+  const Socket = window.WebSocket;
+  window.WebSocket = function (url, p) {
+    const ws = p === undefined ? new Socket(url) : new Socket(url, p);
+    if (/stt\/handsfree/.test(String(url))) window.__hfs.push(ws);
+    return ws;
+  };
+  window.WebSocket.prototype = Socket.prototype;
+  Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
   window.__pulled = false;
   const Made = C;
   const Wrapped = function (opts) {
@@ -68,6 +79,19 @@ SCREEN = """() => {
     lines: box && lh ? Math.round(box.clientHeight / lh * 10) / 10 : 0,
     previewLong: hands && !!box && box.value.length > 100,
     sideways: !!box && box.scrollWidth > box.clientWidth + 1,
+    liveTracks: (window.__tracks || []).filter((t) => t.readyState === 'live').length,
+    tracksMade: (window.__tracks || []).length,
+    openSockets: (window.__hfs || []).filter((w) => w.readyState < 2).length,
+    stored: Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('half a thought') || (localStorage.getItem(k) || '').includes('is the tree pinned')),
+    stopVisible: (() => {
+      const b = document.querySelector('.zr-composer [aria-label="Stop hands-free"]');
+      if (!b) return false;
+      const r = b.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight && b.contains(document.elementFromPoint(x, y));
+    })(),
+    said: (document.querySelector('.fw-hands-said') || {}).textContent || '',
+    focus: document.activeElement === box ? 'box' : !document.activeElement || document.activeElement === document.body ? 'body' : 'other',
     audioInTap: (window.__ac || []).map((a) => a.active),
     pulled: !!window.__pulled,
     turnText: [...document.querySelectorAll('.nodi-turn')].map((t) => t.textContent).join(' '),
@@ -125,6 +149,39 @@ def step(pg, door, s, touch, setup, row):
         sel = {"stop": '.zr-composer [aria-label="Stop hands-free"]', "clear": '.zr-composer [aria-label="Clear"]'}[s["what"]]
         (pg.tap if touch else pg.click)(sel)
         return True
+    if s["do"] == "hash":
+        to = s.get("to") or "#/gluck/" + door.state()["ids"][s["aria"]]
+        pg.evaluate("(h) => { location.hash = h; }", to)
+        return True
+    if s["do"] == "event":
+        if s["what"] == "pagehide":
+            pg.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))")
+        else:
+            pg.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+        return True
+    if s["do"] == "forget":
+        urllib.request.urlopen(door.base + "/__forget?id=" + MAIN).read()
+        return True
+    if s["do"] == "drawer" and s["snap"] == "top":
+        pg.locator(".zr-pit-knob").focus()
+        pg.keyboard.press("Enter")
+        for _ in range(3):
+            pg.wait_for_timeout(400)
+            pg.keyboard.press("ArrowUp")
+        pg.wait_for_timeout(600)
+        return pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count() == 1
+    if s["do"] == "key":
+        pg.locator('.zr-composer [aria-label="Stop hands-free"]').focus()
+        pg.keyboard.press("Enter")
+        return True
+    if s["do"] == "drawer":
+        pg.locator(".zr-pit-knob").focus()
+        for _ in range(4):
+            if pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count():
+                break
+            pg.keyboard.press("Enter" if not pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count() else "ArrowUp")
+            pg.wait_for_timeout(500)
+        return pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count() == 1
     if s["do"] == "shot":
         if SHOTS:
             pg.evaluate("document.activeElement && document.activeElement.blur()")
@@ -139,6 +196,8 @@ with sync_playwright() as p:
         engine = getattr(p, setup["engine"])
         browser = engine.launch(args=["--autoplay-policy=no-user-gesture-required"] if setup["engine"] == "chromium" else [])
         for row in fixture["rows"]:
+            if setup["name"] not in row.get("setups", [setup["name"]]):
+                continue
             name = "%s: %s" % (setup["name"], row["name"])
             door = Door(bundle, 15)
             try:
@@ -167,6 +226,7 @@ with sync_playwright() as p:
                 if done:
                     got = screen(pg, door)
                     want = dict(row["expect"])
+                    want.update(row.get("expect_by_setup", {}).get(setup["name"], {}))
                     lines = want.pop("lines_at_least", None)
                     if lines is not None:
                         check(got["lines"] >= lines, "%s: the box shows at least %d lines (%s)" % (name, lines, got["lines"]))

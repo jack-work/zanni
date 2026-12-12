@@ -784,6 +784,14 @@
       };
     };
 
+    core.forget = function (id) {
+      if (!core.arias[id]) return false;
+      delete core.arias[id];
+      core.order = core.order.filter(function (x) { return x !== id; });
+      core.drop();
+      return true;
+    };
+
     core.prompt = function (id, text) {
       var a = core.arias[id];
       if (!a || a.dormant) return false;

@@ -23,7 +23,7 @@ class FakeSocket implements SocketLike {
 }
 
 type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number; state?: string };
-type Row = { name: string; media?: "denied" | "unsupported" | "capture-fails"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
+type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
 
 type Otlp = { key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } };
 let posted: { url: string; body: any }[] = [];
@@ -68,19 +68,21 @@ function telemetry() {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function rig(media: Row["media"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01") {
+function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01") {
   let clock = 0;
   let onState: (state: string) => void = () => {};
   const probe = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
   const recording: boolean[] = [];
-  const tracks: string[] = [];
+  const live = [{ readyState: "live" }, { readyState: "live" }];
+  let captureStops = 0;
+  let captured: () => void = () => {};
   const sockets: FakeSocket[] = [];
   const timers: (() => void)[] = [];
   const sent: [number, string][] = [];
   const kept: string[] = [];
   let push: (pcm: ArrayBuffer, level: number) => void = () => {};
   let grant: () => void = () => {};
-  const stream = { getTracks: () => [{ stop: () => tracks.push("stopped") }] } as unknown as MediaStream;
+  const stream = { getTracks: () => live.map((t) => ({ stop: () => (t.readyState = "ended") })) } as unknown as MediaStream;
   const asked = new Promise<MediaStream>((resolve, reject) => {
     grant = () => (media === "denied" ? reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })) : resolve(stream));
   });
@@ -92,15 +94,16 @@ function rig(media: Row["media"], context = "running", target = "home/c0ffee01c0
       sockets.push(s);
       return s;
     },
-    capture: async (_s, onFrame) => {
-      if (media === "capture-fails") throw Object.assign(new Error("worklet"), { name: "AbortError" });
+    capture: (_s, onFrame) => {
       push = onFrame;
       const cap: Capture = {
-        stop: () => (push = () => {}),
+        stop: () => captureStops++,
         info: { kind: "worklet", mime: "pcm-s16le", sampleRate: 48000, contextState: context, recorderState: "none" },
         watch: (fn) => (onState = fn),
       };
-      return cap;
+      if (captureMode === "fails") return Promise.reject(Object.assign(new Error("worklet"), { name: "AbortError" }));
+      if (captureMode === "slow") return new Promise<Capture>((resolve) => (captured = () => resolve(cap)));
+      return Promise.resolve(cap);
     },
     recording: (on) => recording.push(on),
     setTimeout: (fn) => {
@@ -150,6 +153,10 @@ function rig(media: Row["media"], context = "running", target = "home/c0ffee01c0
       case "cancel":
         hf.cancel();
         return;
+      case "captured":
+        captured();
+        await flush();
+        return;
       case "clear":
         hf.clear();
         return;
@@ -181,7 +188,9 @@ function rig(media: Row["media"], context = "running", target = "home/c0ffee01c0
       frames: (s?.sent ?? []).filter((x) => typeof x !== "string").length,
       closed: s?.closed ?? [],
       recording,
-      tracks,
+      tracks: live.map((t) => t.readyState),
+      captureStops,
+      sockets: sockets.length,
       ...telemetry(),
     };
   };
@@ -191,7 +200,7 @@ function rig(media: Row["media"], context = "running", target = "home/c0ffee01c0
 describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
-      const r = rig(row.media, row.context, row.target);
+      const r = rig(row.media, row.capture, row.context, row.target);
       for (const step of row.steps) await r.run(step);
       const got = r.seen() as Record<string, unknown>;
       const partial = new Set(["attrs", "session"]);

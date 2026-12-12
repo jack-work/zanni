@@ -1,5 +1,5 @@
 {
-  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission and capture resolve), open (socket opens), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, drop (socket closes), timeout (the last timer fires). expect: the final snapshot, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls. Telemetry (telemetry/handsfree.ts, captains-log 2026/12/12/fig-telemetry-ingest.md): events (log bodies in order, severity appended when not INFO), turns (turn span outcomes), attrs (a subset of each named log's attributes), session (a subset of the session span's attributes plus status). Steps wait (ms) and context (an AudioContext state change) move the fake clock and audio state; drop may carry a close code and reason. Every row also checks that no text the server sent reaches the telemetry.",
+  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, drop (socket closes), timeout (the last timer fires). expect: the final snapshot, each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls. Telemetry (telemetry/handsfree.ts, captains-log 2026/12/12/fig-telemetry-ingest.md): events (log bodies in order, severity appended when not INFO), turns (turn span outcomes), attrs (a subset of each named log's attributes), session (a subset of the session span's attributes plus status). Steps wait (ms) and context (an AudioContext state change) move the fake clock and audio state; drop may carry a close code and reason. Every row also checks that no text the server sent reaches the telemetry.",
   "rows": [
     {
       "name": "on, granted and open: listening on message 1, the mic held",
@@ -12,6 +12,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         }
       ],
       "expect": {
@@ -46,6 +52,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "frames",
           "n": 2
         }
@@ -66,6 +78,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -107,6 +125,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "partial",
             "msg": 1,
             "text": "ship it"
@@ -136,6 +160,7 @@
           "handsfree.mic.start",
           "handsfree.capture.start",
           "handsfree.socket.open",
+          "handsfree.ready",
           "handsfree.partial.first",
           "handsfree.sent"
         ],
@@ -162,6 +187,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -206,6 +237,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "sent",
             "msg": 1,
             "text": "ship it"
@@ -236,6 +273,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -275,6 +318,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -324,6 +373,7 @@
           "handsfree.mic.start",
           "handsfree.capture.start",
           "handsfree.socket.open",
+          "handsfree.ready",
           "handsfree.partial.first",
           "handsfree.final",
           "handsfree.socket.close",
@@ -359,6 +409,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "off"
         },
         {
@@ -389,6 +445,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -436,6 +498,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "partial",
             "msg": 1,
             "text": "half a thought"
@@ -474,6 +542,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "partial",
             "msg": 1,
             "text": "hello"
@@ -507,6 +581,7 @@
           "handsfree.mic.start",
           "handsfree.capture.start",
           "handsfree.socket.open",
+          "handsfree.ready",
           "handsfree.partial.first",
           "handsfree.error ERROR",
           "handsfree.socket.close",
@@ -546,6 +621,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "partial",
             "msg": 1,
             "text": "hello"
@@ -579,6 +660,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -632,18 +719,16 @@
       ],
       "expect": {
         "state": "off",
-        "note": "Microphone blocked. Allow it for this site in the browser settings, then tap Record again.",
+        "note": "Microphone blocked. Allow it for this site in the browser settings, then try again.",
         "kept": [],
-        "closed": [
-          1000
-        ],
+        "closed": [],
         "recording": [
           true,
           false
         ],
+        "sockets": 0,
         "events": [
           "handsfree.mic.denied WARN",
-          "handsfree.socket.close",
           "handsfree.mic.stop"
         ],
         "attrs": {
@@ -675,15 +760,15 @@
         "state": "off",
         "kept": [],
         "client": [],
-        "closed": [
-          1000
-        ],
+        "closed": [],
         "recording": [
           true,
           false
         ],
+        "sockets": 0,
         "tracks": [
-          "stopped"
+          "ended",
+          "ended"
         ]
       }
     },
@@ -698,6 +783,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -735,6 +826,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "raw",
@@ -790,6 +887,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "ready",
             "stop": {
               "text": "ends when I say over and out",
@@ -819,6 +922,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -870,6 +979,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "ready",
             "stop": {
               "text": "  ",
@@ -893,6 +1008,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -935,6 +1056,7 @@
           "handsfree.mic.start",
           "handsfree.capture.start",
           "handsfree.socket.open",
+          "handsfree.ready",
           "handsfree.partial.first",
           "handsfree.partial.first"
         ],
@@ -974,13 +1096,7 @@
         {
           "do": "say",
           "frame": {
-            "type": "ready",
-            "stop": {
-              "text": "over and out",
-              "source": "default"
-            },
-            "threshold": 0.9,
-            "gap_ms": 100
+            "type": "ready"
           }
         },
         {
@@ -1046,6 +1162,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "ready",
             "stop": {
               "text": "over",
@@ -1098,6 +1220,12 @@
         {
           "do": "say",
           "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
             "type": "error",
             "code": "bad-aria",
             "text": "the aria query field must be <store>/<32 hex>, with nothing after it"
@@ -1128,6 +1256,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "drop",
           "code": 1008,
           "reason": "bad-aria"
@@ -1151,6 +1285,12 @@
           "do": "open"
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
           "do": "drop",
           "code": 1011,
           "reason": "Upstream Went Away"
@@ -1172,6 +1312,12 @@
         },
         {
           "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
         },
         {
           "do": "say",
@@ -1210,6 +1356,307 @@
             1,
             "ship it over and out"
           ]
+        ]
+      }
+    },
+    {
+      "name": "before the server is ready it says starting, and audio already flows (the server buffers it)",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 3
+        }
+      ],
+      "expect": {
+        "state": "asking",
+        "frames": 3,
+        "tracks": [
+          "live",
+          "live"
+        ]
+      }
+    },
+    {
+      "name": "no ready within the wait: hands-free stops, every track ends, and it says so",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "timeout"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free got no answer from the server and stopped.",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "off ends every track and the capture at once, before the server answers",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "off"
+        }
+      ],
+      "expect": {
+        "state": "closing",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "client": [
+          "end"
+        ]
+      }
+    },
+    {
+      "name": "no audio is sent once off is pressed, even if the worklet still delivers",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "frames",
+          "n": 3
+        }
+      ],
+      "expect": {
+        "frames": 2
+      }
+    },
+    {
+      "name": "an error ends every track and the capture",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "x"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "a dropped socket ends every track and the capture",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "drop"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1
+      }
+    },
+    {
+      "name": "cancel ends every track and the capture",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "cancel"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1
+      }
+    },
+    {
+      "name": "a capture that starts after off is stopped as it arrives, and the tracks end",
+      "capture": "slow",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "captured"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "a capture that fails releases the microphone",
+      "capture": "fails",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "note": "The microphone is busy or not readable.",
+        "closed": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "off while the socket never opened ends at once, nothing waits",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "off"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "client": [],
+        "closed": [
+          1000
         ]
       }
     },
@@ -1372,7 +1819,6 @@
     },
     {
       "name": "telemetry: a capture that fails after the mic is granted is an error at stage capture",
-      "media": "capture-fails",
       "steps": [
         {
           "do": "on"
@@ -1398,7 +1844,8 @@
           "status": "error",
           "handsfree.stop_reason": "error"
         }
-      }
+      },
+      "capture": "fails"
     },
     {
       "name": "telemetry: an audio context that starts suspended shows on mic.start, and a later suspension is a WARN",

@@ -1,6 +1,6 @@
 import { Composer as ZComposer, Hints, Tray, attachGlyph, glyphs, voiceGlyph } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Plain, bytes } from "../../index";
 import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
@@ -81,6 +81,8 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const sentTick = useAtomValue(handsFreeSentAtom);
   const handsLive = handsFreeLive(hf.state);
   const hands = handsLive && hfKey === key;
+  const [said, setSaid] = useState("");
+  const wasLive = useRef(false);
 
   const leave = () => setCmd(COMMAND_OFF);
   const typeDraft = (next: string) => {
@@ -122,21 +124,50 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     if (handsLive && hfKey !== key) stopHands();
   }, [handsLive, hfKey, key, stopHands]);
 
+  useEffect(() => () => stopHands(), [stopHands]);
+
   useEffect(() => {
-    if (sentTick) toBottom();
+    if (handsLive && link === "signedout") stopHands();
+  }, [handsLive, link, stopHands]);
+
+  useEffect(() => {
+    if (!sentTick) return;
+    toBottom();
+    setSaid("Sent.");
   }, [sentTick, toBottom]);
 
   useEffect(() => {
     if (hf.note) clearNote({ key: hfKey, note: hf.note });
-  }, [hf.note, hfKey, clearNote]);
+    else if (hf.state === "asking") clearNote({ key: hfKey, note: "" });
+  }, [hf.note, hf.state, hfKey, clearNote]);
+
+  useEffect(() => {
+    if (hf.state === "asking") setSaid("Hands-free starting.");
+    else if (hf.state === "listening") setSaid("Hands-free listening.");
+    else if (hf.state === "closing") setSaid("Hands-free stopping.");
+    else if (wasLive.current) setSaid("Hands-free off.");
+    const left = wasLive.current && !handsFreeLive(hf.state);
+    wasLive.current = handsFreeLive(hf.state);
+    if (left && (!document.activeElement || document.activeElement === document.body) && !window.matchMedia?.("(pointer: coarse)").matches) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }, [hf.state]);
+
+  const voice = (
+    <p className="fw-hands-said" role="status" aria-live="polite">
+      {said}
+    </p>
+  );
 
   if (link === "signedout") return <SignedOut />;
 
   if (hands) {
     return (
+      <>
+      {voice}
       <ZComposer
         className="fw-composer fw-hands-free"
-        label="Hands-free"
+        label="Hands-free transcript"
         value={hf.preview}
         onChange={() => {}}
         onSubmit={() => {}}
@@ -157,11 +188,13 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
         running={running}
         inputRef={input}
       />
+      </>
     );
   }
 
   return (
     <>
+    {voice}
     {snap === "closed" && <QueuePile />}
     <ZComposer
       className="fw-composer"
