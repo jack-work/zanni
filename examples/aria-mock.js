@@ -784,6 +784,15 @@
       };
     };
 
+    core.prompt = function (id, text) {
+      var a = core.arias[id];
+      if (!a || a.dormant) return false;
+      core.sent = (core.sent || []).concat([{ id: id, text: text, images: 0, attachments: [] }]);
+      if (a.run) a.queue.push(text);
+      else begin(a, text, []);
+      return true;
+    };
+
     core.drop = function () {
       var all = core.conns.splice(0);
       core.dropped += all.length;
