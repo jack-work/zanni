@@ -1,0 +1,130 @@
+{
+ "about": "Hostile text in every field the generator writes into the page (names, dates, places, notes, collection titles, the page title), for the one place the editor parses generator HTML: per payload, the page must carry it as text, with no element, attribute or handler it did not write itself.",
+ "payloads": [
+  "<img src=x onerror=alert(1)>",
+  "\"><svg onload=alert(2)>",
+  "' onmouseover='alert(3)",
+  "</script><script>alert(4)</script>",
+  "<a href=\"javascript:alert(5)\">x</a>",
+  "&lt;b&gt;"
+ ],
+ "title": "</script><script>alert(4)</script>",
+ "doc": {
+  "version": 1,
+  "people": [
+   {
+    "id": "h1",
+    "name": "<img src=x onerror=alert(1)> \"><svg onload=alert(2)>",
+    "given": "<img src=x onerror=alert(1)>",
+    "family": "\"><svg onload=alert(2)>",
+    "born": {
+     "date": "1850 <img src=x onerror=alert(1)>",
+     "place": "\"><svg onload=alert(2)>"
+    },
+    "died": {
+     "date": null,
+     "place": null
+    },
+    "notes": "' onmouseover='alert(3)",
+    "sources": []
+   },
+   {
+    "id": "h2",
+    "name": "' onmouseover='alert(3) </script><script>alert(4)</script>",
+    "given": "' onmouseover='alert(3)",
+    "family": "</script><script>alert(4)</script>",
+    "born": {
+     "date": "1850 \"><svg onload=alert(2)>",
+     "place": "' onmouseover='alert(3)"
+    },
+    "died": {
+     "date": null,
+     "place": null
+    },
+    "notes": "</script><script>alert(4)</script>",
+    "sources": []
+   },
+   {
+    "id": "h3",
+    "name": "<a href=\"javascript:alert(5)\">x</a> &lt;b&gt;",
+    "given": "<a href=\"javascript:alert(5)\">x</a>",
+    "family": "&lt;b&gt;",
+    "born": {
+     "date": "1850 ' onmouseover='alert(3)",
+     "place": "</script><script>alert(4)</script>"
+    },
+    "died": {
+     "date": null,
+     "place": null
+    },
+    "notes": "<a href=\"javascript:alert(5)\">x</a>",
+    "sources": []
+   },
+   {
+    "id": "h4",
+    "name": "Plain <img src=x onerror=alert(1)>",
+    "given": "Plain",
+    "family": "<img src=x onerror=alert(1)>",
+    "born": {
+     "date": "1850 </script><script>alert(4)</script>",
+     "place": "<a href=\"javascript:alert(5)\">x</a>"
+    },
+    "died": {
+     "date": null,
+     "place": null
+    },
+    "notes": "&lt;b&gt;",
+    "sources": []
+   }
+  ],
+  "unions": [
+   {
+    "id": "u1",
+    "partners": [
+     "h1",
+     "h2"
+    ],
+    "children": [
+     "h3",
+     "h4"
+    ]
+   }
+  ],
+  "sources": [],
+  "collections": [
+   {
+    "id": "c1",
+    "title": "\"><svg onload=alert(2)>",
+    "kind": "household",
+    "members": [
+     "h3",
+     "h4"
+    ]
+   },
+   {
+    "id": "c2",
+    "title": "</script><script>alert(4)</script>",
+    "kind": "branch",
+    "root": "h1"
+   }
+  ]
+ },
+ "elements": [
+  "main",
+  "header",
+  "h1",
+  "p",
+  "section",
+  "script",
+  "div",
+  "article",
+  "a",
+  "h2",
+  "dl",
+  "dt",
+  "dd",
+  "ul",
+  "li",
+  "span"
+ ]
+}
