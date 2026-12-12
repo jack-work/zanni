@@ -57,7 +57,7 @@ export interface HandsFreeDeps {
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
   now(): number;
-  readonly probe?: HandsFreeProbe;
+  probe?(): HandsFreeProbe;
 }
 
 export interface HandsFreeSink {
@@ -152,17 +152,15 @@ class Session {
   code = "";
   ended = false;
   unwatch: () => void = () => {};
-  constructor(readonly target: string, readonly sink: HandsFreeSink, readonly audio: AudioLike | null) {}
+  constructor(readonly target: string, readonly sink: HandsFreeSink, readonly audio: AudioLike | null, readonly probe: HandsFreeProbe) {}
 }
 
 export class HandsFree {
   private current: HandsFreeSnapshot;
   private session: Session | null = null;
   private readonly listeners = new Set<(s: HandsFreeSnapshot) => void>();
-  private readonly probe: HandsFreeProbe;
 
   constructor(private readonly deps: HandsFreeDeps) {
-    this.probe = guardProbe(deps.probe ?? NO_PROBE);
     this.current = canRecord(deps.media) ? OFF : { ...OFF, state: "unsupported" };
   }
 
@@ -180,14 +178,20 @@ export class HandsFree {
     const devices = this.deps.media.devices;
     if (!devices) return;
     this.deps.recording(true);
-    const s = new Session(target, sink, this.deps.openAudio());
+    let probe = NO_PROBE;
+    try {
+      probe = this.deps.probe?.() ?? NO_PROBE;
+    } catch {
+      probe = NO_PROBE;
+    }
+    const s = new Session(target, sink, this.deps.openAudio(), guardProbe(probe));
     this.session = s;
     this.set({ ...OFF, state: "asking", msg: 1, ends: 0 });
-    this.probe.begin(target);
+    s.probe.begin(target);
     s.audio?.addEventListener?.("statechange", () => {
       const st = s.audio?.state;
       if (s.ended || !st) return;
-      this.probe.audioState(st);
+      s.probe.audioState(st);
       if (s.capturing && st !== "running" && st !== "closed") this.interrupted(s);
     });
     s.unwatch = this.deps.watch((reason) => this.dispose(reason));
@@ -197,7 +201,7 @@ export class HandsFree {
         return;
       }
       s.stream = stream;
-      this.probe.micGranted();
+      s.probe.micGranted();
       for (const t of stream.getTracks()) {
         const cut = () => this.interrupted(s);
         t.addEventListener?.("ended", cut);
@@ -213,20 +217,20 @@ export class HandsFree {
           s.capture = cap;
           s.capturing = true;
           s.lastFrame = this.deps.now();
-          this.probe.captureStarted(cap.info ?? UNKNOWN_CAPTURE);
+          s.probe.captureStarted(cap.info ?? UNKNOWN_CAPTURE);
           this.watchStall(s);
           this.listening(s);
         },
         (err: unknown) => {
           if (s.ended) return;
           s.code = "capture";
-          this.probe.failed("capture", this.current.msg);
+          s.probe.failed("capture", this.current.msg);
           this.dispose("mic", micFault(err));
         },
       );
     }, (err: unknown) => {
       if (s.ended) return;
-      this.probe.micDenied(err);
+      s.probe.micDenied(err);
       this.dispose("mic", micFault(err));
     }).catch((err: unknown) => this.dispose("mic", micFault(err)));
   }
@@ -245,7 +249,7 @@ export class HandsFree {
     const s = this.session;
     if (!s || this.current.state !== "listening") return;
     if (s.socket && s.socket.readyState === 1) s.socket.send(JSON.stringify({ type: "clear" }));
-    this.probe.cleared(this.current.msg);
+    s.probe.cleared(this.current.msg);
     this.patch({ msg: this.current.msg + 1, preview: "" });
   }
 
@@ -275,11 +279,11 @@ export class HandsFree {
     else {
       if (sock) {
         sock.onopen = sock.onmessage = sock.onclose = sock.onerror = null;
-        if (reason !== "drop") this.probe.socketClose({ code: 1000, reason: "client", wasClean: true });
+        if (reason !== "drop") s.probe.socketClose({ code: 1000, reason: "client", wasClean: true });
         sock.close(1000);
       }
       if (text) s.sink.keep(text);
-      this.probe.end(stop);
+      s.probe.end(stop);
     }
   }
 
@@ -291,10 +295,10 @@ export class HandsFree {
       done = true;
       this.deps.clearTimeout(timer);
       sock.onopen = sock.onmessage = sock.onclose = sock.onerror = null;
-      this.probe.socketClose(close ? { code: close.code ?? 1006, reason: close.reason ?? "", wasClean: close.wasClean ?? false } : { code: 1000, reason: "client", wasClean: true });
+      s.probe.socketClose(close ? { code: close.code ?? 1006, reason: close.reason ?? "", wasClean: close.wasClean ?? false } : { code: 1000, reason: "client", wasClean: true });
       sock.close(1000);
       if (text.trim()) s.sink.keep(text.trim());
-      this.probe.end(stop);
+      s.probe.end(stop);
     };
     sock.onopen = null;
     sock.onmessage = (ev) => {
@@ -309,14 +313,14 @@ export class HandsFree {
       const text = typeof f.text === "string" ? f.text : "";
       if (f.type === "sent" && n > s.sentUpTo) {
         s.sentUpTo = n;
-        this.probe.sent(n);
+        s.probe.sent(n);
         s.sink.sent(n, text.trim());
         if (n >= msg) left = "";
       } else if (f.type === "done") {
-        this.probe.done(n);
+        s.probe.done(n);
         finish(text);
       } else if (f.type === "error") {
-        this.probe.failed(typeof f.code === "string" ? f.code : "", n);
+        s.probe.failed(typeof f.code === "string" ? f.code : "", n);
         finish(typeof f.kept === "string" ? f.kept : left);
       }
     };
@@ -340,13 +344,13 @@ export class HandsFree {
     if (!sock || sock.readyState !== 1) return;
     for (const frame of s.queue.splice(0)) {
       sock.send(frame);
-      this.probe.frameSent(frame.byteLength);
+      s.probe.frameSent(frame.byteLength);
     }
   }
 
   private interrupted(s: Session): void {
     if (s !== this.session || s.ended) return;
-    this.probe.failed("interrupted", this.current.msg);
+    s.probe.failed("interrupted", this.current.msg);
     this.dispose("interrupted", handsFreeFault("interrupted", ""));
   }
 
@@ -361,11 +365,11 @@ export class HandsFree {
   private frame(s: Session, pcm: ArrayBuffer): void {
     if (s.ended || !s.capturing) return;
     s.lastFrame = this.deps.now();
-    this.probe.captured();
+    s.probe.captured();
     const sock = s.socket;
     if (sock && sock.readyState === 1) {
       sock.send(pcm);
-      this.probe.frameSent(pcm.byteLength);
+      s.probe.frameSent(pcm.byteLength);
     } else {
       s.queue.push(pcm);
       if (s.queue.length > QUEUE_FRAMES) s.queue.shift();
@@ -378,7 +382,7 @@ export class HandsFree {
     s.socket = socket;
     socket.onopen = () => {
       if (s.ended) return;
-      this.probe.socketOpen();
+      s.probe.socketOpen();
       this.flush(s);
     };
     socket.onmessage = (ev) => {
@@ -387,14 +391,14 @@ export class HandsFree {
     socket.onclose = (ev) => {
       if (s.ended) return;
       const reason = ev?.reason ?? "";
-      this.probe.socketClose({ code: ev?.code ?? 1006, reason, wasClean: ev?.wasClean ?? false });
+      s.probe.socketClose({ code: ev?.code ?? 1006, reason, wasClean: ev?.wasClean ?? false });
       const lost = this.current.preview.trim() ? "Hands-free lost its connection. Your last words may or may not have been sent; check the transcript before sending them again." : "Hands-free lost its connection.";
       this.dispose("drop", /^[a-z][a-z0-9-]{0,31}$/.test(reason) && reason !== "client" ? handsFreeFault(reason, "") : lost);
     };
     socket.onerror = () => {};
     s.waiting = this.deps.setTimeout(() => {
       if (s.ended || s.ready) return;
-      this.probe.failed("no-ready", this.current.msg);
+      s.probe.failed("no-ready", this.current.msg);
       this.dispose("silent", handsFreeFault("silent", ""));
     }, READY_WAIT_MS);
   }
@@ -419,7 +423,7 @@ export class HandsFree {
         s.ready = true;
         this.deps.clearTimeout(s.waiting);
         if (typeof f.threshold === "number" && f.threshold > 0 && f.threshold <= 1) s.threshold = f.threshold;
-        this.probe.ready(rule.source === "form" ? "form" : "default");
+        s.probe.ready(rule.source === "form" ? "form" : "default");
         this.patch({ stop: stopRule(rule.text, rule.source) });
         this.listening(s);
         return;
@@ -429,27 +433,27 @@ export class HandsFree {
         return;
       case "partial":
         if (msg < this.current.msg) return;
-        this.probe.partial(msg);
+        s.probe.partial(msg);
         this.patch({ msg, preview: text });
         return;
       case "check":
-        if (msg >= this.current.msg && typeof f.p === "number" && typeof f.ms === "number") this.probe.check(msg, f.p, f.ms, s.threshold);
+        if (msg >= this.current.msg && typeof f.p === "number" && typeof f.ms === "number") s.probe.check(msg, f.p, f.ms, s.threshold);
         return;
       case "sent":
         if (msg <= s.sentUpTo) return;
         s.sentUpTo = msg;
-        this.probe.sent(msg);
+        s.probe.sent(msg);
         s.sink.sent(msg, text);
         if (msg >= this.current.msg) this.patch({ msg: msg + 1, preview: "" });
         return;
       case "done":
-        this.probe.done(msg);
+        s.probe.done(msg);
         this.dispose("server", "", text);
         return;
       case "error": {
         const code = typeof f.code === "string" ? f.code : "";
         s.code = code || "unknown";
-        this.probe.failed(code, msg);
+        s.probe.failed(code, msg);
         this.dispose("server", handsFreeFault(code, text), typeof f.kept === "string" ? f.kept : undefined);
         return;
       }

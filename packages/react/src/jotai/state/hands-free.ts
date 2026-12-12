@@ -60,7 +60,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
       now: () => performance.now(),
-      probe: new OtlpHandsFreeProbe(),
+      probe: () => new OtlpHandsFreeProbe(),
     });
     hf.subscribe((snap) => set(handsFreeAtom, snap));
     set(controller, hf);

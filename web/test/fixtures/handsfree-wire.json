@@ -1,5 +1,5 @@
 {
-  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, clear, drop (socket closes), timeout (the last timer fires), exit (the page's pagehide or hidden fires), again (off and dispose called once more), track (a microphone track fires mute or ended), context (the capture AudioContext changes state), stall (time passes with no audio frame and the watchdog fires). expect: the final snapshot (end: the reason the one dispose ran with; ends: how many times it ran), the capture AudioContext's state and closes (audio, audioCloses), page listeners still attached (watching), each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls. Telemetry (telemetry/handsfree.ts, captains-log 2026/12/12/fig-telemetry-ingest.md): events (log bodies in order, severity appended when not INFO), turns (turn span outcomes), attrs (a subset of each named log's attributes), session (a subset of the session span's attributes plus status). Steps wait (ms) and context (an AudioContext state change) move the fake clock and audio state; drop may carry a close code and reason. Every row also checks that no text the server sent reaches the telemetry. open throws makes the socket constructor throw synchronously. probe throws gives the controller a probe whose every hook throws.",
+  "about": "lib/handsfree.ts against the /stt/handsfree wire (captains-log 2026/12/12/handsfree-wire-contract.md). Each row drives a fresh controller with fake media, socket and timers. steps: on (attend target), grant (permission resolves, the socket is made, capture starts), open (socket opens), captured (a slow capture resolves), frames n (audio frames from the worklet), say frame (server text frame), off, cancel, clear, drop (socket closes), timeout (the last timer fires), exit (the page's pagehide or hidden fires), again (off and dispose called once more), track (a microphone track fires mute or ended), context (the capture AudioContext changes state), stall (time passes with no audio frame and the watchdog fires). expect: the final snapshot (end: the reason the one dispose ran with; ends: how many times it ran), the capture AudioContext's state and closes (audio, audioCloses), page listeners still attached (watching), each of the fake microphone's two tracks' readyState (tracks), capture stops, sockets made, what was sent to the figaro (sent), what went back to the draft (kept), the client's text frames (client), audio frames sent (frames), close codes (closed), recording calls. Telemetry (telemetry/handsfree.ts, captains-log 2026/12/12/fig-telemetry-ingest.md): events (log bodies in order, severity appended when not INFO), turns (turn span outcomes), attrs (a subset of each named log's attributes), session (a subset of the session span's attributes plus status). Steps wait (ms) and context (an AudioContext state change) move the fake clock and audio state; drop may carry a close code and reason. Every row also checks that no text the server sent reaches the telemetry. open throws makes the socket constructor throw synchronously. probe throws gives the controller a probe whose every hook throws. sock picks which socket open and say act on (0 is the first made).",
   "rows": [
     {
       "name": "on, granted and open: listening on message 1, the mic held",
@@ -2812,6 +2812,100 @@
         "recording": [
           true,
           false
+        ]
+      }
+    },
+    {
+      "name": "telemetry: hands-free started again while the last session drains keeps its own session: the old drain ending does not end the new one",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "first words here"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open",
+          "sock": 1
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 1
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 1,
+            "text": ""
+          }
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "second words here"
+          }
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "sockets": 2,
+        "events": [
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.ready",
+          "handsfree.capture.first_frame",
+          "handsfree.partial.first",
+          "handsfree.mic.start",
+          "handsfree.capture.start",
+          "handsfree.socket.open",
+          "handsfree.ready",
+          "handsfree.capture.first_frame",
+          "handsfree.final",
+          "handsfree.socket.close",
+          "handsfree.mic.stop",
+          "handsfree.partial.first"
         ]
       }
     }

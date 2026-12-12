@@ -22,7 +22,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number };
+type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; ms?: number; sock?: number };
 type Row = { name: string; media?: "denied" | "unsupported"; capture?: "slow" | "fails"; open?: "throws"; probe?: "throws"; context?: string; target?: string; steps: Step[]; expect: Record<string, unknown> };
 
 type Otlp = { key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } };
@@ -81,11 +81,10 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
     return t;
   });
   let clock = 0;
-  const otlp = new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
-  const probe: HandsFreeProbe =
+  const probe = (): HandsFreeProbe =>
     probeMode === "throws"
       ? (new Proxy({}, { get: () => () => { throw new Error("probe"); } }) as HandsFreeProbe)
-      : otlp;
+      : new OtlpHandsFreeProbe({ now: () => clock }, () => ({ standalone: true, ua: "ios-26.1-safari", rev: "c0ffee1" }));
   const order: string[] = [];
   let captureStops = 0;
   let captured: () => void = () => {};
@@ -166,7 +165,7 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
         await flush();
         return;
       case "open": {
-        const s = sock()!;
+        const s = sockets[step.sock ?? 0]!;
         s.readyState = 1;
         s.onopen?.();
         return;
@@ -175,7 +174,7 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
         for (let i = 0; i < (step.n ?? 1); i++) push(new ArrayBuffer(1280), 0.5);
         return;
       case "say":
-        sock()?.onmessage?.({ data: JSON.stringify(step.frame) });
+        sockets[step.sock ?? 0]?.onmessage?.({ data: JSON.stringify(step.frame) });
         return;
       case "raw":
         sock()?.onmessage?.({ data: step.data });
