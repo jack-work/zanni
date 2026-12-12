@@ -32,9 +32,10 @@ interface FocusCase {
 interface FitCase {
   readonly name: string;
   readonly viewport: { width: number; height: number };
-  readonly options: Record<string, number>;
-  readonly graph: { width: number; height: number; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
-  readonly opens: { zoom: string; whole: boolean };
+  readonly options: Record<string, number | string | object>;
+  readonly media?: Record<string, boolean>;
+  readonly graph: { width: number; height: number; groups?: object[]; labels?: object[]; nodes: { id: string; x: number; y: number; width: number; height: number }[] };
+  readonly opens: { zoom: string; whole: boolean; fill: boolean; bent: boolean; regions: number };
 }
 
 interface Size {
@@ -58,8 +59,9 @@ const { cards, lines, focus, fit, camera } = JSON.parse(readFileSync("test/fixtu
 };
 const lente = require("../../assets/albero/lente.js") as { create(options?: object): object };
 
+let media: Record<string, boolean> = {};
 beforeAll(() => {
-  window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: media[q] ?? false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class { observe() {} disconnect() {} };
 });
 
@@ -116,9 +118,11 @@ describe("albero keeps keyboard focus on the card it was on when it redraws", ()
 });
 
 describe("albero's first fit through the lens", () => {
-  it.each(fit)("$name", ({ viewport, options, graph, opens }) => {
+  it.each(fit)("$name", ({ viewport, options, media: matching, graph, opens }) => {
+    media = matching ?? {};
     (globalThis as unknown as { lente: unknown }).lente = lente;
-    const map = albero.mount(document, { ...options, lens: lente.create() });
+    const inset = (options as { inset?: object }).inset;
+    const map = albero.mount(document, { ...options, ...(inset ? { inset: () => inset } : {}), lens: lente.create() });
     Object.defineProperty(map.viewport, "clientWidth", { value: viewport.width });
     Object.defineProperty(map.viewport, "clientHeight", { value: viewport.height });
     map.show(graph);
@@ -127,15 +131,18 @@ describe("albero's first fit through the lens", () => {
     map.bend();
     const camera = /translate\(([-\d.e]+)px, ?([-\d.e]+)px\) scale\(([-\d.e]+)\)/.exec(map.scene.style.transform)!.slice(1).map(Number);
     const [px, py, zoom] = camera as [number, number, number];
+    const bent = [...map.cards.children].some((n) => (n as HTMLElement).style.transform !== "");
     const whole = graph.nodes.every((b) => {
       const n = map.cards.querySelector(`[data-role="${b.id}"]`) as HTMLElement;
       const bent = /translate\(([-\d.e]+)px, ?([-\d.e]+)px\) scale\(([-\d.e]+)\)/.exec(n.style.transform);
       const [tx, ty, s] = bent ? bent.slice(1).map(Number) : [0, 0, 1];
       const cx = px + (b.x + b.width / 2 + tx!) * zoom, cy = py + (b.y + b.height / 2 + ty!) * zoom;
       const hx = (b.width / 2) * s! * zoom, hy = (b.height / 2) * s! * zoom;
-      return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height;
+      return cx - hx >= 0 && cx + hx <= viewport.width && cy - hy >= 0 && cy + hy <= viewport.height - ((inset as { bottom?: number } | undefined)?.bottom ?? 0);
     });
-    expect({ zoom: map.controls[1].textContent, whole }).toEqual(opens);
+    const scene = map.scene.firstElementChild as HTMLElement;
+    const regions = [...scene.children].filter((n) => (n as HTMLElement).style.transform !== "").length;
+    expect({ zoom: map.controls[1].textContent, whole, fill: map.viewport.classList.contains("ordine-fill"), bent, regions }).toEqual(opens);
     map.detach();
   });
 });
