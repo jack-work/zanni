@@ -11,15 +11,18 @@ type Step = { wait: number } | { type: string } | { tap: string } | { submit: tr
 
 interface Row {
   name: string;
+  pointer?: "fine" | "coarse";
+  unattended?: boolean;
   door?: { refuse?: string; delays?: Record<string, number>; page?: number };
   deny?: string[];
   type: string[];
   then?: Step[];
-  expect: { status?: string; found: string[]; queries: string[]; befores?: (string | null)[]; hash?: string; snap?: string; field?: string; controls?: boolean; current?: string };
+  expect: { status?: string; found: string[]; queries: string[]; befores?: (string | null)[]; hash?: string; snap?: string; field?: string; controls?: boolean; current?: string; fieldFocused?: boolean; labels?: string[] };
 }
 
 const fixture = JSON.parse(readFileSync("test/fixtures/figaro-find.json", "utf8")) as { attend: string; troupe: unknown; arias: unknown; rows: Row[] };
 
+const media = window.matchMedia;
 let core: MockCore;
 let client: AriaClient;
 
@@ -28,7 +31,9 @@ async function attend(r: Row) {
   const create = mock.create as (o: Record<string, unknown>) => MockCore;
   core = create({ step: 1, pageBytes: 3000, fixture: { attend: fixture.attend, troupe: fixture.troupe, arias: fixture.arias }, denied, ...(r.door ? { find: r.door } : {}) });
   client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
-  window.location.hash = "#/desk/" + fixture.attend;
+  const coarse = r.pointer === "coarse";
+  window.matchMedia = ((q: string) => ({ matches: coarse && q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as never;
+  window.location.hash = r.unattended ? "#/desk" : "#/desk/" + fixture.attend;
   const store = createStore();
   store.set(bootAtom, { stores: { desk: client }, store: "desk", audioUrl: "audio", sttUrl: "stt", mark: "" });
   render(
@@ -66,6 +71,7 @@ async function step(s: Step) {
 }
 
 afterEach(() => {
+  window.matchMedia = media;
   client?.close();
   window.location.hash = "";
   window.localStorage.clear();
@@ -82,13 +88,18 @@ describe("finding a figaro from the drawer (figaro-find.json)", () => {
       const e = r.expect;
       expect(finds().map((p) => p.query)).toEqual(e.queries);
       if (e.befores) expect(finds().map((p) => p.before ?? null)).toEqual(e.befores);
-      expect(finds().every((p) => p.limit === 20 && !("global" in p))).toBe(true);
+      expect(finds().every((p) => p.limit === 20 && Object.keys(p).every((k) => ["query", "limit", "before"].includes(k)))).toBe(true);
       expect(found()).toEqual(e.found);
       if (e.status !== undefined) expect(status()).toBe(e.status);
       if (e.hash !== undefined) expect(window.location.hash).toBe(e.hash);
       if (e.snap !== undefined) await waitFor(() => expect(snap()).toBe(e.snap));
       if (e.field !== undefined && snap() !== "closed") expect(field()!.value).toBe(e.field);
       if (e.controls !== undefined) expect(!!document.querySelector(".fw-pit .fw-controls")).toBe(e.controls);
+      if (e.fieldFocused !== undefined) expect(document.activeElement === field()).toBe(e.fieldFocused);
+      if (e.labels !== undefined) {
+        expect([...document.querySelectorAll(".fw-find-list .zr-pit-row-label")].map((n) => n.textContent)).toEqual(e.labels);
+        expect(document.querySelectorAll(".fw-find-list img").length).toBe(0);
+      }
       if (e.current !== undefined) expect(document.querySelector<HTMLElement>(".fw-find-list .zr-pit-row[aria-current='true']")?.dataset.id).toBe(e.current);
     });
   }

@@ -70,7 +70,8 @@ def run(p, setup):
     view = pg.evaluate(VIEW)
     check(box["top"] >= view["top"] and box["bottom"] <= view["bottom"], "%s: with the keyboard up the field stays above it (field %s, visible %s)" % (name, box, view))
     pg.keyboard.type(fixture["query"], delay=30)
-    until(pg, "document.querySelectorAll('.fw-find-list .zr-pit-row[data-id]').length >= %d" % e["atLeast"])
+    settled = "(() => { const s = document.querySelector('.fw-find-note'); const labels = [...document.querySelectorAll('.fw-find-list .zr-pit-row[data-id] .zr-pit-row-label')].map((n) => n.textContent.toLowerCase()); return !!s && s.textContent !== 'Searching' && labels.length >= %d && labels.every((l) => l.includes(%s)); })()"
+    until(pg, settled % (e["atLeast"], json.dumps(fixture["query"])))
     rows = pg.evaluate(BOX, ".fw-find-list .zr-pit-row")
     small = [r for r in rows if r["h"] < e["minTarget"]]
     check(not small, "%s: every result row is at least %d px tall (%d rows, small %s)" % (name, e["minTarget"], len(rows), small))
@@ -83,7 +84,7 @@ def run(p, setup):
     target = first.get_attribute("data-id")
     first.tap()
     until(pg, SNAP + " === '%s'" % e["snapAfterTap"])
-    until(pg, "location.hash.endsWith(%s)" % json.dumps("/" + target))
+    until(pg, "new RegExp('/' + %s + '([?]|$)').test(location.hash)" % json.dumps(target))
     check(True, "%s: tapping a result goes to that figaro and closes the drawer" % name)
     check(not errors, "%s: no page errors %s" % (name, errors))
     ctx.close()

@@ -41,6 +41,11 @@
         "id": "abcdef06abcdef06abcdef06abcdef06",
         "mantra": "Lane for the web",
         "state": "idle"
+      },
+      "xss": {
+        "id": "abcdef07abcdef07abcdef07abcdef07",
+        "mantra": "<img src=x>",
+        "state": "idle"
       }
     }
   },
@@ -421,6 +426,117 @@
         "queries": [],
         "controls": true,
         "field": ""
+      }
+    },
+    {
+      "name": "a leading @ is ignored on handle and mantra words too, the handle hit first",
+      "type": [
+        "@atlas"
+      ],
+      "expect": {
+        "status": "2 figaros",
+        "found": [
+          "c0ffee01c0ffee01c0ffee01c0ffee01",
+          "7e1a00047e1a00047e1a00047e1a0004"
+        ],
+        "queries": [
+          "@atlas"
+        ]
+      }
+    },
+    {
+      "name": "a query of only @ asks nothing and shows the controls",
+      "type": [
+        "@"
+      ],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "field": "@"
+      }
+    },
+    {
+      "name": "a word of only @ beside real words is left out of the query",
+      "type": [
+        "@ gilt"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "c0ffee02c0ffee02c0ffee02c0ffee02"
+        ],
+        "queries": [
+          "gilt"
+        ]
+      }
+    },
+    {
+      "name": "opening the drawer with no figaro attended does not focus the find field, fine pointer",
+      "unattended": true,
+      "pointer": "fine",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
+    },
+    {
+      "name": "opening the drawer with no figaro attended does not focus the find field, touch",
+      "unattended": true,
+      "pointer": "coarse",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
+    },
+    {
+      "name": "opening the drawer with a figaro attended does not focus the find field, fine pointer",
+      "pointer": "fine",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
+    },
+    {
+      "name": "opening the drawer with a figaro attended does not focus the find field, touch",
+      "pointer": "coarse",
+      "type": [],
+      "expect": {
+        "found": [],
+        "queries": [],
+        "controls": true,
+        "fieldFocused": false,
+        "snap": "half"
+      }
+    },
+    {
+      "name": "a mantra with markup is shown as text and builds no element",
+      "type": [
+        "img"
+      ],
+      "expect": {
+        "status": "1 figaro",
+        "found": [
+          "abcdef07abcdef07abcdef07abcdef07"
+        ],
+        "queries": [
+          "img"
+        ],
+        "labels": [
+          "<img src=x>"
+        ]
       }
     }
   ]
