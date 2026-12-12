@@ -66,6 +66,23 @@
       }
     },
     {
+      "name": "half turned sideways: a screen too short for half takes the drawer to full",
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "rotate": "landscape"
+        }
+      ],
+      "expect": {
+        "snap": "full",
+        "seen": [
+          ".fw-controls"
+        ]
+      }
+    },
+    {
       "name": "half, keyboard up: the composer and the first buttons sit above the keyboard",
       "steps": [
         {

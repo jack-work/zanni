@@ -310,6 +310,23 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     };
   }, [mounted, begin, track, release]);
 
+  const [, redecided] = useState(0);
+  useEffect(() => {
+    if (snap === "closed" || side) return;
+    let width = window.innerWidth;
+    const turned = () => {
+      if (window.innerWidth === width || drag.current) return;
+      width = window.innerWidth;
+      const cur = live.current;
+      const next = pitDetents(cur.detents, viewportHeight());
+      decided.current = next;
+      if (!next.includes(cur.snap)) cur.onSnapChange(next[next.length - 1] ?? "closed");
+      else redecided((n) => n + 1);
+    };
+    window.addEventListener("resize", turned);
+    return () => window.removeEventListener("resize", turned);
+  }, [snap, side]);
+
   const set = (next: PitSnap) => {
     if (next !== snap) onSnapChange(next);
   };
