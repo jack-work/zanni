@@ -34,7 +34,9 @@ STATE = """() => {
   const ours = [...media.querySelectorAll('track')].filter(t => !t.dataset.native).map(t => t.track);
   const modes = {};
   [...media.textTracks].forEach(t => { if (!ours.includes(t)) modes[t.label] = t.mode; });
+  const sidecar = [...media.querySelectorAll('track')].filter(t => !t.dataset.native);
   return { modes, transport: p.subtitleTransport, state: p.subtitleState, sidecars: ours.length,
+           sidecarLangs: sidecar.map(t => t.srclang), sidecarModes: sidecar.map(t => t.track.mode),
            error: (window.events || []).filter(e => e[0] === 'filo:subtitleerror').map(e => e[1].reason).pop() || null };
 }"""
 
@@ -61,6 +63,18 @@ with sync_playwright() as pw:
                 pg.wait_for_timeout(s["wait"])
             elif "show" in s:
                 pg.evaluate("l => { const t = [...document.getElementById('media').textTracks].find(t => t.label === l); t.mode = 'showing'; }", s["show"])
+            elif "remove" in s:
+                pg.evaluate("l => [...document.querySelectorAll('#media track')].find(t => t.dataset.native && t.label === l).remove()", s["remove"])
+            elif "off" in s:
+                pg.evaluate("() => player.setSubtitle(null)")
+            elif "pick" in s:
+                pg.evaluate("id => player.setSubtitle(id)", s["pick"])
+            elif "item" in s:
+                pg.evaluate("([id, o]) => player.setItem({ itemId: id, subtitles: o, subtitleMode: 'native' })", [s["item"], offers])
+            elif "mode" in s:
+                pg.evaluate("m => player.setSubtitleMode(m)", s["mode"])
+            elif "detach" in s:
+                pg.evaluate("() => player.detach()")
             elif "add" in s:
                 pg.evaluate(ADD.replace("document.createElement('track');", "document.createElement('track'); t.dataset.native = '1';"),
                             [s["add"]["label"], s["add"]["language"]])
@@ -70,7 +84,7 @@ with sync_playwright() as pw:
         for label, mode in want.get("modes", {}).items():
             if got["modes"].get(label) != mode:
                 bad.append(f"{label} is {got['modes'].get(label)}, want {mode}")
-        for key in ("transport", "sidecars", "state", "error"):
+        for key in ("transport", "sidecars", "state", "error", "sidecarLangs", "sidecarModes"):
             if key in want and got[key] != want[key]:
                 bad.append(f"{key} is {got[key]!r}, want {want[key]!r}")
         if errors:
