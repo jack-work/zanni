@@ -66,6 +66,20 @@
       }
     },
     {
+      "name": "half: no row of the list is covered, not even at its right end where Close used to sit",
+      "steps": [
+        {
+          "knob": "tap"
+        }
+      ],
+      "expect": {
+        "snap": "half",
+        "bare": [
+          ".zr-pit-body .zr-pit-row"
+        ]
+      }
+    },
+    {
       "name": "half, list scrolled to its end: a small pull on the knob that settles back at half keeps the place",
       "steps": [
         {

@@ -57,6 +57,14 @@ HIT = """(f) => {
   return out;
 }"""
 
+BARE = """([sel, f]) => [...document.querySelectorAll(sel)].flatMap((e) => {
+  const r = e.getBoundingClientRect();
+  if (!r.width || r.top < f.top || r.bottom > f.bottom) return [];
+  const owns = (x, y) => { const at = document.elementFromPoint(x, y); return !!at && (at === e || e.contains(at)); };
+  const y = r.top + r.height / 2;
+  return owns(r.left + r.width / 2, y) && owns(r.right - 6, y) ? [] : [(e.textContent || '').trim().slice(0, 24)];
+})"""
+
 SCROLL = """() => { const b = document.querySelector('.zr-pit-body'); return { top: Math.round(b.scrollTop), end: Math.round(b.scrollHeight - b.clientHeight) }; }"""
 
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
@@ -161,6 +169,9 @@ def run(p, setup, door):
             boxes = pg.evaluate(SEEN, [sel, f])
             bad = [b for b in boxes if not (b["inside"] and b["bare"])]
             check(boxes and not bad, "%s: %s on screen inside %s..%s, uncovered (%s)" % (name, sel, f["top"], f["bottom"], bad or boxes or "none"))
+        for sel in want.get("bare", []):
+            covered = pg.evaluate(BARE, [sel, f])
+            check(not covered, "%s: nothing covers a %s on screen, middle or end (%s)" % (name, sel, covered or "none"))
         if "scroll" in want:
             at = pg.evaluate(SCROLL)
             check(at["top"] > 0 and at["top"] >= at["end"] - 2, "%s: the list is still scrolled to its end (%s)" % (name, at))
