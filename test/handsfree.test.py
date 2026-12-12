@@ -37,6 +37,7 @@ FAKE_MIC = """
   window.WebSocket = function (url, p) {
     const ws = p === undefined ? new Socket(url) : new Socket(url, p);
     if (/stt\/handsfree/.test(String(url))) window.__hfs.push(ws);
+    (window.__urls = window.__urls || []).push(String(url).replace(/session=[^&]*/, ''));
     return ws;
   };
   window.WebSocket.prototype = Socket.prototype;
@@ -95,6 +96,8 @@ SCREEN = """() => {
     audioInTap: (window.__ac || []).map((a) => a.active),
     contexts: (window.__ac || []).map((a) => a.ctx.state),
     end: document.querySelector('.fw').dataset.handsEnd || '',
+    handsState: document.querySelector('.fw').dataset.hands || '',
+    placeholder: box ? box.placeholder : '',
     ends: Number(document.querySelector('.fw').dataset.handsEnds || 0),
     pulled: !!window.__pulled,
     turnText: [...document.querySelectorAll('.nodi-turn')].map((t) => t.textContent).join(' '),
@@ -102,6 +105,7 @@ SCREEN = """() => {
 }"""
 
 failures = []
+MARK = {}
 
 
 def check(ok, what):
@@ -120,6 +124,13 @@ def screen(pg, door):
     got["client"] = runs[-1]["client"] if runs else []
     got["sent"] = [t for r in runs for t in r["sent"]]
     got["turnHasSent"] = bool(got["sent"]) and got["sent"][-1] in got["turnText"]
+    got["zeros"] = runs[-1]["zeros"] if runs else 0
+    got["framesSinceMark"] = (runs[-1]["frames"] if runs else 0) - MARK.get("frames", 0)
+    got["flowing"] = got["framesSinceMark"] > 0
+    says = door.state().get("says", [])
+    got["sayTurns"] = [t for r in says for t in r["say"]]
+    got["sayCancels"] = sum(r["cancels"] for r in says)
+    got["sayFollow"] = sorted(set(r["follow"] for r in says))
     return got
 
 
@@ -149,8 +160,15 @@ def step(pg, door, s, touch, setup, row):
             pg.wait_for_timeout(100)
         return False
     if s["do"] == "tap":
-        sel = {"stop": '.zr-composer [aria-label="Stop hands-free"]', "clear": '.zr-composer [aria-label="Clear"]'}[s["what"]]
+        sel = {"stop": '.zr-composer [aria-label="Stop hands-free"]', "clear": '.zr-composer [aria-label="Clear"]', "stopreading": '.zr-composer [aria-label="Stop reading"]', "mute": '.zr-composer [aria-label="Mute"]', "unmute": '.zr-composer [aria-label="Unmute"]'}[s["what"]]
         (pg.tap if touch else pg.click)(sel)
+        return True
+    if s["do"] == "mark":
+        runs = door.state()["handsfree"]
+        MARK["frames"] = runs[-1]["frames"] if runs else 0
+        return True
+    if s["do"] == "wait":
+        pg.wait_for_timeout(s["ms"])
         return True
     if s["do"] == "hash":
         to = s.get("to") or "#/gluck/" + door.state()["ids"][s["aria"]]
@@ -161,6 +179,10 @@ def step(pg, door, s, touch, setup, row):
             pg.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))")
         else:
             pg.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+        return True
+    if s["do"] == "signout":
+        urllib.request.urlopen(door.base + "/__session?gone=1").read()
+        urllib.request.urlopen(door.base + "/__drop").read()
         return True
     if s["do"] == "forget":
         urllib.request.urlopen(door.base + "/__forget?id=" + MAIN).read()
@@ -224,7 +246,10 @@ with sync_playwright() as p:
                         print("     %s: %s" % (type(e).__name__, str(e).splitlines()[0]))
                     check(done, "%s: step %d %s" % (name, i + 1, json.dumps(s)))
                     if not done:
-                        print("     screen:", json.dumps({k: v for k, v in screen(pg, door).items() if k != "turnText"})[:600])
+                        got = screen(pg, door)
+                        print("     screen:", json.dumps({k: got.get(k) for k in ("handsState", "sayTurns", "sayFollow", "sayCancels", "sent", "zeros", "client", "note", "end")}))
+                        print("     urls:", pg.evaluate("window.__urls"), "errors:", errors)
+                        print("     more:", json.dumps({k: v for k, v in got.items() if k != "turnText"})[:600])
                         break
                 if done:
                     got = screen(pg, door)

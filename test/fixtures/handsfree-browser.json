@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. audioInTap: for each AudioContext the page made, whether the tap's user activation was still live (iOS starts a context made after an await suspended, and it never runs); pulled: the capture chain reaches the destination (WebKit pulls only such nodes). The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there. Exits: hash (a route: to the list, or to another figaro), event (pagehide, or the page going hidden), forget (the figaro is gone from the store), drawer (snap the drawer). liveTracks counts microphone tracks whose readyState is still live; openSockets counts hands-free sockets not yet closed; stored is whether any localStorage value holds the spoken words; stopVisible is whether the composer's Stop is on screen and topmost at its centre. said is the hands-free live region's words; focus is where focus sits after the steps (box, body or other); expect_by_setup adds keys for one setup. drawer top snaps the drawer as high as it goes (ArrowUp on the knob); key presses Stop from the keyboard; setups limits a row to some setups. end and ends come from the shell's data-hands-end and data-hands-ends: the reason the session's one dispose ran with, and how many times it ran (R1); contexts is the state of every AudioContext the page made.",
+  "about": "Hands-free in the browser against the mock /stt/handsfree in test/figchat-server.js (the contract: captains-log 2026/12/12/handsfree-wire-contract.md). script: the events the mock emits, each at the Nth audio frame the page sends (40 ms frames); null keeps the mock's default (partial 'check the build' at 5, the full sentence at 10, sent at 15, partial 'then' at 20). steps: on (the pit's Hands-free row), until (a screen key reaches a value), tap (Stop or Clear), shot. expect: keys of the screen after the steps; lines_at_least compares the box's height in lines. audioInTap: for each AudioContext the page made, whether the tap's user activation was still live (iOS starts a context made after an await suspended, and it never runs); pulled: the capture chain reaches the destination (WebKit pulls only such nodes). The phone is Chromium with touch: headless WebKit cannot start an audio device, so the page's capture never runs there. Exits: hash (a route: to the list, or to another figaro), event (pagehide, or the page going hidden), forget (the figaro is gone from the store), drawer (snap the drawer). liveTracks counts microphone tracks whose readyState is still live; openSockets counts hands-free sockets not yet closed; stored is whether any localStorage value holds the spoken words; stopVisible is whether the composer's Stop is on screen and topmost at its centre. said is the hands-free live region's words; focus is where focus sits after the steps (box, body or other); expect_by_setup adds keys for one setup. drawer top snaps the drawer as high as it goes (ArrowUp on the knob); key presses Stop from the keyboard; setups limits a row to some setups. end and ends come from the shell's data-hands-end and data-hands-ends: the reason the session's one dispose ran with, and how many times it ran (R1); contexts is the state of every AudioContext the page made. Reading replies: the mock's ready may carry speaking:true and replyMs; when the mock sends a message, the mock figaro's new turn opens and the page asks /audio?follow=say to read it; the mock streams replyMs of 24 kHz tone. handsState is the shell's data-hands; zeros counts the all-zero frames the mock received; sayTurns, sayCancels and sayFollow are what the mock's /audio saw. mark notes how many audio frames the mock has received; framesSinceMark counts those after it; wait sleeps. signout ends the edge session and drops the page's sockets, so the page finds itself signed out. paced makes the mock stream the reply in real time (otherwise synthesis finishes at once, as it outruns speech).",
   "setups": [
     {
       "name": "phone",
@@ -59,6 +59,7 @@
       "expect": {
         "hands": true,
         "audioInTap": [
+          true,
           true
         ],
         "pulled": true,
@@ -72,6 +73,7 @@
         "said": "Hands-free listening.",
         "end": "",
         "contexts": [
+          "running",
           "running"
         ]
       }
@@ -230,6 +232,7 @@
         "end": "stop",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -350,6 +353,7 @@
         "end": "server",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -403,6 +407,7 @@
         "end": "server",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -463,6 +468,7 @@
         "end": "unmount",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -523,6 +529,7 @@
         "end": "unmount",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -582,6 +589,7 @@
         "end": "pagehide",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -641,6 +649,7 @@
         "end": "hidden",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -696,6 +705,7 @@
         "end": "unmount",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -765,6 +775,7 @@
         "end": "stop",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
       }
@@ -836,8 +847,400 @@
         "end": "stop",
         "ends": 1,
         "contexts": [
+          "closed",
           "closed"
         ]
+      }
+    },
+    {
+      "name": "a reply to a message hands-free sent is read aloud: the microphone sends zeros while it plays, then quiet, then listening again",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "speaking": true,
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "replyMs": 1500,
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          },
+          {
+            "at": 10,
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "until",
+          "key": "placeholder",
+          "is": "Paused while reading"
+        },
+        {
+          "do": "shot",
+          "as": "reading"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "listening"
+        }
+      ],
+      "expect": {
+        "hands": true,
+        "sayTurns": [
+          27
+        ],
+        "sayFollow": [
+          "say"
+        ],
+        "client": [
+          "speaking",
+          "quiet:0"
+        ],
+        "said": "Hands-free listening.",
+        "liveTracks": 1,
+        "contexts": [
+          "running",
+          "running"
+        ]
+      }
+    },
+    {
+      "name": "Stop reading cancels the reply and listens again",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "speaking": true,
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "replyMs": 8000,
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          },
+          {
+            "at": 10,
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          }
+        ],
+        "paced": true
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "tap",
+          "what": "stopreading"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "listening"
+        }
+      ],
+      "expect": {
+        "sayCancels": 1,
+        "client": [
+          "speaking",
+          "quiet:0"
+        ]
+      }
+    },
+    {
+      "name": "leaving for the list while a reply plays ends every track and closes both contexts and both sockets",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "speaking": true,
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "replyMs": 8000,
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          },
+          {
+            "at": 10,
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "hash",
+          "to": "#/"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "openSockets": 0,
+        "contexts": [
+          "closed",
+          "closed"
+        ],
+        "end": "unmount",
+        "ends": 1
+      }
+    },
+    {
+      "name": "Mute: every microphone track ends, the capture context closes, and not one audio frame leaves in 2 s",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "tap",
+          "what": "mute"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "muted"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "wait",
+          "ms": 200
+        },
+        {
+          "do": "mark"
+        },
+        {
+          "do": "wait",
+          "ms": 2000
+        },
+        {
+          "do": "shot",
+          "as": "muted"
+        }
+      ],
+      "expect": {
+        "handsState": "muted",
+        "liveTracks": 0,
+        "framesSinceMark": 0,
+        "openSockets": 1,
+        "preview": "half a thought",
+        "placeholder": "Muted",
+        "said": "Hands-free muted."
+      }
+    },
+    {
+      "name": "Unmute asks for the microphone again and audio flows",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "tap",
+          "what": "mute"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "muted"
+        },
+        {
+          "do": "tap",
+          "what": "unmute"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "listening"
+        },
+        {
+          "do": "mark"
+        },
+        {
+          "do": "wait",
+          "ms": 1000
+        }
+      ],
+      "expect": {
+        "liveTracks": 1,
+        "client": [
+          "mute",
+          "unmute"
+        ],
+        "tracksMade": 2,
+        "flowing": true
+      }
+    },
+    {
+      "name": "signing out ends every track, closes the contexts and the socket",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "preview",
+          "is": "half a thought"
+        },
+        {
+          "do": "signout"
+        },
+        {
+          "do": "until",
+          "key": "liveTracks",
+          "is": 0
+        },
+        {
+          "do": "until",
+          "key": "openSockets",
+          "is": 0
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "openSockets": 0,
+        "contexts": [
+          "closed",
+          "closed"
+        ],
+        "end": "signed-out",
+        "ends": 1
       }
     }
   ]
