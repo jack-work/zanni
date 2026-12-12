@@ -1,7 +1,8 @@
-"""Hands-free autoplay (11-20): with hands-free on a newly arrived reply plays by itself and
-announces itself with the ping; replies that arrive back to back play in order. With voice off no reply
-is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit
-exposes no audio sources and crashes on a stored clip, so there it asserts that a player takes the reply unasked, or does not)."""
+"""Read-aloud autoplay: with Voice on a newly arrived reply plays by itself, and replies that arrive
+back to back play in order; with hands-free on as well, nothing plays by itself (hands-free speaks its own
+replies); with Voice off no reply is synthesised until a turn's Play is pressed. Chromium and WebKit with
+the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
+asserts that a player takes the reply unasked, or does not)."""
 from kit import Door, Report, bundle_arg, draft, until, voice_on
 
 from playwright.sync_api import sync_playwright
@@ -38,24 +39,13 @@ def sources(events):
     return [e for e in events if e["ev"] == "src.start"]
 
 
-PING_S = 0.16
-
-
-def ping_times(events):
-    return [e["w"] for e in sources_of(events) if abs(e["dur"] - PING_S) < 0.003]
-
-
-def sources_of(events):
-    return [e for e in events if e["ev"] == "src.start"]
-
-
 def turn_start(events, turn):
     return next((e["w"] for e in events if e["ev"] == "state" and e.get("turn") == str(turn) and e["state"] in ("live", "draining")), None)
 
 
 def main():
     bundle = bundle_arg()
-    rep = Report("wave1 hands-free autoplay")
+    rep = Report("wave1 voice autoplay")
     doors = []
     try:
         with sync_playwright() as p:
@@ -111,14 +101,20 @@ def main():
                 pg.locator(".zr-send").click()
 
             def one(pg, door):
+                voice_on(pg)
                 say(pg, "just a [plain] hello")
                 pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-state='idle']", timeout=40000)
 
             def two(pg, door):
+                voice_on(pg)
                 say(pg, "just a [plain] hello one")
                 pg.wait_for_timeout(250)
                 say(pg, "just a [plain] hello two")
                 pg.wait_for_selector(".nodi-turn[data-turn='28'] .voce[data-state='idle']", timeout=60000)
+
+            def guarded(pg, door):
+                voice_on(pg)
+                silent(pg, door)
 
             def silent(pg, door):
                 say(pg, "just a [plain] hello")
@@ -127,25 +123,25 @@ def main():
 
             for engine in ("chromium", "webkit"):
                 def check_one(engine=engine):
-                    events, _, mounted = session(engine, one, True)
+                    events, _, mounted = session(engine, one, False)
                     rep.check("27" in mounted, "%s one: a player took the reply with no tap (%s)" % (engine, mounted))
                     if engine == "webkit":
                         return
                     rep.check(len(sources(events)) >= 5, "%s one: the reply played with no tap (%d sources)" % (engine, len(sources(events))))
-                    ps, at = ping_times(events), turn_start(events, 27)
-                    rep.check(len(ps) >= 1, "%s one: the arrival ping sounded" % engine)
-                    rep.check(at is not None, "%s one: turn 27 went live by itself" % engine)
-                    if ps and at:
-                        rep.check(ps[0] <= at + 50, "%s one: the ping comes with the reply, not after it" % engine)
+                    rep.check(turn_start(events, 27) is not None, "%s one: turn 27 went live by itself" % engine)
 
                 def check_two(engine=engine):
-                    events, _, mounted = session(engine, two, True)
+                    events, _, mounted = session(engine, two, False)
                     rep.check("27" in mounted and "28" in mounted, "%s two: both replies got a player (%s)" % (engine, mounted))
                     if engine == "webkit":
                         return
                     a27, a28 = turn_start(events, 27), turn_start(events, 28)
                     rep.check(a27 is not None and a28 is not None and a27 < a28, "%s two: both replies played, in arrival order (%s, %s)" % (engine, a27, a28))
-                    rep.check(len(ping_times(events)) >= 1, "%s two: an arrival pinged (%d)" % (engine, len(ping_times(events))))
+
+                def check_guarded(engine=engine):
+                    events, says, mounted = session(engine, guarded, True)
+                    rep.check("27" not in mounted, "%s voice and hands-free on: no player took the reply (%s)" % (engine, mounted))
+                    rep.check(not sources(events), "%s voice and hands-free on: nothing played by itself" % engine)
 
                 def check_silent(engine=engine):
                     events, says, mounted = session(engine, silent, False)
@@ -169,8 +165,9 @@ def main():
                     rep.check(len(plays) >= 1, "%s voice off: Play on a turn played it (%d starts)" % (engine, len(plays)))
                     rep.check(says == [], "%s voice off: a turn with a stored copy plays it, no synthesis: %s" % (engine, says))
 
-                rep.run(engine + ": hands-free reply autoplays with the ping", check_one)
+                rep.run(engine + ": with voice on a reply autoplays", check_one)
                 rep.run(engine + ": back-to-back replies play in order", check_two)
+                rep.run(engine + ": with hands-free on, read-aloud does not autoplay", check_guarded)
                 rep.run(engine + ": voice off, nothing is synthesised unasked", check_silent)
                 if engine == "chromium":
                     rep.run(engine + ": voice off, Play plays the stored copy", check_play)

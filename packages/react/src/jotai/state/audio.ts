@@ -6,6 +6,7 @@ import type { PcmFormat } from "../audio/types";
 import { voce } from "../audio/voce";
 import { sessionId } from "../telemetry/session";
 import { bootAtom } from "./boot";
+import { handsFreeAtom } from "./hands-free";
 import { attendedAtom } from "./route";
 
 const PING_FORMAT: PcmFormat = { format: "pcm", rate: 24000, bits: 16, channels: 1 };
@@ -62,7 +63,8 @@ export interface VoiceControl {
 
 export const voiceControlAtom = atom<VoiceControl | null>(null);
 
-export const replayAtom = atom(null, (get, _set, turn: number) => {
+export const replayAtom = atom(null, (get, set, turn: number) => {
+  if (get(handsFreeAtom)) set(handsFreeAtom, false);
   const at = get(attendedAtom);
   beginAction("speak", at ? { "figaro.aria": at.aria } : {});
   get(voiceControlAtom)?.replay(turn);

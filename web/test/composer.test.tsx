@@ -346,6 +346,18 @@ describe("the buttons under a message", () => {
     await waitFor(() => expect(document.querySelector(".fw-output-play")).toBeNull());
     expect(document.querySelectorAll(".fw-play-big").length).toBeGreaterThan(0);
   });
+
+  it("stop hands-free before Play speaks, so a reply never plays inside a live session", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    await ready();
+    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
+    press(".fw-hands");
+    await waitFor(() => expect(document.querySelector(".fw-hands")!.getAttribute("aria-pressed")).toBe("true"));
+    press(under + ".nodi-turn-head .fw-play-big");
+    await waitFor(() => expect(document.querySelector(".fw-hands")!.getAttribute("aria-pressed")).toBe("false"));
+    expect(document.querySelector(under + ".fw-output-play")).toBeTruthy();
+  });
 });
 
 describe("the composer's pills", () => {

@@ -6,6 +6,7 @@ import { audioKeyUrl, withSession } from "../telemetry/session";
 import { traceHeaders } from "../telemetry/trace";
 import { audioSessionAtom, cancelSpeechAtom, speakingAtom, speechTransportAtom, voiceAtom, voiceControlAtom } from "../state/audio";
 import { bootAtom } from "../state/boot";
+import { handsFreeAtom } from "../state/hands-free";
 import { composerNoteAtom, keyOf } from "../state/composer";
 import type { Attended } from "../state/route";
 
@@ -58,14 +59,16 @@ export function useVoice({ aria, store }: Attended): void {
   const transport = useAtomValue(speechTransportAtom);
   const session = useAtomValue(audioSessionAtom);
   const voiceOn = useAtomValue(voiceAtom);
+  const handsFree = useAtomValue(handsFreeAtom);
+  const follow = voiceOn && !handsFree;
   const cancelTick = useAtomValue(cancelSpeechAtom);
   const audioUrl = useAtomValue(bootAtom).audioUrl;
   const setSpeaking = useSetAtom(speakingAtom);
   const setControl = useSetAtom(voiceControlAtom);
   const setNote = useSetAtom(composerNoteAtom);
   const hub = useRef<VoiceHub | null>(null);
-  const voice = useRef(voiceOn);
-  voice.current = voiceOn;
+  const voice = useRef(follow);
+  voice.current = follow;
 
   useEffect(() => {
     let alive = true;
@@ -108,8 +111,8 @@ export function useVoice({ aria, store }: Attended): void {
   }, [aria, store, transport, session, audioUrl, setSpeaking, setControl, setNote]);
 
   useEffect(() => {
-    hub.current?.voice(voiceOn);
-  }, [voiceOn]);
+    hub.current?.voice(follow);
+  }, [follow]);
 
   const first = useRef(true);
   useEffect(() => {
