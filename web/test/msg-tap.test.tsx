@@ -6,7 +6,7 @@ import fixture from "./fixtures/msg-tap.json";
 import { MessageTap, LONG_MS, SLOP_PX, type SourceOf } from "zanni-react/jotai/components/message-tap";
 import { handsFreeAtom, voiceControlAtom } from "zanni-react/jotai";
 
-type Row = (typeof fixture.rows)[number] & { handsFree?: boolean; noSource?: boolean; press?: string; asks?: number[]; copied?: string; ack?: string; focus?: string };
+type Row = (typeof fixture.rows)[number] & { handsFree?: boolean; noSource?: boolean; press?: string; asks?: number[]; copied?: string; ack?: string; focus?: string; clipboard?: string; executed?: number };
 
 const source = fixture.source as Record<string, string>;
 const sourceOf: SourceOf = (turn, el) => source[turn + ":" + (el.matches(".nodi-said") ? "said:" + el.dataset.part : "prose:" + el.dataset.node)] ?? null;
@@ -41,7 +41,15 @@ function Harness({ known }: { known: boolean }) {
                   <code>const x = 1;</code>
                 </pre>
               </div>
-              <div className="nodi-voice" data-voice-slot="7:3" />
+              <div className="nodi-voice" data-voice-slot="7:3"><span className="voice-content">Player</span></div>
+              <button type="button" className="embedded-button"><span>Control</span></button>
+              <input className="embedded-input" />
+              <textarea className="embedded-textarea" />
+              <select className="embedded-select"><option>Control</option></select>
+              <details><summary>Details</summary></details>
+              <label className="embedded-label">Label</label>
+              <span role="button" className="embedded-role">Control</span>
+              <span contentEditable suppressContentEditableWarning className="embedded-edit">Edit</span>
             </div>
             <div className="nodi-prose" data-node="4" data-settled="" tabIndex={0}>
               <div className="nodi-text">
@@ -147,7 +155,20 @@ describe("a message's tap actions", () => {
       store.set(voiceControlAtom, { replay } as never);
       if (row.handsFree) store.set(handsFreeAtom, { ...store.get(handsFreeAtom), state: "listening" });
       const writes: string[] = [];
-      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t: string) => (writes.push(t), Promise.resolve()) } });
+      const writeText = (t: string) => {
+        if (row.clipboard === "reject") return Promise.reject(new Error("denied"));
+        writes.push(t);
+        return Promise.resolve();
+      };
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: row.clipboard === "absent" ? undefined : { writeText } });
+      const execute = vi.fn(() => {
+        if (row.clipboard === "throw") throw new Error("denied");
+        if (row.clipboard === "fail") return false;
+        writes.push(document.querySelector<HTMLTextAreaElement>("body > textarea")?.value ?? "");
+        return true;
+      });
+      if (row.clipboard === "fail" || row.clipboard === "throw") Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+      Object.defineProperty(document, "execCommand", { configurable: true, value: execute });
       render(
         <Provider store={store}>
           <Harness known={!row.noSource} />
@@ -160,12 +181,15 @@ describe("a message's tap actions", () => {
         const b = document.querySelector<HTMLButtonElement>(".fw-msg-act[data-action='" + row.press + "']")!;
         expect(b, row.press).toBeTruthy();
         await act(async () => {
+          fireEvent.pointerDown(b, { isPrimary: true, button: 0 });
           fireEvent.click(b);
         });
       }
       expect(shown()).toEqual(row.shows);
       if (row.asks) expect(replay.mock.calls.map((c) => c[0])).toEqual(row.asks);
       if (row.copied !== undefined) expect(writes).toEqual([row.copied]);
+      if (row.executed !== undefined) expect(execute).toHaveBeenCalledTimes(row.executed);
+      expect(document.querySelector("body > textarea")).toBeNull();
       if (row.ack) expect(document.querySelector(".fw-msg-said")?.textContent).toBe(row.ack);
       if (row.focus === "message") expect(document.activeElement).toBe(el.closest(".nodi-prose, .nodi-said"));
       else if (row.focus) expect((document.activeElement as HTMLElement | null)?.dataset.action).toBe(row.focus);

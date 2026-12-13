@@ -271,6 +271,144 @@
         "copy"
       ],
       "ack": "Copied"
+    },
+    {
+      "name": "an embedded control keeps its tap: .embedded-button span",
+      "on": ".embedded-button span",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: .embedded-input",
+      "on": ".embedded-input",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: .embedded-textarea",
+      "on": ".embedded-textarea",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: .embedded-select",
+      "on": ".embedded-select",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: summary",
+      "on": "summary",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: .embedded-label",
+      "on": ".embedded-label",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: .embedded-role",
+      "on": ".embedded-role",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: .embedded-edit",
+      "on": ".embedded-edit",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: .voice-content",
+      "on": ".voice-content",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "an embedded control keeps its tap: [data-node=\"3\"] pre code",
+      "on": "[data-node=\"3\"] pre code",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "copy fallback: absent",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "press": "copy",
+      "clipboard": "absent",
+      "shows": [
+        "copy"
+      ],
+      "executed": 1,
+      "ack": "Copied",
+      "copied": "Please *check* the dark theme."
+    },
+    {
+      "name": "copy fallback: reject",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "press": "copy",
+      "clipboard": "reject",
+      "shows": [
+        "copy"
+      ],
+      "executed": 1,
+      "ack": "Copied",
+      "copied": "Please *check* the dark theme."
+    },
+    {
+      "name": "copy fallback: fail",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "press": "copy",
+      "clipboard": "fail",
+      "shows": [
+        "copy"
+      ],
+      "executed": 1,
+      "ack": "Could not copy"
+    },
+    {
+      "name": "copy fallback: throw",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "press": "copy",
+      "clipboard": "throw",
+      "shows": [
+        "copy"
+      ],
+      "executed": 1,
+      "ack": "Could not copy"
     }
   ]
 }
