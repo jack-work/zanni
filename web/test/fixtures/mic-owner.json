@@ -5,6 +5,6 @@
     { "name": "only the hands-free session asks for the microphone", "pattern": "getUserMedia", "only": ["packages/react/src/jotai/lib/handsfree.ts", "packages/react/src/jotai/lib/mic.ts"] },
     { "name": "only capture builds the microphone graph", "pattern": "createMediaStreamSource|AudioWorkletNode|figchat-pcm", "only": ["packages/react/src/jotai/lib/capture.ts", "assets/figchat/pcm-worklet.js"] },
     { "name": "only the hands-free state wires capture into a session", "pattern": "captureFrames|openAudio", "only": ["packages/react/src/jotai/lib/capture.ts", "packages/react/src/jotai/lib/handsfree.ts", "packages/react/src/jotai/state/hands-free.ts"] },
-    { "name": "audio contexts are made only by the session's capture and playback", "pattern": "AudioContext\\s*\\(|new\\s+Ctx\\s*\\(", "only": ["packages/react/src/jotai/lib/capture.ts", "packages/react/src/jotai/lib/playback.ts"] }
+    { "name": "audio contexts are made only by the session's capture and playback, and by voce for read-aloud's output (it opens no microphone)", "pattern": "AudioContext\\s*\\(|new\\s+(Ctx|AC)\\s*\\(", "only": ["packages/react/src/jotai/lib/capture.ts", "packages/react/src/jotai/lib/playback.ts", "assets/voce/voce.js"] }
   ]
 }
