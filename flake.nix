@@ -373,6 +373,10 @@
           chmod -R u+w bin assets
           bundle=${self.packages.${system}.zanni-react}
           node bin/zanni-react-check $bundle
+          mkdir -p immutable/fixtures
+          cp ${./test/immutable-assets.test.mjs} immutable/check.mjs
+          cp ${./test/fixtures/immutable-assets.json} immutable/fixtures/immutable-assets.json
+          node immutable/check.mjs
           cp -r $bundle poisoned
           chmod -R u+w poisoned
           v=$(ls poisoned/react)
