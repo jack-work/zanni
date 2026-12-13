@@ -337,6 +337,15 @@ describe("the buttons under a message", () => {
     expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
   });
 
+  it("ask the platform for playback again when Play is pressed after hands-free left it on auto", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    const platform = { type: "auto" };
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
+    await ready();
+    press(under + ".fw-output-play [data-action=\"play\"]");
+    expect(platform.type).toBe("playback");
+  });
+
   it("leave the platform audio session to hands-free while it is live when Voice is toggled", async () => {
     const platform = { type: "play-and-record" };
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
