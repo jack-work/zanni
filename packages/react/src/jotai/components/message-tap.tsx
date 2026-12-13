@@ -191,7 +191,7 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
     const scroller = group.current.closest<HTMLElement>("[data-zr-scroll]");
     const cover = document.querySelector<HTMLElement>(".zr-pit")?.getBoundingClientRect().top ?? window.innerHeight;
     const floor = Math.min(window.innerHeight, cover) - CLEAR_PX;
-    if (scroller && box.bottom > floor) scroller.scrollBy({ top: box.bottom - floor });
+    if (scroller && box.bottom > floor) scroller.scrollTop += box.bottom - floor;
     if (open.keyboard) group.current.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [open, place]);
 
