@@ -1,21 +1,276 @@
 {
-  "about": "A single tap on a message in the transcript swings out its actions from the message's bottom edge. Each row lays out one invented transcript, then plays the gestures in order on the element named by on (a CSS selector inside the list, or 'outside' for the page around it), and states after the last gesture which actions show, or none. A gesture is tap (down and up in place, quickly), drag (down, a move past the slop, up), long (down, held past the long-press time, up), select (text selected inside the message, then a tap), double (a second click in the same spot).",
+  "about": "A single tap on a message in the transcript swings out its actions from the message's bottom edge. Every row lays out the same invented transcript: turn 7 is done, with his message (part 0) and two settled replies (nodes 3 and 4, the first holding a link and a code block); turn 8 is still running, with one settled reply (node 2) and one still streaming. A row plays its gestures in order on the element named by on (a CSS selector inside the list), may set hands-free live first, may then press one of the actions, and states which actions show after the gestures (or none), what the press asked the voice for, what it wrote to the clipboard, and where focus ends. Gestures: tap (down and up in place, quickly), roll (down, a move inside the slop, up), drag (down, a move past the slop, up), long (down, held past the long-press time, up), quick (a tap held just under the long-press time), select (text selected inside the message, then a tap), double (a second click, detail 2), outside (a tap on the page outside the list), escape (the Escape key), enter (focus the element, then Enter), space (focus the element, then Space).",
+  "source": {
+    "7:said:0": "Please *check* the dark theme.",
+    "7:prose:3": "Line one with [a link](#/c0ffee01/deadbeef).\n\n```\nconst x = 1;\n```",
+    "7:prose:4": "1. read backward\n2. follow live",
+    "8:prose:2": "Working on it."
+  },
   "rows": [
-    { "name": "a tap on a settled reply shows read aloud and copy", "on": ".nodi-prose", "gestures": ["tap"], "shows": ["read", "copy"] },
-    { "name": "a tap on his own message shows its actions too", "on": ".nodi-said", "gestures": ["tap"], "shows": ["copy"] },
-    { "name": "a second tap on the same message closes it", "on": ".nodi-prose", "gestures": ["tap", "tap"], "shows": [] },
-    { "name": "a tap elsewhere on the page closes it", "on": ".nodi-prose", "gestures": ["tap", "outside"], "shows": [] },
-    { "name": "Escape closes it", "on": ".nodi-prose", "gestures": ["tap", "escape"], "shows": [] },
-    { "name": "a tap on a link in a reply follows the link and opens nothing", "on": ".nodi-prose a", "gestures": ["tap"], "shows": [] },
-    { "name": "a drag across a reply opens nothing", "on": ".nodi-prose", "gestures": ["drag"], "shows": [] },
-    { "name": "a long press opens nothing", "on": ".nodi-prose", "gestures": ["long"], "shows": [] },
-    { "name": "selecting text in a reply opens nothing", "on": ".nodi-prose", "gestures": ["select"], "shows": [] },
-    { "name": "a double click opens nothing", "on": ".nodi-prose", "gestures": ["double"], "shows": [] },
-    { "name": "a reply still streaming opens nothing", "on": ".nodi-prose[data-open-stream]", "gestures": ["tap"], "shows": [] },
-    { "name": "the turn's own buttons keep their tap", "on": ".nodi-turn-head button", "gestures": ["tap"], "shows": [] }
-  ],
-  "copy": [
-    { "name": "copy writes the reply's rendered text, not its markup", "on": ".nodi-prose", "text": "Line one with a link.\n\nLine two." },
-    { "name": "copy writes his own message's words, not the name or time", "on": ".nodi-said", "text": "Please check the dark theme." }
+    {
+      "name": "a tap on a settled reply shows read aloud and copy",
+      "on": "[data-node='4']",
+      "gestures": [
+        "tap"
+      ],
+      "shows": [
+        "read",
+        "copy"
+      ]
+    },
+    {
+      "name": "a tap on his own message shows copy only (the voice reads replies, by turn)",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "shows": [
+        "copy"
+      ]
+    },
+    {
+      "name": "a finger that rolls inside the slop still taps",
+      "on": "[data-node='4']",
+      "gestures": [
+        "roll"
+      ],
+      "shows": [
+        "read",
+        "copy"
+      ]
+    },
+    {
+      "name": "a tap held just under the long-press time still taps",
+      "on": "[data-node='4']",
+      "gestures": [
+        "quick"
+      ],
+      "shows": [
+        "read",
+        "copy"
+      ]
+    },
+    {
+      "name": "a second tap on the same message closes it",
+      "on": "[data-node='4']",
+      "gestures": [
+        "tap",
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a tap on another message moves the actions there",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap-reply",
+        "tap"
+      ],
+      "shows": [
+        "copy"
+      ]
+    },
+    {
+      "name": "a tap elsewhere on the page closes it",
+      "on": "[data-node='4']",
+      "gestures": [
+        "tap",
+        "outside"
+      ],
+      "shows": []
+    },
+    {
+      "name": "Escape closes it",
+      "on": "[data-node='4']",
+      "gestures": [
+        "tap",
+        "escape"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a double click closes it instead of leaving it open",
+      "on": "[data-node='4']",
+      "gestures": [
+        "tap",
+        "double"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a double click alone opens nothing",
+      "on": "[data-node='4']",
+      "gestures": [
+        "double"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a tap on a link in a reply follows the link and opens nothing",
+      "on": "[data-node='3'] a",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a tap on a code block opens nothing",
+      "on": "[data-node='3'] pre",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a drag across a reply opens nothing",
+      "on": "[data-node='4']",
+      "gestures": [
+        "drag"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a long press opens nothing",
+      "on": "[data-node='4']",
+      "gestures": [
+        "long"
+      ],
+      "shows": []
+    },
+    {
+      "name": "selecting text in a reply opens nothing",
+      "on": "[data-node='4']",
+      "gestures": [
+        "select"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a reply still streaming opens nothing",
+      "on": ".nodi-prose:not([data-settled])",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "the turn's own buttons keep their tap",
+      "on": ".nodi-turn-head button",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
+    },
+    {
+      "name": "a settled reply in a turn still running offers copy but not read aloud",
+      "on": "[data-node='2']",
+      "gestures": [
+        "tap"
+      ],
+      "shows": [
+        "copy"
+      ]
+    },
+    {
+      "name": "Enter on a focused reply opens it and focuses the first action",
+      "on": "[data-node='4']",
+      "gestures": [
+        "enter"
+      ],
+      "shows": [
+        "read",
+        "copy"
+      ],
+      "focus": "read"
+    },
+    {
+      "name": "Space on a focused message opens it too",
+      "on": ".nodi-said",
+      "gestures": [
+        "space"
+      ],
+      "shows": [
+        "copy"
+      ],
+      "focus": "copy"
+    },
+    {
+      "name": "Escape after Enter closes it and gives focus back to the message",
+      "on": "[data-node='4']",
+      "gestures": [
+        "enter",
+        "escape"
+      ],
+      "shows": [],
+      "focus": "message"
+    },
+    {
+      "name": "read aloud asks the voice for that turn and closes",
+      "on": "[data-node='4']",
+      "gestures": [
+        "tap"
+      ],
+      "press": "read",
+      "asks": [
+        7
+      ],
+      "shows": []
+    },
+    {
+      "name": "read aloud is offered but disabled while hands-free is live",
+      "on": "[data-node='4']",
+      "handsFree": true,
+      "gestures": [
+        "tap"
+      ],
+      "press": "read",
+      "asks": [],
+      "shows": [
+        "read",
+        "copy"
+      ]
+    },
+    {
+      "name": "copy writes a reply's markdown source, links and fences kept",
+      "on": "[data-node='3'] .nodi-text > p:first-child",
+      "gestures": [
+        "tap"
+      ],
+      "press": "copy",
+      "copied": "Line one with [a link](#/c0ffee01/deadbeef).\n\n```\nconst x = 1;\n```",
+      "shows": [
+        "read",
+        "copy"
+      ],
+      "ack": "Copied"
+    },
+    {
+      "name": "copy writes his own message's words, not the name or time",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "press": "copy",
+      "copied": "Please *check* the dark theme.",
+      "shows": [
+        "copy"
+      ],
+      "ack": "Copied"
+    },
+    {
+      "name": "copy falls back to the rendered text when the source is not known",
+      "on": "[data-node='4']",
+      "noSource": true,
+      "gestures": [
+        "tap"
+      ],
+      "press": "copy",
+      "copied": "read backward\nfollow live",
+      "shows": [
+        "read",
+        "copy"
+      ],
+      "ack": "Copied"
+    }
   ]
 }

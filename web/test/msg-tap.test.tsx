@@ -1,25 +1,30 @@
-import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import { useRef } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/msg-tap.json";
-import { MessageTap, LONG_MS, SLOP_PX } from "zanni-react/jotai/components/message-tap";
-import { voiceControlAtom } from "zanni-react/jotai";
+import { MessageTap, LONG_MS, SLOP_PX, type SourceOf } from "zanni-react/jotai/components/message-tap";
+import { handsFreeAtom, voiceControlAtom } from "zanni-react/jotai";
 
-function Harness() {
+type Row = (typeof fixture.rows)[number] & { handsFree?: boolean; noSource?: boolean; press?: string; asks?: number[]; copied?: string; ack?: string; focus?: string };
+
+const source = fixture.source as Record<string, string>;
+const sourceOf: SourceOf = (turn, el) => source[turn + ":" + (el.matches(".nodi-said") ? "said:" + el.dataset.part : "prose:" + el.dataset.node)] ?? null;
+
+function Harness({ known }: { known: boolean }) {
   const host = useRef<HTMLElement | null>(null);
   const list = useRef<HTMLOListElement | null>(null);
   return (
     <main className="fw-main" ref={host}>
       <ol className="nodi-turns" ref={list}>
-        <li className="nodi-turn" data-turn="7">
+        <li className="nodi-turn" data-turn="7" data-state="done">
           <div className="nodi-turn-head">
             <h2 className="nodi-turn-no">Turn 7</h2>
             <button type="button">Fork here</button>
           </div>
           <div className="nodi-turn-body">
             <div className="nodi-input">
-              <div className="nodi-said" data-from="you">
+              <div className="nodi-said" data-from="you" data-part="0" tabIndex={0}>
                 <div className="nodi-by">
                   <span className="nodi-who">You</span>
                   <span className="nodi-when">09:12</span>
@@ -27,16 +32,35 @@ function Harness() {
                 <div className="nodi-said-text">Please check the dark theme.</div>
               </div>
             </div>
-            <div className="nodi-prose" data-settled="">
+            <div className="nodi-prose" data-node="3" data-settled="" tabIndex={0}>
               <div className="nodi-text">
                 <p>
                   Line one with <a href="#/c0ffee01/deadbeef">a link</a>.
                 </p>
-                <p>Line two.</p>
+                <pre>
+                  <code>const x = 1;</code>
+                </pre>
               </div>
               <div className="nodi-voice" data-voice-slot="7:3" />
             </div>
-            <div className="nodi-prose" data-open-stream="">
+            <div className="nodi-prose" data-node="4" data-settled="" tabIndex={0}>
+              <div className="nodi-text">
+                <ol>
+                  <li>read backward</li>
+                  <li>follow live</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li className="nodi-turn" data-turn="8" data-state="open">
+          <div className="nodi-turn-body">
+            <div className="nodi-prose" data-node="2" data-settled="" tabIndex={0}>
+              <div className="nodi-text">
+                <p>Working on it.</p>
+              </div>
+            </div>
+            <div className="nodi-prose" data-node="5">
               <div className="nodi-text">
                 <p>Still arriving</p>
               </div>
@@ -44,7 +68,7 @@ function Harness() {
           </div>
         </li>
       </ol>
-      <MessageTap listRef={list} hostRef={host} />
+      <MessageTap listRef={list} hostRef={host} sourceOf={known ? sourceOf : undefined} />
       <p className="outside-mark">around</p>
     </main>
   );
@@ -55,53 +79,59 @@ function at<T extends Event>(ev: T, ms: number): T {
   Object.defineProperty(ev, "timeStamp", { value: ms });
   return ev;
 }
-function press(el: Element, x: number, y: number) {
-  fireEvent(el, at(createEvent.pointerDown(el, { clientX: x, clientY: y, isPrimary: true, button: 0, pointerId: 1 }), clock));
+function press(el: Element) {
+  fireEvent(el, at(createEvent.pointerDown(el, { clientX: 10, clientY: 10, isPrimary: true, button: 0, pointerId: 1 }), clock));
 }
-function click(el: Element, x: number, y: number, detail = 1) {
-  fireEvent(el, at(createEvent.click(el, { clientX: x, clientY: y, button: 0, detail }), clock));
+function click(el: Element, y = 10, detail = 1) {
+  fireEvent(el, at(createEvent.click(el, { clientX: 10, clientY: y, button: 0, detail }), clock));
+}
+function key(el: HTMLElement, k: string) {
+  el.focus();
+  fireEvent.keyDown(el, { key: k });
 }
 
-function play(el: Element, gesture: string) {
+function play(el: HTMLElement, gesture: string) {
   clock += 1000;
-  if (gesture === "tap") {
-    press(el, 10, 10);
-    clock += 80;
-    click(el, 10, 10);
-  } else if (gesture === "drag") {
-    press(el, 10, 10);
-    clock += 120;
-    click(el, 10, 10 + SLOP_PX + 6);
-  } else if (gesture === "long") {
-    press(el, 10, 10);
-    clock += LONG_MS + 50;
-    click(el, 10, 10);
-  } else if (gesture === "select") {
+  const tap = (t: Element, held = 80, y = 10) => {
+    press(t);
+    clock += held;
+    click(t, y);
+  };
+  if (gesture === "tap") tap(el);
+  else if (gesture === "tap-reply") tap(document.querySelector("[data-node='4']")!);
+  else if (gesture === "roll") tap(el, 80, 10 + SLOP_PX - 2);
+  else if (gesture === "quick") tap(el, LONG_MS - 40);
+  else if (gesture === "drag") tap(el, 120, 10 + SLOP_PX + 6);
+  else if (gesture === "long") tap(el, LONG_MS + 50);
+  else if (gesture === "select") {
     const range = document.createRange();
     range.selectNodeContents(el);
     window.getSelection()?.addRange(range);
-    press(el, 10, 10);
-    clock += 80;
-    click(el, 10, 10);
+    tap(el);
   } else if (gesture === "double") {
-    press(el, 10, 10);
+    press(el);
     clock += 80;
-    click(el, 10, 10, 2);
+    click(el, 10, 2);
   } else if (gesture === "outside") {
     const out = document.querySelector(".outside-mark")!;
     fireEvent(out, at(createEvent.pointerDown(out, { clientX: 1, clientY: 1, isPrimary: true, button: 0 }), clock));
-    click(out, 1, 1);
-  } else if (gesture === "escape") {
-    fireEvent.keyDown(document, { key: "Escape" });
-  }
+    click(out, 1);
+  } else if (gesture === "escape") fireEvent.keyDown(document.activeElement ?? document, { key: "Escape" });
+  else if (gesture === "enter") key(el, "Enter");
+  else if (gesture === "space") key(el, " ");
 }
 
 function shown(): string[] {
   return [...document.querySelectorAll<HTMLElement>(".fw-msg-acts .fw-msg-act")].map((b) => b.dataset.action ?? "");
 }
 
-beforeEach(() => {
-  window.getSelection()?.removeAllRanges();
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, "innerText", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.children.length ? [...this.children].map((c) => (c as HTMLElement).innerText).join("\n") : (this.textContent ?? "");
+    },
+  });
 });
 afterEach(() => {
   cleanup();
@@ -110,56 +140,35 @@ afterEach(() => {
 });
 
 describe("a message's tap actions", () => {
-  for (const row of fixture.rows) {
-    it(row.name, () => {
-      render(
-        <Provider store={createStore()}>
-          <Harness />
-        </Provider>,
-      );
-      const el = document.querySelector(row.on)!;
-      expect(el, row.on).toBeTruthy();
-      for (const g of row.gestures) act(() => play(el, g));
-      expect(shown()).toEqual(row.shows);
-    });
-  }
-
-  for (const row of fixture.copy) {
+  for (const row of fixture.rows as Row[]) {
     it(row.name, async () => {
+      const store = createStore();
+      const replay = vi.fn();
+      store.set(voiceControlAtom, { replay } as never);
+      if (row.handsFree) store.set(handsFreeAtom, { ...store.get(handsFreeAtom), state: "listening" });
       const writes: string[] = [];
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t: string) => (writes.push(t), Promise.resolve()) } });
       render(
-        <Provider store={createStore()}>
-          <Harness />
+        <Provider store={store}>
+          <Harness known={!row.noSource} />
         </Provider>,
       );
       const el = document.querySelector<HTMLElement>(row.on)!;
-      for (const p of el.querySelectorAll("p")) Object.defineProperty(p, "innerText", { configurable: true, get: () => p.textContent });
-      const body = el.querySelector<HTMLElement>(".nodi-text, .nodi-said-text")!;
-      Object.defineProperty(body, "innerText", { configurable: true, get: () => [...body.children].map((c) => c.textContent).join("\n\n") || body.textContent });
-      act(() => play(el, "tap"));
-      await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Copy text" }));
-      });
-      expect(writes).toEqual([row.text]);
-      expect(await screen.findByText("Copied", { selector: ".fw-msg-said" })).toBeTruthy();
+      expect(el, row.on).toBeTruthy();
+      for (const g of row.gestures) act(() => play(el, g));
+      if (row.press) {
+        const b = document.querySelector<HTMLButtonElement>(".fw-msg-act[data-action='" + row.press + "']")!;
+        expect(b, row.press).toBeTruthy();
+        await act(async () => {
+          fireEvent.click(b);
+        });
+      }
+      expect(shown()).toEqual(row.shows);
+      if (row.asks) expect(replay.mock.calls.map((c) => c[0])).toEqual(row.asks);
+      if (row.copied !== undefined) expect(writes).toEqual([row.copied]);
+      if (row.ack) expect(document.querySelector(".fw-msg-said")?.textContent).toBe(row.ack);
+      if (row.focus === "message") expect(document.activeElement).toBe(el.closest(".nodi-prose, .nodi-said"));
+      else if (row.focus) expect((document.activeElement as HTMLElement | null)?.dataset.action).toBe(row.focus);
     });
   }
-
-  it("read aloud asks the voice for that turn's reply and closes", () => {
-    const store = createStore();
-    const replay = vi.fn();
-    store.set(voiceControlAtom, { replay } as never);
-    render(
-      <Provider store={store}>
-        <Harness />
-      </Provider>,
-    );
-    act(() => play(document.querySelector(".nodi-prose")!, "tap"));
-    act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
-    });
-    expect(replay).toHaveBeenCalledWith(7);
-    expect(shown()).toEqual([]);
-  });
 });
