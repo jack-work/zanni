@@ -724,7 +724,12 @@ body.fw-page {
 .fw-msg-act:not(:disabled):active { color: var(--z-accent); }
 .fw-msg-act:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 .fw-msg-glyph { font: 13px / 1 "Nerd Icons"; }
-.fw-msg-said { padding-top: 6px; font: 400 1rem / 1 var(--fw-mono); letter-spacing: 0.04em; color: var(--z-muted); }
+.fw-msg-said {
+  padding-top: 6px;
+  font: 400 1rem / 1 var(--fw-mono);
+  letter-spacing: 0.04em;
+  color: var(--z-muted);
+}
 .fw-main > .fw-msg-ack {
   position: absolute;
   width: 1px;
