@@ -544,13 +544,16 @@ with sync_playwright() as p:
     pg.locator(".zr-send").tap()
     until(pg, "document.querySelector('.zr-input').value === ''", 5000)
     assert [m["text"] for m in pills_door.state()["sent"]][:2] == ["first", "second"], "a tap on send sends, every time: %s" % pills_door.state()["sent"]
-    pg.locator(".nodi-turn[data-turn='26'] .fw-output-btn").first.scroll_into_view_if_needed()
-    for b in pg.locator(".nodi-turn[data-turn='26'] .fw-output-btn").all():
+    reply = pg.locator(".nodi-turn[data-turn='26'] .nodi-prose[data-settled]").last
+    reply.scroll_into_view_if_needed()
+    reply.tap(position={"x": 4, "y": 4})
+    pg.wait_for_selector(".fw-msg-acts .fw-msg-act")
+    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+    for b in pg.locator(".fw-msg-acts .fw-msg-act").all():
         box = b.bounding_box()
-        assert box["width"] >= 44 and box["height"] >= 44, "a message button is thumb size: %s" % box
-        b.evaluate("n => n.scrollIntoView({ block: 'center' })")
-        pg.wait_for_timeout(250)
-        assert_centred(b, "a message button's glyph on an iPhone")
+        assert box["width"] >= 44 and box["height"] >= 44, "a message action is thumb size: %s" % box
+        glyph = b.locator(".fw-msg-glyph").bounding_box()
+        assert abs(glyph["x"] + glyph["width"] / 2 - box["x"] - box["width"] / 2) <= 1, "the small glyph is horizontally centred in its 44 px target"
     shot_sheet = "Refused to apply a stylesheet"
     pg.errors = [e for e in pg.errors if shot_sheet not in e]
     assert not pg.errors, pg.errors
