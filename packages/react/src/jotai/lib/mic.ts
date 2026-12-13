@@ -1,11 +1,3 @@
-export type MicState = "unsupported" | "idle" | "asking" | "recording" | "transcribing";
-
-export interface MicSnapshot {
-  readonly state: MicState;
-  readonly began: number;
-  readonly note: string;
-}
-
 export interface Media {
   readonly devices: Pick<MediaDevices, "getUserMedia"> | undefined;
   readonly streaming: boolean;
@@ -22,22 +14,4 @@ export function micFault(err: unknown): string {
 
 export function canRecord(media: Media): boolean {
   return !!media.devices && typeof media.devices.getUserMedia === "function" && media.streaming;
-}
-
-export function streamFault(code: string, text: string): string {
-  switch (code) {
-    case "busy":
-      return "Dictation is busy. Try again in a moment.";
-    case "idle":
-      return "No sound was heard.";
-    case "too-long":
-      return "Stopped at the length limit.";
-    case "bad-request":
-      return "Dictation refused this request.";
-    case "speech":
-    case "unreachable":
-      return "Dictation is not available right now.";
-    default:
-      return "Dictation failed: " + (text || code);
-  }
 }

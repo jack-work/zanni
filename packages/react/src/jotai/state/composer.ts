@@ -1,6 +1,7 @@
 import { atom, type PrimitiveAtom } from "jotai";
 import { flushSync } from "react-dom";
 import { transition, shortId } from "../../index";
+import { audioSessionAtom, cancelSpeechAtom, unlockAudio } from "./audio";
 import { goAtom, attendedAtom } from "./route";
 import { rosterActionAtom } from "./roster";
 import { linkAtom } from "./aria";
@@ -150,6 +151,7 @@ export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
     set(comp, (s) => ({ ...s, note: "Not connected. Reconnecting." }));
     return false;
   }
+  unlockAudio(get(audioSessionAtom));
   set(comp, (s) => ({ ...s, sending: true, note: "" }));
   const give = () => set(draft, (now) => (now === "" ? text : text + "\n\n" + now));
   set(draft, "");
@@ -186,6 +188,7 @@ export const interruptAtom = atom(null, async (get, set, queue: "keep" | "clear"
   const at = get(attendedAtom);
   if (!at) return;
   const comp = composerAtom(keyOf(at.store, at.aria));
+  set(cancelSpeechAtom, (n) => n + 1);
   try {
     await at.client.peek(at.aria).interrupt({ queue });
   } catch (err) {

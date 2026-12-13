@@ -74,6 +74,17 @@ def toggle_hands(pg):
     close_pit(pg)
 
 
+def voice_pressed(pg):
+    open_pit(pg)
+    got = pg.locator(".fw-voice").get_attribute("aria-pressed")
+    close_pit(pg)
+    return got
+
+
+def toggle_voice(pg):
+    open_pit(pg)
+    pg.locator(".fw-voice").click()
+    close_pit(pg)
 
 
 SANS = """() => {
@@ -520,7 +531,7 @@ try:
             until(pg, "document.querySelector(\".nodi-turn[data-turn='27'] .nodi-thought\").innerText.includes('answer plainly')", 5000)
             thinking.locator("summary").click()
             assert thinking.evaluate("n => n.open") is False, "a fold stays collapsible"
-            kinds = pg.evaluate("[...document.querySelectorAll('.nodi-turn[data-turn=\"27\"] .nodi-turn-body > *')].map(n => n.className.split(' ')[0])")
+            kinds = pg.evaluate("[...document.querySelectorAll('.nodi-turn[data-turn=\"27\"] .nodi-turn-body > *')].map(n => n.className.split(' ')[0]).filter(c => c !== 'fw-inline' && c !== 'fw-output-play')")
             assert kinds == ["nodi-input", "nodi-thinking", "nodi-prose", "nodi-tool", "nodi-prose"], kinds
             assert "please run the tests" in pg.locator(".nodi-turn[data-turn='27'] .nodi-input").inner_text()
             assert pg.locator(".zr-input").input_value() == ""
@@ -549,7 +560,7 @@ try:
                 prose = pg.locator(".nodi-turn[data-turn='%s'] .nodi-prose" % want).count()
                 assert prose <= 2, "no node drawn twice after the reconnect: %d" % prose
         last = turns_shown(pg)[-1]
-        body = pg.evaluate("[...document.querySelectorAll('.nodi-turn[data-turn=\"%d\"] .nodi-turn-body > *')].map(n => n.className.split(' ')[0])" % last)
+        body = pg.evaluate("[...document.querySelectorAll('.nodi-turn[data-turn=\"%d\"] .nodi-turn-body > *')].map(n => n.className.split(' ')[0]).filter(c => c !== 'fw-inline' && c !== 'fw-output-play')" % last)
         assert body == ["nodi-input", "nodi-thinking", "nodi-prose", "nodi-tool", "nodi-prose"], body
         assert pg.locator(".nodi-turn[data-turn='%d'] .nodi-tool[data-status='ok']" % last).count() == 1
         assert not [e for e in pg.errors if "WebSocket" not in e and "websocket" not in e and "ERR_" not in e], pg.errors
@@ -559,8 +570,10 @@ try:
             pg = fresh(width, height)
             attend(pg, door(12), MAIN)
             pg.wait_for_selector(".nodi-turn-tools .fw-fork-here")
-            small = pg.evaluate("""[...document.querySelectorAll('.nodi-turn-tools button')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[1] < 44)""")
+            small = pg.evaluate("""[...document.querySelectorAll('.nodi-turn-tools button, .fw-output-btn')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[1] < 44)""")
             assert small == [], "every icon under a message is a 44 px target: %s" % small
+            plays = pg.evaluate("[...document.querySelectorAll('.fw-play')].map(b => [b.textContent, getComputedStyle(b).borderTopWidth])")
+            assert plays and all(t == "\uf028" and w == "2px" for t, w in plays), "play is the speaker glyph in filo's 2 px outline: %s" % plays
             snap(pg, "thumbs-%d" % width)
             pg.close()
 
@@ -786,15 +799,27 @@ try:
         pg = fresh()
         door_v = door(12)
         attend(pg, door_v, MAIN)
-        assert pg.locator(".fw-mic, .fw-dictate").count() == 0, "no record button and no Dictate tile"
+        assert voice_pressed(pg) == "false", "voice starts off"
         open_pit(pg)
-        assert pg.locator(".fw-dictate, [data-action='dictate']").count() == 0, "the pit offers no Dictate"
+        pg.locator(".fw-voice").click()
         close_pit(pg)
-        assert pg.locator(".zr-input").is_visible(), "the field is always the field"
+        settle_motion(pg)
+        assert voice_pressed(pg) == "true"
+        assert pg.locator(".fw[data-voice]").count() == 1
+        assert pg.locator(".zr-input").is_visible() and pg.locator(".fw-mic, .fw-dictate").count() == 0, "voice reads replies aloud and leaves the field in place: no record button"
         send(pg, "just a [plain] hello")
+        pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-for='27']")
+        assert pg.locator(".nodi-turn[data-turn='27'] .nodi-prose .voce").count() == 1, "one player per turn, inside a prose node"
+        assert pg.locator(".nodi-turn[data-turn='27'] .voce").count() == 1
+        until(pg, "document.querySelector('.voce').dataset.state !== 'none'", 10000)
+        until(pg, "['idle','loading','playing','paused'].includes(document.querySelector('.voce').dataset.state)", 15000)
+        sans_free(pg, "voice player")
+        assert door_v.state()["audio"] >= 1, "the gateway audio socket was opened by the voice toggle"
         pg.wait_for_selector(".nodi-turn[data-turn='27']:not([data-state='open'])")
-        assert pg.locator(".voce, [data-action='play'], .fw-inline").count() == 0, "no reply is read aloud and no message carries buttons"
-        assert pg.evaluate("window.localStorage.length + window.sessionStorage.length") == 0 or not pg.evaluate("Object.keys(window.localStorage).concat(Object.keys(window.sessionStorage)).some(k => /hands/i.test(k))"), "hands-free is never stored"
+        pg.locator(".nodi-turn[data-turn='26'] .fw-output-play [data-action='play']").click()
+        pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
+        until(pg, "['loading','playing','idle'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
+        assert pg.evaluate("window.localStorage.length + window.sessionStorage.length") == 0 or not pg.evaluate("Object.keys(window.localStorage).concat(Object.keys(window.sessionStorage)).some(k => /voice|hands/i.test(k))"), "voice and hands-free are never stored"
         pg.close()
 
         pg = fresh()
@@ -802,13 +827,67 @@ try:
         door_h = door(12)
         attend(pg, door_h, MAIN)
         toggle_hands(pg)
-        assert hands_pressed(pg) == "true"
+        until(pg, "!document.querySelector('.fw-output-play') && [...document.querySelectorAll('.nodi-turn-head [data-action=play]')].every((b) => b.disabled)", 10000)
+        assert hands_pressed(pg) == "true", "hands-free is on, and read-aloud's Play waits for it"
         toggle_hands(pg)
         assert hands_pressed(pg) == "false"
         pg.goto("about:blank")
         attend(pg, door_h, MAIN)
-        assert hands_pressed(pg) == "false", "a reload starts with hands-free off"
+        assert hands_pressed(pg) == "false" and voice_pressed(pg) == "false", "a reload starts with hands-free and voice off"
         pg.close()
+
+        pg = fresh()
+        say_door = door(12)
+        attend(pg, say_door, MAIN, 5)
+        pg.wait_for_selector(".nodi-turn[data-turn='5']")
+        assert voice_pressed(pg) == "false", "voice is off while Play asks the gateway to speak"
+        pg.locator(".nodi-turn[data-turn='5'] .fw-output-play [data-action='play']").click()
+        for _ in range(600):
+            if say_door.state()["asked"] == [5]:
+                break
+            pg.wait_for_timeout(100)
+        assert say_door.state()["asked"] == [5], "a turn whose stored audio expired is asked of the gateway: %s" % say_door.state()["asked"]
+        until(pg, "(() => { const v = document.querySelector(\".nodi-turn[data-turn='5'] .voce\"); return !!v && ['live','draining','idle','playing'].includes(v.dataset.state); })()", 10000)
+        assert pg.locator(".voce[data-state='expired']").count() == 0
+        assert say_door.state()["audio"] >= 1, "the gateway socket opened for the ask"
+        pg.locator(".nodi-turn[data-turn='6'] .fw-output-play [data-action='play']").click()
+        for _ in range(600):
+            if say_door.state()["asked"] == [5, 6]:
+                break
+            pg.wait_for_timeout(100)
+        assert say_door.state()["asked"] == [5, 6], say_door.state()["asked"]
+        until(pg, "(() => { const v = document.querySelector(\".nodi-turn[data-turn='6'] .voce\"); return !!v && ['loading','playing','idle'].includes(v.dataset.state); })()", 10000)
+        pg.wait_for_timeout(500)
+        assert pg.locator(".nodi-turn[data-turn='6'] .voce[data-state='expired']").count() == 0, "the gateway said it had the audio, and Play found it"
+        assert hostile_findings(pg) == [], hostile_findings(pg)
+        pg.close()
+
+        for width, height in ((390, 844), (1280, 800)):
+            inline_door = door(12)
+            phone = width < 600
+            ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
+            pg = ctx.new_page()
+            pg.errors = []
+            pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+            pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
+            attend(pg, inline_door, MAIN)
+            assert pg.locator(".fw-inline, [data-action='retranscribe'], .fw-mic, .fw-dictate").count() == 0, "your message carries no buttons and nothing records"
+            out = pg.locator(".nodi-turn[data-turn='26'] .fw-output-play")
+            out.scroll_into_view_if_needed()
+            b = out.locator("[data-action='play']")
+            box = b.bounding_box()
+            assert box["height"] >= 44 and box["width"] >= 44, "thumb size: %s" % box
+            assert_centred(b, "the reply's play glyph at %d" % width)
+            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0
+            snap(pg, "inline-%d" % width)
+            sans_free(pg, "the play button at %d" % width)
+            pg.locator(".nodi-turn[data-turn='26'] .nodi-said").first.click()
+            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0, "tapping a message opens nothing"
+            b.click()
+            pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
+            until(pg, "['loading','playing','idle'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
+            assert not pg.errors, pg.errors
+            ctx.close()
 
         def finger(pg, cdp, phone):
             class Finger:
@@ -1024,7 +1103,7 @@ try:
                 knob = pg.locator(".zr-pit-knob").bounding_box()
                 assert knob["height"] >= 44 and knob["width"] >= 44, "the knob is a 44 pt target on a phone: %s" % knob
             open_pit(pg)
-            assert pg.locator("[data-action='new']").is_visible() and pg.locator(".fw-hands").is_visible(), "every removed control is one tap from the pit"
+            assert pg.locator("[data-action='new']").is_visible() and pg.locator(".fw-voice").is_visible(), "every removed control is one tap from the pit"
             pg.locator("[data-action='state']").click()
             until(pg, "document.querySelector('.fw-pit-fact[data-key=\"system.thinking_effort\"] dd') && document.querySelector('.fw-pit-fact[data-key=\"system.thinking_effort\"] dd').textContent === 'high'", 8000)
             until(pg, "document.querySelector('.zr-pit .zr-tree-row')", 8000)
@@ -1076,10 +1155,10 @@ try:
             attend(pg, ctl_door, MAIN)
             open_pit(pg)
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert first == ["new", "tail-fork", "tree", "recent", "asks", "queue", "hands-free", "state", "fork-at", "models", "outfits"], first
+            assert first == ["new", "tail-fork", "tree", "recent", "asks", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()
             assert [glyph("state"), glyph("fork-at")] == ["웃", "⑂"], "each detail row wears its pager glyph"
-            assert pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.querySelector('.zr-pit-row-label').textContent)") == ["New", "Fork", "Tree", "Recent", "Asks", "Queue", "Hands-free"], "the common controls are tiles"
+            assert pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.querySelector('.zr-pit-row-label').textContent)") == ["New", "Fork", "Tree", "Recent", "Asks", "Queue", "Voice", "Hands-free"], "the common controls are tiles"
             pg.locator("[data-action='tree']").click()
             until(pg, "document.querySelectorAll('.zr-pit .zr-tree-row').length >= 5", 8000)
             assert pg.evaluate("document.activeElement && document.activeElement.classList.contains('zr-tree')"), "opening the Tree pit focuses the tree"
@@ -1191,17 +1270,27 @@ try:
         pg.locator(".zr-input").fill("typed")
         pg.locator(".fw-picker").set_input_files([{"name": "c0de.png", "mimeType": "image/png", "buffer": bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(40))}])
         until(pg, "document.querySelectorAll('.zr-tray-item[data-status=ready]').length === 1", 10000)
+        out = pg.locator(".nodi-turn[data-turn='26'] .fw-output-play [data-action='play']")
+        out.scroll_into_view_if_needed()
+        out.click()
+        pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
+        until(pg, "['playing','idle','expired','error','loading'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
+        toggle_voice(pg)
+        for _ in range(600):
+            if any(g["kind"] == "audio-ws" for g in sess_door.state()["sessions"]):
+                break
+            pg.wait_for_timeout(50)
         got = sess_door.state()["sessions"]
         kinds = {g["kind"] for g in got}
-        assert {"gateway-ws", "attach"} <= kinds, kinds
+        assert {"gateway-ws", "audio-ws", "attach", "audio-key"} <= kinds, kinds
         ids = {g["header"] or g["query"] for g in got}
         assert len(ids) == 1 and len(next(iter(ids))) == 16, "one id for the whole page load: %s" % got
         assert re.fullmatch(r"[A-Za-z0-9_-]{16}", next(iter(ids))), ids
         for g in got:
-            if g["kind"] == "attach":
+            if g["kind"] in ("attach", "audio-key-status"):
                 assert g["header"], "fetches carry the header: %s" % g
-            if g["kind"] == "gateway-ws":
-                assert g["query"], "upgrades carry the query: %s" % g
+            if g["kind"] in ("gateway-ws", "audio-ws", "audio-key"):
+                assert g["query"], "upgrades and the audio element carry the query: %s" % g
         sid = next(iter(ids))
         attach_trace = next(g["traceparent"] for g in got if g["kind"] == "attach")
         assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-01", attach_trace), "the attach fetch carries traceparent: %s" % got

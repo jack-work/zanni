@@ -25,6 +25,7 @@ const jotai = createStore();
 jotai.set(bootAtom, {
   stores: { [store]: client },
   store,
+  audioUrl: host.getAttribute("data-audio") || "audio",
   sttUrl: host.getAttribute("data-stt") || "stt",
   attachUrl: host.getAttribute("data-attach") || "attach",
   mark: host.getAttribute("data-mark") || head,

@@ -35,7 +35,7 @@ async function attend(r: Row) {
   window.matchMedia = ((q: string) => ({ matches: coarse && q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as never;
   window.location.hash = r.unattended ? "#/desk" : "#/desk/" + fixture.attend;
   const store = createStore();
-  store.set(bootAtom, { stores: { desk: client }, store: "desk", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { desk: client }, store: "desk", audioUrl: "audio", sttUrl: "stt", mark: "" });
   render(
     <Provider store={store}>
       <App />

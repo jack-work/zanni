@@ -1,0 +1,8 @@
+{
+ "about": "Which glyph each audio row of the pit wears: Voice reads aloud, so it wears the speaker; the microphone belongs to hands-free alone, the one spoken input fig web has.",
+ "rows": [
+  { "id": "voice", "glyph": "audio.play" },
+  { "id": "hands-free", "glyph": "voice" }
+ ],
+ "mic": { "glyph": "voice", "only": ["hands-free"] }
+}

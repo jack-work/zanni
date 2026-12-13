@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const mock = require('../examples/aria-mock.js');
+const speech = require('../assets/figchat/speech.js');
 
 const flags = {};
 const positional = [];
@@ -24,7 +25,8 @@ if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream 
 const core = mock.create(Object.assign({ step, fixture, orders }, bench));
 let shut = false;
 let signedOut = false;
-const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, handsfree: [], says: [] };
+const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, asked: [], handsfree: [], says: [] };
+const expired = new Set([5, 6]);
 const sessions = [];
 const noteSession = (kind, req, url) => sessions.push({ kind, header: req.headers['x-figchat-session'] || '', query: url.searchParams.get('session') || '', traceparent: req.headers.traceparent || '' });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -54,7 +56,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {
@@ -144,6 +146,23 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (url.pathname.startsWith('/audio/key/')) {
+    noteSession(req.headers.range === 'bytes=0-0' ? 'audio-key-status' : 'audio-key', req, url);
+    const gone = /:(\d+)\/out$/.exec(decodeURIComponent(url.pathname));
+    if (gone && expired.has(Number(gone[1]))) { res.writeHead(404, { 'Cache-Control': 'private, no-store' }); res.end('gone'); return; }
+    const pcm = Buffer.concat(speech.chunks('replay').map((b) => Buffer.from(b)));
+    const wav = Buffer.alloc(44 + pcm.length);
+    wav.write('RIFF', 0); wav.writeUInt32LE(36 + pcm.length, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(24000, 24); wav.writeUInt32LE(48000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(pcm.length, 40);
+    pcm.copy(wav, 44);
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    const head = { 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store' };
+    if (!m) { res.writeHead(200, Object.assign(head, { 'Content-Length': wav.length })); res.end(wav); return; }
+    const from = m[1] ? Number(m[1]) : 0, to = m[2] ? Math.min(Number(m[2]), wav.length - 1) : wav.length - 1;
+    res.writeHead(206, Object.assign(head, { 'Content-Range': 'bytes ' + from + '-' + to + '/' + wav.length, 'Content-Length': to - from + 1 }));
+    res.end(wav.subarray(from, to + 1));
+    return;
+  }
   res.writeHead(404); res.end('no');
 });
 
@@ -190,6 +209,66 @@ function reader(socket, onText, onBinary) {
       else if (opcode === 9) socket.write(frame(10, data));
     }
   });
+}
+
+function audioSocket(req, socket, aria) {
+  seen.audio++;
+  handshake(req, socket);
+  sockets.add(socket);
+  const send = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
+  const turns = {};
+  send({ type: 'ready', aria, store: 'gluck' });
+  const tap = (e) => {
+    if (e.aria !== aria || socket.destroyed) return;
+    const key = 'gluck/' + aria + ':' + e.turn + '/out';
+    if (e.type === 'begin') { turns[e.turn] = { fed: 0, offset: 0, started: false, node: null }; return; }
+    const t = turns[e.turn];
+    if (!t) return;
+    if (e.type === 'prose') {
+      if (t.node !== e.node) { t.node = e.node; t.fed = 0; }
+      for (;;) {
+        const cut = speech.sentences(e.text, t.fed);
+        if (cut < 0) break;
+        const piece = e.text.slice(t.fed, cut).trim();
+        t.fed = cut;
+        if (!piece) continue;
+        if (!t.started) { t.started = true; send({ type: 'audio.start', turn: e.turn, key, format: 'pcm', rate: 24000, bits: 16, channels: 1, node: e.node, cursor: e.turn + '.' + (e.node + 1) }); }
+        speech.chunks(piece).forEach((pcm) => {
+          send({ type: 'audio.chunk', turn: e.turn, node: e.node, cursor: e.turn + '.' + (e.node + 1), offset: t.offset, bytes: pcm.byteLength });
+          socket.write(frame(2, Buffer.from(pcm)));
+          t.offset += pcm.byteLength;
+        });
+      }
+    } else if (e.type === 'seal' && t.started) {
+      if (e.reason === 'interrupted') send({ type: 'audio.cancel', turn: e.turn, key, why: 'interrupt' });
+      else send({ type: 'audio.end', turn: e.turn, key });
+      delete turns[e.turn];
+    }
+  };
+  core.taps.push(tap);
+  const done = () => { sockets.delete(socket); const i = core.taps.indexOf(tap); if (i >= 0) core.taps.splice(i, 1); };
+  const say = (turn) => {
+    seen.asked.push(turn);
+    const key = 'gluck/' + aria + ':' + turn + '/out';
+    const t = core.arias[aria] && core.arias[aria].turns.find((x) => x.id === turn);
+    if (!t) { send({ type: 'error', turn: turn, code: 'bad-turn', text: 'no such turn' }); return; }
+    if (!t.sealed) { send({ type: 'error', turn: turn, code: 'open', text: 'the turn is still running' }); return; }
+    const node = t.nodes.findIndex((n) => n.type === 'prose' && n.markdown);
+    if (node < 0) { send({ type: 'error', turn: turn, code: 'silent', text: 'the turn has no prose' }); return; }
+    if (turn === 6) { expired.delete(6); send({ type: 'audio.stored', turn: turn, key: key }); return; }
+    const text = t.nodes[node].markdown.split(/(?<=[.!?])\s/)[0];
+    let offset = 0;
+    send({ type: 'audio.start', turn: turn, key: key, format: 'pcm', rate: 24000, bits: 16, channels: 1, node: node, cursor: turn + '.' + (node + 1), say: true });
+    speech.chunks(text).forEach((pcm) => {
+      send({ type: 'audio.chunk', turn: turn, node: node, cursor: turn + '.' + (node + 1), offset: offset, bytes: pcm.byteLength });
+      socket.write(frame(2, Buffer.from(pcm)));
+      offset += pcm.byteLength;
+    });
+    send({ type: 'audio.end', turn: turn, key: key });
+  };
+  reader(socket, (text) => { try { const msg = JSON.parse(text); if (msg.type === 'say') say(Number(msg.turn)); else if (msg.type === 'cancel') Object.keys(turns).forEach((k) => { send({ type: 'audio.cancel', turn: Number(k), key: 'gluck/' + aria + ':' + k + '/out', why: 'client' }); delete turns[k]; }); } catch (e) {} });
+  socket.on('close', done);
+  socket.on('error', done);
 }
 
 const HANDSFREE_DEFAULT = {
@@ -285,6 +364,7 @@ server.on('upgrade', (req, socket) => {
   const same = origin === 'http://' + req.headers.host || (!origin && !!process.env.FIGCHAT_BARE_ORIGIN);
   const say = /^\/audio\/([0-9a-f]{32})$/.exec(url.pathname);
   if (same && say && url.searchParams.get('follow') === 'say') { noteSession('say-ws', req, url); sayAudio(req, socket, url); return; }
+  if (same && say) { noteSession('audio-ws', req, url); audioSocket(req, socket, say[1]); return; }
   if (same && url.pathname === '/stt/handsfree' && /^[a-z0-9-]+\/[0-9a-f]{32}$/.test(url.searchParams.get('aria') || '')) { noteSession('handsfree-ws', req, url); handsFree(req, socket, url); return; }
   if (url.pathname !== '/rpc' || !same) { seen.refused++; socket.destroy(); return; }
   if (signedOut) { seen.redirected++; socket.end('HTTP/1.1 302 Found\r\nLocation: /auth/\r\nContent-Length: 0\r\n\r\n'); return; }

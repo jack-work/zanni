@@ -27,7 +27,6 @@ export interface ComposerProps {
   readOnly?: boolean;
   noSend?: boolean;
   running?: boolean;
-  field?: ReactNode;
   focusTick?: number;
   inputRef?: Ref<HTMLTextAreaElement>;
   heightVar?: string;
@@ -67,7 +66,7 @@ function markScrolls(el: HTMLTextAreaElement): void {
 }
 
 export function Composer(props: ComposerProps) {
-  const { value, onChange, onSubmit, label = "Message", placeholder, sendLabel, sendGlyph, attach, command, prompt, mode, hints, tray, onEscape, onTab, enterRuns, sendDisabled, readOnly, noSend, running, field, focusTick, inputRef, heightVar = "--zr-composer-h", className, inputClassName, sendClassName } = props;
+  const { value, onChange, onSubmit, label = "Message", placeholder, sendLabel, sendGlyph, attach, command, prompt, mode, hints, tray, onEscape, onTab, enterRuns, sendDisabled, readOnly, noSend, running, focusTick, inputRef, heightVar = "--zr-composer-h", className, inputClassName, sendClassName } = props;
   const form = useRef<HTMLFormElement | null>(null);
   const row = useRef<HTMLDivElement | null>(null);
   const input = useRef<HTMLTextAreaElement | null>(null);
@@ -77,7 +76,7 @@ export function Composer(props: ComposerProps) {
   useSizeVar(form, heightVar);
 
   const [wrapped, setWrapped] = useState(false);
-  const stack = !prompt && (!!field || wrapped);
+  const stack = !prompt && wrapped;
   const from = useRef<Placed[] | null>(null);
   const seen = useRef(false);
 
@@ -87,7 +86,7 @@ export function Composer(props: ComposerProps) {
     if (prompt) return;
     const next = value !== "" && (wrapped || el.offsetHeight > ONE_LINE_MAX);
     if (next === wrapped) return;
-    if (seen.current && !field && !prompt) from.current = place(parts());
+    if (seen.current && !prompt) from.current = place(parts());
     setWrapped(next);
   };
 
@@ -196,10 +195,8 @@ export function Composer(props: ComposerProps) {
             {prompt}
           </span>
         )}
-        {field}
         <textarea
           ref={setInput}
-          hidden={!!field}
           className={["zr-input", inputClassName].filter(Boolean).join(" ")}
           data-testid="composer-input"
           rows={1}

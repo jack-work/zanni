@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRecord, micFault, streamFault } from "zanni-react/jotai";
+import { canRecord, micFault } from "zanni-react/jotai";
 
 describe("mic helpers", () => {
   it("can record only with getUserMedia and a streaming path", () => {
@@ -9,10 +9,8 @@ describe("mic helpers", () => {
     expect(canRecord({ devices: undefined, streaming: true })).toBe(false);
   });
 
-  it("explains faults and server codes", () => {
-    expect(micFault(Object.assign(new Error("x"), { name: "NotAllowedError" }))).toContain("Microphone blocked");
+  it("explains a refused or missing microphone without naming a control that is gone", () => {
+    expect(micFault(Object.assign(new Error("x"), { name: "NotAllowedError" }))).toBe("Microphone blocked. Allow it for this site in the browser settings, then try again.");
     expect(micFault(Object.assign(new Error("x"), { name: "NotFoundError" }))).toBe("No microphone found.");
-    expect(streamFault("too-long", "")).toBe("Stopped at the length limit.");
-    expect(streamFault("weird", "boom")).toBe("Dictation failed: boom");
   });
 });

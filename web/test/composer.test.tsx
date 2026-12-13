@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { bootAtom } from "zanni-react/jotai";
+import { bootAtom, handsFreeAtom } from "zanni-react/jotai";
 import { draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
 import { mockDoor, type MockCore } from "./mock";
 import type { Dial } from "figaro-forms";
@@ -18,7 +18,7 @@ function attend(step: number) {
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
   held = store;
-  store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
+  store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
   return render(
     <Provider store={store}>
       <App />
@@ -292,12 +292,100 @@ describe("drafts", () => {
   });
 });
 
-describe("a message of yours", () => {
-  it("has no buttons under it and nothing that plays or re-transcribes", async () => {
+describe("the buttons under a message", () => {
+  const stubFetch = (handler: (url: string, init?: RequestInit) => Response | Promise<Response>) => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      calls.push(url);
+      return handler(url, init);
+    });
+    return calls;
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const under = '.nodi-turn[data-turn="26"] ';
+  const ready = async () => {
     attend(1);
     await live();
-    await waitFor(() => expect(document.querySelector('.nodi-turn[data-turn="26"] .nodi-input')).toBeTruthy());
-    expect(document.querySelector('.fw-inline, [data-action="play"], [data-action="retranscribe"], .voce')).toBeNull();
+    await waitFor(() => expect(document.querySelector(under + ".fw-output-play")).toBeTruthy());
+  };
+  const press = (selector: string) => act(() => (document.querySelector(selector) as HTMLElement).click());
+
+  it("sit under a reply and in the turn head as Play reply; your own message carries none", async () => {
+    await ready();
+    expect(document.querySelector('.fw-inline, [data-action="retranscribe"]')).toBeNull();
+    expect(document.querySelectorAll(under + '[data-action="play"]')).toHaveLength(2);
+    expect(document.querySelector(under + ".nodi-turn-head .fw-play-icon")!.getAttribute("aria-label")).toBe("Play reply");
+    expect(document.querySelector(under + ".nodi-turn-body .fw-output-play [data-action=\"play\"]")!.getAttribute("aria-label")).toBe("Play reply");
+    expect(document.querySelector(".zr-scrim[data-open]")).toBeNull();
+    expect(document.querySelector(".fw-sheet")).toBeNull();
+    expect(document.querySelector(under + '.fw-output-play [data-action="play"]')!.textContent).toBe("\uf028");
+    expect(document.querySelector(".zr-send")!.textContent).toBe("✎");
+  });
+
+  it("do not open anything when a message is tapped", async () => {
+    await ready();
+    press(under + ".nodi-said");
+    expect(document.querySelector(".zr-sheet, .zr-scrim[data-open]")).toBeNull();
+  });
+
+  it("play a reply where it is drawn", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    await ready();
+    press(under + ".fw-output-play [data-action=\"play\"]");
+    expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
+  });
+
+  it("ask the platform for playback again when Play is pressed after hands-free left it on auto", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    const platform = { type: "auto" };
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
+    await ready();
+    press(under + ".fw-output-play [data-action=\"play\"]");
+    expect(platform.type).toBe("playback");
+  });
+
+  it("leave the platform audio session to hands-free while it is live when Voice is toggled", async () => {
+    const platform = { type: "play-and-record" };
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
+    await ready();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
+    press(".fw-voice");
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
+    expect(platform.type).toBe("play-and-record");
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
+    press(".fw-voice");
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("false"));
+    expect(platform.type).toBe("playback");
+  });
+
+  it("stop a reply already reading aloud when hands-free goes live", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    await ready();
+    press(under + ".fw-output-play [data-action=\"play\"]");
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    expect(pause).not.toHaveBeenCalled();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    await waitFor(() => expect(pause).toHaveBeenCalled());
+    play.mockRestore();
+    pause.mockRestore();
+  });
+
+  it("hold Play back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {
+    await ready();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    await waitFor(() => expect(document.querySelector(".fw-output-play")).toBeNull());
+    const head = document.querySelector<HTMLButtonElement>(under + ".nodi-turn-head [data-action='play']")!;
+    expect(head.disabled).toBe(true);
+    expect(head.title).toBe("Hands-free speaks replies while it is on");
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
+    await waitFor(() => expect(document.querySelector(under + ".fw-output-play")).toBeTruthy());
+    expect(document.querySelector<HTMLButtonElement>(under + ".nodi-turn-head [data-action='play']")!.disabled).toBe(false);
   });
 });
 
@@ -321,12 +409,14 @@ describe("the composer's pills", () => {
     expect(document.querySelector(".fw-mic")).toBeNull();
   });
 
-  it("offers no way to dictate: no record button, no Dictate tile", async () => {
+  it("offers no way to dictate: Voice reads aloud and leaves the input in place", async () => {
     attend(1);
     await live();
     act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
-    expect(document.querySelector('.fw-mic, .fw-dictate, [data-action="dictate"]')).toBeNull();
+    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
+    act(() => (document.querySelector(".fw-voice") as HTMLElement).click());
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
+    expect(document.querySelector('.fw-mic, .fw-dictate, [data-action="dictate"], [data-action="retranscribe"]')).toBeNull();
     expect(input().hidden).toBe(false);
   });
 });
@@ -336,7 +426,7 @@ describe("a missing aria", () => {
     ({ core, client } = mockDoor(1));
     window.location.hash = "#/home/" + "f".repeat(32);
     const store = createStore();
-    store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
+    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
     render(
       <Provider store={store}>
         <App />
@@ -363,7 +453,7 @@ describe("a send the link drops while it is signed out", () => {
     client = new AriaClient({ dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40, sessionRefused: async () => gate.refusing });
     window.location.hash = "#/home/" + MAIN;
     const store = createStore();
-    store.set(bootAtom, { stores: { home: client }, store: "home", sttUrl: "stt", mark: "" });
+    store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
     render(
       <Provider store={store}>
         <App />

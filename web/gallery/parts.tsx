@@ -102,7 +102,7 @@ function Pills() {
     <Stage>
       <Row label="pill">
         <Pill glyph={glyphs.attach} label="Attach" />
-        <Pill glyph={glyphs.voice} label="Dictate" pressed />
+        <Pill glyph={glyphs["pit.command"]} label="Command" pressed />
         <Pill glyph={glyphs.send} label="Send" disabled />
       </Row>
       <Row label="pair">
@@ -349,7 +349,7 @@ function Turns({ client, aria }: { client: AriaClient; aria: string }) {
     <TranscriptContext value={{}}>
       <ol className="nodi-turns" aria-label="Transcript">
         {turns.slice(-3).map((t) => (
-          <TurnView key={t.key} turn={t} fresh={false} />
+          <TurnView key={t.key} turn={t} speaking={null} fresh={false} />
         ))}
       </ol>
     </TranscriptContext>
