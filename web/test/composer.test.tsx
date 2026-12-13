@@ -353,6 +353,20 @@ describe("the buttons under a message", () => {
     expect(platform.type).toBe("playback");
   });
 
+  it("stop a reply already reading aloud when hands-free goes live", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    await ready();
+    press(under + ".fw-output-play [data-action=\"play\"]");
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    expect(pause).not.toHaveBeenCalled();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    await waitFor(() => expect(pause).toHaveBeenCalled());
+    play.mockRestore();
+    pause.mockRestore();
+  });
+
   it("hold Play back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {
     await ready();
     act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));

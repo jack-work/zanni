@@ -114,6 +114,10 @@ export function useVoice({ aria, store }: Attended): void {
     hub.current?.voice(follow);
   }, [follow]);
 
+  useEffect(() => {
+    if (handsFree) hub.current?.stopAll();
+  }, [handsFree]);
+
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {

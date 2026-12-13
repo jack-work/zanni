@@ -396,9 +396,10 @@ not touch the session. While hands-free is live it owns the type
 - Voice speaks replies from the gateway's `/audio/<aria>` into the prose node
   that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
-- Read-aloud and hands-free stay apart. While hands-free is on, Voice does
-  not follow live replies (hands-free speaks its own), and a turn's Play
-  is disabled, its title saying why.
+- Read-aloud and hands-free stay apart. When hands-free goes live, whatever
+  read-aloud is playing stops (a stored copy pauses, a live reply stops). While
+  it is on, Voice does not follow live replies (hands-free speaks its own), and
+  a turn's Play is disabled, its title saying why.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
 - Capture for hands-free: `lib/capture.ts` turns the microphone into 40 ms

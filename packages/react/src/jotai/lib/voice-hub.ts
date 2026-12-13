@@ -132,6 +132,17 @@ export class VoiceHub {
     this.conn.cancel();
   }
 
+  stopAll(): void {
+    this.conn.cancel();
+    for (const feed of this.feeds.values()) {
+      this.hush(feed);
+      const player = feed.player;
+      if (!player) continue;
+      if (player.speaking()) player.stop();
+      else player.pause();
+    }
+  }
+
   close(): void {
     this.closed = true;
     this.conn.close();

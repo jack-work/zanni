@@ -41,7 +41,7 @@ function rig(opts: { slots?: boolean; locked?: boolean; played?: Map<string, Pla
         fail: () => log.push("p" + id + " fail"),
         stop: () => (log.push("p" + id + " stop"), set("idle")),
         play: () => (log.push("p" + id + " play"), set("playing")),
-        pause: () => {},
+        pause: () => log.push("p" + id + " pause"),
         destroy: () => (log.push("p" + id + " destroy"), el.remove()),
         speaking: () => state === "live",
         state: () => state,
@@ -207,6 +207,15 @@ describe("the voice hub", () => {
     r.hub.voice(false);
     await settle();
     expect(r.session.phase()).toBe("idle");
+  });
+
+  it("stops everything it plays when told to, a stored copy by pausing it, a live reply by stopping it", async () => {
+    const r = rig();
+    r.hub.replay(28);
+    r.start(27);
+    await settle();
+    r.hub.stopAll();
+    expect(r.log).toEqual(["p1 play", "p2 start", "cancel", "p1 pause", "p2 stop"]);
   });
 
   it("plays a turn by its key, and plays the live player again when it is there", async () => {
