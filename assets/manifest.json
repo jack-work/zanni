@@ -758,7 +758,6 @@
             "forkSpecOf",
             "goAtom",
             "handsFreeAtom",
-            "handsFreeAwaitAtom",
             "handsFreeKeyAtom",
             "handsFreeLive",
             "handsFreeSentAtom",

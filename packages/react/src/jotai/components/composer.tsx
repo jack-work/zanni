@@ -8,7 +8,7 @@ import { linkAtom, runningAtom, turnsAtom } from "../state/aria";
 import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
-import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeAwaitAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, muteHandsFreeAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
+import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, muteHandsFreeAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
@@ -51,18 +51,16 @@ function CommandHints({ line, why, shut, onPick, onShut, onOpen, tab, esc }: { l
   );
 }
 
-function HandsFreeReplies({ attended }: { attended: Attended }) {
-  const { client, aria, store } = attended;
-  const key = keyOf(store, aria);
-  const awaiting = useAtomValue(handsFreeAwaitAtom);
+function HandsFreeReplies({ attended, awaiting }: { attended: Attended; awaiting: string }) {
+  const { client, aria } = attended;
   const speakHands = useSetAtom(speakHandsFreeAtom);
   const turns = useAtomValue(turnsAtom(client, aria));
   useEffect(() => {
-    if (!awaiting || awaiting.key !== key) return;
+    if (!awaiting) return;
     const said = (t: (typeof turns)[number]) => (t.input?.parts ?? []).map((p) => p.text).join(" ").trim();
-    const reply = [...turns].reverse().find((t) => t.turn >= awaiting.after && said(t) === awaiting.text.trim()) ?? turns.find((t) => t.turn > awaiting.after);
+    const reply = [...turns].reverse().find((t) => said(t) === awaiting.trim());
     if (reply) speakHands(reply.turn);
-  }, [awaiting, key, turns, speakHands]);
+  }, [awaiting, turns, speakHands]);
   return null;
 }
 
@@ -184,7 +182,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     return (
       <>
       {voice}
-      <HandsFreeReplies attended={attended} />
+      {hf.awaiting && hfKey === key && <HandsFreeReplies attended={attended} awaiting={hf.awaiting} />}
       <ZComposer
         key="hands-free"
         className="fw-composer fw-hands-free"

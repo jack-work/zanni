@@ -27,6 +27,7 @@ export interface HandsFreeSnapshot {
   readonly ends: number;
   readonly sending: boolean;
   readonly tailMs: number;
+  readonly awaiting: string;
 }
 
 export interface SocketLike {
@@ -146,7 +147,7 @@ function stopReasonOf(reason: EndReason, code: string): StopReason {
 
 const LEAVING = new Set<EndReason>(["stop", "figaro", "unmount", "signed-out", "pagehide", "hidden"]);
 
-const OFF: HandsFreeSnapshot = { state: "off", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0 };
+const OFF: HandsFreeSnapshot = { state: "off", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "" };
 
 function stopRule(text: unknown, source: unknown): StopRule | null {
   if (typeof text !== "string" || !text.trim()) return null;
@@ -319,7 +320,9 @@ export class HandsFree {
 
   speak(turn: number): void {
     const s = this.session;
-    if (s && s.canSpeak && s.reader && !s.ended) s.reader.speak(turn);
+    if (!s || s.ended || !this.current.awaiting) return;
+    this.patch({ awaiting: "" });
+    if (s.canSpeak && s.reader) s.reader.speak(turn);
   }
 
   stopReading(): void {
@@ -549,6 +552,7 @@ export class HandsFree {
         s.sentUpTo = msg;
         s.probe.sent(msg);
         s.sink.sent(msg, text);
+        if (s.canSpeak && s.reader && text) this.patch({ awaiting: text });
         if (msg >= this.current.msg) this.patch({ msg: msg + 1, preview: "", sending: false });
         return;
       case "done":

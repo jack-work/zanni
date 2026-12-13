@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock.",
+  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends);",
   "rows": [
     {
       "name": "without ready.speaking the client never asks to read a reply",
@@ -85,6 +85,14 @@
           "n": 1000
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
           "do": "speak",
           "turn": 7
         },
@@ -124,6 +132,14 @@
         {
           "do": "advance",
           "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
         },
         {
           "do": "speak",
@@ -183,6 +199,14 @@
         {
           "do": "advance",
           "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
         },
         {
           "do": "speak",
@@ -270,6 +294,14 @@
           "n": 1000
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
           "do": "speak",
           "turn": 7
         },
@@ -334,6 +366,14 @@
         {
           "do": "advance",
           "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
         },
         {
           "do": "speak",
@@ -422,6 +462,14 @@
           "n": 1000
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
           "do": "speak",
           "turn": 7
         },
@@ -497,6 +545,14 @@
         {
           "do": "advance",
           "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
         },
         {
           "do": "speak",
@@ -576,6 +632,14 @@
           "n": 1000
         },
         {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
           "do": "speak",
           "turn": 7
         },
@@ -649,6 +713,14 @@
         {
           "do": "advance",
           "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
         },
         {
           "do": "speak",
@@ -1385,6 +1457,156 @@
           "ship it"
         ],
         "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again."
+      }
+    },
+    {
+      "name": "c166a14b: after a send, the session waits for the reply to those words",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        }
+      ],
+      "expect": {
+        "awaiting": "read it"
+      }
+    },
+    {
+      "name": "c166a14b: the wait ends with the session, so a later session never reads an old reply",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "off"
+        }
+      ],
+      "expect": {
+        "awaiting": "",
+        "state": "off"
+      }
+    },
+    {
+      "name": "c166a14b: nothing is read unless the session is waiting for a reply it sent",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        }
+      ],
+      "expect": {
+        "says": 0,
+        "awaiting": ""
+      }
+    },
+    {
+      "name": "c166a14b: asking to read the reply ends the wait, and a second ask reads nothing",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "speak",
+          "turn": 8
+        },
+        {
+          "do": "sayopen"
+        }
+      ],
+      "expect": {
+        "awaiting": "",
+        "sayClient": [
+          {
+            "type": "say",
+            "turn": 7
+          }
+        ]
       }
     }
   ]

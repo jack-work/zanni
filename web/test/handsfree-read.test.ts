@@ -278,6 +278,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       clientFrames: (s?.sent ?? []).filter((x): x is string => typeof x === "string").map((x) => JSON.parse(x) as Record<string, unknown>),
       zeroFrames: (s?.sent ?? []).filter((x): x is ArrayBuffer => typeof x !== "string").filter((b) => new Uint8Array(b).every((v) => v === 0)).length,
       sending: snap.sending,
+      awaiting: snap.awaiting,
       tailMs: snap.tailMs,
       order,
       audio: lastAudio().state,
