@@ -412,9 +412,9 @@ The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 
 ## Glyph font
 
-The microphone (U+F130, `glyphs.voice`, the Voice tile), the paperclip
+The microphone (U+F130, `glyphs.voice`, hands-free's), the paperclip
 (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play button's
-speaker (U+F028, `glyphs['audio.play']`) come from a three-glyph
+speaker (U+F028, `glyphs['audio.play']`, also the Voice row) come from a three-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
 952 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
