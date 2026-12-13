@@ -415,6 +415,10 @@
           chmod -R u+w bin assets
           bundle=${self.packages.${system}.zanni-react}
           node bin/zanni-react-check $bundle
+          mkdir -p immutable/fixtures
+          cp ${./test/immutable-assets.test.mjs} immutable/check.mjs
+          cp ${./test/fixtures/immutable-assets.json} immutable/fixtures/immutable-assets.json
+          node immutable/check.mjs
           cp -r $bundle poisoned
           chmod -R u+w poisoned
           at() { node -p 'JSON.parse(fs.readFileSync(process.argv[1] + "/manifest.json")).paths[process.argv[2]]' $bundle $1; }
