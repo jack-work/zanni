@@ -1,0 +1,6 @@
+[
+  {"name":"changed bytes at an old immutable path fail","before":{"react/0.59.0/index.js":"old"},"after":{"react/0.59.0/index.js":"new"},"collisions":["react/0.59.0/index.js"]},
+  {"name":"unchanged bytes may retain their path","before":{"runtime/0.59.0/react.js":"same"},"after":{"runtime/0.59.0/react.js":"same"},"collisions":[]},
+  {"name":"changed bytes at a fresh namespace pass","before":{"react/0.59.0/index.js":"old"},"after":{"react/0.62.1/index.js":"new"},"collisions":[]},
+  {"name":"all public package families are checked","before":{"react-jotai/0.59.0/index.css":"old","runtime/0.59.0/react.js":"old"},"after":{"react-jotai/0.59.0/index.css":"new","runtime/0.59.0/react.js":"new"},"collisions":["react-jotai/0.59.0/index.css","runtime/0.59.0/react.js"]}
+]
