@@ -19,6 +19,7 @@ import { CommandHelp } from "./command-help";
 import { Pit } from "./pit";
 import { InlineActions } from "./inline-actions";
 import { TurnActions } from "./turn-actions";
+import { MessageTap } from "./message-tap";
 
 const DEEP_LIMIT = 60;
 const FLASH_MS = 1800;
@@ -213,6 +214,7 @@ export function AriaView({ attended }: { attended: Attended }) {
               ])}
             </ol>
           </TranscriptContext>
+          <MessageTap listRef={turnsRef} hostRef={paneRef} />
           {note && <p className="fw-note">{note}</p>}
           {seekNote && (
             <p className="fw-note" role="status">
