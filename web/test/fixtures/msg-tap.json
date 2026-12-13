@@ -1,0 +1,21 @@
+{
+  "about": "A single tap on a message in the transcript swings out its actions from the message's bottom edge. Each row lays out one invented transcript, then plays the gestures in order on the element named by on (a CSS selector inside the list, or 'outside' for the page around it), and states after the last gesture which actions show, or none. A gesture is tap (down and up in place, quickly), drag (down, a move past the slop, up), long (down, held past the long-press time, up), select (text selected inside the message, then a tap), double (a second click in the same spot).",
+  "rows": [
+    { "name": "a tap on a settled reply shows read aloud and copy", "on": ".nodi-prose", "gestures": ["tap"], "shows": ["read", "copy"] },
+    { "name": "a tap on his own message shows its actions too", "on": ".nodi-said", "gestures": ["tap"], "shows": ["copy"] },
+    { "name": "a second tap on the same message closes it", "on": ".nodi-prose", "gestures": ["tap", "tap"], "shows": [] },
+    { "name": "a tap elsewhere on the page closes it", "on": ".nodi-prose", "gestures": ["tap", "outside"], "shows": [] },
+    { "name": "Escape closes it", "on": ".nodi-prose", "gestures": ["tap", "escape"], "shows": [] },
+    { "name": "a tap on a link in a reply follows the link and opens nothing", "on": ".nodi-prose a", "gestures": ["tap"], "shows": [] },
+    { "name": "a drag across a reply opens nothing", "on": ".nodi-prose", "gestures": ["drag"], "shows": [] },
+    { "name": "a long press opens nothing", "on": ".nodi-prose", "gestures": ["long"], "shows": [] },
+    { "name": "selecting text in a reply opens nothing", "on": ".nodi-prose", "gestures": ["select"], "shows": [] },
+    { "name": "a double click opens nothing", "on": ".nodi-prose", "gestures": ["double"], "shows": [] },
+    { "name": "a reply still streaming opens nothing", "on": ".nodi-prose[data-open-stream]", "gestures": ["tap"], "shows": [] },
+    { "name": "the turn's own buttons keep their tap", "on": ".nodi-turn-head button", "gestures": ["tap"], "shows": [] }
+  ],
+  "copy": [
+    { "name": "copy writes the reply's rendered text, not its markup", "on": ".nodi-prose", "text": "Line one with a link.\n\nLine two." },
+    { "name": "copy writes his own message's words, not the name or time", "on": ".nodi-said", "text": "Please check the dark theme." }
+  ]
+}
