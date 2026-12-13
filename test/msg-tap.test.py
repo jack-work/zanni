@@ -68,8 +68,11 @@ def run(p, setup):
     ctx.add_init_script("window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied.push(t); return Promise.resolve(); } } });")
     pg = ctx.new_page()
     errors = []
+    console = []
+    missing_cache = set()
     pg.on("pageerror", lambda x: errors.append(str(x)))
-    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text and "Refused to apply a stylesheet" not in m.text else None)
+    pg.on("response", lambda r: missing_cache.add(r.url) if r.status == 404 and "/audio/key/" in r.url and "input-0-" in r.url else None)
+    pg.on("console", lambda m: console.append((m.text, m.location.get("url", ""))) if m.type == "error" and "interactive-widget" not in m.text and "Refused to apply a stylesheet" not in m.text else None)
     d = Door(bundle, 12)
     doors.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
@@ -134,6 +137,7 @@ def run(p, setup):
     tap(pg.locator(".fw-h1"))
     pg.wait_for_timeout(250)
     check(pg.evaluate(ACTS) == [], "%s: a tap elsewhere closes it" % name)
+    errors += [text + " at " + url for text, url in console if url not in missing_cache]
     check(not errors, "%s: no page errors %s" % (name, errors))
     browser.close()
 

@@ -349,6 +349,7 @@ function inputSay(aria, socket, m, send) {
 }
 
 function sayAudio(req, socket, url) {
+  seen.audio++;
   const run = { follow: url.searchParams.get('follow') || '', say: [], cancels: 0 };
   seen.says.push(run);
   handshake(req, socket);
