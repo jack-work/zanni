@@ -342,6 +342,17 @@ describe("the buttons under a message", () => {
     expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
   });
 
+  it("ask the platform for playback again when Read aloud is pressed after hands-free left it on auto", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    const platform = { type: "auto" };
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
+    await ready();
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    await waitFor(() => expect(document.querySelector(".fw-msg-act[data-action='read']")).toBeTruthy());
+    press(".fw-msg-act[data-action='read']");
+    expect(platform.type).toBe("playback");
+  });
+
   it("leave the platform audio session to hands-free while it is live when Voice is toggled", async () => {
     const platform = { type: "play-and-record" };
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
@@ -356,6 +367,22 @@ describe("the buttons under a message", () => {
     press(".fw-voice");
     await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("false"));
     expect(platform.type).toBe("playback");
+  });
+
+  it("stop a reply already reading aloud when hands-free goes live", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    await ready();
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    await waitFor(() => expect(document.querySelector(".fw-msg-act[data-action='read']")).toBeTruthy());
+    press(".fw-msg-act[data-action='read']");
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    expect(pause).not.toHaveBeenCalled();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    await waitFor(() => expect(pause).toHaveBeenCalled());
+    play.mockRestore();
+    pause.mockRestore();
   });
 
   it("hold read aloud back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {

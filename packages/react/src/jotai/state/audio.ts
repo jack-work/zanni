@@ -49,6 +49,7 @@ export interface VoiceControl {
 export const voiceControlAtom = atom<VoiceControl | null>(null);
 
 export const replayAtom = atom(null, (get, _set, turn: number) => {
+  unlockAudio(get(audioSessionAtom));
   const at = get(attendedAtom);
   beginAction("speak", at ? { "figaro.aria": at.aria } : {});
   get(voiceControlAtom)?.replay(turn);

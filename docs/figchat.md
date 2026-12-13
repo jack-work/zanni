@@ -405,9 +405,10 @@ not touch the session. While hands-free is live it owns the type
 - Voice speaks replies from the gateway's `/audio/<aria>` into the prose node
   that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
-- Read-aloud and hands-free stay apart. While hands-free is on, Voice does
-  not follow live replies (hands-free speaks its own), and Read aloud
-  is disabled, its title saying why.
+- Read-aloud and hands-free stay apart. When hands-free goes live, whatever
+  read-aloud is playing stops (a stored copy pauses, a live reply stops). While
+  it is on, Voice does not follow live replies (hands-free speaks its own), and
+  Read aloud is disabled, its title saying why.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
 - Capture for hands-free: `lib/capture.ts` turns the microphone into 40 ms
@@ -420,10 +421,10 @@ The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 
 ## Glyph font
 
-The microphone (U+F130, `glyphs.voice`, the Voice tile), the paperclip
-(U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, the play button's
-speaker (U+F028, `glyphs['audio.play']`) and the copy pages (U+F0C5,
-zanni's `copyGlyph`, a message's Copy) come from a four-glyph
+The microphone (U+F130, `glyphs.voice`, hands-free's), the paperclip
+(U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, the speaker (U+F028,
+`glyphs['audio.play']`, Read aloud and the Voice row) and the copy pages
+(U+F0C5, zanni's `copyGlyph`, a message's Copy) come from a four-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
 1028 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
