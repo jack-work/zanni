@@ -366,7 +366,10 @@ function sayAudio(req, socket, url) {
     run.say.push(m.turn);
     seen.asked.push(m.turn);
     const ms = (handsfreeScript.replyMs || 1500);
-    text({ type: 'audio.start', turn: m.turn, key: 'k', format: 'pcm', rate: 24000, bits: 16, channels: 1, node: 0, cursor: m.turn + '.0', say: true });
+    const spokenTurn = core.arias[aria] && core.arias[aria].turns.find((t) => t.id === m.turn);
+    const found = spokenTurn ? spokenTurn.nodes.findIndex((n) => n.type === 'prose' && n.markdown) : -1;
+    const node = found < 0 ? 0 : found;
+    text({ type: 'audio.start', turn: m.turn, key: 'k', format: 'pcm', rate: 24000, bits: 16, channels: 1, node, cursor: m.turn + '.' + node, say: true });
     const per = 150;
     const paced = !!handsfreeScript.paced;
     let at = 0;
@@ -376,7 +379,7 @@ function sayAudio(req, socket, url) {
       const n = Math.round(24000 * Math.min(per, ms - at) / 1000);
       const pcm = Buffer.alloc(n * 2);
       for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(4000 * Math.sin(2 * Math.PI * 440 * (at / 1000 + i / 24000))), i * 2);
-      text({ type: 'audio.chunk', turn: m.turn, node: 0, cursor: m.turn + '.0', offset: at, bytes: pcm.length });
+      text({ type: 'audio.chunk', turn: m.turn, node, cursor: m.turn + '.' + node, offset: at, bytes: pcm.length });
       bin(pcm);
       at += per;
       if (paced) setTimeout(next, per); else next();
