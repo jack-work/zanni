@@ -1,14 +1,13 @@
 ---
 name: figchat
-description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech path, the audio session, the bundle layout, or before binding it to a door.
+description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech and mic paths, the audio session, the bundle layout, or before binding it to a door.
 ---
 
 # figaro web (figchat)
 
 The web chat for figaro. It attends one aria at a time over a door that speaks
 the `figaro-forms/aria` contract (JSON-RPC over WebSocket), draws it in nodi's
-DOM shape, and lets its user send, steer, stop, fork and listen. It has no dictation
-button: the keyboard dictates.
+DOM shape, and lets its user send, steer, stop, fork, dictate and listen.
 
 The visible title is "figaro web". Identifiers (`packages.figchat-shell`,
 `bin/figchat-bundle`, `test/figchat.test.*`) keep the old name.
@@ -51,108 +50,36 @@ CSP would block it. `THIRD-PARTY.txt` carries the notices and the upstream map.
 
 ## Home screen
 
-The page installs to an iPhone home screen and opens standalone.
-
-### Page head
-
-`index.html` carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`,
-the home screen title (`figaro`) and a 180 px opaque `apple-touch-icon`.
-`web/vite.manifest.ts` emits the manifest, its three icons (192, 512 and a 512
-maskable) and the launch images as hashed assets, and writes the manifest link,
-`theme-color` and the launch image links into the built page. The manifest's two
-colours and `theme-color` are `--stage` from `gesso.css`, the composer's colour.
-
-### Status bar
-
-The page sets no `apple-mobile-web-app-status-bar-style`. On iOS 26 a
-`black-translucent` app is frosted under the status bar whatever the page
-paints, and launched upright it starts a status bar short, leaving an empty band
-at the bottom (WebKit bugs 301108 and 317153). Without the style the page starts
-below the status bar, and iOS fills the bar with the colour of the fixed or
-sticky box under its top centre, 4 px down, with pointer-events ignored. That
-box is `.fw-status`: `position: fixed` at the top, full width, opaque, in the
-composer's colour, no backdrop filter (rexdotsh/ios-pwa-top-blur rules 3 to 8,
-device-checked on iOS 27). Nothing else fixed may sit over that point: the
-drawer's veil leaves the page while the drawer is shut.
-
-iOS reads the style when the app is added. An app added while the page still set
-`black-translucent`, and some iOS 27 installs without it, run under the status
-bar: `env(safe-area-inset-top)` is the bar's height and the frost reaches about
-105 px down whatever the page paints. In a home screen app with a top inset the
-bar's padding adds `--top-clear` to the inset, and the full drawer stops at the
-same line (`--zr-top`), on a touch screen never closer to the top than its
-knob's reach (`--zr-pit-top`); with a bottom inset the composer adds `--bottom-clear`
-to its padding over the home indicator. Without an inset, and in a browser tab,
-neither applies. Both are set on `.fw` in `web/src/styles/app.css`; one line
-each retunes them.
-
-The numbers (chrome-half, 12-12). The v0.45.0 look the boss was used to put the
-status row's text at the inset plus 6 px (59 + 6 = 65 on a 393x852 iPhone) and,
-with its launch one status bar short, the input 79 px above the screen's
-bottom. For Liquid Glass, iphone-ui moved both down: 44 px above the row (the
-frost clearance, `--fw-band`) and one status bar below the input (the shell now
-reaches the bottom; the launch gap is the top inset, 59 px): the row's text at
-109, the input 20 px above the bottom. The boss asked for half of each move:
-`--top-clear` is half the 44 px band (22 px) and `--bottom-clear` half the
-launch gap (`env(safe-area-inset-top) / 2`, 29.5 px): the text at 87, the input
-49.5 px above the bottom. The row starts inside the frost's tail (about 105 px
-reach under black-translucent).
-
-### Icon
-
-iOS masks the icon to its own rounded square and a page cannot change the mask,
-so the icon is the head's silhouette: the 26 px head from `assets/parla` with its
-paper backdrop cut away and a two-tone gold edge, drawn whole inside the mask's
-safe area on the page's two-colour dither, one head pixel to a cell and every
-head pixel a whole number of icon pixels. Colours are the tokens in `gesso.css`.
-The 180, 192 and 512 px icons are opaque (iOS paints a transparent icon black);
-the maskable one keeps everything but its ground inside the middle 80% circle.
-
-`bin/figchat-icons` draws them into `web/icons/*.png`:
-
-- `--out web/icons [--option N]` redraws the shipped set (icons and launch
-  images) for an option; the default is 4, `silhouette`.
-- `--preview DIR` draws every option's icons and one launch image to look at.
-- `--mock web/icons/mock` draws every option under an iOS-like mask (a
-  superellipse, n=5) and writes their names to `options.json`; the build emits
-  `web/icons/mock` as
-  `assets/icon-shape-<hash>.html`, each option at home screen, small and full
-  size on a dark and a light wallpaper.
-
-### Launch images
-
-Safari builds no launch screen from the manifest's `background_color` and icon
-(MDN lists no support, and iOS 26 notes say the same; not yet seen on a phone).
-It takes a `<link rel="apple-touch-startup-image">` whose media query names the
-screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists
-the portrait screens of the iPhones iOS 26 runs on; `bin/figchat-icons` draws
-one image for each, the page's ground in its dither with the icon's silhouette
-at the centre, so opening the app does not flash another ground. Landscape
-launches and iPads get iOS's own screen.
-
-### What needs a reinstall
-
-iOS reads the status bar style, the icon and the launch images when the app is
-added to the home screen. A change to any of them shows only after the app is
-removed and added again.
-
-### Manifest and the edge
+The page installs to an iPhone home screen and opens standalone. `index.html`
+carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`, the
+`black-translucent` status bar style, the home screen title and a 180 px opaque
+`apple-touch-icon`. `web/vite.manifest.ts` emits the manifest and its three
+icons (192, 512 and a 512 maskable) as hashed assets and puts the manifest link
+and `theme-color` into the built page. The manifest's two colours and
+`theme-color` are `--stage` from `gesso.css`, which is the composer's colour.
+The icons are `web/icons/*.png`: the 26 px head from `assets/parla` on that
+colour, scaled by whole steps.
 
 The manifest's `start_url` and `scope` are the absolute path the shell is served
-at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev
-both serve `/chat/`). The link says `crossorigin="use-credentials"`: a manifest
-is fetched without cookies unless it does, and the edge signs people in before
-it serves anything under `/chat/`. The edge needs `manifest-src 'self'` in the
-page policy (`lib/figchat-routes.nix` has it) and should answer a `.webmanifest`
-under `/chat/assets/` as `application/manifest+json`; Caddy's mime table has no
-entry for the extension.
+at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev both
+serve `/chat/`). The link says `crossorigin="use-credentials"`:
+a manifest is fetched without cookies unless it does, and the edge signs people
+in before it serves anything under `/chat/`. The edge needs `manifest-src 'self'`
+in the page policy (`lib/figchat-routes.nix` has it) and should answer a
+`.webmanifest` under `/chat/assets/` as `application/manifest+json`; Caddy's
+mime table has no entry for the extension.
 
 ### Safe areas and the window
 
-`.fw-status` keeps clear of the top inset (above), the composer and the
-drawer's last row keep clear of the bottom inset, the drawer's full stop sits
-under the top inset and the band, and in landscape the edges keep clear of the
-notch.
+In standalone the status bar floats over the page. `.fw-status` pads its top by
+`env(safe-area-inset-top)`, and in a home screen app with a top inset by
+`--top-clear` (22 px, half the 44 px band Liquid Glass first needed) more; the
+full drawer stops at the same line (`--zr-top`). With a bottom inset the
+composer lifts by `--bottom-clear`, half the launch gap
+(`env(safe-area-inset-top) / 2`). Without an inset, and in a browser tab,
+neither applies. The composer and the drawer's
+last row keep clear of the bottom inset, and in landscape the edges keep clear
+of the notch.
 
 A home screen app drawn under the status bar can launch with a window one
 status bar short: `innerHeight`, `dvh` and the visual viewport read the screen
@@ -178,10 +105,9 @@ transcript's scroller scrolls by itself and keeps its pulls (`contain`).
 
 `test/standalone.test.py` checks the insets with Chromium's safe area override,
 and an app drawn under the status bar by applying the page's home screen rules;
-in both engines it runs the vendored top edge check and wants `.fw-status` in
-the composer's colour, reads the overscroll values, and checks the scroller
-still moves. `test/ios-composer.test.py` covers the keyboard, including a window
-that shrinks with it.
+in both engines it reads the overscroll values and checks the scroller still
+moves. `test/ios-composer.test.py` covers the keyboard, including a window that
+shrinks with it.
 
 ### Diagnostics
 
@@ -221,7 +147,7 @@ refetched when the connection reopens).
 memoised by client: `turnsAtom` (nodi's model, turns reused while unchanged),
 `runningAtom`, `workAtom` (verb and start of the open turn), `noteAtom`;
 `linkAtom` (the attended aria's phase, else the connection); `composerAtom`
-and `draftAtom` per aria; `voiceAtom`, `handsFreeAtom`,
+and `draftAtom` per aria; `micAtom`; `voiceAtom`, `handsFreeAtom`,
 `speakingAtom`; `pitViewAtom` and the pit state atoms. Players are imperative and live in `VoiceHub`,
 not in atoms.
 
@@ -314,81 +240,37 @@ not in atoms.
   (✎, ↳ while running), the pills round and 36px; when the draft outgrows the
   row the input takes the full width and the pills sit under it, and the change
   glides on transform alone (reduced motion snaps). Glyphs from figaro-forms by
-  name. Every pill acts: attach opens the file picker, command toggles command mode, send sends. The attach glyph will be `attach` (📎︎), keyed by name, not by character.
+  name. Every pill acts: attach opens the file picker, command toggles command mode, send sends. The record glyph is `voice` (🎙︎ until the table carries it) and
+  the attach glyph will be `attach` (📎︎), keyed by name, not by character.
   Every glyph in a pill, a pit row or a message button is centred by its ink,
   not its advance box (`Glyph`, `ink.tsx`): VT323 and the fallback faces sit on
   different baselines, so the glyph is drawn once on a canvas, its ink box read
   back, and the offset held as a zero-length animation of `translate`, which the CSP
-  allows where a style attribute or an inserted rule is refused. The play button under a reply is 44px with a 36px glyph. Errors take that same line. A draft is kept
+  allows where a style attribute or an inserted rule is refused. The buttons under a message are 44px with a 36px glyph. The record button is glyph-only until voice
+  is on, then widens. Errors and the mic's notes take that same line. A draft is kept
   per aria in localStorage, saved 400ms after typing, cleared on send.
 - Fork sits in the aria header; Fork here and Play in each turn's action bar
   (on hover or focus with a fine pointer, always on the last turn and on touch).
 - Adjacent thinking and tool nodes fold into one work group titled by what
   happened in it ("Explored 3 files, ran 1 command").
-- A reply has Play right under it, no sheet and no scrim, the same as the
-  turn's own. Your message has none. While hands-free is live it is hidden
-  and the turn's own Play is disabled.
-
-## Hands-free
-
-The pit's Hands-free row streams the microphone to the gateway, which listens,
-decides when a message is complete and sends it to the figaro itself; the page
-never sends a hands-free message. The wire is `/stt/handsfree` (at the edge
-`/chat/stt/handsfree`), contract in the captains-log
-`2026/12/12/handsfree-wire-contract.md`: 40 ms frames of 16 kHz mono s16le
-up (`lib/capture.ts`, the AudioWorklet `assets/figchat/pcm-worklet.js`), and
-down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
-text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
-client; `state/hands-free.ts` holds its snapshot.
-
-While it runs the composer is a read-only preview of the pending words that
-grows over several lines, with no Send: Clear drops the pending words and keeps
-listening, Stop (the pressed microphone) ends the session and puts the unsent
-words in the box, and a line above names the stop rule ("Sends when: over and
-out", the gateway's default, or the figaro's `system.handsfree.stop`, set with
-`figaro set`). When the gateway says a message was sent the preview empties and
-the turn arrives through the transcript like any other.
-
-Each hands-free session is one object in `lib/handsfree.ts`, the only code in
-fig web that asks for the microphone (a row in `web/test/fixtures/mic-owner.json`
-fails on any other caller). It holds the tracks, the AudioContext made in the
-Hands-free tap, the worklet and the socket, and it ends only through its one
-idempotent `dispose(reason)`: Stop, opening another figaro, leaving the view,
-signing out, `pagehide`, the page going hidden, and every server-side end all
-call it. Dispose ends every track and closes the context at once; the socket
-gets `end` and at most one more second to say `sent` or `done`.
-
-Mute stops every microphone track and closes the capture context; nothing is
-recorded and no frame leaves until Unmute, a tap that asks for the microphone
-again in a new context. The socket and the pending words stay.
-
-When the gateway's `ready` says `speaking`, the session reads aloud the reply
-to each message it sent (never a reply to a typed message): it asks
-`/audio/<aria>?follow=say` for that turn and plays the PCM through its own
-playback context, made in the Hands-free tap. Half-duplex: while a reply
-plays the session sends zeros instead of the microphone and tells the gateway
-`speaking`; after playback drains it keeps sending zeros for the room tail
-(measured once per session from the go-ahead tick and the microphone level),
-plays the tick so it ends at `quiet`, and then listens again. The composer says
-"Paused while reading" and offers Stop reading; "Sending" shows between the
-server's yes and `sent`. A refused send, a
-failed decision or a lost connection turns hands-free off with the words in the
-box and the reason in the status line. Hands-free lives in memory only; a reload
-starts with it off. Opening another figaro turns it off.
+- Small buttons sit right under a message, no sheet and no scrim: your message
+  has play (its clip, key `.../in`, played in place) and re-transcribe
+  (`POST stt/key/<key>`, then a use button puts the text in the composer); a
+  reply has play, the same as the turn's own. Hands-free hides them and keeps
+  the large Play.
 
 ## Audio
 
-`packages/react/src/jotai/lib/audio-session.ts` tracks whether read-aloud is
-playing (idle or playing) and asks the platform for `playback`
-(`navigator.audioSession`), so the ringer switch does not silence it. voce does
-not touch the session. While hands-free is live it owns the type
-(play-and-record), and Voice's toggle leaves it alone.
+`packages/react/src/jotai/lib/audio-session.ts` is one state machine over the page's audio: idle,
+playing, recording, recording-with-pending. It owns `navigator.audioSession`:
+`play-and-record` while hands-free or the mic is on, `playback` otherwise.
+voce no longer touches the session.
 
 - Play on a turn replays its stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
   When that answers 404 or 410 the player is dropped and the page asks the
   gateway to speak the turn: `{type:"say", turn}` on `/audio/<aria>`, which opens
   the socket for the ask. The gateway answers `audio.start` with `say: true`
-  (played like a live reply), or `audio.stored` (play
+  (played like a live reply, with no ping and no hold), or `audio.stored` (play
   the stored copy again), or `error` with `bad-turn`, `open`, `silent`, `busy` or
   `speech`, shown on the strip for four seconds. A turn is asked once per press.
   Live audio the gateway speaks while the voice is off is ignored; audio asked
@@ -396,25 +278,30 @@ not touch the session. While hands-free is live it owns the type
 - Voice speaks replies from the gateway's `/audio/<aria>` into the prose node
   that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
-- Read-aloud and hands-free stay apart. When hands-free goes live, whatever
-  read-aloud is playing stops (a stored copy pauses, a live reply stops). While
-  it is on, Voice does not follow live replies (hands-free speaks its own), and
-  a turn's Play is disabled, its title saying why.
+- Hands-free implies voice. Each arriving reply is announced with a short
+  ping before its audio. A reply that arrives while the user records is held with
+  no sound; when he stops there is one ping and the held replies play in
+  arrival order.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
-- Capture for hands-free: `lib/capture.ts` turns the microphone into 40 ms
-  frames of 16 kHz mono s16le (1280 bytes) through an AudioWorklet
-  (`assets/figchat/pcm-worklet.js`); `lib/mic.ts` has `canRecord` and
-  `micFault`. Nothing in the composer records.
+- Dictation streams. Arming the mic opens a WebSocket to `stt/stream` (at the
+  edge `/chat/stt/stream`) with `aria=<store>/<aria>`, `lang` and the session
+  id, before permission or speech. An AudioWorklet (`assets/figchat/pcm-worklet.js`)
+  sends 40 ms frames of 16 kHz mono s16le (1280 bytes); up to two seconds wait
+  in a queue until the socket opens. Partials and finals fill the composer
+  while the user is still speaking; stop sends `{"type":"end"}` and the `done`
+  text settles the draft. At most five minutes. A level meter under the record
+  button moves from the first frame. Sending is an ordinary prompt. The frame
+  contract is `2026/11/21/stt-stream-contract.md` in the captains-log.
 
 The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 `audio.cancel`, `error`) is in figaro-forms `docs/gateway.md`.
 
 ## Glyph font
 
-The microphone (U+F130, `glyphs.voice`, hands-free's), the paperclip
-(U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play button's
-speaker (U+F028, `glyphs['audio.play']`, also the Voice row) come from a three-glyph
+The compose bar's two icons, the microphone (U+F130, `glyphs.voice`) and the
+paperclip (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play
+button's speaker (U+F028, `glyphs['audio.play']`), come from a three-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
 952 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
@@ -438,8 +325,8 @@ Server text enters only through `Plain` (`packages/react/src/text.tsx`), which b
 control and bidi characters. No `dangerouslySetInnerHTML` and friends:
 `test/text-sinks.test.ts` fails on any HTML-parsing sink in `web/src` or `packages/react/src`. Inline
 `style` is used only for the measured `--fw-composer-h` on the root, through
-the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/attach.ts`, the speech
-transport and the figaro-forms client do.
+the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/dictation.ts`, `jotai/lib/stt.ts`
+(re-transcribe), the speech transport and the figaro-forms client do.
 
 ## Benchmarks
 
@@ -473,7 +360,7 @@ through; `--page` is the server's page cap (default 3000), raise it so a
 
 ## Checks
 
-`checks.figchat`: Vitest (routes, the Tree, work groups, audio
+`checks.figchat`: Vitest (routes, the Tree, work groups, mic machine, audio
 session, voice hub, composer, drafts, the pit Sheet, the app against
 `examples/aria-mock.js` in-process), the nodi and voce node tests, the mock door
 and speech tests in `test/figchat.test.js`, and `test/figchat.test.py`, which
@@ -483,11 +370,11 @@ measures the composer (idle at most 76px, running at most 120px, the strip one
 line, the last node above the composer), covers history, paging, deep links,
 attach (photo and PDF in WebKit at iPhone size reach a turn and the reply names them, a refused file shows the gateway's words),
 command mode (the colon, the verbs, a refused verb's reason, `:fork :12`, `:ls`, Enter on an empty line, the two-step Esc),
-hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, voice, hands-free,
+hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, voice, hands-free hold, the mic,
 the pits, and runs once with reduced motion to assert nothing computes a
 duration over 1ms.
 
-Left out: tables in markdown.
+Left out: tables in markdown, a preview of a recording before it is sent.
 
 A bare root (no hash) creates an aria: once the link is live and the hash is
 still empty, the page asks the door for a figaro with the `landing` outfit,
