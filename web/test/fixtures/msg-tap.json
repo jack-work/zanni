@@ -4,7 +4,8 @@
     "7:said:0": "Please *check* the dark theme.",
     "7:prose:3": "Line one with [a link](#/c0ffee01/deadbeef).\n\n```\nconst x = 1;\n```",
     "7:prose:4": "1. read backward\n2. follow live",
-    "8:prose:2": "Working on it."
+    "8:prose:2": "Working on it.",
+    "7:said:1": "Second input _segment_."
   },
   "rows": [
     {
@@ -19,12 +20,13 @@
       ]
     },
     {
-      "name": "a tap on his own message shows copy only (the voice reads replies, by turn)",
+      "name": "a tap on his own message shows read aloud and copy",
       "on": ".nodi-said",
       "gestures": [
         "tap"
       ],
       "shows": [
+        "read",
         "copy"
       ]
     },
@@ -67,6 +69,7 @@
         "tap"
       ],
       "shows": [
+        "read",
         "copy"
       ]
     },
@@ -190,9 +193,10 @@
         "space"
       ],
       "shows": [
+        "read",
         "copy"
       ],
-      "focus": "copy"
+      "focus": "read"
     },
     {
       "name": "Escape after Enter closes it and gives focus back to the message",
@@ -253,24 +257,25 @@
       "press": "copy",
       "copied": "Please *check* the dark theme.",
       "shows": [
+        "read",
         "copy"
       ],
       "ack": "Copied"
     },
     {
-      "name": "copy falls back to the rendered text when the source is not known",
+      "name": "copy refuses missing source rather than substitute rendered text",
       "on": "[data-node='4']",
       "noSource": true,
       "gestures": [
         "tap"
       ],
       "press": "copy",
-      "copied": "read backward\nfollow live",
       "shows": [
         "read",
         "copy"
       ],
-      "ack": "Copied"
+      "ack": "Could not copy",
+      "executed": 0
     },
     {
       "name": "an embedded control keeps its tap: .embedded-button span",
@@ -361,6 +366,7 @@
       "press": "copy",
       "clipboard": "absent",
       "shows": [
+        "read",
         "copy"
       ],
       "executed": 1,
@@ -376,6 +382,7 @@
       "press": "copy",
       "clipboard": "reject",
       "shows": [
+        "read",
         "copy"
       ],
       "executed": 1,
@@ -391,6 +398,7 @@
       "press": "copy",
       "clipboard": "fail",
       "shows": [
+        "read",
         "copy"
       ],
       "executed": 1,
@@ -405,10 +413,72 @@
       "press": "copy",
       "clipboard": "throw",
       "shows": [
+        "read",
         "copy"
       ],
       "executed": 1,
       "ack": "Could not copy"
+    },
+    {
+      "name": "his own read aloud selects the original input, not the reply",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "press": "read",
+      "asks": [
+        7
+      ],
+      "selects": [
+        {
+          "source": "input",
+          "from": 0,
+          "part": 0
+        }
+      ],
+      "shows": []
+    },
+    {
+      "name": "an old server leaves own-message Read aloud disabled, never replaying the reply",
+      "on": ".nodi-said",
+      "gestures": [
+        "tap"
+      ],
+      "press": "read",
+      "inputReady": false,
+      "asks": [],
+      "shows": [
+        "read",
+        "copy"
+      ]
+    },
+    {
+      "name": "a sibling message selects its original segment ordinal",
+      "on": ".nodi-said[data-part=\"1\"]",
+      "gestures": [
+        "tap"
+      ],
+      "press": "read",
+      "asks": [
+        7
+      ],
+      "selects": [
+        {
+          "source": "input",
+          "from": 0,
+          "part": 1
+        }
+      ],
+      "shows": []
+    },
+    {
+      "name": "a direct replay call also refuses input without a capability",
+      "on": ".nodi-said",
+      "inputReady": false,
+      "gestures": [],
+      "direct": true,
+      "asks": [],
+      "shows": []
     }
   ]
 }

@@ -1,8 +1,9 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { copyGlyph, glyphs } from "../../index";
-import { replayAtom } from "../state/audio";
+import { inputSpeechReadyAtom, replayAtom, voiceControlAtom } from "../state/audio";
 import { handsFreeAtom, handsFreeLive } from "../state/hands-free";
+import type { InputSpeech } from "../audio/types";
 
 export const MESSAGE = ".nodi-prose, .nodi-said";
 const SKIP = "a, button, input, textarea, select, summary, label, pre, code, [role=button], [contenteditable], .nodi-turn-head, .nodi-voice, .fw-msg-acts";
@@ -19,6 +20,7 @@ interface Open {
   readonly reply: boolean;
   readonly running: boolean;
   readonly keyboard: boolean;
+  readonly input?: InputSpeech;
 }
 
 interface Down {
@@ -39,11 +41,6 @@ export function tapTarget(target: EventTarget | null, list: HTMLElement): HTMLEl
 export function isTap(down: Down | null, x: number, y: number, at: number, selected: boolean): boolean {
   if (!down || selected) return false;
   return Math.hypot(x - down.x, y - down.y) <= SLOP_PX && at - down.at < LONG_MS;
-}
-
-export function messageText(el: HTMLElement): string {
-  const body = el.querySelector<HTMLElement>(".nodi-text, .nodi-said-text") ?? el;
-  return (body.innerText ?? body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 async function clipboardApi(text: string): Promise<boolean> {
@@ -81,12 +78,17 @@ function selectionIn(list: HTMLElement): boolean {
 
 function openOf(el: HTMLElement, keyboard: boolean): Open {
   const turnEl = el.closest<HTMLElement>(".nodi-turn");
+  const part = Number(el.dataset.part ?? NaN);
+  const input: InputSpeech | undefined = el.matches(".nodi-said") && el.dataset.inputFrom === "0" && Number.isSafeInteger(part) && part >= 0
+    ? { source: "input", from: 0, part }
+    : undefined;
   return {
     el,
     turn: Number(turnEl?.dataset.turn ?? NaN),
     reply: el.matches(".nodi-prose"),
     running: turnEl?.dataset.state === "open",
     keyboard,
+    input,
   };
 }
 
@@ -98,6 +100,12 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
   const group = useRef<HTMLDivElement | null>(null);
   const replay = useSetAtom(replayAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
+  const inputReady = useAtomValue(inputSpeechReadyAtom);
+  const control = useAtomValue(voiceControlAtom);
+
+  useEffect(() => {
+    if (open?.input && !handsFree) control?.prepareInput?.();
+  }, [open, control, handsFree]);
 
   const close = useCallback((refocus: boolean) => {
     setOpen((now) => {
@@ -203,24 +211,31 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
 
   const copy = async () => {
     if (!open) return;
-    const text = (Number.isFinite(open.turn) ? sourceOf?.(open.turn, open.el) : null) ?? messageText(open.el);
+    const text = Number.isFinite(open.turn) ? sourceOf?.(open.turn, open.el) : null;
+    if (text === null || text === undefined) {
+      setAck("Could not copy");
+      return;
+    }
     const ok = await writeClipboard(text);
     setAck(ok ? "Copied" : "Could not copy");
   };
 
   const read = () => {
     if (!open || !Number.isFinite(open.turn)) return;
-    replay(open.turn);
+    replay(open.turn, open.input);
     close(open.keyboard);
   };
 
-  const readable = open?.reply === true && !open.running;
+  const readable = open && (open.reply ? !open.running : !!open.input);
+  const readLabel = open?.input ? "Read this message aloud" : "Read the reply aloud";
+  const disabled = handsFree || (!!open?.input && !inputReady);
+  const readTitle = handsFree ? "Hands-free speaks replies while it is on" : open?.input && !inputReady ? "This server cannot read your message aloud yet" : readLabel;
   return (
     <>
       {open && place && (
         <div ref={group} className="fw-msg-acts" data-open="" style={{ top: place.top + "px", right: place.right + "px" }} role="group" aria-label="Message actions">
           {readable && (
-            <button type="button" className="fw-msg-act" data-action="read" aria-label="Read the reply aloud" title={handsFree ? "Hands-free speaks replies while it is on" : "Read the reply aloud"} disabled={handsFree} onClick={read}>
+            <button type="button" className="fw-msg-act" data-action="read" aria-label={readLabel} title={readTitle} disabled={disabled} onClick={read}>
               <span className="fw-msg-glyph" aria-hidden="true">
                 {glyphs["audio.play"]}
               </span>

@@ -191,9 +191,10 @@
       set: opts.setTimeout || function (f, ms) { return win.setTimeout(f, ms); },
       clear: opts.clearTimeout || function (t) { win.clearTimeout(t); }
     };
-    function urlFor(aria) {
+    function urlFor(aria, sayOnly) {
       var root = base.replace(/\/$/, '') + '/' + encodeURIComponent(aria);
       var u = new URL(root, opts.base || win.document.baseURI);
+      if (sayOnly) u.searchParams.set('follow', 'say');
       if (opts.session) {
         var session = typeof opts.session === 'function' ? opts.session() : opts.session;
         u.searchParams.set('session', session);
@@ -204,24 +205,48 @@
     return {
       open: function (ctx, h) {
         var sock = null, on = false, closed = false, attempts = 0, timer = 0;
-        var pending = null, asks = [];
-        function sendCancel() {
-          if (sock) try { sock.send(JSON.stringify({ type: 'cancel' })); } catch (e) {}
+        var pending = null, asks = [], ready = false, inputReady = false;
+        var voiceOn = false, sayOnly = false;
+        function writeAsk(s, ask) {
+          try { s.send(JSON.stringify(ask)); } catch (e) {}
+        }
+        function flushAsks(s) {
+          var waiting = [];
+          asks.splice(0).forEach(function (ask) {
+            if (ask.source !== 'input') { writeAsk(s, ask); return; }
+            if (!ready) { waiting.push(ask); return; }
+            if (inputReady) { writeAsk(s, ask); return; }
+            var denied = Object.assign({ aria: ctx.aria, code: 'unsupported', text: '' }, ask);
+            if (h.error) h.error(denied);
+          });
+          asks = waiting;
+        }
+        function sendCancel(target) {
+          var frame = target ? Object.assign({ type: 'cancel' }, target) : { type: 'cancel' };
+          if (sock) try { sock.send(JSON.stringify(frame)); } catch (e) {}
         }
         function dial() {
           if (closed || !on || sock) return;
-          var s = new Socket(urlFor(ctx.aria));
+          ready = false;
+          inputReady = false;
+          sayOnly = !voiceOn;
+          var s = new Socket(urlFor(ctx.aria, sayOnly));
           s.binaryType = 'arraybuffer';
           sock = s;
           s.addEventListener('open', function () {
             attempts = 0;
-            asks.splice(0).forEach(function (a) { try { s.send(a); } catch (e) { return; } });
+            flushAsks(s);
           });
           s.addEventListener('message', function (ev) {
             if (typeof ev.data === 'string') {
               var f = parseFrame(ev.data);
               if (!f) return;
-              if (f.type === 'ready') { if (h.ready) h.ready(f); }
+              if (f.type === 'ready') {
+                ready = true;
+                inputReady = f.input === true;
+                if (h.ready) h.ready(f);
+                flushAsks(s);
+              }
               else if (f.type === 'audio.chunk') pending = f;
               else {
                 var name = RELAYED[f.type];
@@ -231,40 +256,66 @@
               var c = pending;
               pending = null;
               if (ev.data.byteLength % 2 === 0) {
-                h.chunk({
+                var chunk = {
                   aria: ctx.aria, turn: c.turn, node: c.node, chars: c.chars, cursor: c.cursor,
                   offset: c.offset, bytes: c.bytes, pcm: ev.data
-                });
+                };
+                if (c.source !== undefined) {
+                  chunk.source = c.source;
+                  chunk.from = c.from;
+                  chunk.part = c.part;
+                }
+                h.chunk(chunk);
               }
             }
           });
           s.addEventListener('close', function () {
-            if (sock === s) sock = null;
+            if (sock !== s) return;
+            sock = null;
             pending = null;
+            ready = false;
+            inputReady = false;
+            if (h.disconnected) h.disconnected();
             if (closed || !on) return;
             timer = timers.set(dial, wait(attempts++));
           });
         }
         return {
+          prepareInput: function () { on = true; dial(); },
           voice: function (v) {
-            on = !!v;
+            voiceOn = !!v;
+            on = voiceOn;
+            if (on && sock && sayOnly) {
+              var old = sock;
+              sock = null;
+              ready = false;
+              inputReady = false;
+              if (h.disconnected) h.disconnected();
+              old.close();
+            }
             if (on) dial();
             else if (sock) {
               sendCancel();
-              sock.close();
+              var stopped = sock;
               sock = null;
+              ready = false;
+              inputReady = false;
+              if (h.disconnected) h.disconnected();
+              stopped.close();
             }
           },
           cancel: sendCancel,
-          say: function (turn) {
-            var ask = JSON.stringify({ type: 'say', turn: turn });
-            on = true;
-            if (sock && sock.readyState === 1) {
-              try { sock.send(ask); } catch (e) {}
-              return;
+          say: function (turn, input) {
+            var frame = { type: 'say', turn: turn };
+            if (input) {
+              frame.source = input.source;
+              frame.from = input.from;
+              frame.part = input.part;
             }
-            asks.push(ask);
-            dial();
+            asks.push(frame);
+            on = true;
+            if (sock && sock.readyState === 1) flushAsks(sock);
+            else dial();
           },
           close: function () {
             closed = true;

@@ -4,9 +4,9 @@ import { useRef } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/msg-tap.json";
 import { MessageTap, LONG_MS, SLOP_PX, type SourceOf } from "zanni-react/jotai/components/message-tap";
-import { handsFreeAtom, voiceControlAtom } from "zanni-react/jotai";
+import { handsFreeAtom, inputSpeechReadyAtom, replayAtom, voiceControlAtom } from "zanni-react/jotai";
 
-type Row = (typeof fixture.rows)[number] & { handsFree?: boolean; noSource?: boolean; press?: string; asks?: number[]; copied?: string; ack?: string; focus?: string; clipboard?: string; executed?: number };
+type Row = (typeof fixture.rows)[number] & { handsFree?: boolean; noSource?: boolean; press?: string; asks?: number[]; copied?: string; ack?: string; focus?: string; clipboard?: string; executed?: number; selects?: unknown[]; inputReady?: boolean; direct?: boolean };
 
 const source = fixture.source as Record<string, string>;
 const sourceOf: SourceOf = (turn, el) => source[turn + ":" + (el.matches(".nodi-said") ? "said:" + el.dataset.part : "prose:" + el.dataset.node)] ?? null;
@@ -24,12 +24,15 @@ function Harness({ known }: { known: boolean }) {
           </div>
           <div className="nodi-turn-body">
             <div className="nodi-input">
-              <div className="nodi-said" data-from="you" data-part="0" tabIndex={0}>
+              <div className="nodi-said" data-from="you" data-part="0" data-input-from="0" tabIndex={0}>
                 <div className="nodi-by">
                   <span className="nodi-who">You</span>
                   <span className="nodi-when">09:12</span>
                 </div>
                 <div className="nodi-said-text">Please check the dark theme.</div>
+              </div>
+              <div className="nodi-said" data-part="1" data-input-from="0" tabIndex={0}>
+                <div className="nodi-said-text">Second input segment.</div>
               </div>
             </div>
             <div className="nodi-prose" data-node="3" data-settled="" tabIndex={0}>
@@ -153,6 +156,7 @@ describe("a message's tap actions", () => {
       const store = createStore();
       const replay = vi.fn();
       store.set(voiceControlAtom, { replay } as never);
+      store.set(inputSpeechReadyAtom, row.inputReady !== false);
       if (row.handsFree) store.set(handsFreeAtom, { ...store.get(handsFreeAtom), state: "listening" });
       const writes: string[] = [];
       const writeText = (t: string) => {
@@ -177,6 +181,7 @@ describe("a message's tap actions", () => {
       const el = document.querySelector<HTMLElement>(row.on)!;
       expect(el, row.on).toBeTruthy();
       for (const g of row.gestures) act(() => play(el, g));
+      if (row.direct) act(() => store.set(replayAtom, 7, { source: "input", from: 0, part: 0 }));
       if (row.press) {
         const b = document.querySelector<HTMLButtonElement>(".fw-msg-act[data-action='" + row.press + "']")!;
         expect(b, row.press).toBeTruthy();
@@ -187,6 +192,7 @@ describe("a message's tap actions", () => {
       }
       expect(shown()).toEqual(row.shows);
       if (row.asks) expect(replay.mock.calls.map((c) => c[0])).toEqual(row.asks);
+      if (row.selects) expect(replay.mock.calls.map((c) => c[1] ?? null)).toEqual(row.selects);
       if (row.copied !== undefined) expect(writes).toEqual([row.copied]);
       if (row.executed !== undefined) expect(execute).toHaveBeenCalledTimes(row.executed);
       expect(document.querySelector("body > textarea")).toBeNull();

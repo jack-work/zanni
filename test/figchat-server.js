@@ -25,7 +25,8 @@ if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream 
 const core = mock.create(Object.assign({ step, fixture, orders }, bench));
 let shut = false;
 let signedOut = false;
-const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, asked: [], handsfree: [], says: [] };
+const inputAudio = new Set();
+const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, asked: [], inputAsked: [], handsfree: [], says: [] };
 const expired = new Set([5, 6]);
 const sessions = [];
 const noteSession = (kind, req, url) => sessions.push({ kind, header: req.headers['x-figchat-session'] || '', query: url.searchParams.get('session') || '', traceparent: req.headers.traceparent || '' });
@@ -56,7 +57,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, inputAsked: seen.inputAsked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {
@@ -148,6 +149,10 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname.startsWith('/audio/key/')) {
     noteSession(req.headers.range === 'bytes=0-0' ? 'audio-key-status' : 'audio-key', req, url);
+    const publicKey = decodeURIComponent(url.pathname.slice('/audio/key/'.length));
+    if (/\/input-0-\d+\/out$/.test(publicKey) && !inputAudio.has(publicKey)) {
+      res.writeHead(404, { 'Cache-Control': 'private, no-store' }); res.end('gone'); return;
+    }
     const gone = /:(\d+)\/out$/.exec(decodeURIComponent(url.pathname));
     if (gone && expired.has(Number(gone[1]))) { res.writeHead(404, { 'Cache-Control': 'private, no-store' }); res.end('gone'); return; }
     const pcm = Buffer.concat(speech.chunks('replay').map((b) => Buffer.from(b)));
@@ -217,7 +222,7 @@ function audioSocket(req, socket, aria) {
   sockets.add(socket);
   const send = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
   const turns = {};
-  send({ type: 'ready', aria, store: 'gluck' });
+  send({ type: 'ready', aria, store: 'gluck', input: true });
   const tap = (e) => {
     if (e.aria !== aria || socket.destroyed) return;
     const key = 'gluck/' + aria + ':' + e.turn + '/out';
@@ -266,7 +271,7 @@ function audioSocket(req, socket, aria) {
     });
     send({ type: 'audio.end', turn: turn, key: key });
   };
-  reader(socket, (text) => { try { const msg = JSON.parse(text); if (msg.type === 'say') say(Number(msg.turn)); else if (msg.type === 'cancel') Object.keys(turns).forEach((k) => { send({ type: 'audio.cancel', turn: Number(k), key: 'gluck/' + aria + ':' + k + '/out', why: 'client' }); delete turns[k]; }); } catch (e) {} });
+  reader(socket, (text) => { try { const msg = JSON.parse(text); if (msg.type === 'say' && msg.source === 'input') inputSay(aria, socket, msg, send); else if (msg.type === 'say') say(Number(msg.turn)); else if (msg.type === 'cancel') Object.keys(turns).forEach((k) => { send({ type: 'audio.cancel', turn: Number(k), key: 'gluck/' + aria + ':' + k + '/out', why: 'client' }); delete turns[k]; }); } catch (e) {} });
   socket.on('close', done);
   socket.on('error', done);
 }
@@ -322,6 +327,27 @@ function handsFree(req, socket, url) {
   socket.on('error', () => sockets.delete(socket));
 }
 
+function inputSay(aria, socket, m, send) {
+  const identity = { turn: m.turn, source: 'input', from: m.from, part: m.part };
+  const sendInput = (f) => send(Object.assign({}, f, identity));
+  const t = core.arias[aria] && core.arias[aria].turns.find((x) => x.id === m.turn);
+  const parts = t && (t.inquiry_segments && t.inquiry_segments.length ? t.inquiry_segments.map((p) => p.text) : [t.inquiry]);
+  if (!parts || m.from !== 0 || !Number.isSafeInteger(m.part) || m.part < 0 || !parts[m.part]) {
+    sendInput({ type: 'error', code: 'bad-selector', text: 'no such input' }); return;
+  }
+  const key = 'gluck/' + aria + ':' + m.turn + '/input-0-' + m.part + '/out';
+  seen.inputAsked.push({ turn: m.turn, from: m.from, part: m.part, text: parts[m.part] });
+  sendInput({ type: 'audio.start', key, format: 'pcm', rate: 24000, bits: 16, channels: 1, node: 0, cursor: m.turn + '.0', say: true });
+  let offset = 0;
+  for (const pcm of speech.chunks(parts[m.part])) {
+    sendInput({ type: 'audio.chunk', node: 0, cursor: m.turn + '.0', offset, bytes: pcm.byteLength });
+    socket.write(frame(2, Buffer.from(pcm)));
+    offset += pcm.byteLength;
+  }
+  inputAudio.add(key);
+  sendInput({ type: 'audio.end', key });
+}
+
 function sayAudio(req, socket, url) {
   const run = { follow: url.searchParams.get('follow') || '', say: [], cancels: 0 };
   seen.says.push(run);
@@ -329,14 +355,18 @@ function sayAudio(req, socket, url) {
   sockets.add(socket);
   const text = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
   const bin = (b) => { if (!socket.destroyed) socket.write(frame(2, b)); };
+  const aria = url.pathname.split('/').pop();
+  text({ type: 'ready', aria, store: 'gluck', input: true });
   reader(socket, (t) => {
     let m;
     try { m = JSON.parse(t); } catch (e) { return; }
     if (m.type === 'cancel') { run.cancels++; return; }
     if (m.type !== 'say') return;
+    if (m.source === 'input') { inputSay(aria, socket, m, text); return; }
     run.say.push(m.turn);
+    seen.asked.push(m.turn);
     const ms = (handsfreeScript.replyMs || 1500);
-    text({ type: 'audio.start', turn: m.turn, key: 'k', format: 'pcm', rate: 24000, bits: 16, channels: 1 });
+    text({ type: 'audio.start', turn: m.turn, key: 'k', format: 'pcm', rate: 24000, bits: 16, channels: 1, node: 0, cursor: m.turn + '.0', say: true });
     const per = 150;
     const paced = !!handsfreeScript.paced;
     let at = 0;
@@ -346,7 +376,7 @@ function sayAudio(req, socket, url) {
       const n = Math.round(24000 * Math.min(per, ms - at) / 1000);
       const pcm = Buffer.alloc(n * 2);
       for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(4000 * Math.sin(2 * Math.PI * 440 * (at / 1000 + i / 24000))), i * 2);
-      text({ type: 'audio.chunk', turn: m.turn, offset: at, bytes: pcm.length });
+      text({ type: 'audio.chunk', turn: m.turn, node: 0, cursor: m.turn + '.0', offset: at, bytes: pcm.length });
       bin(pcm);
       at += per;
       if (paced) setTimeout(next, per); else next();

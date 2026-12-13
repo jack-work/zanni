@@ -1,0 +1,14 @@
+{
+  "about": "Input synthesis is opt-in per audio socket. Input requests are never written before that connection advertises ready.input=true. Rows play operations against fake sockets and timers; sent gives the total number of say frames across all sockets after that operation. The server may reconnect or roll back between operations. The transport must then wait for the new ready, reject unsupported input locally, and never fall back to a reply request. Reply requests remain backward-compatible and need no input capability. The same safety applies on the default follow socket and a follow=say socket.",
+  "rows": [
+    {"name":"capability absent means false, no input request leaves", "mode":"say", "steps":[{"op":"input","sent":0},{"op":"open","sent":0},{"op":"ready","sent":0}], "errors":["unsupported"], "sockets":1},
+    {"name":"explicitly false means no input request leaves", "mode":"say", "steps":[{"op":"input","sent":0},{"op":"open","sent":0},{"op":"ready","input":false,"sent":0}], "errors":["unsupported"], "sockets":1},
+    {"name":"say-only queue waits for capability, not just socket open", "mode":"say", "steps":[{"op":"input","sent":0},{"op":"open","sent":0},{"op":"ready","input":true,"sent":1}], "errors":[], "sockets":1},
+    {"name":"default-follow queue has the same ready gate", "mode":"follow", "steps":[{"op":"input","sent":0},{"op":"open","sent":0},{"op":"ready","input":true,"sent":1}], "errors":[], "sockets":1},
+    {"name":"reconnect clears the gate and a rolled-back server gets no input request", "mode":"say", "steps":[{"op":"input","sent":0},{"op":"open","sent":0},{"op":"ready","input":true,"sent":1},{"op":"close","sent":1},{"op":"input","sent":1},{"op":"open","sent":1},{"op":"ready","sent":1}], "errors":["unsupported"], "sockets":2, "disconnects":1},
+    {"name":"reconnect waits again even when the replacement server supports input", "mode":"follow", "steps":[{"op":"input","sent":0},{"op":"open","sent":0},{"op":"ready","input":true,"sent":1},{"op":"close","sent":1},{"op":"input","sent":1},{"op":"open","sent":1},{"op":"ready","input":true,"sent":2}], "errors":[], "sockets":2, "disconnects":1},
+    {"name":"waiting indefinitely for ready never turns an input request into reply speech", "mode":"say", "steps":[{"op":"input","sent":0},{"op":"open","sent":0},{"op":"clock","sent":0},{"op":"clock","sent":0}], "errors":[], "sockets":1},
+    {"name":"an old server still accepts a plain reply request", "mode":"say", "steps":[{"op":"reply","sent":0},{"op":"open","sent":1},{"op":"ready","sent":1}], "errors":[], "sockets":1, "reply":true},
+    {"name":"probing a message's capability synthesizes nothing", "mode":"say", "steps":[{"op":"open","sent":0},{"op":"ready","input":true,"sent":0}], "errors":[], "sockets":1}
+  ]
+}
