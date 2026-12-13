@@ -308,32 +308,37 @@ describe("the buttons under a message", () => {
   const ready = async () => {
     attend(1);
     await live();
-    await waitFor(() => expect(document.querySelector(under + ".fw-output-play")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(under + ".nodi-prose[data-settled]")).toBeTruthy());
   };
   const press = (selector: string) => act(() => (document.querySelector(selector) as HTMLElement).click());
+  const tap = (selector: string) =>
+    act(() => {
+      const el = [...document.querySelectorAll<HTMLElement>(selector)].pop()!;
+      fireEvent.pointerDown(el, { isPrimary: true, button: 0 });
+      fireEvent.click(el, { button: 0, detail: 1 });
+    });
 
-  it("sit under a reply and in the turn head as Play reply; your own message carries none", async () => {
+  it("carry no Play beside a reply or in the turn head; your own message carries none", async () => {
     await ready();
     expect(document.querySelector('.fw-inline, [data-action="retranscribe"]')).toBeNull();
-    expect(document.querySelectorAll(under + '[data-action="play"]')).toHaveLength(2);
-    expect(document.querySelector(under + ".nodi-turn-head .fw-play-icon")!.getAttribute("aria-label")).toBe("Play reply");
-    expect(document.querySelector(under + ".nodi-turn-body .fw-output-play [data-action=\"play\"]")!.getAttribute("aria-label")).toBe("Play reply");
+    expect(document.querySelectorAll('[data-action="play"], .fw-output-play, .fw-play')).toHaveLength(0);
     expect(document.querySelector(".zr-scrim[data-open]")).toBeNull();
     expect(document.querySelector(".fw-sheet")).toBeNull();
-    expect(document.querySelector(under + '.fw-output-play [data-action="play"]')!.textContent).toBe("\uf028");
     expect(document.querySelector(".zr-send")!.textContent).toBe("✎");
   });
 
-  it("do not open anything when a message is tapped", async () => {
+  it("do not open a sheet when a message is tapped", async () => {
     await ready();
     press(under + ".nodi-said");
     expect(document.querySelector(".zr-sheet, .zr-scrim[data-open]")).toBeNull();
   });
 
-  it("play a reply where it is drawn", async () => {
+  it("read a reply aloud from its tap actions, where it is drawn", async () => {
     stubFetch(() => new Response("", { status: 206 }));
     await ready();
-    press(under + ".fw-output-play [data-action=\"play\"]");
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    await waitFor(() => expect(document.querySelector(".fw-msg-act[data-action='read']")).toBeTruthy());
+    press(".fw-msg-act[data-action='read']");
     expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
   });
 
@@ -353,16 +358,15 @@ describe("the buttons under a message", () => {
     expect(platform.type).toBe("playback");
   });
 
-  it("hold Play back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {
+  it("hold read aloud back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {
     await ready();
     act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
-    await waitFor(() => expect(document.querySelector(".fw-output-play")).toBeNull());
-    const head = document.querySelector<HTMLButtonElement>(under + ".nodi-turn-head [data-action='play']")!;
-    expect(head.disabled).toBe(true);
-    expect(head.title).toBe("Hands-free speaks replies while it is on");
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    const read = await waitFor(() => document.querySelector<HTMLButtonElement>(".fw-msg-act[data-action='read']")!);
+    expect(read.disabled).toBe(true);
+    expect(read.title).toBe("Hands-free speaks replies while it is on");
     act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
-    await waitFor(() => expect(document.querySelector(under + ".fw-output-play")).toBeTruthy());
-    expect(document.querySelector<HTMLButtonElement>(under + ".nodi-turn-head [data-action='play']")!.disabled).toBe(false);
+    await waitFor(() => expect(document.querySelector<HTMLButtonElement>(".fw-msg-act[data-action='read']")!.disabled).toBe(false));
   });
 });
 

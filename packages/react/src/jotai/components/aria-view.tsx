@@ -17,7 +17,6 @@ import type { Attended } from "../state/route";
 import { Composer } from "./composer";
 import { CommandHelp } from "./command-help";
 import { Pit } from "./pit";
-import { InlineActions } from "./inline-actions";
 import { TurnActions } from "./turn-actions";
 import { MessageTap } from "./message-tap";
 
@@ -160,8 +159,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const tree = useAtomValue(treeStateAtom);
   const transcript = useMemo(
     () => ({
-      actions: (turn: number, playable: boolean) => <TurnActions turn={turn} playable={playable} />,
-      below: (turn: number) => <InlineActions turn={turn} />,
+      actions: (turn: number) => <TurnActions turn={turn} />,
       nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
       focusMessages: true,
     }),

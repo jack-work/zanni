@@ -247,3 +247,12 @@ def assert_centred(loc, what, tol=1.0, blank_ok=False):
     assert got is not None, "%s draws no glyph" % what
     assert abs(got[0]) <= tol and abs(got[1]) <= tol, "%s: the glyph's ink centre is %.1f,%.1f px off the centre (ink %dx%d)" % (what, got[0], got[1], got[2], got[3])
 
+
+
+def read_aloud(pg, turn):
+    msg = pg.locator(".nodi-turn[data-turn='%d'] .nodi-prose[data-settled]" % turn).last
+    msg.scroll_into_view_if_needed()
+    msg.click(position={"x": 4, "y": 4})
+    b = pg.locator(".fw-msg-acts .fw-msg-act[data-action='read']")
+    b.wait_for()
+    b.click()

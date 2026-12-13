@@ -3,7 +3,7 @@ back to back play in order; with hands-free on as well, nothing plays by itself 
 replies, so read-aloud mounts no player; Chromium with a fake microphone). With Voice off no reply
 is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
 asserts that a player takes the reply unasked, or does not)."""
-from kit import Door, Report, bundle_arg, draft, until, voice_on
+from kit import Door, Report, bundle_arg, draft, read_aloud, until, voice_on
 
 from playwright.sync_api import sync_playwright
 
@@ -155,7 +155,7 @@ def main():
                         until(pg, "(() => { const t = document.querySelector(\".nodi-turn[data-turn='27']\"); return !!t && t.dataset.state !== 'open'; })()", 40000)
                         pg.wait_for_timeout(800)
                         rep.check(door.state()["asked"] == [], "%s voice off: nothing synthesised before the tap: %s" % (engine, door.state()["asked"]))
-                        pg.locator(".nodi-turn[data-turn='27'] .fw-output-play [data-action='play']").click()
+                        read_aloud(pg, 27)
                         pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-state='idle']", timeout=30000)
                     events, says, mounted = session(engine, press, False)
                     if engine == "webkit":

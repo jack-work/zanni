@@ -9,7 +9,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from figchat_kit import HANG_MS, assert_centred, draft, until
+from figchat_kit import HANG_MS, assert_centred, draft, read_aloud, until
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -570,10 +570,9 @@ try:
             pg = fresh(width, height)
             attend(pg, door(12), MAIN)
             pg.wait_for_selector(".nodi-turn-tools .fw-fork-here")
-            small = pg.evaluate("""[...document.querySelectorAll('.nodi-turn-tools button, .fw-output-btn')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[1] < 44)""")
-            assert small == [], "every icon under a message is a 44 px target: %s" % small
-            plays = pg.evaluate("[...document.querySelectorAll('.fw-play')].map(b => [b.textContent, getComputedStyle(b).borderTopWidth])")
-            assert plays and all(t == "\uf028" and w == "2px" for t, w in plays), "play is the speaker glyph in filo's 2 px outline: %s" % plays
+            small = pg.evaluate("""[...document.querySelectorAll('.nodi-turn-tools button')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[1] < 44)""")
+            assert small == [], "every icon in a turn's head is a 44 px target: %s" % small
+            assert pg.locator(".fw-play").count() == 0, "no Play button beside a reply: read aloud is in the tap actions"
             snap(pg, "thumbs-%d" % width)
             pg.close()
 
@@ -810,7 +809,7 @@ try:
         sans_free(pg, "voice player")
         assert door_v.state()["audio"] >= 1, "the gateway audio socket was opened by the voice toggle"
         pg.wait_for_selector(".nodi-turn[data-turn='27']:not([data-state='open'])")
-        pg.locator(".nodi-turn[data-turn='26'] .fw-output-play [data-action='play']").click()
+        read_aloud(pg, 26)
         pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
         until(pg, "['loading','playing','idle'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
         assert pg.evaluate("window.localStorage.length + window.sessionStorage.length") == 0 or not pg.evaluate("Object.keys(window.localStorage).concat(Object.keys(window.sessionStorage)).some(k => /voice|hands/i.test(k))"), "voice and hands-free are never stored"
@@ -821,8 +820,12 @@ try:
         door_h = door(12)
         attend(pg, door_h, MAIN)
         toggle_hands(pg)
-        until(pg, "!document.querySelector('.fw-output-play') && [...document.querySelectorAll('.nodi-turn-head [data-action=play]')].every((b) => b.disabled)", 10000)
-        assert hands_pressed(pg) == "true", "hands-free is on, and read-aloud's Play waits for it"
+        assert hands_pressed(pg) == "true"
+        reply = pg.locator(".nodi-turn[data-turn='26'] .nodi-prose[data-settled]").last
+        reply.scroll_into_view_if_needed()
+        reply.click(position={"x": 4, "y": 4})
+        until(pg, "!!document.querySelector('.fw-msg-act[data-action=read]') && document.querySelector('.fw-msg-act[data-action=read]').disabled", 10000)
+        pg.keyboard.press("Escape")
         toggle_hands(pg)
         assert hands_pressed(pg) == "false"
         pg.goto("about:blank")
@@ -835,7 +838,7 @@ try:
         attend(pg, say_door, MAIN, 5)
         pg.wait_for_selector(".nodi-turn[data-turn='5']")
         assert voice_pressed(pg) == "false", "voice is off while Play asks the gateway to speak"
-        pg.locator(".nodi-turn[data-turn='5'] .fw-output-play [data-action='play']").click()
+        read_aloud(pg, 5)
         for _ in range(600):
             if say_door.state()["asked"] == [5]:
                 break
@@ -844,7 +847,7 @@ try:
         until(pg, "(() => { const v = document.querySelector(\".nodi-turn[data-turn='5'] .voce\"); return !!v && ['live','draining','idle','playing'].includes(v.dataset.state); })()", 10000)
         assert pg.locator(".voce[data-state='expired']").count() == 0
         assert say_door.state()["audio"] >= 1, "the gateway socket opened for the ask"
-        pg.locator(".nodi-turn[data-turn='6'] .fw-output-play [data-action='play']").click()
+        read_aloud(pg, 6)
         for _ in range(600):
             if say_door.state()["asked"] == [5, 6]:
                 break
@@ -866,17 +869,17 @@ try:
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
             attend(pg, inline_door, MAIN)
             assert pg.locator(".fw-inline, [data-action='retranscribe'], .fw-mic, .fw-dictate").count() == 0, "your message carries no buttons and nothing records"
-            out = pg.locator(".nodi-turn[data-turn='26'] .fw-output-play")
-            out.scroll_into_view_if_needed()
-            b = out.locator("[data-action='play']")
+            assert pg.locator("[data-action='play'], .fw-output-play").count() == 0, "read aloud lives in a message's tap actions, not beside it"
+            pg.locator(".nodi-turn[data-turn='26'] .nodi-said").first.click()
+            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0, "tapping a message opens no sheet"
+            reply = pg.locator(".nodi-turn[data-turn='26'] .nodi-prose[data-settled]").last
+            reply.scroll_into_view_if_needed()
+            reply.click(position={"x": 4, "y": 4})
+            b = pg.locator(".fw-msg-acts .fw-msg-act[data-action='read']")
             box = b.bounding_box()
             assert box["height"] >= 44 and box["width"] >= 44, "thumb size: %s" % box
-            assert_centred(b, "the reply's play glyph at %d" % width)
-            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0
             snap(pg, "inline-%d" % width)
-            sans_free(pg, "the play button at %d" % width)
-            pg.locator(".nodi-turn[data-turn='26'] .nodi-said").first.click()
-            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0, "tapping a message opens nothing"
+            sans_free(pg, "the read aloud glyph at %d" % width)
             b.click()
             pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
             until(pg, "['loading','playing','idle'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
@@ -1264,9 +1267,7 @@ try:
         pg.locator(".zr-input").fill("typed")
         pg.locator(".fw-picker").set_input_files([{"name": "c0de.png", "mimeType": "image/png", "buffer": bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(40))}])
         until(pg, "document.querySelectorAll('.zr-tray-item[data-status=ready]').length === 1", 10000)
-        out = pg.locator(".nodi-turn[data-turn='26'] .fw-output-play [data-action='play']")
-        out.scroll_into_view_if_needed()
-        out.click()
+        read_aloud(pg, 26)
         pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
         until(pg, "['playing','idle','expired','error','loading'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
         toggle_voice(pg)

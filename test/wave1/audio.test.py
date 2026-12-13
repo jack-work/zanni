@@ -13,7 +13,7 @@ import json
 import math
 import struct
 
-from kit import Door, Report, bundle_arg, draft, until, voice_on
+from kit import Door, Report, bundle_arg, draft, read_aloud, until, voice_on
 
 import timing
 
@@ -152,7 +152,7 @@ def main():
             def clipped(pg):
                 wav = clip(6)
                 pg.route("**/audio/key/**", lambda r: r.fulfill(status=200, body=wav, headers={"Content-Type": "audio/wav", "Accept-Ranges": "bytes"}))
-                pg.locator(".nodi-turn[data-turn='26'] .fw-output-play [data-action='play']").click()
+                read_aloud(pg, 26)
                 pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-state='playing']", timeout=5000)
                 pg.wait_for_timeout(300)
                 say(pg, "just a [plain] hello")
