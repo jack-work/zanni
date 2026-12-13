@@ -226,6 +226,7 @@
             return ask.turn !== target.turn || ask.source !== target.source ||
               ask.from !== target.from || ask.part !== target.part;
           }) : [];
+          if (target && target.source === 'input' && (!ready || !inputReady)) return;
           var frame = target ? Object.assign({ type: 'cancel' }, target) : { type: 'cancel' };
           if (sock) try { sock.send(JSON.stringify(frame)); } catch (e) {}
         }

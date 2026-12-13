@@ -155,7 +155,11 @@ async function test(name, fn) {
     }).open({ aria: 'c0ffee01'.repeat(4) }, { error: (e) => errors.push(e.code), disconnected: () => disconnected++ });
     if (row.mode === 'follow') conn.voice(true);
     else conn.prepareInput();
+    let allowed = false;
     for (const step of row.steps) {
+      const prior = sockets.flatMap((s) => s.sent).length;
+      if (step.op === 'ready') allowed = step.input === true;
+      if (step.op === 'close' || step.op === 'halt') allowed = false;
       let sock = sockets.at(-1);
       if (step.op === 'input') conn.say(7, { source: 'input', from: 0, part: step.part ?? 1 });
       if (step.op === 'reply') conn.say(7);
@@ -166,6 +170,7 @@ async function test(name, fn) {
       if (step.op === 'ready') sock.emit('message', { data: JSON.stringify({ type: 'ready', ...(Object.hasOwn(step, 'input') ? { input: step.input } : {}) }) });
       if (step.op === 'close') { sock.readyState = 3; sock.emit('close', {}); }
       if (step.op === 'clock') timers.splice(0).forEach((fn) => fn());
+      if (!allowed) assert.deepStrictEqual(sockets.flatMap((s) => s.sent).slice(prior).filter((f) => f.source === 'input'), [], 'no input selector, including cancel, before capability');
       assert.strictEqual(sockets.flatMap((s) => s.sent).filter((f) => f.type === 'say').length, step.sent, step.op);
     }
     assert.strictEqual(sockets.length, row.sockets);
