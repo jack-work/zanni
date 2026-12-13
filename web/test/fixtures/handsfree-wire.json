@@ -3204,7 +3204,7 @@
       "ws.close_code": "closecode",
       "handsfree.check.words": "int",
       "handsfree.check.late": "bool",
-      "handsfree.unsent.reason": "enum:no|late-changed|ended|muted",
+      "handsfree.unsent.reason": "enum:no|late-changed|ended|muted|send-failed",
       "handsfree.unsent.words": "int"
     }
   },

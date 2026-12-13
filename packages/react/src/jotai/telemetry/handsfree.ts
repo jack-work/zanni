@@ -39,7 +39,7 @@ export interface HandsFreeProbe {
   end(reason: StopReason): void;
 }
 
-export type UnsentReason = "no" | "late-changed" | "ended" | "muted";
+export type UnsentReason = "no" | "late-changed" | "ended" | "muted" | "send-failed";
 
 export interface ProbeClock {
   now(): number;

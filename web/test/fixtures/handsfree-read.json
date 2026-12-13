@@ -2520,6 +2520,61 @@
         ],
         "note": ""
       }
+    },
+    {
+      "name": "unsent (send-failed) before error: the words stay in the box with a plain note, nothing is resent",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "unsent",
+            "msg": 1,
+            "words": 3,
+            "reason": "send-failed"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "send",
+            "text": "refused",
+            "msg": 1,
+            "kept": "lunch at noon"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "kept": [
+          "lunch at noon"
+        ],
+        "note": "Not sent: it couldn't be handed to the figaro. The words are in the box.",
+        "sent": []
+      }
     }
   ]
 }

@@ -10,6 +10,7 @@ const UNSENT_NOTES: Record<UnsentReason, string> = {
   no: "Not sent: it did not sound finished. The words are in the box.",
   "late-changed": "Not sent: you kept talking while it was being judged. The words are in the box.",
   muted: "Not sent: it was held while muted or while a reply played. The words are in the box.",
+  "send-failed": "Not sent: it couldn't be handed to the figaro. The words are in the box.",
 };
 
 export function unsentNote(reason: unknown): string {
