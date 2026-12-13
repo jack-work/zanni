@@ -769,6 +769,7 @@
             "helpOpenAtom",
             "holdSpoken",
             "imagesIn",
+            "inputSpeechReadyAtom",
             "interruptAtom",
             "isWorn",
             "keyOf",

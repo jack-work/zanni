@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import inputFixture from "./fixtures/voice-input.json";
 import { AudioSession } from "zanni-react/jotai";
 import { VoiceHub, type Played, type SpokenNode } from "../../packages/react/src/jotai/lib/voice-hub";
 import type { SpeechHandlers, SpeechTransport, VoceApi, VoceOptions, VocePlayer } from "../../packages/react/src/jotai/audio/types";
@@ -18,6 +19,10 @@ function rig(opts: { slots?: boolean; locked?: boolean; played?: Map<string, Pla
   if (opts.slots !== false) {
     addSlot(27, 1);
     addSlot(28, 1);
+  }
+  for (const part of [0, 1]) {
+    const el = doc.createElement("div");
+    slots.set("input:27:" + part, el);
   }
   const expire: Record<number, () => void> = {};
   const created: VoceOptions[] = [];
@@ -50,7 +55,7 @@ function rig(opts: { slots?: boolean; locked?: boolean; played?: Map<string, Pla
     unlock: () => null,
   } as unknown as VoceApi;
   let handlers!: SpeechHandlers;
-  const conn = { voice: (on: boolean) => log.push("voice " + on), say: (t: number) => log.push("say " + t), cancel: () => log.push("cancel"), close: () => log.push("close") };
+  const conn = { voice: (on: boolean) => log.push("voice " + on), say: (t: number, input?: { part: number }) => log.push("say " + t + (input ? " input:0:" + input.part : "")), cancel: () => log.push("cancel"), close: () => log.push("close") };
   const transport: SpeechTransport = { open: (_c, h) => ((handlers = h), conn) };
   const session = new AudioSession({ setType: () => {} });
   const spoken: (SpokenNode | null)[] = [];
@@ -66,6 +71,7 @@ function rig(opts: { slots?: boolean; locked?: boolean; played?: Map<string, Pla
       speaking: (s) => spoken.push(s),
       slot: (t, nd) => slots.get(t + ":" + nd) ?? null,
       firstSlot: (t) => [...slots.entries()].find(([k]) => k.startsWith(t + ":"))?.[1] ?? null,
+      inputSlot: (t, part) => slots.get("input:" + t + ":" + part) ?? null,
       wait: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 2))),
       note: (t) => notes.push(t),
     },
@@ -306,3 +312,40 @@ describe("the voice hub", () => {
     expect(r.log.slice(-3)).toEqual(["cancel", "close", "p1 destroy"]);
   });
 });
+
+for (const row of inputFixture.rows) {
+  it(row.name, async () => {
+    const r = rig();
+    r.handlers().ready?.({ aria: ARIA, store: "home", ...(row.ready === null ? {} : { input: row.ready !== false }) });
+    for (const step of row.steps as { op: string; turn?: number; player?: number; source?: string; from?: number; part?: number }[]) {
+      if (step.op === "expired") {
+        r.expire[step.player!]!();
+      } else {
+        const target = { turn: step.turn!, ...(step.source ? { source: step.source as "input", from: step.from!, part: step.part! } : {}) };
+        const input = step.source ? { source: "input" as const, from: step.from as 0, part: step.part! } : undefined;
+        const key = "home/" + ARIA + ":" + target.turn + (input ? "/input-" + input.from + "-" + input.part : "") + "/out";
+        const h = r.handlers();
+        if (step.op === "replay") r.hub.replay(target.turn, input);
+        if (step.op === "disconnect") h.disconnected?.();
+        if (step.op === "start") h.start!({ aria: ARIA, ...target, node: input ? 0 : 1, key, cursor: "x", say: true, ...FMT });
+        if (step.op === "chunk") h.chunk!({ aria: ARIA, ...target, node: input ? 0 : 1, cursor: "x", offset: 0, bytes: 4, pcm: new ArrayBuffer(4) });
+        if (step.op === "end") h.end!({ aria: ARIA, ...target, key });
+        if (step.op === "stored") h.stored!({ aria: ARIA, ...target, key });
+        if (step.op === "cancel") h.cancel!({ aria: ARIA, ...target, key, why: "client" });
+        if (step.op === "error") h.error!({ aria: ARIA, ...target, code: "bad-selector", text: "refused" });
+      }
+      await settle();
+    }
+    expect(r.created.map((c) => c.audioId)).toEqual(row.keys.map((k) => k.replace("ARIA", ARIA)));
+    expect(r.log.filter((l) => l.startsWith("say "))).toEqual(row.asks);
+    if (row.labels) expect(r.created.map((c) => c.label)).toEqual(row.labels);
+    for (const event of row.events ?? []) expect(r.log).toContain(event.replace("ARIA", ARIA));
+    for (const event of row.absent ?? []) expect(r.log).not.toContain(event.replace("ARIA", ARIA));
+    if (row.noOutputHighlight) expect(r.spoken.filter(Boolean)).toEqual([]);
+    for (const mounted of row.mounts ?? []) {
+      const slot = r.slots.get(mounted.slot)!;
+      expect([...slot.children].map((el) => (el as HTMLElement).dataset.inputPart ?? null)).toEqual(mounted.parts);
+    }
+    r.hub.close();
+  });
+}

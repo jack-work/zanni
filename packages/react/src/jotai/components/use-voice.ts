@@ -4,7 +4,7 @@ import type { Played, VoiceHub } from "../lib/voice-hub";
 import { voce } from "../audio/voce";
 import { audioKeyUrl, withSession } from "../telemetry/session";
 import { traceHeaders } from "../telemetry/trace";
-import { audioSessionAtom, cancelSpeechAtom, speakingAtom, speechTransportAtom, voiceAtom, voiceControlAtom } from "../state/audio";
+import { audioSessionAtom, cancelSpeechAtom, speakingAtom, speechTransportAtom, voiceAtom, voiceControlAtom, inputSpeechReadyAtom } from "../state/audio";
 import { bootAtom } from "../state/boot";
 import { handsFreeAtom, handsFreeLive } from "../state/hands-free";
 import { composerNoteAtom, keyOf } from "../state/composer";
@@ -12,6 +12,7 @@ import type { Attended } from "../state/route";
 
 const slotQuery = (turn: number, node: number) => document.querySelector<HTMLElement>('[data-voice-slot="' + turn + ":" + node + '"]');
 const firstSlot = (turn: number) => document.querySelector<HTMLElement>('.nodi-turn[data-turn="' + turn + '"] [data-voice-slot]');
+const inputSlot = (turn: number, part: number) => document.querySelector<HTMLElement>('.nodi-turn[data-turn="' + turn + '"] .nodi-said[data-part="' + part + '"] [data-input-voice]');
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const NOTE_MS = 4000;
 const HEARD_KEY = "fw.heard";
@@ -65,6 +66,7 @@ export function useVoice({ aria, store }: Attended): void {
   const audioUrl = useAtomValue(bootAtom).audioUrl;
   const setSpeaking = useSetAtom(speakingAtom);
   const setControl = useSetAtom(voiceControlAtom);
+  const setInputReady = useSetAtom(inputSpeechReadyAtom);
   const setNote = useSetAtom(composerNoteAtom);
   const hub = useRef<VoiceHub | null>(null);
   const voice = useRef(follow);
@@ -86,6 +88,8 @@ export function useVoice({ aria, store }: Attended): void {
           speaking: (s) => setSpeaking(s ? { aria, ...s } : null),
           slot: slotQuery,
           firstSlot,
+          inputSlot,
+          inputReady: setInputReady,
           wait: pause,
           note: (text) => {
             const key = keyOf(store, aria);
@@ -99,16 +103,17 @@ export function useVoice({ aria, store }: Attended): void {
       );
       hub.current = made;
       made.voice(voice.current);
-      setControl({ replay: (turn) => made.replay(turn) });
+      setControl({ replay: (turn, input) => made.replay(turn, input), prepareInput: () => made.prepareInput() });
     });
     return () => {
       alive = false;
       hub.current?.close();
       hub.current = null;
       setControl(null);
+      setInputReady(false);
       setSpeaking(null);
     };
-  }, [aria, store, transport, session, audioUrl, setSpeaking, setControl, setNote]);
+  }, [aria, store, transport, session, audioUrl, setSpeaking, setControl, setInputReady, setNote]);
 
   useEffect(() => {
     hub.current?.voice(follow);
