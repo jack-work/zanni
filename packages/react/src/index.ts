@@ -21,7 +21,7 @@ export type { QueueListProps, QueueListRow, QueueOutcome } from "./queue-list";
 export type { PitRowProps } from "./pit-row";
 export { Pit, PIT_FLICK, PIT_HALF_MIN, PIT_PROJECT_MS, PIT_SCROLL_GUARD_MS, PIT_SETTLE_MS, PIT_SLOP, PIT_TOUCH_SLOP, pitDetents, pitDim, pitRubber, pitSettle, pitStep, pitStop } from "./pit";
 export type { PitFrame, PitProps, PitSnap } from "./pit";
-export { attachGlyph, glyphs, voiceGlyph } from "./glyphs";
+export { attachGlyph, copyGlyph, glyphs, voiceGlyph } from "./glyphs";
 export type { GlyphDoc, GlyphName } from "./glyphs";
 export { EXIT_MS, SWOOP_EASE, SWOOP_MS, SWOOP_REACH, swoop, transition, useLinger } from "./motion";
 export { reducedMotion, useMedia } from "./lib/media";

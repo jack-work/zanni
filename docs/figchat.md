@@ -412,10 +412,11 @@ The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 ## Glyph font
 
 The microphone (U+F130, `glyphs.voice`, the Voice tile), the paperclip
-(U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play button's
-speaker (U+F028, `glyphs['audio.play']`) come from a three-glyph
+(U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, the play button's
+speaker (U+F028, `glyphs['audio.play']`) and the copy pages (U+F0C5,
+zanni's `copyGlyph`, a message's Copy) come from a four-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
-952 bytes) declared as the family "Nerd Icons" and listed right
+1028 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
 subset is SIL OFL 1.1 (`OFL-symbols-nerd.txt`); the icons are Font Awesome 4 by
 Dave Gandy, CC BY 4.0, credited in `THIRD-PARTY.txt`.
