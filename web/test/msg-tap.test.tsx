@@ -38,7 +38,7 @@ function Harness({ known }: { known: boolean }) {
             <div className="nodi-prose" data-node="3" data-settled="" tabIndex={0}>
               <div className="nodi-text">
                 <p>
-                  Line one with <a href="#/c0ffee01/deadbeef">a link</a>.
+                  Line one with <a href="#/c0ffee01/deadbeef">a link</a> and <code className="inline-code">a call</code>.
                 </p>
                 <pre>
                   <code>const x = 1;</code>
