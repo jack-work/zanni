@@ -384,7 +384,16 @@ playing (idle or playing) and asks the platform for `playback`
 not touch the session. While hands-free is live it owns the type
 (play-and-record), and Voice's toggle leaves it alone.
 
-- Play on a turn replays its stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
+- Read aloud is one of a message's tap actions (`jotai/components/message-tap.tsx`):
+  a single tap on a settled reply or on his own message, or Enter or Space on
+  it when focused, swings two glyphs out of the message's bottom edge (170 ms,
+  origin on the edge): Read the reply aloud (replies of finished turns only)
+  and Copy text (the message's markdown source; the rendered text if the source
+  is not known). A second tap, a tap elsewhere, a double click or Escape closes
+  it; links, code, drags, long presses, a selection and streaming replies are
+  left alone. Targets are 44 px; the glyphs are 13 px in the muted ink, no ring.
+  There is no Play beside a reply or in the turn head.
+- Read aloud replays the turn's stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
   When that answers 404 or 410 the player is dropped and the page asks the
   gateway to speak the turn: `{type:"say", turn}` on `/audio/<aria>`, which opens
   the socket for the ask. The gateway answers `audio.start` with `say: true`
@@ -397,7 +406,7 @@ not touch the session. While hands-free is live it owns the type
   that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
 - Read-aloud and hands-free stay apart. While hands-free is on, Voice does
-  not follow live replies (hands-free speaks its own), and a turn's Play
+  not follow live replies (hands-free speaks its own), and Read aloud
   is disabled, its title saying why.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
