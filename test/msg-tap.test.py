@@ -46,6 +46,7 @@ EDGE = """(sel) => {
   const r = b.parentElement.getBoundingClientRect();
   return { edge: m.getBoundingClientRect().bottom, top: r.top, origin: cs.transformOrigin, name: cs.animationName, ms: parseFloat(cs.animationDuration) * 1000 };
 }"""
+HIT = "() => [...document.querySelectorAll('.fw-msg-acts .fw-msg-act')].map(b => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && b.contains(e); })"
 RULE = "(sel) => { const m = document.querySelector(sel); const cs = getComputedStyle(m); return { shadow: cs.boxShadow, border: cs.borderLeftWidth + ' ' + cs.borderLeftStyle }; }"
 
 
@@ -90,6 +91,9 @@ def run(p, setup):
     check(0 < size <= e["glyph_max_px"], "%s: the glyph is small, at most %d px (%s)" % (name, e["glyph_max_px"], size))
     contrast = pg.evaluate(LUM, ".fw-msg-acts .fw-msg-act")
     check(e["contrast_min"] <= contrast <= e["contrast_max"], "%s: the glyph is quiet but legible, contrast %.2f in %.1f..%.1f" % (name, contrast, e["contrast_min"], e["contrast_max"]))
+    pg.wait_for_timeout(300)
+    hits = pg.evaluate(HIT)
+    check(hits and all(hits), "%s: nothing covers the actions on the last reply, the drawer included (%s)" % (name, hits))
     rule = pg.evaluate(RULE, "[data-msg-open]")
     check(rule["shadow"] == "none" and rule["border"].startswith("0px"), "%s: no rule is drawn on the tapped reply (%s)" % (name, rule))
     if shots:
@@ -100,12 +104,14 @@ def run(p, setup):
         until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length === 0")
         until(pg, "!!document.querySelector('.voce')")
         check(pg.locator(".voce").count() >= 1, "%s: read aloud mounts the reply's player (audio sockets %d -> %d)" % (name, audio, d.state()["audio"]))
+        pg.wait_for_timeout(600)
         tap(reply)
         until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
     tap(pg.locator(".fw-msg-act[data-action='copy']"))
     pg.wait_for_timeout(200)
     copied = pg.evaluate("window.__copied")
     check(len(copied) == 1 and len(copied[0]) > 0 and "<" not in copied[0], "%s: copy writes the reply's text to the clipboard (%r)" % (name, (copied[0][:40] if copied else None)))
+    pg.wait_for_timeout(600)
     tap(reply)
     pg.wait_for_timeout(250)
     check(pg.evaluate(ACTS) == [], "%s: a second tap on the same reply closes it" % name)
