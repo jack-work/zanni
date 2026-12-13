@@ -157,8 +157,11 @@ async function test(name, fn) {
     else conn.prepareInput();
     for (const step of row.steps) {
       let sock = sockets.at(-1);
-      if (step.op === 'input') conn.say(7, { source: 'input', from: 0, part: 1 });
+      if (step.op === 'input') conn.say(7, { source: 'input', from: 0, part: step.part ?? 1 });
       if (step.op === 'reply') conn.say(7);
+      if (step.op === 'cancel') conn.cancel(step.part === undefined ? undefined : { turn: 7, source: 'input', from: 0, part: step.part });
+      if (step.op === 'halt') conn.close();
+      if (step.op === 'stale-ready') sockets[0].emit('message', { data: JSON.stringify({ type: 'ready', input: true }) });
       if (step.op === 'open') { sock.readyState = 1; sock.emit('open', {}); }
       if (step.op === 'ready') sock.emit('message', { data: JSON.stringify({ type: 'ready', ...(Object.hasOwn(step, 'input') ? { input: step.input } : {}) }) });
       if (step.op === 'close') { sock.readyState = 3; sock.emit('close', {}); }
@@ -172,7 +175,7 @@ async function test(name, fn) {
       const url = new URL(sock.url);
       assert.strictEqual(url.searchParams.get('follow'), row.mode === 'say' ? 'say' : null);
       for (const f of sock.sent.filter((f) => f.type === 'say')) {
-        assert.deepStrictEqual(f, row.reply ? { type: 'say', turn: 7 } : { type: 'say', turn: 7, source: 'input', from: 0, part: 1 });
+        assert.deepStrictEqual(f, row.reply ? { type: 'say', turn: 7 } : { type: 'say', turn: 7, source: 'input', from: 0, part: row.part ?? 1 });
         assert.ok(!Object.hasOwn(f, 'text'));
       }
     }

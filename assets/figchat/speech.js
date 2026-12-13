@@ -222,6 +222,10 @@
           asks = waiting;
         }
         function sendCancel(target) {
+          asks = target ? asks.filter(function (ask) {
+            return ask.turn !== target.turn || ask.source !== target.source ||
+              ask.from !== target.from || ask.part !== target.part;
+          }) : [];
           var frame = target ? Object.assign({ type: 'cancel' }, target) : { type: 'cancel' };
           if (sock) try { sock.send(JSON.stringify(frame)); } catch (e) {}
         }
@@ -234,10 +238,12 @@
           s.binaryType = 'arraybuffer';
           sock = s;
           s.addEventListener('open', function () {
+            if (closed || sock !== s) return;
             attempts = 0;
             flushAsks(s);
           });
           s.addEventListener('message', function (ev) {
+            if (closed || sock !== s) return;
             if (typeof ev.data === 'string') {
               var f = parseFrame(ev.data);
               if (!f) return;
@@ -319,6 +325,8 @@
           },
           close: function () {
             closed = true;
+            asks = [];
+            pending = null;
             timers.clear(timer);
             if (sock) sock.close();
             sock = null;
