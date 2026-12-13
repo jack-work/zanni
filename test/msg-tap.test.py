@@ -1,0 +1,130 @@
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playwright.sync_api import sync_playwright
+
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+
+bundle = os.path.abspath(sys.argv[1])
+fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-browser.json")))
+shots = os.environ.get("MSG_TAP_SHOTS", "")
+e = fixture["expect"]
+
+doors = []
+import atexit
+atexit.register(lambda: [d.stop() for d in doors])
+
+failures = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        failures.append(what)
+
+
+ACTS = "() => [...document.querySelectorAll('.fw-msg-acts .fw-msg-act')].map(b => b.dataset.action)"
+BOXES = "() => [...document.querySelectorAll('.fw-msg-acts .fw-msg-act')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })"
+GLYPH = "() => { const g = document.querySelector('.fw-msg-acts .fw-msg-glyph'); return g ? parseFloat(getComputedStyle(g).fontSize) : 0; }"
+LUM = """(sel) => {
+  const rgb = (s) => s.match(/[\\d.]+/g).slice(0, 3).map(Number);
+  const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const L = (s) => { const [r, g, b] = rgb(s).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const b = document.querySelector(sel);
+  let n = b, bg = 'rgba(0, 0, 0, 0)';
+  while (n && (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent')) { bg = getComputedStyle(n).backgroundColor; n = n.parentElement; }
+  const a = L(getComputedStyle(b).color), c = L(bg);
+  return (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
+}"""
+EDGE = """(sel) => {
+  const m = document.querySelector('[data-msg-open]');
+  const b = document.querySelector(sel);
+  if (!m || !b) return null;
+  const cs = getComputedStyle(b);
+  const r = b.getBoundingClientRect();
+  return { edge: m.getBoundingClientRect().bottom, top: r.top, origin: cs.transformOrigin, name: cs.animationName, ms: parseFloat(cs.animationDuration) * 1000 };
+}"""
+RULE = "(sel) => { const m = document.querySelector(sel); const cs = getComputedStyle(m); return { shadow: cs.boxShadow, border: cs.borderLeftWidth + ' ' + cs.borderLeftStyle }; }"
+
+
+def run(p, setup):
+    name = setup["name"]
+    w, h = setup["viewport"]
+    if setup["engine"] == "webkit":
+        browser = p.webkit.launch()
+        args = dict(p.devices[setup["device"]])
+        args["viewport"] = {"width": w, "height": h}
+        args["screen"] = {"width": w, "height": h}
+    else:
+        browser = p.chromium.launch(args=["--no-sandbox"])
+        args = {"viewport": {"width": w, "height": h}, "device_scale_factor": setup.get("scale", 1), "is_mobile": setup["touch"], "has_touch": setup["touch"]}
+    touch = setup.get("touch", True)
+    ctx = browser.new_context(**args)
+    ctx.set_default_timeout(HANG_MS)
+    ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
+    ctx.add_init_script("window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied.push(t); return Promise.resolve(); } } });")
+    pg = ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda x: errors.append(str(x)))
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text and "Refused to apply a stylesheet" not in m.text else None)
+    d = Door(bundle, 12)
+    doors.append(d)
+    pg.goto(d.url + "#/gluck/" + MAIN)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    until(pg, "!!document.querySelector('.nodi-prose[data-settled]') && !!document.querySelector('.nodi-said')")
+    tap = (lambda loc: loc.tap()) if touch else (lambda loc: loc.click())
+    reply = pg.locator(".nodi-prose[data-settled] .nodi-text").last
+    reply.scroll_into_view_if_needed()
+    tap(reply)
+    until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
+    swing = pg.evaluate(EDGE, ".fw-msg-acts .fw-msg-act")
+    check(swing is not None and abs(swing["top"] - swing["edge"]) <= e["edge_px"] and swing["origin"].split()[1] in ("0px", "0"), "%s: the glyphs swing out of the reply's bottom edge, origin on the edge (%s)" % (name, swing))
+    check(swing is not None and swing["name"] == "fw-msg-swing" and swing["ms"] <= e["swing_ms_max"], "%s: the swing is a snap, at most %d ms (%s)" % (name, e["swing_ms_max"], swing))
+    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+    check(pg.evaluate(ACTS) == e["reply"], "%s: a tap on a reply shows read aloud and copy (%s)" % (name, pg.evaluate(ACTS)))
+    boxes = pg.evaluate(BOXES)
+    check(boxes and all(bw >= e["target_min"] and bh >= e["target_min"] for bw, bh in boxes), "%s: every target is at least %d px (%s)" % (name, e["target_min"], boxes))
+    size = pg.evaluate(GLYPH)
+    check(0 < size <= e["glyph_max_px"], "%s: the glyph is small, at most %d px (%s)" % (name, e["glyph_max_px"], size))
+    contrast = pg.evaluate(LUM, ".fw-msg-acts .fw-msg-act")
+    check(e["contrast_min"] <= contrast <= e["contrast_max"], "%s: the glyph is quiet but legible, contrast %.2f in %.1f..%.1f" % (name, contrast, e["contrast_min"], e["contrast_max"]))
+    rule = pg.evaluate(RULE, "[data-msg-open]")
+    check(rule["shadow"] == "none" and rule["border"].startswith("0px"), "%s: no rule is drawn on the tapped reply (%s)" % (name, rule))
+    if shots:
+        pg.screenshot(path=os.path.join(shots, "%s-open.png" % name.replace(" ", "-")))
+    asked = len(d.state()["asked"])
+    tap(pg.locator(".fw-msg-act[data-action='read']"))
+    until(pg, "true")
+    pg.wait_for_timeout(400)
+    check(len(d.state()["asked"]) > asked, "%s: read aloud asks the server for that turn (%s)" % (name, d.state()["asked"]))
+    tap(reply)
+    until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
+    tap(pg.locator(".fw-msg-act[data-action='copy']"))
+    pg.wait_for_timeout(200)
+    copied = pg.evaluate("window.__copied")
+    check(len(copied) == 1 and len(copied[0]) > 0 and "<" not in copied[0], "%s: copy writes the reply's text to the clipboard (%r)" % (name, (copied[0][:40] if copied else None)))
+    tap(reply)
+    pg.wait_for_timeout(250)
+    check(pg.evaluate(ACTS) == [], "%s: a second tap on the same reply closes it" % name)
+    said = pg.locator(".nodi-said .nodi-said-text").last
+    said.scroll_into_view_if_needed()
+    tap(said)
+    until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
+    check(pg.evaluate(ACTS) == e["said"], "%s: a tap on his own message shows its actions (%s)" % (name, pg.evaluate(ACTS)))
+    tap(pg.locator(".fw-h1"))
+    pg.wait_for_timeout(250)
+    check(pg.evaluate(ACTS) == [], "%s: a tap elsewhere closes it" % name)
+    check(not errors, "%s: no page errors %s" % (name, errors))
+    browser.close()
+
+
+with sync_playwright() as p:
+    for setup in fixture["setups"]:
+        run(p, setup)
+
+if failures:
+    print("msg tap: FAILED (%d failures)" % len(failures))
+    sys.exit(1)
+print("msg tap: ok")

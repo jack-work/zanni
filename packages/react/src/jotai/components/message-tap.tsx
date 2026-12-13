@@ -112,6 +112,7 @@ export function MessageTap({ listRef, hostRef }: { listRef: RefObject<HTMLOListE
 
   useEffect(() => {
     if (!open) return;
+    open.el.setAttribute("data-msg-open", "");
     const outside = (ev: PointerEvent) => {
       const t = ev.target;
       if (t instanceof Node && (open.el.contains(t) || hostRef.current?.querySelector(".fw-msg-acts")?.contains(t))) return;
@@ -123,6 +124,7 @@ export function MessageTap({ listRef, hostRef }: { listRef: RefObject<HTMLOListE
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", key);
     return () => {
+      open.el.removeAttribute("data-msg-open");
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("keydown", key);
     };

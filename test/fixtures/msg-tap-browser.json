@@ -1,0 +1,18 @@
+{
+  "about": "A tap on a message in the real fig web shell, against the mock door. Each setup taps a settled reply and then his own message, and checks: the actions appear, the swing is anchored on the message's bottom edge, no rule is drawn, the glyphs are small and quiet but legible, every target is at least 44 px, a second tap closes, copy writes the clipboard, and read aloud asks the server for that turn.",
+  "setups": [
+    { "name": "webkit phone", "engine": "webkit", "device": "iPhone 15", "viewport": [390, 844] },
+    { "name": "chromium touch", "engine": "chromium", "viewport": [390, 844], "scale": 3, "touch": true },
+    { "name": "chromium desktop", "engine": "chromium", "viewport": [1280, 800], "scale": 1, "touch": false }
+  ],
+  "expect": {
+    "reply": ["read", "copy"],
+    "said": ["copy"],
+    "target_min": 44,
+    "glyph_max_px": 14,
+    "contrast_min": 3.0,
+    "contrast_max": 7.0,
+    "edge_px": 1.5,
+    "swing_ms_max": 200
+  }
+}
