@@ -9,6 +9,7 @@ const SKIP = "a, button, input, textarea, select, summary, label, pre, code, [ro
 export const SLOP_PX = 10;
 export const LONG_MS = 500;
 const ACK_MS = 1400;
+const CLEAR_PX = 8;
 
 export type SourceOf = (turn: number, el: HTMLElement) => string | null;
 
@@ -185,7 +186,13 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
   }, [open, hostRef]);
 
   useEffect(() => {
-    if (open?.keyboard && place) group.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+    if (!open || !place || !group.current) return;
+    const box = group.current.getBoundingClientRect();
+    const scroller = group.current.closest<HTMLElement>("[data-zr-scroll]");
+    const cover = document.querySelector<HTMLElement>(".zr-pit")?.getBoundingClientRect().top ?? window.innerHeight;
+    const floor = Math.min(window.innerHeight, cover) - CLEAR_PX;
+    if (scroller && box.bottom > floor) scroller.scrollBy({ top: box.bottom - floor });
+    if (open.keyboard) group.current.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [open, place]);
 
   useEffect(() => {
