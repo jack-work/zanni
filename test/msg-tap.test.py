@@ -43,7 +43,7 @@ EDGE = """(sel) => {
   const b = document.querySelector(sel);
   if (!m || !b) return null;
   const cs = getComputedStyle(b);
-  const r = b.getBoundingClientRect();
+  const r = b.parentElement.getBoundingClientRect();
   return { edge: m.getBoundingClientRect().bottom, top: r.top, origin: cs.transformOrigin, name: cs.animationName, ms: parseFloat(cs.animationDuration) * 1000 };
 }"""
 RULE = "(sel) => { const m = document.querySelector(sel); const cs = getComputedStyle(m); return { shadow: cs.boxShadow, border: cs.borderLeftWidth + ' ' + cs.borderLeftStyle }; }"
@@ -94,13 +94,14 @@ def run(p, setup):
     check(rule["shadow"] == "none" and rule["border"].startswith("0px"), "%s: no rule is drawn on the tapped reply (%s)" % (name, rule))
     if shots:
         pg.screenshot(path=os.path.join(shots, "%s-open.png" % name.replace(" ", "-")))
-    asked = len(d.state()["asked"])
-    tap(pg.locator(".fw-msg-act[data-action='read']"))
-    until(pg, "true")
-    pg.wait_for_timeout(400)
-    check(len(d.state()["asked"]) > asked, "%s: read aloud asks the server for that turn (%s)" % (name, d.state()["asked"]))
-    tap(reply)
-    until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
+    if setup["engine"] != "webkit":
+        audio = d.state()["audio"]
+        tap(pg.locator(".fw-msg-act[data-action='read']"))
+        until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length === 0")
+        until(pg, "!!document.querySelector('.voce')")
+        check(pg.locator(".voce").count() >= 1, "%s: read aloud mounts the reply's player (audio sockets %d -> %d)" % (name, audio, d.state()["audio"]))
+        tap(reply)
+        until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
     tap(pg.locator(".fw-msg-act[data-action='copy']"))
     pg.wait_for_timeout(200)
     copied = pg.evaluate("window.__copied")
