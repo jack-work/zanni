@@ -1460,7 +1460,7 @@
       }
     },
     {
-      "name": "c166a14b: after a send, the session waits for the reply to those words",
+      "name": "after a send, the session waits for the reply to those words",
       "steps": [
         {
           "do": "on"
@@ -1492,7 +1492,7 @@
       }
     },
     {
-      "name": "c166a14b: the wait ends with the session, so a later session never reads an old reply",
+      "name": "the wait ends with the session, so a later session never reads an old reply",
       "steps": [
         {
           "do": "on"
@@ -1528,7 +1528,7 @@
       }
     },
     {
-      "name": "c166a14b: nothing is read unless the session is waiting for a reply it sent",
+      "name": "nothing is read unless the session is waiting for a reply it sent",
       "steps": [
         {
           "do": "on"
@@ -1561,7 +1561,7 @@
       }
     },
     {
-      "name": "c166a14b: asking to read the reply ends the wait, and a second ask reads nothing",
+      "name": "asking to read the reply ends the wait, and a second ask reads nothing",
       "steps": [
         {
           "do": "on"
@@ -1610,7 +1610,7 @@
       }
     },
     {
-      "name": "11b1ca59: a chunk that lands after Stop reading is not played",
+      "name": "a chunk that lands after Stop reading is not played",
       "steps": [
         {
           "do": "on"
@@ -1684,7 +1684,7 @@
       }
     },
     {
-      "name": "34b010ee: Stop reading stops the playback at once and keeps the microphone zeroed through the tail",
+      "name": "Stop reading stops the playback at once and keeps the microphone zeroed through the tail",
       "steps": [
         {
           "do": "on"
@@ -1767,7 +1767,7 @@
       }
     },
     {
-      "name": "34b010ee: quiet comes only when the tail after Stop reading has run",
+      "name": "quiet comes only when the tail after Stop reading has run",
       "steps": [
         {
           "do": "on"
@@ -1839,7 +1839,7 @@
       }
     },
     {
-      "name": "4f645bdf: a chunk that resumes a reply in the tail takes back the tail's tick",
+      "name": "a chunk that resumes a reply in the tail takes back the tail's tick",
       "steps": [
         {
           "do": "on"
@@ -1903,7 +1903,7 @@
       }
     },
     {
-      "name": "5b60230e: Unmute while a reply plays shows Paused while reading, not listening",
+      "name": "Unmute while a reply plays shows Paused while reading, not listening",
       "steps": [
         {
           "do": "on"
@@ -1964,7 +1964,7 @@
       }
     },
     {
-      "name": "5b60230e: quiet while muted keeps the state muted",
+      "name": "quiet while muted keeps the state muted",
       "steps": [
         {
           "do": "on"
