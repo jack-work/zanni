@@ -30,13 +30,16 @@ export interface HandsFreeProbe {
   socketClose(close: CloseInfo): void;
   ready(source: string): void;
   partial(msg: number): void;
-  check(msg: number, p: number, ms: number, threshold: number): void;
+  check(msg: number, p: number, ms: number, threshold: number, words?: number, late?: boolean): void;
+  unsent(msg: number, words: number, reason: UnsentReason): void;
   sent(msg: number): void;
   cleared(msg: number): void;
   done(msg: number): void;
   failed(code: string, msg: number): void;
   end(reason: StopReason): void;
 }
+
+export type UnsentReason = "no" | "late-changed" | "ended" | "muted";
 
 export interface ProbeClock {
   now(): number;
@@ -290,7 +293,7 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
     }
   }
 
-  check(msg: number, p: number, ms: number, threshold: number): void {
+  check(msg: number, p: number, ms: number, threshold: number, words?: number, late?: boolean): void {
     const t = this.ensureTurn(msg);
     if (!t) return;
     t.decideMs = Math.round(ms);
@@ -298,7 +301,18 @@ export class OtlpHandsFreeProbe implements HandsFreeProbe {
       "handsfree.decision": p >= threshold ? "send" : "wait",
       "handsfree.decide_ms": Math.round(ms),
       "handsfree.p": Math.max(0, Math.min(1000, Math.round(p * 1000))),
+      ...(typeof words === "number" && Number.isInteger(words) && words >= 0 ? { "handsfree.check.words": Math.min(100000, words) } : {}),
+      ...(late === true ? { "handsfree.check.late": true } : {}),
     });
+  }
+
+  unsent(msg: number, words: number, reason: UnsentReason): void {
+    if (!this.ids) return;
+    this.log("INFO", "handsfree.unsent", {
+      "handsfree.unsent.reason": reason,
+      "handsfree.unsent.words": Math.max(0, Math.min(100000, Math.round(words))),
+    });
+    void msg;
   }
 
   sent(msg: number): void {
@@ -404,6 +418,7 @@ export const NO_PROBE: HandsFreeProbe = {
   ready() {},
   partial() {},
   check() {},
+  unsent() {},
   sent() {},
   cleared() {},
   done() {},
