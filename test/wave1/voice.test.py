@@ -91,7 +91,7 @@ def main():
                         pass
                     raise
                 events = pg.evaluate("window.__au")
-                says = door.state()["says"]
+                says = door.state()["asked"]
                 mounted = pg.evaluate("[...document.querySelectorAll('.voce')].map(v => v.dataset.for).filter(Boolean)")
                 ctx.close()
                 return events, says, mounted
@@ -154,7 +154,7 @@ def main():
                         say(pg, "just a [plain] hello")
                         until(pg, "(() => { const t = document.querySelector(\".nodi-turn[data-turn='27']\"); return !!t && t.dataset.state !== 'open'; })()", 40000)
                         pg.wait_for_timeout(800)
-                        rep.check(door.state()["says"] == [], "%s voice off: nothing synthesised before the tap: %s" % (engine, door.state()["says"]))
+                        rep.check(door.state()["asked"] == [], "%s voice off: nothing synthesised before the tap: %s" % (engine, door.state()["asked"]))
                         pg.locator(".nodi-turn[data-turn='27'] .fw-output-play [data-action='play']").click()
                         pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-state='idle']", timeout=30000)
                     events, says, mounted = session(engine, press, False)

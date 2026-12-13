@@ -38,7 +38,354 @@
           "English": "showing",
           "Français": "disabled"
         },
-        "transport": "native",
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "the transport getter names the native track it shows",
+      "native": [
+        {
+          "label": "English",
+          "language": "en"
+        },
+        {
+          "label": "Français",
+          "language": "fr"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        },
+        {
+          "id": "c0ffee-fr",
+          "language": "fr",
+          "label": "Français",
+          "hls": "Français"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "transport": "native"
+      }
+    },
+    {
+      "name": "an underscore language tag on the track still matches exactly",
+      "native": [
+        {
+          "label": "English",
+          "language": "en_US"
+        },
+        {
+          "label": "British",
+          "language": "en_GB"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-us",
+          "language": "en-US",
+          "label": "English",
+          "hls": "English"
+        },
+        {
+          "id": "c0ffee-gb",
+          "language": "en-GB",
+          "label": "British",
+          "hls": "British"
+        }
+      ],
+      "pick": "c0ffee-us",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "English": "showing",
+          "British": "disabled"
+        },
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a track label with stray spaces still matches its name",
+      "native": [
+        {
+          "label": "English ",
+          "language": "en"
+        },
+        {
+          "label": "English SDH",
+          "language": "en"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        },
+        {
+          "id": "c0ffee-sdh",
+          "language": "en",
+          "label": "English SDH",
+          "hls": "English SDH"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "English ": "showing",
+          "English SDH": "disabled"
+        },
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "exact needs both the language and the name",
+      "native": [
+        {
+          "label": "English",
+          "language": "fr"
+        },
+        {
+          "label": "Other",
+          "language": "en"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "Other": "showing",
+          "English": "disabled"
+        }
+      }
+    },
+    {
+      "name": "two exact matches are a tie and neither is guessed",
+      "native": [
+        {
+          "label": "English",
+          "language": "en"
+        },
+        {
+          "label": "English",
+          "language": "en"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "transport": null,
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a name match on a track with no language is taken",
+      "native": [
+        {
+          "label": "English",
+          "language": ""
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        },
+        {
+          "id": "c0ffee-fr",
+          "language": "fr",
+          "label": "Français",
+          "hls": "Français"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "English": "showing"
+        },
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a name match needs a single offer with that name",
+      "native": [
+        {
+          "label": "Main",
+          "language": ""
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "Main"
+        },
+        {
+          "id": "c0ffee-fr",
+          "language": "fr",
+          "label": "Français",
+          "hls": "Main"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "Main": "disabled"
+        },
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a base-language match is taken when it is the only one",
+      "native": [
+        {
+          "label": "Anglais",
+          "language": "en-GB"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "Anglais": "showing"
+        },
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a base-language match needs a single track",
+      "native": [
+        {
+          "label": "Anglais",
+          "language": "en-GB"
+        },
+        {
+          "label": "American",
+          "language": "en-US"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "Anglais": "disabled",
+          "American": "disabled"
+        },
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a base-language match needs a single offer",
+      "native": [
+        {
+          "label": "Anglais",
+          "language": "en-GB"
+        }
+      ],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        },
+        {
+          "id": "c0ffee-us",
+          "language": "en-US",
+          "label": "US",
+          "hls": "US"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 300
+        }
+      ],
+      "expect": {
+        "modes": {
+          "Anglais": "disabled"
+        },
         "sidecars": 0
       }
     },
@@ -138,6 +485,252 @@
         },
         "transport": "native",
         "sidecars": 0
+      }
+    },
+    {
+      "name": "no sidecar before the second is up",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": {
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "Off during the wait cancels the fallback",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 400
+        },
+        {
+          "off": true
+        },
+        {
+          "wait": 1600
+        }
+      ],
+      "expect": {
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a changed selection during the wait falls back for the new one only",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        },
+        {
+          "id": "c0ffee-fr",
+          "language": "fr",
+          "label": "Français",
+          "hls": "Français"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 400
+        },
+        {
+          "pick": "c0ffee-fr"
+        },
+        {
+          "wait": 1600
+        }
+      ],
+      "expect": {
+        "sidecars": 1,
+        "sidecarLangs": [
+          "fr"
+        ]
+      }
+    },
+    {
+      "name": "a new item during the wait cancels the fallback",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 400
+        },
+        {
+          "item": "feedface02"
+        },
+        {
+          "wait": 1600
+        }
+      ],
+      "expect": {
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "detach during the wait leaves no sidecar",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 400
+        },
+        {
+          "detach": true
+        },
+        {
+          "wait": 1600
+        }
+      ],
+      "expect": {
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "one fallback per item and offer: a native track that comes and goes does not bring a second",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 1800
+        },
+        {
+          "add": {
+            "label": "English",
+            "language": "en"
+          }
+        },
+        {
+          "wait": 400
+        },
+        {
+          "remove": "English"
+        },
+        {
+          "pick": "c0ffee-en"
+        },
+        {
+          "wait": 1800
+        }
+      ],
+      "expect": {
+        "sidecars": 0
+      }
+    },
+    {
+      "name": "a new item gets its own fallback attempt",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 1800
+        },
+        {
+          "item": "feedface02"
+        },
+        {
+          "pick": "c0ffee-en"
+        },
+        {
+          "wait": 1800
+        }
+      ],
+      "expect": {
+        "sidecars": 1,
+        "sidecarModes": [
+          "showing"
+        ]
+      }
+    },
+    {
+      "name": "a conflict turns a showing sidecar off",
+      "native": [],
+      "offers": [
+        {
+          "id": "c0ffee-en",
+          "language": "en",
+          "label": "English",
+          "hls": "English"
+        }
+      ],
+      "pick": "c0ffee-en",
+      "steps": [
+        {
+          "wait": 1800
+        },
+        {
+          "add": {
+            "label": "Director",
+            "language": "de"
+          }
+        },
+        {
+          "show": "Director"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": {
+        "sidecarModes": [
+          "disabled"
+        ],
+        "error": "native_track_conflict"
       }
     }
   ]

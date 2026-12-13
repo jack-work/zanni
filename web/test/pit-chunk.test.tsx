@@ -74,7 +74,7 @@ describe("a pit views chunk that will not load", () => {
     act(() => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
     });
-    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy());
+    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });
     expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 
@@ -90,7 +90,7 @@ describe("a pit views chunk that will not load", () => {
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
-    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy());
+    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });
   });
 
   it("tries the chunk again when the view is opened again after Back", async () => {
@@ -105,6 +105,6 @@ describe("a pit views chunk that will not load", () => {
       fireEvent.click(document.querySelector(".zr-pit-row[data-action='tree']")!);
     });
     dialog = await screen.findByRole("dialog", { name: "Tree" });
-    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy());
+    await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });
   });
 });

@@ -420,7 +420,8 @@
         ],
         "client": [
           "end"
-        ]
+        ],
+        "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again."
       }
     },
     {
@@ -517,7 +518,7 @@
       }
     },
     {
-      "name": "off hands the preview to the box without waiting for the server's done",
+      "name": "if done does not come within the drain, the words go back to the box marked as maybe sent (the gateway may still be handing them off)",
       "steps": [
         {
           "do": "on"
@@ -554,7 +555,7 @@
         "kept": [
           "half a thought"
         ],
-        "note": "",
+        "note": "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again.",
         "closed": [
           1000
         ]

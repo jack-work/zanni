@@ -146,6 +146,8 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
       return timers.length;
     },
     clearTimeout: () => {},
+    openPlayback: () => null,
+    openSay: () => new FakeSocket(),
     probe,
   };
   const hf = new HandsFree(deps);

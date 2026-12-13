@@ -837,19 +837,19 @@ try:
         assert voice_pressed(pg) == "false", "voice is off while Play asks the gateway to speak"
         pg.locator(".nodi-turn[data-turn='5'] .fw-output-play [data-action='play']").click()
         for _ in range(600):
-            if say_door.state()["says"] == [5]:
+            if say_door.state()["asked"] == [5]:
                 break
             pg.wait_for_timeout(100)
-        assert say_door.state()["says"] == [5], "a turn whose stored audio expired is asked of the gateway: %s" % say_door.state()["says"]
+        assert say_door.state()["asked"] == [5], "a turn whose stored audio expired is asked of the gateway: %s" % say_door.state()["asked"]
         until(pg, "(() => { const v = document.querySelector(\".nodi-turn[data-turn='5'] .voce\"); return !!v && ['live','draining','idle','playing'].includes(v.dataset.state); })()", 10000)
         assert pg.locator(".voce[data-state='expired']").count() == 0
         assert say_door.state()["audio"] >= 1, "the gateway socket opened for the ask"
         pg.locator(".nodi-turn[data-turn='6'] .fw-output-play [data-action='play']").click()
         for _ in range(600):
-            if say_door.state()["says"] == [5, 6]:
+            if say_door.state()["asked"] == [5, 6]:
                 break
             pg.wait_for_timeout(100)
-        assert say_door.state()["says"] == [5, 6], say_door.state()["says"]
+        assert say_door.state()["asked"] == [5, 6], say_door.state()["asked"]
         until(pg, "(() => { const v = document.querySelector(\".nodi-turn[data-turn='6'] .voce\"); return !!v && ['loading','playing','idle'].includes(v.dataset.state); })()", 10000)
         pg.wait_for_timeout(500)
         assert pg.locator(".nodi-turn[data-turn='6'] .voce[data-state='expired']").count() == 0, "the gateway said it had the audio, and Play found it"
