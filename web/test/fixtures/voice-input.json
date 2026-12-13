@@ -102,7 +102,25 @@
         "p1 end home/ARIA:27/out"
       ],
       "noOutputHighlight": true,
-      "ready": true
+      "ready": true,
+      "mounts": [
+        {
+          "slot": "27:1",
+          "parts": [
+            null
+          ]
+        },
+        {
+          "slot": "input:27:0",
+          "parts": [
+            "0"
+          ]
+        },
+        {
+          "slot": "input:27:1",
+          "parts": []
+        }
+      ]
     },
     {
       "name": "input errors do not fail a reply in the same turn",
@@ -132,7 +150,7 @@
       ],
       "asks": [],
       "events": [
-        "p2 fail"
+        "p2 destroy"
       ],
       "absent": [
         "p1 fail"
@@ -175,7 +193,7 @@
       ],
       "asks": [],
       "events": [
-        "p2 stop"
+        "p2 destroy"
       ],
       "absent": [
         "p1 stop",

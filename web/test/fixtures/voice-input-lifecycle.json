@@ -1,0 +1,173 @@
+{
+  "about": "Use the real voce player with only the platform media and audio engine mocked. Every row supplies transport events and actions, then asserts player lifetime, immutable key, exact mount slot, media pause and AudioSession ownership. A disconnected incomplete PCM player must be discarded, not retained with an empty audioId. A cached HTMLAudioElement is silenced by destroy (voce.stop only stops PCM). Reply and sibling slots must never receive a tapped input's player.",
+  "rows": [
+    {
+      "name": "incomplete input is discarded on disconnect and can replay after negotiation",
+      "steps": [
+        "start0",
+        "disconnect",
+        "ready",
+        "replay0"
+      ],
+      "created": 2,
+      "lastKey": "fixture/ARIA:27/input-0-0/out",
+      "removed": [
+        0
+      ],
+      "mounts": [
+        {
+          "player": 1,
+          "slot": "input0",
+          "part": "0"
+        }
+      ]
+    },
+    {
+      "name": "disconnect destroys cached input media, which actually calls pause",
+      "steps": [
+        "replay0",
+        "disconnect"
+      ],
+      "created": 1,
+      "removed": [
+        0
+      ],
+      "pauseMin": 1,
+      "phase": "idle"
+    },
+    {
+      "name": "closing a live input releases the AudioSession activity",
+      "steps": [
+        "start0",
+        "close"
+      ],
+      "created": 1,
+      "removed": [
+        0
+      ],
+      "phase": "idle"
+    },
+    {
+      "name": "input cancel discards cached media and allows a fresh keyed replay",
+      "steps": [
+        "replay0",
+        "cancel0",
+        "replay0"
+      ],
+      "created": 2,
+      "lastKey": "fixture/ARIA:27/input-0-0/out",
+      "removed": [
+        0
+      ],
+      "pauseMin": 1,
+      "mounts": [
+        {
+          "player": 1,
+          "slot": "input0",
+          "part": "0"
+        }
+      ]
+    },
+    {
+      "name": "input error releases its player and pending identity before replay",
+      "steps": [
+        "start0",
+        "error0",
+        "replay0"
+      ],
+      "created": 2,
+      "lastKey": "fixture/ARIA:27/input-0-0/out",
+      "removed": [
+        0
+      ],
+      "mounts": [
+        {
+          "player": 1,
+          "slot": "input0",
+          "part": "0"
+        }
+      ]
+    },
+    {
+      "name": "stopping all audio discards a live input and permits replay",
+      "steps": [
+        "start0",
+        "stopAll",
+        "replay0"
+      ],
+      "created": 2,
+      "lastKey": "fixture/ARIA:27/input-0-0/out",
+      "removed": [
+        0
+      ],
+      "mounts": [
+        {
+          "player": 1,
+          "slot": "input0",
+          "part": "0"
+        }
+      ]
+    },
+    {
+      "name": "real input and reply players mount in distinct exact slots",
+      "steps": [
+        "startReply",
+        "start0",
+        "start1"
+      ],
+      "created": 3,
+      "mounts": [
+        {
+          "player": 0,
+          "slot": "reply",
+          "part": null
+        },
+        {
+          "player": 1,
+          "slot": "input0",
+          "part": "0"
+        },
+        {
+          "player": 2,
+          "slot": "input1",
+          "part": "1"
+        }
+      ]
+    },
+    {
+      "name": "closing an input never leaves an active session even after PCM chunks",
+      "steps": [
+        "start0",
+        "chunk0",
+        "disconnect"
+      ],
+      "created": 1,
+      "removed": [
+        0
+      ],
+      "phase": "idle"
+    },
+    {
+      "name": "disconnect forgets a partial marker before keyed replay",
+      "steps": [
+        "start0",
+        "partialEnd0",
+        "disconnect",
+        "ready",
+        "replay0"
+      ],
+      "created": 2,
+      "lastKey": "fixture/ARIA:27/input-0-0/out",
+      "removed": [
+        0
+      ],
+      "mounts": [
+        {
+          "player": 1,
+          "slot": "input0",
+          "part": "0"
+        }
+      ]
+    }
+  ]
+}

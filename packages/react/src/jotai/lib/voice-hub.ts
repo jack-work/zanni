@@ -126,7 +126,7 @@ export class VoiceHub {
         disconnected: () => {
           this.inputSupported = false;
           this.deps.inputReady?.(false);
-          for (const feed of this.feeds.values()) if (feed.input) this.silence(feed);
+          for (const feed of this.feeds.values()) if (feed.input) this.discard(feed);
         },
         start: (e) => this.start(e),
         chunk: (c) => this.chunk(c),
@@ -176,6 +176,10 @@ export class VoiceHub {
   stopAll(): void {
     this.conn.cancel();
     for (const feed of this.feeds.values()) {
+      if (feed.input) {
+        this.discard(feed);
+        continue;
+      }
       this.hush(feed);
       const player = feed.player;
       if (!player) continue;
@@ -189,11 +193,7 @@ export class VoiceHub {
     this.inputSupported = false;
     this.deps.inputReady?.(false);
     this.conn.close();
-    for (const feed of this.feeds.values()) {
-      feed.cancelled = true;
-      feed.open();
-      feed.player?.destroy();
-    }
+    for (const feed of this.feeds.values()) this.discard(feed);
     this.feeds.clear();
     this.deps.speaking(null);
   }
@@ -340,6 +340,21 @@ export class VoiceHub {
     });
   }
 
+  private discard(feed: Feed): void {
+    this.hush(feed);
+    this.feeds.delete(feed.key);
+    this.said.delete(feed.key);
+    this.partial.delete(feed.key);
+    if (feed.input) {
+      const prefix = this.aria + ":" + feed.key + ":";
+      for (const key of this.deps.played.keys()) if (key.startsWith(prefix)) this.deps.played.delete(key);
+    }
+    this.deps.session.clip(this.active(feed), false);
+    const player = feed.player;
+    feed.player = null;
+    player?.destroy();
+  }
+
   private hush(feed: Feed): void {
     feed.ended = true;
     feed.cancelled = true;
@@ -357,14 +372,18 @@ export class VoiceHub {
 
   private cancelTurn(key: FeedKey): void {
     const feed = this.feeds.get(key);
-    if (feed) this.silence(feed);
+    if (feed?.input) this.discard(feed);
+    else if (feed) this.silence(feed);
   }
 
   private failTurn(key: FeedKey): void {
     const feed = this.feeds.get(key);
     if (!feed) return;
-    this.hush(feed);
-    feed.player?.fail();
+    if (feed.input) this.discard(feed);
+    else {
+      this.hush(feed);
+      feed.player?.fail();
+    }
   }
 
   private quiet(key: FeedKey): void {

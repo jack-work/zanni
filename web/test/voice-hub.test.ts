@@ -342,6 +342,10 @@ for (const row of inputFixture.rows) {
     for (const event of row.events ?? []) expect(r.log).toContain(event.replace("ARIA", ARIA));
     for (const event of row.absent ?? []) expect(r.log).not.toContain(event.replace("ARIA", ARIA));
     if (row.noOutputHighlight) expect(r.spoken.filter(Boolean)).toEqual([]);
+    for (const mounted of row.mounts ?? []) {
+      const slot = r.slots.get(mounted.slot)!;
+      expect([...slot.children].map((el) => (el as HTMLElement).dataset.inputPart ?? null)).toEqual(mounted.parts);
+    }
     r.hub.close();
   });
 }
