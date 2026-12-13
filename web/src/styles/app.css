@@ -81,10 +81,8 @@ body.fw-page {
 .fw h1:focus { outline: none; }
 
 .fw-status {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  flex: none;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -199,7 +197,6 @@ body.fw-page {
 }
 .fw-ask-detail .fw-pit-fact dt { width: 4.5rem; }
 
-.fw-status + .fw-body { margin-top: calc(var(--fw-bar) + var(--fw-top)); }
 .fw-body {
   flex: 1;
   display: flex;
