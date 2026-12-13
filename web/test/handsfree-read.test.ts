@@ -20,7 +20,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; level?: number };
+type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; sock?: number; level?: number };
 type Row = { name: string; media?: "denied" | "unsupported" | "first-denied"; capture?: "slow" | "fails" | "first-fails-late"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -153,7 +153,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
         for (let i = 0; i < (step.n ?? 1); i++) push(new Uint8Array(1280).fill(1).buffer, 0.5);
         return;
       case "say":
-        sock()?.onmessage?.({ data: JSON.stringify(step.frame) });
+        sockets[step.sock ?? 0]?.onmessage?.({ data: JSON.stringify(step.frame) });
         return;
       case "raw":
         sock()?.onmessage?.({ data: step.data });

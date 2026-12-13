@@ -1,10 +1,22 @@
 import { canRecord, micFault, type Media } from "./mic";
 import { Reader, type Playback } from "./handsfree-say";
-import { NO_PROBE, guardProbe, type CaptureInfo, type HandsFreeProbe, type StopReason } from "../telemetry/handsfree";
+import { NO_PROBE, guardProbe, type CaptureInfo, type HandsFreeProbe, type StopReason, type UnsentReason } from "../telemetry/handsfree";
 
 export const QUEUE_FRAMES = 50;
 export const READY_WAIT_MS = 10000;
 export const DRAIN_MS = 1000;
+const UNSENT_NOTES: Record<UnsentReason, string> = {
+  ended: "Not sent: you stopped before it finished. The words are in the box.",
+  no: "Not sent: it did not sound finished. The words are in the box.",
+  "late-changed": "Not sent: you kept talking while it was being judged. The words are in the box.",
+  muted: "Not sent: it was held while muted or while a reply played. The words are in the box.",
+  "send-failed": "Not sent: it couldn't be handed to the figaro. The words are in the box.",
+};
+
+export function unsentNote(reason: unknown): string {
+  return typeof reason === "string" && Object.hasOwn(UNSENT_NOTES, reason) ? UNSENT_NOTES[reason as UnsentReason] : "";
+}
+
 export const MAYBE_SENT = "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again.";
 export const STALL_MS = 1500;
 
@@ -124,7 +136,7 @@ export function handsFreeFault(code: string, text: string): string {
   }
 }
 
-type ServerFrame = { type?: unknown; maybe_sent?: unknown; msg?: unknown; text?: unknown; code?: unknown; kept?: unknown; stop?: unknown; source?: unknown; threshold?: unknown; p?: unknown; ms?: unknown };
+type ServerFrame = { type?: unknown; maybe_sent?: unknown; words?: unknown; late?: unknown; reason?: unknown; msg?: unknown; text?: unknown; code?: unknown; kept?: unknown; stop?: unknown; source?: unknown; threshold?: unknown; p?: unknown; ms?: unknown };
 
 const UNKNOWN_CAPTURE: CaptureInfo = { kind: "worklet", mime: "pcm-s16le", sampleRate: 0, contextState: "unknown", recorderState: "none" };
 
@@ -166,6 +178,7 @@ class Session {
   ready = false;
   capturing = false;
   sentUpTo = 0;
+  unsent = "";
   threshold = 0.9;
   code = "";
   ended = false;
@@ -180,6 +193,7 @@ class Session {
 export class HandsFree {
   private current: HandsFreeSnapshot;
   private session: Session | null = null;
+  private latestSession: Session | null = null;
   private readonly listeners = new Set<(s: HandsFreeSnapshot) => void>();
 
   constructor(private readonly deps: HandsFreeDeps) {
@@ -208,6 +222,7 @@ export class HandsFree {
     }
     const s = new Session(target, sink, this.deps.openAudio(), guardProbe(probe));
     this.session = s;
+    this.latestSession = s;
     const playback = this.deps.openPlayback();
     if (playback) {
       s.reader = new Reader({ playback, openSay: () => this.deps.openSay(target), setTimeout: (fn, ms) => this.deps.setTimeout(fn, ms), clearTimeout: (id) => this.deps.clearTimeout(id) }, {
@@ -377,7 +392,7 @@ export class HandsFree {
       sock.close(1000);
       if (text.trim()) s.sink.keep(text.trim());
       s.probe.end(stop);
-      if (note && !this.session && this.current.state === "off") this.patch({ note });
+      if (note && this.latestSession === s && !this.session && this.current.state === "off") this.patch({ note });
     };
     const unknown = () => (left.trim() ? MAYBE_SENT : "");
     sock.onopen = null;
@@ -396,12 +411,16 @@ export class HandsFree {
         s.probe.sent(n);
         s.sink.sent(n, text.trim());
         if (n >= msg) left = "";
+      } else if (f.type === "unsent") {
+        s.unsent = unsentNote(f.reason);
+        if (s.unsent) s.probe.unsent(n, typeof f.words === "number" ? f.words : 0, f.reason as UnsentReason);
       } else if (f.type === "done") {
         s.probe.done(n);
-        finish(text, f.maybe_sent === true && text.trim() ? MAYBE_SENT : "");
+        finish(text, f.maybe_sent === true && text.trim() ? MAYBE_SENT : text.trim() ? s.unsent : "");
       } else if (f.type === "error") {
         s.probe.failed(typeof f.code === "string" ? f.code : "", n);
-        finish(typeof f.kept === "string" ? f.kept : left, f.maybe_sent === true ? handsFreeFault("send-unknown", "") : handsFreeFault(typeof f.code === "string" ? f.code : "", text));
+        const kept = typeof f.kept === "string" ? f.kept : left;
+        finish(kept, f.maybe_sent === true ? handsFreeFault("send-unknown", "") : kept.trim() && s.unsent ? s.unsent : handsFreeFault(typeof f.code === "string" ? f.code : "", text));
       }
     };
     sock.onclose = (ev) => finish(left, unknown(), ev ?? {});
@@ -538,7 +557,11 @@ export class HandsFree {
         this.patch({ msg, preview: text, sending: false });
         return;
       case "check":
-        if (msg >= this.current.msg && typeof f.p === "number" && typeof f.ms === "number") s.probe.check(msg, f.p, f.ms, s.threshold);
+        if (msg >= this.current.msg && typeof f.p === "number" && typeof f.ms === "number") s.probe.check(msg, f.p, f.ms, s.threshold, typeof f.words === "number" ? f.words : undefined, f.late === true);
+        return;
+      case "unsent":
+        s.unsent = unsentNote(f.reason);
+        if (s.unsent) s.probe.unsent(msg, typeof f.words === "number" ? f.words : 0, f.reason as UnsentReason);
         return;
       case "sending":
         if (msg >= this.current.msg) this.patch({ sending: true });
@@ -558,13 +581,14 @@ export class HandsFree {
         return;
       case "done":
         s.probe.done(msg);
-        this.dispose("server", f.maybe_sent === true && text ? MAYBE_SENT : "", text);
+        this.dispose("server", f.maybe_sent === true && text ? MAYBE_SENT : text ? s.unsent : "", text);
         return;
       case "error": {
         const code = typeof f.code === "string" ? f.code : "";
         s.code = code || "unknown";
         s.probe.failed(code, msg);
-        this.dispose("server", f.maybe_sent === true ? handsFreeFault("send-unknown", "") : handsFreeFault(code, text), typeof f.kept === "string" ? f.kept : undefined);
+        const kept = typeof f.kept === "string" ? f.kept : undefined;
+        this.dispose("server", f.maybe_sent === true ? handsFreeFault("send-unknown", "") : kept && s.unsent ? s.unsent : handsFreeFault(code, text), kept);
         return;
       }
     }

@@ -2937,6 +2937,109 @@
       "expect": {
         "state": "listening"
       }
+    },
+    {
+      "name": "telemetry: a check carries the settled word count and lateness",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "check",
+            "msg": 1,
+            "p": 0.2,
+            "ms": 620,
+            "words": 3,
+            "late": true
+          }
+        }
+      ],
+      "expect": {
+        "attrs": {
+          "handsfree.decide": {
+            "handsfree.decision": "wait",
+            "handsfree.decide_ms": 620,
+            "handsfree.p": 200,
+            "handsfree.check.words": 3,
+            "handsfree.check.late": true
+          }
+        }
+      }
+    },
+    {
+      "name": "telemetry: unsent logs its reason and word count, never the words",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "unsent",
+            "msg": 1,
+            "words": 3,
+            "reason": "no"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "done",
+            "msg": 1,
+            "text": "lunch at noon"
+          }
+        }
+      ],
+      "expect": {
+        "attrs": {
+          "handsfree.unsent": {
+            "handsfree.unsent.reason": "no",
+            "handsfree.unsent.words": 3
+          }
+        }
+      }
     }
   ],
   "urls": [
@@ -2956,7 +3059,7 @@
     }
   ],
   "allowed": {
-    "about": "The closed set the client may send (captains-log 2026/12/12/fig-telemetry-ingest.md, round 1): per event (a log body, or span: and a span name) the keys besides common, and each key's shape. Every record every row posts is checked against it.",
+    "about": "The closed set the client may send (captains-log 2026/12/12/fig-telemetry-ingest.md, round 1): per event (a log body, or span: and a span name) the keys besides common, and each key's shape. Every record every row posts is checked against it. 12-13: handsfree.decide gains handsfree.check.words and handsfree.check.late; handsfree.unsent carries handsfree.unsent.reason and handsfree.unsent.words (contract amendment 12-13; proposed to figscope's closed table).",
     "common": [
       "figchat.session",
       "handsfree.session",
@@ -3013,7 +3116,9 @@
       "handsfree.decide": [
         "handsfree.decision",
         "handsfree.p",
-        "handsfree.decide_ms"
+        "handsfree.decide_ms",
+        "handsfree.check.words",
+        "handsfree.check.late"
       ],
       "handsfree.sent": [
         "figaro.aria",
@@ -3053,6 +3158,10 @@
         "handsfree.ttfp_ms",
         "handsfree.decide_ms",
         "handsfree.send_ms"
+      ],
+      "handsfree.unsent": [
+        "handsfree.unsent.reason",
+        "handsfree.unsent.words"
       ]
     },
     "shapes": {
@@ -3092,7 +3201,11 @@
       "handsfree.attempt": "int",
       "handsfree.sample_rate": "int",
       "handsfree.p": "permille",
-      "ws.close_code": "closecode"
+      "ws.close_code": "closecode",
+      "handsfree.check.words": "int",
+      "handsfree.check.late": "bool",
+      "handsfree.unsent.reason": "enum:no|late-changed|ended|muted|send-failed",
+      "handsfree.unsent.words": "int"
     }
   },
   "uas": [
