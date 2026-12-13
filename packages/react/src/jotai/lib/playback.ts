@@ -47,6 +47,13 @@ export function openPlayback(): Playback | null {
       tone.connect(gain);
       gain.connect(ctx.destination);
       play(tone, at, at + 120);
+      return () => {
+        try {
+          tone.stop();
+        } catch {
+          return;
+        }
+      };
     },
     stop() {
       for (const node of live) {

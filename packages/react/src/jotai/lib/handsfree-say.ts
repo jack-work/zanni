@@ -10,7 +10,7 @@ export interface Playback {
   readonly outputLatencyMs: number;
   now(): number;
   schedule(pcm: ArrayBuffer, rate: number, at: number): number;
-  tick(at: number): void;
+  tick(at: number): () => void;
   stop(): void;
   close(): void;
 }
@@ -37,6 +37,7 @@ export class Reader {
   private sayDone = true;
   private speaking = false;
   private inTail = false;
+  private cancelTick: () => void = () => {};
   private tailStart = 0;
   private tailLevel = 0;
   private clipped = 0;
@@ -181,7 +182,7 @@ export class Reader {
   }
 
   private chunk(pcm: ArrayBuffer): void {
-    if (this.sayDone && !this.speaking) return;
+    if (this.sayDone) return;
     const now = this.deps.playback.now();
     if (this.inTail) this.abortTail();
     if (!this.speaking) {
@@ -203,12 +204,14 @@ export class Reader {
     this.tailStart = this.deps.playback.now();
     this.tailLevel = Math.max(this.lastLevel, this.floor);
     this.clipped = 0;
-    this.deps.playback.tick(this.tailStart + this.tailMs - TICK_MS);
+    this.cancelTick = this.deps.playback.tick(this.tailStart + this.tailMs - TICK_MS);
     this.later(() => this.endTail(), this.tailMs);
   }
 
   private abortTail(): void {
     this.inTail = false;
+    this.cancelTick();
+    this.cancelTick = () => {};
   }
 
   private endTail(): void {

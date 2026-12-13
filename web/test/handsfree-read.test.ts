@@ -51,6 +51,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
   const timers: { fn: () => void; ms: number; due: number; gone: boolean }[] = [];
   const says: FakeSocket[] = [];
   const play = { ticks: [] as number[], scheduled: 0, stops: 0, closes: 0 };
+  let tickCancels = 0;
   const sent: [number, string][] = [];
   const kept: string[] = [];
   let push: (pcm: ArrayBuffer, level: number) => void = () => {};
@@ -99,7 +100,10 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
         play.scheduled++;
         return at + (pcm.byteLength / 2 / rate) * 1000;
       },
-      tick: (at) => play.ticks.push(Math.round(at)),
+      tick: (at) => {
+        play.ticks.push(Math.round(at));
+        return () => tickCancels++;
+      },
       stop: () => play.stops++,
       close: () => play.closes++,
     }),
@@ -279,6 +283,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       zeroFrames: (s?.sent ?? []).filter((x): x is ArrayBuffer => typeof x !== "string").filter((b) => new Uint8Array(b).every((v) => v === 0)).length,
       sending: snap.sending,
       awaiting: snap.awaiting,
+      tickCancels,
       tailMs: snap.tailMs,
       order,
       audio: lastAudio().state,
