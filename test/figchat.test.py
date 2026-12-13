@@ -876,6 +876,8 @@ try:
             reply.scroll_into_view_if_needed()
             reply.click(position={"x": 4, "y": 4})
             b = pg.locator(".fw-msg-acts .fw-msg-act[data-action='read']")
+            b.wait_for()
+            pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
             box = b.bounding_box()
             assert box["height"] >= 44 and box["width"] >= 44, "thumb size: %s" % box
             snap(pg, "inline-%d" % width)
