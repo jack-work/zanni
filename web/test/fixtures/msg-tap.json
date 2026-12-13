@@ -409,6 +409,14 @@
       ],
       "executed": 1,
       "ack": "Could not copy"
+    },
+    {
+      "name": "inline code outside a pre keeps its tap",
+      "on": ".inline-code",
+      "gestures": [
+        "tap"
+      ],
+      "shows": []
     }
   ]
 }
