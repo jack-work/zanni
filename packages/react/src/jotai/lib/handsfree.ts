@@ -193,6 +193,7 @@ class Session {
 export class HandsFree {
   private current: HandsFreeSnapshot;
   private session: Session | null = null;
+  private latestSession: Session | null = null;
   private readonly listeners = new Set<(s: HandsFreeSnapshot) => void>();
 
   constructor(private readonly deps: HandsFreeDeps) {
@@ -221,6 +222,7 @@ export class HandsFree {
     }
     const s = new Session(target, sink, this.deps.openAudio(), guardProbe(probe));
     this.session = s;
+    this.latestSession = s;
     const playback = this.deps.openPlayback();
     if (playback) {
       s.reader = new Reader({ playback, openSay: () => this.deps.openSay(target), setTimeout: (fn, ms) => this.deps.setTimeout(fn, ms), clearTimeout: (id) => this.deps.clearTimeout(id) }, {
@@ -390,7 +392,7 @@ export class HandsFree {
       sock.close(1000);
       if (text.trim()) s.sink.keep(text.trim());
       s.probe.end(stop);
-      if (note && !this.session && this.current.state === "off") this.patch({ note });
+      if (note && this.latestSession === s && !this.session && this.current.state === "off") this.patch({ note });
     };
     const unknown = () => (left.trim() ? MAYBE_SENT : "");
     sock.onopen = null;
@@ -417,7 +419,8 @@ export class HandsFree {
         finish(text, f.maybe_sent === true && text.trim() ? MAYBE_SENT : text.trim() ? s.unsent : "");
       } else if (f.type === "error") {
         s.probe.failed(typeof f.code === "string" ? f.code : "", n);
-        finish(typeof f.kept === "string" ? f.kept : left, f.maybe_sent === true ? handsFreeFault("send-unknown", "") : handsFreeFault(typeof f.code === "string" ? f.code : "", text));
+        const kept = typeof f.kept === "string" ? f.kept : left;
+        finish(kept, f.maybe_sent === true ? handsFreeFault("send-unknown", "") : kept.trim() && s.unsent ? s.unsent : handsFreeFault(typeof f.code === "string" ? f.code : "", text));
       }
     };
     sock.onclose = (ev) => finish(left, unknown(), ev ?? {});

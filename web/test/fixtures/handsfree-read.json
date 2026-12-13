@@ -2575,6 +2575,178 @@
         "note": "Not sent: it couldn't be handed to the figaro. The words are in the box.",
         "sent": []
       }
+    },
+    {
+      "name": "drain error keeps the unsent reason ahead of the generic error",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "unsent",
+            "msg": 1,
+            "words": 3,
+            "reason": "ended"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "failed",
+            "kept": "lunch at noon",
+            "maybe_sent": false
+          }
+        }
+      ],
+      "expect": {
+        "kept": [
+          "lunch at noon"
+        ],
+        "note": "Not sent: you stopped before it finished. The words are in the box."
+      }
+    },
+    {
+      "name": "drain error keeps maybe-sent ahead of unsent",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "unsent",
+            "msg": 1,
+            "words": 3,
+            "reason": "ended"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "failed",
+            "kept": "lunch at noon",
+            "maybe_sent": true
+          }
+        }
+      ],
+      "expect": {
+        "kept": [
+          "lunch at noon"
+        ],
+        "note": "This may have been sent. Check the transcript before sending it again."
+      }
+    },
+    {
+      "name": "an old drain cannot overwrite the note of a newer session that already ended",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "lunch at noon"
+          }
+        },
+        {
+          "do": "off"
+        },
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "error",
+            "code": "disabled",
+            "text": "off"
+          }
+        },
+        {
+          "do": "say",
+          "sock": 0,
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "old",
+            "kept": "lunch at noon"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "note": "Hands-free is switched off on the server for now. Try again later."
+      }
     }
   ]
 }
