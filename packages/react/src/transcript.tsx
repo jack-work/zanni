@@ -13,6 +13,7 @@ export interface TranscriptHooks {
   actions?: (turn: number, playable: boolean) => ReactNode;
   below?: (turn: number) => ReactNode;
   nameOf?: (aria: string) => string;
+  focusMessages?: boolean;
 }
 
 export const TranscriptContext = createContext<TranscriptHooks>({});
@@ -26,12 +27,13 @@ function settled(item: { settled: boolean }): { "data-settled"?: "" } {
 
 export function InputView({ input, turn }: { input: InputModel; turn: number }) {
   const first = input.parts[0];
+  const focusable = useContext(TranscriptContext).focusMessages;
   return (
     <div className="nodi-input" data-from={first ? first.role : "you"}>
       {input.parts.map((p, i) => {
         const when = i === 0 ? time(Number(input.at)) : "";
         return (
-          <div key={i} className="nodi-said" data-from={p.role}>
+          <div key={i} className="nodi-said" data-from={p.role} data-part={i} {...(focusable ? { tabIndex: 0, "aria-keyshortcuts": "Enter" } : {})}>
             <div className="nodi-by">
               <span className="nodi-who">
                 <Plain text={p.label} />
@@ -83,8 +85,9 @@ export const ProseView = memo(
     const state = useRef(nodi.streamState());
     const text = useHeldText(item.text, item.settled ? 0 : holdFor(item.text.length));
     const blocks = useMemo(() => nodi.stream(state.current, text, !item.settled), [text, item.settled]);
+    const focusable = useContext(TranscriptContext).focusMessages && item.settled;
     return (
-      <div className="nodi-prose" {...settled(item)} {...(speaking ? { "data-speaking": "" } : {})} {...(speaking && spokenChars !== undefined ? { "data-spoken-chars": String(spokenChars) } : {})}>
+      <div className="nodi-prose" data-node={item.node} {...(focusable ? { tabIndex: 0, "aria-keyshortcuts": "Enter" } : {})} {...settled(item)} {...(speaking ? { "data-speaking": "" } : {})} {...(speaking && spokenChars !== undefined ? { "data-spoken-chars": String(spokenChars) } : {})}>
         <div className="nodi-text">
           {blocks.map((b, i) => (
             <BlockView key={i} block={b} />

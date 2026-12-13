@@ -163,9 +163,20 @@ export function AriaView({ attended }: { attended: Attended }) {
       actions: (turn: number, playable: boolean) => <TurnActions turn={turn} playable={playable} />,
       below: (turn: number) => <InlineActions turn={turn} />,
       nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
+      focusMessages: true,
     }),
     [tree],
   );
+  const turnsNow = useRef(turns);
+  turnsNow.current = turns;
+  const sourceOf = useCallback((turn: number, el: HTMLElement): string | null => {
+    const t = turnsNow.current.find((m) => m.turn === turn);
+    if (!t) return null;
+    if (el.matches(".nodi-said")) return t.input?.parts[Number(el.dataset.part)]?.text ?? null;
+    const node = Number(el.dataset.node);
+    const item = t.items.find((i) => i.kind === "prose" && i.node === node);
+    return item && item.kind === "prose" ? item.text : null;
+  }, []);
   const gone = link === "gone" || link === "refused";
   const pitClosed = useAtomValue(pitSnapAtom) === "closed";
   const fork_of = useAtomValue(forkOfAtom);
@@ -214,7 +225,7 @@ export function AriaView({ attended }: { attended: Attended }) {
               ])}
             </ol>
           </TranscriptContext>
-          <MessageTap listRef={turnsRef} hostRef={paneRef} />
+          <MessageTap listRef={turnsRef} hostRef={paneRef} sourceOf={sourceOf} />
           {note && <p className="fw-note">{note}</p>}
           {seekNote && (
             <p className="fw-note" role="status">

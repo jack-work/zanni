@@ -5,15 +5,19 @@ import { replayAtom } from "../state/audio";
 import { handsFreeAtom, handsFreeLive } from "../state/hands-free";
 
 export const MESSAGE = ".nodi-prose, .nodi-said";
-const SKIP = "a, button, input, textarea, select, summary, label, [role=button], [contenteditable], .nodi-turn-head, .nodi-voice, .fw-msg-acts";
+const SKIP = "a, button, input, textarea, select, summary, label, pre, code, [role=button], [contenteditable], .nodi-turn-head, .nodi-voice, .fw-msg-acts";
 export const SLOP_PX = 10;
 export const LONG_MS = 500;
 const ACK_MS = 1400;
+
+export type SourceOf = (turn: number, el: HTMLElement) => string | null;
 
 interface Open {
   readonly el: HTMLElement;
   readonly turn: number;
   readonly reply: boolean;
+  readonly running: boolean;
+  readonly keyboard: boolean;
 }
 
 interface Down {
@@ -74,19 +78,32 @@ function selectionIn(list: HTMLElement): boolean {
   return list.contains(sel.anchorNode) || list.contains(sel.focusNode);
 }
 
-function turnOf(el: HTMLElement): number {
-  return Number(el.closest<HTMLElement>(".nodi-turn")?.dataset.turn ?? NaN);
+function openOf(el: HTMLElement, keyboard: boolean): Open {
+  const turnEl = el.closest<HTMLElement>(".nodi-turn");
+  return {
+    el,
+    turn: Number(turnEl?.dataset.turn ?? NaN),
+    reply: el.matches(".nodi-prose"),
+    running: turnEl?.dataset.state === "open",
+    keyboard,
+  };
 }
 
-export function MessageTap({ listRef, hostRef }: { listRef: RefObject<HTMLOListElement | null>; hostRef: RefObject<HTMLElement | null> }) {
+export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<HTMLOListElement | null>; hostRef: RefObject<HTMLElement | null>; sourceOf?: SourceOf }) {
   const [open, setOpen] = useState<Open | null>(null);
   const [place, setPlace] = useState<{ top: number; right: number } | null>(null);
   const [ack, setAck] = useState("");
   const down = useRef<Down | null>(null);
+  const group = useRef<HTMLDivElement | null>(null);
   const replay = useSetAtom(replayAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
 
-  const close = useCallback(() => setOpen(null), []);
+  const close = useCallback((refocus: boolean) => {
+    setOpen((now) => {
+      if (refocus && now) now.el.focus({ preventScroll: true });
+      return null;
+    });
+  }, []);
 
   useEffect(() => {
     const list = listRef.current;
@@ -95,40 +112,55 @@ export function MessageTap({ listRef, hostRef }: { listRef: RefObject<HTMLOListE
       down.current = ev.isPrimary && ev.button === 0 ? { x: ev.clientX, y: ev.clientY, at: ev.timeStamp } : null;
     };
     const onClick = (ev: MouseEvent) => {
-      if (ev.defaultPrevented || ev.button !== 0 || ev.detail > 1) return;
+      if (ev.defaultPrevented || ev.button !== 0) return;
+      if (ev.detail > 1) {
+        setOpen(null);
+        return;
+      }
       const el = tapTarget(ev.target, list);
       if (!el) return;
       if (!isTap(down.current, ev.clientX, ev.clientY, ev.timeStamp, selectionIn(list))) return;
       down.current = null;
-      setOpen((now) => (now && now.el === el ? null : { el, turn: turnOf(el), reply: el.matches(".nodi-prose") }));
+      setOpen((now) => (now && now.el === el ? null : openOf(el, false)));
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      const el = ev.target instanceof HTMLElement && ev.target.matches(MESSAGE) ? ev.target : null;
+      if (!el || !tapTarget(el, list)) return;
+      ev.preventDefault();
+      setOpen((now) => (now && now.el === el ? null : openOf(el, true)));
     };
     list.addEventListener("pointerdown", onDown, { passive: true });
     list.addEventListener("click", onClick);
+    list.addEventListener("keydown", onKey);
     return () => {
       list.removeEventListener("pointerdown", onDown);
       list.removeEventListener("click", onClick);
+      list.removeEventListener("keydown", onKey);
     };
   }, [listRef]);
 
   useEffect(() => {
     if (!open) return;
     open.el.setAttribute("data-msg-open", "");
+    open.el.setAttribute("aria-expanded", "true");
     const outside = (ev: PointerEvent) => {
       const t = ev.target;
-      if (t instanceof Node && (open.el.contains(t) || hostRef.current?.querySelector(".fw-msg-acts")?.contains(t))) return;
+      if (t instanceof Node && (open.el.contains(t) || group.current?.contains(t))) return;
       setOpen(null);
     };
     const key = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") setOpen(null);
+      if (ev.key === "Escape") close(group.current?.contains(document.activeElement) ?? false);
     };
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", key);
     return () => {
       open.el.removeAttribute("data-msg-open");
+      open.el.removeAttribute("aria-expanded");
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("keydown", key);
     };
-  }, [open, hostRef]);
+  }, [open, close]);
 
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -153,6 +185,10 @@ export function MessageTap({ listRef, hostRef }: { listRef: RefObject<HTMLOListE
   }, [open, hostRef]);
 
   useEffect(() => {
+    if (open?.keyboard && place) group.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+  }, [open, place]);
+
+  useEffect(() => {
     if (!ack) return;
     const id = setTimeout(() => setAck(""), ACK_MS);
     return () => clearTimeout(id);
@@ -160,22 +196,24 @@ export function MessageTap({ listRef, hostRef }: { listRef: RefObject<HTMLOListE
 
   const copy = async () => {
     if (!open) return;
-    const ok = await writeClipboard(messageText(open.el));
+    const text = (Number.isFinite(open.turn) ? sourceOf?.(open.turn, open.el) : null) ?? messageText(open.el);
+    const ok = await writeClipboard(text);
     setAck(ok ? "Copied" : "Could not copy");
   };
 
   const read = () => {
     if (!open || !Number.isFinite(open.turn)) return;
     replay(open.turn);
-    close();
+    close(open.keyboard);
   };
 
+  const readable = open?.reply === true && !open.running;
   return (
     <>
       {open && place && (
-        <div className="fw-msg-acts" data-open="" style={{ top: place.top + "px", right: place.right + "px" }} role="group" aria-label="Message actions">
-          {open.reply && (
-            <button type="button" className="fw-msg-act" data-action="read" aria-label="Read aloud" title={handsFree ? "Hands-free speaks replies while it is on" : "Read aloud"} disabled={handsFree} onClick={read}>
+        <div ref={group} className="fw-msg-acts" data-open="" style={{ top: place.top + "px", right: place.right + "px" }} role="group" aria-label="Message actions">
+          {readable && (
+            <button type="button" className="fw-msg-act" data-action="read" aria-label="Read the reply aloud" title={handsFree ? "Hands-free speaks replies while it is on" : "Read the reply aloud"} disabled={handsFree} onClick={read}>
               <span className="fw-msg-glyph" aria-hidden="true">
                 {glyphs["audio.play"]}
               </span>
