@@ -25,6 +25,7 @@ function inventory(root) {
     }
   }
   visit(root);
+  assert.ok(Object.keys(result).length > 0, `immutable asset inventory is empty: ${root}`);
   return result;
 }
 
