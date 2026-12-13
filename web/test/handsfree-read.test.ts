@@ -136,7 +136,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
   const run = async (step: Step) => {
     switch (step.do) {
       case "on":
-        hf.on("home/abc", { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) });
+        hf.on("home/abc", { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) }, step.turn ?? -1);
         return;
       case "grant":
         grant();
@@ -283,6 +283,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       zeroFrames: (s?.sent ?? []).filter((x): x is ArrayBuffer => typeof x !== "string").filter((b) => new Uint8Array(b).every((v) => v === 0)).length,
       sending: snap.sending,
       awaiting: snap.awaiting,
+      replyAfter: snap.replyAfter,
       tickCancels,
       tailMs: snap.tailMs,
       order,

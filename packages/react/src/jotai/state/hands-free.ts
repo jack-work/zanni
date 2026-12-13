@@ -8,8 +8,9 @@ import { HandsFree, handsFreeSayUrl, handsFreeSocketUrl, type EndReason, type Ha
 import { bootAtom } from "./boot";
 import { draftAtom, holdSpoken, keyOf } from "./composer";
 import { attendedAtom } from "./route";
+import { turnsAtom } from "./aria";
 
-export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "" });
+export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "", replyAfter: -1 });
 export const handsFreeKeyAtom = atom("");
 export const handsFreeSentAtom = atom(0);
 const controller = atom<HandsFree | null>(null);
@@ -70,13 +71,14 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
   }
   const key = keyOf(at.store, at.aria);
   set(handsFreeKeyAtom, key);
+  const latest = get(turnsAtom(at.client, at.aria)).reduce((m, t) => Math.max(m, t.turn), -1);
   hf.on(key, {
     sent: () => set(handsFreeSentAtom, (n) => n + 1),
     keep: (text) => {
       holdSpoken(key);
       set(draftAtom(key), (draft) => (draft.trim() ? draft.replace(/\s*$/, " ") : "") + text);
     },
-  });
+  }, latest);
 });
 
 export const endHandsFreeAtom = atom(null, (get, _set, reason: EndReason) => {

@@ -1242,6 +1242,82 @@
         "end": "signed-out",
         "ends": 1
       }
+    },
+    {
+      "name": "two identical messages in a row: each reply is read once, the second after the first",
+      "script": {
+        "ready": {
+          "type": "ready",
+          "speaking": true,
+          "stop": {
+            "text": "over and out",
+            "source": "default"
+          }
+        },
+        "replyMs": 300,
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          },
+          {
+            "at": 10,
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          },
+          {
+            "at": 120,
+            "frame": {
+              "type": "partial",
+              "msg": 2,
+              "text": "read it back over and out"
+            }
+          },
+          {
+            "at": 126,
+            "frame": {
+              "type": "sent",
+              "msg": 2,
+              "text": "read it back over and out"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "sayTurns",
+          "is": [
+            27,
+            28
+          ]
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "listening"
+        }
+      ],
+      "expect": {
+        "sayTurns": [
+          27,
+          28
+        ],
+        "sent": [
+          "read it back over and out",
+          "read it back over and out"
+        ]
+      }
     }
   ]
 }

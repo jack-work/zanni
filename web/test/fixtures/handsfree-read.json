@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back.",
+  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for).",
   "rows": [
     {
       "name": "without ready.speaking the client never asks to read a reply",
@@ -2043,6 +2043,112 @@
             "clipped_ms": 0
           }
         ]
+      }
+    },
+    {
+      "name": "a reply to a turn from before the session is never read",
+      "steps": [
+        {
+          "do": "on",
+          "turn": 26
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "again"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 26
+        }
+      ],
+      "expect": {
+        "says": 0,
+        "awaiting": "again",
+        "replyAfter": 26
+      }
+    },
+    {
+      "name": "two identical messages in a row: the second reads its own reply, not the first one again",
+      "steps": [
+        {
+          "do": "on",
+          "turn": 26
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "again"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 27
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 2,
+            "text": "again"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 27
+        },
+        {
+          "do": "speak",
+          "turn": 28
+        }
+      ],
+      "expect": {
+        "sayClient": [
+          {
+            "type": "say",
+            "turn": 27
+          },
+          {
+            "type": "say",
+            "turn": 28
+          }
+        ],
+        "replyAfter": 28,
+        "awaiting": ""
       }
     }
   ]

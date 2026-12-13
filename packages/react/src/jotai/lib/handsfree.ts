@@ -28,6 +28,7 @@ export interface HandsFreeSnapshot {
   readonly sending: boolean;
   readonly tailMs: number;
   readonly awaiting: string;
+  readonly replyAfter: number;
 }
 
 export interface SocketLike {
@@ -147,7 +148,7 @@ function stopReasonOf(reason: EndReason, code: string): StopReason {
 
 const LEAVING = new Set<EndReason>(["stop", "figaro", "unmount", "signed-out", "pagehide", "hidden"]);
 
-const OFF: HandsFreeSnapshot = { state: "off", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "" };
+const OFF: HandsFreeSnapshot = { state: "off", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "", replyAfter: -1 };
 
 function stopRule(text: unknown, source: unknown): StopRule | null {
   if (typeof text !== "string" || !text.trim()) return null;
@@ -194,7 +195,7 @@ export class HandsFree {
     return () => this.listeners.delete(fn);
   }
 
-  on(target: string, sink: HandsFreeSink): void {
+  on(target: string, sink: HandsFreeSink, replyAfter = -1): void {
     if (this.current.state !== "off" || this.session) return;
     const devices = this.deps.media.devices;
     if (!devices) return;
@@ -214,7 +215,7 @@ export class HandsFree {
         quiet: (clipped) => this.quiet(s, clipped),
       });
     }
-    this.set({ ...OFF, state: "asking", msg: 1, ends: 0 });
+    this.set({ ...OFF, state: "asking", msg: 1, ends: 0, replyAfter });
     s.probe.begin(target);
     s.unwatch = this.deps.watch((reason) => this.dispose(reason));
     this.startMic(s, true);
@@ -320,8 +321,8 @@ export class HandsFree {
 
   speak(turn: number): void {
     const s = this.session;
-    if (!s || s.ended || !this.current.awaiting) return;
-    this.patch({ awaiting: "" });
+    if (!s || s.ended || !this.current.awaiting || turn <= this.current.replyAfter) return;
+    this.patch({ awaiting: "", replyAfter: turn });
     if (s.canSpeak && s.reader) s.reader.speak(turn);
   }
 

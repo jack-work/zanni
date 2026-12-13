@@ -51,16 +51,16 @@ function CommandHints({ line, why, shut, onPick, onShut, onOpen, tab, esc }: { l
   );
 }
 
-function HandsFreeReplies({ attended, awaiting }: { attended: Attended; awaiting: string }) {
+function HandsFreeReplies({ attended, awaiting, after }: { attended: Attended; awaiting: string; after: number }) {
   const { client, aria } = attended;
   const speakHands = useSetAtom(speakHandsFreeAtom);
   const turns = useAtomValue(turnsAtom(client, aria));
   useEffect(() => {
     if (!awaiting) return;
     const said = (t: (typeof turns)[number]) => (t.input?.parts ?? []).map((p) => p.text).join(" ").trim();
-    const reply = [...turns].reverse().find((t) => said(t) === awaiting.trim());
+    const reply = turns.filter((t) => t.turn > after && said(t) === awaiting.trim()).sort((a, b) => a.turn - b.turn)[0];
     if (reply) speakHands(reply.turn);
-  }, [awaiting, turns, speakHands]);
+  }, [awaiting, after, turns, speakHands]);
   return null;
 }
 
@@ -182,7 +182,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     return (
       <>
       {voice}
-      {hf.awaiting && hfKey === key && <HandsFreeReplies attended={attended} awaiting={hf.awaiting} />}
+      {hf.awaiting && hfKey === key && <HandsFreeReplies attended={attended} awaiting={hf.awaiting} after={hf.replyAfter} />}
       <ZComposer
         key="hands-free"
         className="fw-composer fw-hands-free"
