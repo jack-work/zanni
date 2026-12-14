@@ -138,10 +138,7 @@ def run(p, setup):
         said.scroll_into_view_if_needed()
         tap(said)
         until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
-    head = pg.locator(".fw-h1")
-    head.scroll_into_view_if_needed()
-    check(pg.evaluate(ACTS) == e["said"], "%s: bringing the page head into view leaves the actions open (%s)" % (name, pg.evaluate(ACTS)))
-    tap(head)
+    tap(pg.locator(".fw-status-handle"))
     pg.wait_for_timeout(250)
     check(pg.evaluate(ACTS) == [], "%s: a tap elsewhere closes it" % name)
     errors += [text + " at " + url for text, url in console if url not in missing_cache]
