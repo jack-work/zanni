@@ -134,7 +134,14 @@ def run(p, setup):
             pg.wait_for_timeout(50)
         asks = d.state()["inputAsked"][before:]
         check(len(asks) == 1 and asks[0]["text"] == source, "%s: own-message read aloud asks only for the tapped input, not its reply (%s)" % (name, [{"turn": a["turn"], "part": a["part"]} for a in asks]))
-    tap(pg.locator(".fw-h1"))
+    if pg.evaluate(ACTS) == []:
+        said.scroll_into_view_if_needed()
+        tap(said)
+        until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
+    head = pg.locator(".fw-h1")
+    head.scroll_into_view_if_needed()
+    check(pg.evaluate(ACTS) == e["said"], "%s: bringing the page head into view leaves the actions open (%s)" % (name, pg.evaluate(ACTS)))
+    tap(head)
     pg.wait_for_timeout(250)
     check(pg.evaluate(ACTS) == [], "%s: a tap elsewhere closes it" % name)
     errors += [text + " at " + url for text, url in console if url not in missing_cache]
