@@ -752,3 +752,18 @@ body.fw-page {
 .formula-demo h1 { font-size: 1.5rem; }
 .formula-demo h2 { font-size: 1rem; color: var(--z-muted); }
 .formula-demo .nodi-prose { min-width: 0; max-width: 100%; }
+
+.nodi-prose, .nodi-said { transition: margin-block-end 170ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.nodi-prose[data-msg-open], .nodi-said[data-msg-open] { margin-block-end: var(--fw-msg-row, 44px); }
+.fw-main > .fw-msg-acts {
+  height: var(--fw-msg-row, 44px);
+  overflow: clip;
+  animation: fw-msg-row 170ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@keyframes fw-msg-row {
+  from { height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nodi-prose, .nodi-said { transition: none; }
+  .fw-main > .fw-msg-acts { animation: none; }
+}
