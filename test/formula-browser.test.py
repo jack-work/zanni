@@ -83,6 +83,9 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?formula-demo=1'
 expected = sum(row['math'] for row in fixture)
 results = []
+assert 'math-katex' not in Path(site, 'index.html').read_text(), 'the first page does not preload the math chunk'
+
+
 def library_check(browser, engine):
     page = browser.new_page(viewport={'width': 390, 'height': 844})
     page.add_init_script("document.addEventListener('securitypolicyviolation', e => (window.cspErrors ??= []).push(e.violatedDirective))")
@@ -96,10 +99,12 @@ def library_check(browser, engine):
         csp: window.cspErrors ?? [],
         loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family),
         page: document.documentElement.scrollWidth,
+        ops: [...document.querySelectorAll('.nodi-math-display mo.nodi-math-op')].map(n => { const r = n.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }),
     })""")
     assert got['math'] == expected and got['csp'] == [] and failed == [], (got, failed)
     assert any('KaTeX' in family for family in got['loaded']), got
     assert got['page'] <= 390, got
+    assert len(got['ops']) >= 2 and all(w >= 8 and h >= 10 for w, h in got['ops']), got['ops']
     page.close()
     return {'engine': engine, 'library': version, 'math': got['math'], 'fonts': sorted(set(got['loaded']))}
 
@@ -112,6 +117,8 @@ with sync_playwright() as p:
                 page = browser.new_page(viewport={'width': width, 'height': 844}, color_scheme=scheme)
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))
+                requested = []
+                page.on('request', lambda r: requested.append(r.url))
                 page.add_init_script("document.addEventListener('securitypolicyviolation', e => (window.cspErrors ??= []).push(e.violatedDirective))")
                 page.goto(url + '&scheme=' + scheme)
                 page.wait_for_selector('math')
@@ -126,6 +133,7 @@ with sync_playwright() as p:
                     csp: window.cspErrors ?? [],
                     annotations: [...document.querySelectorAll('math annotation')].map(n => n.textContent),
                     loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family),
+                    ops: [...document.querySelectorAll('.nodi-math-display mo.nodi-math-op')].map(n => { const r = n.getBoundingClientRect(); return [n.textContent, Math.round(r.width), Math.round(r.height)]; }),
                     fonts: [...document.styleSheets].flatMap(s => {try{return [...s.cssRules].filter(r=>r.type===5).map(r=>r.style.src)}catch{return []}})
                 })""")
                 assert got['math'] == expected, got
@@ -135,6 +143,8 @@ with sync_playwright() as p:
                 assert len(got['annotations']) == expected, got
                 assert all('data:' not in font for font in got['fonts']), got
                 assert any('KaTeX' in family for family in got['loaded']), got
+                assert len(got['ops']) >= 2 and all(w >= 8 and h >= 10 for _, w, h in got['ops']), got['ops']
+                assert any('math-katex' in u for u in requested), 'the math chunk loads once math is on the page'
                 if width == 390:
                     assert any(d['scroll'] > d['width'] for d in got['displays']), got
                 if os.environ.get('FORMULA_SHOTS'):
