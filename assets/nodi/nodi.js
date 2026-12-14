@@ -39,7 +39,7 @@
   var ITALIC = /\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)/;
   var LINK = /\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2000})\)/;
   var BARE = /(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/;
-  var MATH = /\\\(([\s\S]{1,16384}?)\\\)/;
+  var MATH = /(?<!\\)\\\(([\s\S]{1,16384}?)\\\)/;
   var INLINE = new RegExp([CODE, BOLD, ITALIC, LINK, BARE, MATH]
     .map(function (r) { return r.source; }).join('|'), 'g');
 

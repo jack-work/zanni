@@ -35,6 +35,8 @@ const reactCopies = [
 ];
 
 const expect = { react: ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'parla.css'], 'react-jotai': ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'pcm-worklet.js'] };
+expect.react.push(...fs.readdirSync(path.join(root, 'assets', 'katex', 'fonts')).sort());
+expect.react.sort();
 const bundles = {};
 for (const name of Object.keys(expect)) {
   const top = path.join(dir, name);
@@ -61,6 +63,18 @@ for (const name of Object.keys(expect)) {
     if (f.endsWith('.js') || f.endsWith('.css')) for (const [re, what] of inlineScript) if (re.test(src[f])) fail(name + '/' + f + ' carries ' + what);
   }
   if (name === 'react') {
+    if (/data:font\//.test(src['index.css'])) fail('react CSS embeds a font forbidden by font-src self');
+    for (const match of src['index.css'].matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+      const url = match[1];
+      if (!/^\.\/KaTeX_[A-Za-z0-9-]+\.woff2$/.test(url)) {
+        fail('react CSS has a font URL outside its version directory: ' + url.slice(0, 100));
+      } else if (!fs.existsSync(path.join(here, url))) fail('react CSS font URL does not exist: ' + url);
+    }
+    for (const font of expect.react.filter(f => f.endsWith('.woff2'))) {
+      const have = fs.readFileSync(path.join(here, font));
+      const want = fs.readFileSync(path.join(root, 'assets', 'katex', 'fonts', font));
+      if (!have.equals(want)) fail('react/' + font + ' differs from the self-hosted font');
+    }
     if (!/\.parla-bubble\b/.test(src['parla.css'])) fail('react/parla.css does not style .parla-bubble');
     if (/\.parla\b/.test(src['index.css'])) fail('react/index.css carries parla rules and must leave them to parla.css');
   }

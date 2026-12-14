@@ -1,0 +1,5 @@
+[
+  {"name":"inline completes without replacing earlier blocks","steps":["# Stable\n\nAnswer \\(","# Stable\n\nAnswer \\(\\frac{u+1}{v}","# Stable\n\nAnswer \\(\\frac{u+1}{v}\\)","# Stable\n\nAnswer \\(\\frac{u+1}{v}\\)."],"math":[0,0,1,1]},
+  {"name":"display completes and then settles identically","steps":["# Stable\n\n\\[","# Stable\n\n\\[\n\\prod_{j=1}^{n} u_j","# Stable\n\n\\[\n\\prod_{j=1}^{n} u_j\n\\]"],"math":[0,0,1]},
+  {"name":"invalid final stays readable without a crash","steps":["# Stable\n\n\\(\\madeup","# Stable\n\n\\(\\madeup{x}\\)"],"math":[0,0]}
+]
