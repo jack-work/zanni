@@ -142,7 +142,8 @@
       }
       if (line.trim().indexOf('\\[') === 0) {
         var mathEnd = i, mathBody = line.trim().slice(2);
-        while (mathBody.indexOf('\\]') < 0 && mathEnd + 1 < lines.length && mathBody.length < 16384) {
+        while (mathBody.indexOf('\\]') < 0 && mathEnd + 1 < lines.length
+          && mathBody.length < 16384) {
           mathBody += '\n' + lines[++mathEnd];
         }
         var closeMath = mathBody.indexOf('\\]');

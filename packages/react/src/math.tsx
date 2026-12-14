@@ -14,7 +14,7 @@ export const MathFormula = memo(function MathFormula({ text, display = false }: 
         strict: "error",
         maxExpand: 200,
         maxSize: 20,
-      });
+      }).replace(/<menclose\b/g, "<mrow").replace(/<\/menclose>/g, "</mrow>");
     } catch {
       return null;
     }

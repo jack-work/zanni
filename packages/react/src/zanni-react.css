@@ -424,4 +424,4 @@
 .nodi-math .katex-display { margin: 0; }
 .nodi-math-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .nodi-math math { font-family: "KaTeX_Main", math, serif; font-size: 1.05em; }
-.nodi-math menclose[notation="box"] { border: 1px solid currentColor; padding: 0.2em; }
+.nodi-math mrow[notation="box"] { border: 1px solid currentColor; padding: 0.2em; }

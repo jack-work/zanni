@@ -11,7 +11,7 @@ for (const row of rows) {
     expect(container.querySelectorAll("math")).toHaveLength(row.math);
     expect(container.querySelectorAll(".nodi-math-scroll")).toHaveLength(row.display);
     expect(container.querySelectorAll("script, [style], a[href^='javascript:']")).toHaveLength(0);
-    if ("box" in row) expect(container.querySelector("menclose[notation='box']")).not.toBeNull();
+    if ("box" in row) expect(container.querySelector("mrow[notation='box']")).not.toBeNull();
     expect(row.source).toBe(rows.find(r => r.name === row.name)!.source);
   });
 }
