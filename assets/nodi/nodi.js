@@ -152,6 +152,14 @@
           i = mathEnd + 1;
           continue;
         }
+        if (live) {
+          for (var k = i; k <= mathEnd; k++) {
+            if (!para.length) paraAt = k;
+            para.push(lines[k]);
+          }
+          i = mathEnd + 1;
+          continue;
+        }
       }
       if (!line.trim()) { flush(); i++; continue; }
       if ((m = HEADING.exec(line)) && !BREAKS.test(tb = headText(line.slice(m[0].length)))) {
