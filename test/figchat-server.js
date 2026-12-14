@@ -104,6 +104,17 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (url.pathname === '/__handsfree/emit' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const ok = !!handsfreeLive;
+      if (ok) handsfreeLive(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      res.writeHead(ok ? 200 : 409, { 'Content-Type': 'application/json' });
+      res.end('{}');
+    });
+    return;
+  }
   if (url.pathname === '/__reply' && req.method === 'POST') {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -286,6 +297,7 @@ const HANDSFREE_DEFAULT = {
   ]
 };
 let handsfreeScript = HANDSFREE_DEFAULT;
+let handsfreeLive = null;
 
 function handsFree(req, socket, url) {
   const script = handsfreeScript;
@@ -309,6 +321,7 @@ function handsFree(req, socket, url) {
     }
     send(f);
   };
+  handsfreeLive = emit;
   send(script.ready);
   reader(socket, (text) => {
     let m;

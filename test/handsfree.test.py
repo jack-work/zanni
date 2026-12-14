@@ -163,6 +163,9 @@ def step(pg, door, s, touch, setup, row):
         sel = {"stop": '.zr-composer [aria-label="Stop hands-free"]', "clear": '.zr-composer [aria-label="Clear"]', "stopreading": '.zr-composer [aria-label="Stop reading"]', "mute": '.zr-composer [aria-label="Mute"]', "unmute": '.zr-composer [aria-label="Unmute"]'}[s["what"]]
         (pg.tap if touch else pg.click)(sel)
         return True
+    if s["do"] == "emit":
+        post(door, "/__handsfree/emit", s["frame"])
+        return True
     if s["do"] == "mark":
         runs = door.state()["handsfree"]
         MARK["frames"] = runs[-1]["frames"] if runs else 0
