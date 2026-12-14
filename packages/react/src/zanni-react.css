@@ -408,3 +408,20 @@
 .zr-shell-chrome[data-narrow] .zr-bar-fold[data-open] { display: flex; flex-direction: column; align-items: flex-start; flex-wrap: wrap; position: absolute; top: calc(100% + 4px); right: var(--z-space-3, 8px); z-index: 1; min-width: 220px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 60px); overflow: auto; padding: var(--z-space-4, 12px); background: var(--z-ground); border: 1px solid var(--z-line); box-shadow: 4px 4px 0 color-mix(in srgb, var(--z-ink) 25%, transparent); }
 .zr-shell-chrome[data-narrow] .zr-bar-fold > .zr-bar-slot { flex-wrap: wrap; }
 .zr-shell-chrome[data-narrow] .zr-shell-main::before { content: ""; display: block; height: var(--proscenio-pad, 0px); }
+
+.nodi-math-scroll {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin-block: 1em;
+  padding-block: 0.2em;
+  overscroll-behavior-inline: contain;
+}
+.nodi-math-display { display: block; width: max-content; min-width: 100%; }
+.nodi-math .katex { color: inherit; }
+.nodi-math .katex-display { margin: 0; }
+.nodi-math-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.nodi-math math { font-family: "KaTeX_Main", math, serif; font-size: 1.05em; }
+.nodi-math menclose[notation="box"] { border: 1px solid currentColor; padding: 0.2em; }
