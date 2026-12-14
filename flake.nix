@@ -217,6 +217,7 @@
         });
 
         packages.tree-demo = self.lib.mkTreeSite { inherit pkgs; data = ./web/tree/fixture.json; asOf = 2026; name = "tree-demo"; };
+        packages.tree-demo-trees = self.lib.mkTreeSite { inherit pkgs; data = ./web/tree/fixture.json; asOf = 2026; trees = "quillfeather"; name = "tree-demo-trees"; };
 
         checks.tree-site =
           let
@@ -235,7 +236,9 @@
               timeout 600 python3 -u ${./test/tree.test.py} ${site} ${./test/fixtures/tree-browser.json} ${./assets/v2/tokens/theme/tree.tokens.json} 2>&1 | tee $TMPDIR/browser.log
             env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
               timeout 600 python3 -u ${./test/tree-edit.test.py} ${site} ${./test/fixtures/tree-edit-browser.json} 2>&1 | tee $TMPDIR/edit.log
-            cat $TMPDIR/node.log $TMPDIR/browser.log $TMPDIR/edit.log > $out
+            env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+              timeout 600 python3 -u ${./test/tree-trees.test.py} ${self.packages.${system}.tree-demo-trees} ${./test/fixtures/tree-trees-browser.json} ${./web/tree/fixture.json} 2>&1 | tee $TMPDIR/trees.log
+            cat $TMPDIR/node.log $TMPDIR/browser.log $TMPDIR/edit.log $TMPDIR/trees.log > $out
           '';
 
         checks.asks-page = pkgs.runCommand "zanni-asks-page-check" {

@@ -1,0 +1,601 @@
+{
+ "about": "The tree menu in real browsers against a page built with --trees quillfeather and a local tree list (contract v1 with its 12-14 amendment, 2026/12/14/tree-multi-garage-design.md): the trees served (bodies invented; 'fixture' is the invented page fixture), per row the server's behaviour, the URL opened, the steps, and what the page must show. Synthetic data only. 'fixture' bodies are projected to the contract's body allowlist; 'huge' is an invented body past the 5 MiB cap, sent without a length. engineNoise names the one message WebKit itself reports when it refuses a redirect; the page catches the refusal. delay: seconds the server waits before answering that tree. setups on a row limits it to those setups. session: sessionStorage set before the page loads. uneditable: the list marks the page's tree not editable.",
+ "setups": [
+  {
+   "name": "chromium phone",
+   "engine": "chromium",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "touch": true
+  },
+  {
+   "name": "webkit phone",
+   "engine": "webkit",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "touch": true
+  },
+  {
+   "name": "chromium desktop",
+   "engine": "chromium",
+   "viewport": {
+    "width": 1280,
+    "height": 800
+   },
+   "touch": false
+  }
+ ],
+ "trees": [
+  {
+   "id": "quillfeather",
+   "label": "Quillfeather",
+   "body": "fixture",
+   "editable": true,
+   "privacy": "living-detail"
+  },
+  {
+   "id": "ashgrove",
+   "label": "Ashgrove",
+   "body": {
+    "version": 1,
+    "people": [
+     {
+      "id": "orrin",
+      "name": "Orrin Ashgrove",
+      "given": "Orrin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "tamsin",
+      "name": "Tamsin Wexley",
+      "given": "Tamsin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "pell",
+      "name": "Pell Ashgrove",
+      "given": "Pell",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "idony",
+      "name": "Idony Ashgrove",
+      "given": "Idony",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "corwen",
+      "name": "Corwen Ashgrove",
+      "given": "Corwen",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "a1",
+      "partners": [
+       "orrin",
+       "tamsin"
+      ],
+      "children": [
+       "pell",
+       "idony"
+      ]
+     },
+     {
+      "id": "a2",
+      "partners": [
+       "pell"
+      ],
+      "children": [
+       "corwen"
+      ]
+     }
+    ]
+   },
+   "editable": false,
+   "privacy": "names-relations"
+  },
+  {
+   "id": "broken",
+   "label": "Broken",
+   "body": {
+    "version": 1,
+    "people": [
+     {
+      "id": "orrin",
+      "name": "Orrin Ashgrove",
+      "given": "Orrin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "tamsin",
+      "name": "Tamsin Wexley",
+      "given": "Tamsin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "pell",
+      "name": "Pell Ashgrove",
+      "given": "Pell",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "idony",
+      "name": "Idony Ashgrove",
+      "given": "Idony",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "corwen",
+      "name": "Corwen Ashgrove",
+      "given": "Corwen",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "a1",
+      "partners": [
+       "orrin",
+       "tamsin"
+      ],
+      "children": [
+       "pell",
+       "idony"
+      ]
+     },
+     {
+      "id": "a2",
+      "partners": [
+       "pell"
+      ],
+      "children": [
+       "corwen"
+      ]
+     }
+    ]
+   },
+   "editable": false,
+   "privacy": "names-relations",
+   "tamper": true
+  },
+  {
+   "id": "huge",
+   "label": "Huge",
+   "body": "huge",
+   "editable": false,
+   "privacy": "names-relations"
+  },
+  {
+   "id": "slow",
+   "label": "Slow",
+   "body": {
+    "version": 1,
+    "people": [
+     {
+      "id": "orrin",
+      "name": "Orrin Ashgrove",
+      "given": "Orrin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "tamsin",
+      "name": "Tamsin Wexley",
+      "given": "Tamsin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "pell",
+      "name": "Pell Ashgrove",
+      "given": "Pell",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "idony",
+      "name": "Idony Ashgrove",
+      "given": "Idony",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "corwen",
+      "name": "Corwen Ashgrove",
+      "given": "Corwen",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "a1",
+      "partners": [
+       "orrin",
+       "tamsin"
+      ],
+      "children": [
+       "pell",
+       "idony"
+      ]
+     },
+     {
+      "id": "a2",
+      "partners": [
+       "pell"
+      ],
+      "children": [
+       "corwen"
+      ]
+     }
+    ]
+   },
+   "editable": false,
+   "privacy": "names-relations",
+   "delay": 1.5
+  }
+ ],
+ "default": "quillfeather",
+ "rows": [
+  {
+   "name": "no tree asked: the page's own inline tree, which carries fields the body allowlist refuses, shows untouched and its data is never fetched",
+   "query": "",
+   "expect": {
+    "h1": "Quillfeather",
+    "select": "quillfeather",
+    "notice": "",
+    "failed": false,
+    "fetchedData": [],
+    "notFetched": [
+     "quillfeather"
+    ]
+   }
+  },
+  {
+   "name": "picking a tree shows it, keeps it in the URL and hides edit",
+   "query": "",
+   "steps": [
+    {
+     "pick": "ashgrove"
+    }
+   ],
+   "expect": {
+    "h1": "Ashgrove",
+    "select": "ashgrove",
+    "search": "?tree=ashgrove",
+    "cards": 5,
+    "privacy": "names and relations only",
+    "readonly": true,
+    "failed": false,
+    "title": "Ashgrove",
+    "mapLabel": "Family tree of Ashgrove"
+   }
+  },
+  {
+   "name": "back returns to the page's own inline tree without fetching it",
+   "query": "",
+   "steps": [
+    {
+     "pick": "ashgrove"
+    },
+    {
+     "back": true
+    }
+   ],
+   "expect": {
+    "h1": "Quillfeather",
+    "select": "quillfeather",
+    "search": "",
+    "failed": false,
+    "notFetched": [
+     "quillfeather"
+    ]
+   }
+  },
+  {
+   "name": "a link to a tree opens it",
+   "query": "?tree=ashgrove",
+   "expect": {
+    "h1": "Ashgrove",
+    "select": "ashgrove",
+    "cards": 5,
+    "failed": false
+   }
+  },
+  {
+   "name": "an unknown tree shows the default with a notice and a corrected URL",
+   "query": "?tree=nope",
+   "expect": {
+    "h1": "Quillfeather",
+    "select": "quillfeather",
+    "search": "?tree=quillfeather",
+    "notice": "was not found",
+    "failed": false
+   }
+  },
+  {
+   "name": "a tree whose bytes miss their hash shows its error alone",
+   "query": "?tree=broken",
+   "expect": {
+    "h1": "Broken",
+    "select": "broken",
+    "failed": true,
+    "failure": "did not match its hash",
+    "mapShown": false
+   }
+  },
+  {
+   "name": "a missing tree list leaves the page's tree with a notice",
+   "query": "",
+   "index": "missing",
+   "expect": {
+    "h1": "Quillfeather",
+    "notice": "Other trees are unavailable",
+    "failed": false,
+    "menu": false
+   }
+  },
+  {
+   "name": "a list naming another origin is refused, nothing else is fetched",
+   "query": "?tree=ashgrove",
+   "index": "foreign",
+   "expect": {
+    "h1": "Quillfeather",
+    "notice": "unexpected data path",
+    "failed": false,
+    "menu": false,
+    "fetchedData": []
+   }
+  },
+  {
+   "name": "a redirected tree list is refused and leaves the page's tree",
+   "query": "",
+   "index": "redirect",
+   "expect": {
+    "h1": "Quillfeather",
+    "notice": "could not be fetched",
+    "failed": false,
+    "menu": false
+   },
+   "engineNoise": "due to access control checks"
+  },
+  {
+   "name": "a tree past the 5 MiB cap is cut off unread and shows its error alone",
+   "query": "?tree=huge",
+   "expect": {
+    "h1": "Huge",
+    "select": "huge",
+    "failed": true,
+    "failure": "is too large",
+    "mapShown": false
+   }
+  },
+  {
+   "name": "a keyboard switch keeps focus on the menu",
+   "setups": [
+    "chromium desktop"
+   ],
+   "query": "",
+   "steps": [
+    {
+     "key": "ArrowDown"
+    }
+   ],
+   "expect": {
+    "h1": "Ashgrove",
+    "selectFocused": true,
+    "failed": false
+   }
+  },
+  {
+   "name": "back while a slow tree loads leaves the page's tree, and the late answer never paints",
+   "query": "",
+   "steps": [
+    {
+     "pick": "slow",
+     "wait": 150
+    },
+    {
+     "back": true,
+     "wait": 2600
+    }
+   ],
+   "expect": {
+    "h1": "Quillfeather",
+    "select": "quillfeather",
+    "busy": false,
+    "failed": false,
+    "cards": 20
+   }
+  },
+  {
+   "name": "forward into another tree while editing closes the editor first",
+   "query": "?edit=mock&as=ada",
+   "steps": [
+    {
+     "pick": "ashgrove"
+    },
+    {
+     "back": true
+    },
+    {
+     "click": ".tree-edit-toggle"
+    },
+    {
+     "forward": true
+    }
+   ],
+   "expect": {
+    "h1": "Ashgrove",
+    "editing": false,
+    "readonly": true,
+    "cards": 5
+   }
+  },
+  {
+   "name": "a resumed edit session on a link to another tree never paints the canonical tree",
+   "query": "?edit=mock&as=ada&tree=ashgrove",
+   "session": {
+    "tree-editing": "1"
+   },
+   "expect": {
+    "h1": "Ashgrove",
+    "editing": false,
+    "cards": 5
+   }
+  },
+  {
+   "name": "after a failed tree, picking a good one hides the error",
+   "query": "?tree=broken",
+   "steps": [
+    {
+     "pick": "ashgrove"
+    }
+   ],
+   "expect": {
+    "h1": "Ashgrove",
+    "failed": false,
+    "mapShown": true
+   }
+  },
+  {
+   "name": "a page tree the list marks not editable is read-only",
+   "query": "",
+   "index": "uneditable",
+   "expect": {
+    "h1": "Quillfeather",
+    "readonly": true
+   }
+  },
+  {
+   "name": "switching drops the open card from the URL",
+   "query": "",
+   "steps": [
+    {
+     "hash": "k3"
+    },
+    {
+     "pick": "ashgrove"
+    }
+   ],
+   "expect": {
+    "h1": "Ashgrove",
+    "hash": ""
+   }
+  },
+  {
+   "name": "a link to another tree keeps its card",
+   "query": "?tree=ashgrove#k2",
+   "expect": {
+    "h1": "Ashgrove",
+    "hash": "#k2"
+   }
+  }
+ ]
+}
