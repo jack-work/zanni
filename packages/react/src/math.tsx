@@ -15,7 +15,13 @@ export function loadMath(): Promise<Katex> {
   return loading;
 }
 
-export const MATH_LIMITS = { chars: 4096, commands: 512, depth: 48, cells: 1024, output: 160_000 } as const;
+export function mathLoadState(): "idle" | "loading" | "ready" {
+  return katex !== null ? "ready" : loading !== null ? "loading" : "idle";
+}
+
+export const MATH_LIMITS = {
+  chars: 4096, commands: 512, depth: 48, cells: 1024, output: 100_000, expansions: 2048,
+} as const;
 
 const REFUSED = new RegExp("\\\\(?:" + [
   "def", "gdef", "edef", "xdef", "let", "futurelet", "global", "long",
@@ -38,22 +44,31 @@ export function mathRefusal(text: string): string | null {
   return null;
 }
 
+export function katexOptions(display: boolean) {
+  return {
+    displayMode: display,
+    output: "mathml",
+    throwOnError: true,
+    trust: false,
+    strict: "error",
+    macros: {},
+    globalGroup: false,
+    maxExpand: MATH_LIMITS.expansions,
+    maxSize: 20,
+  };
+}
+
+const LARGE_OPERATOR = /<mo>([\u2211\u220f\u2210\u222b-\u2233\u22c0-\u22c3\u2a00-\u2a0c])<\/mo>/g;
+
 export function renderMath(text: string, display: boolean): string | null {
   if (katex === null || mathRefusal(text) !== null) return null;
   try {
-    const out = katex.renderToString(text, {
-      displayMode: display,
-      output: "mathml",
-      throwOnError: true,
-      trust: false,
-      strict: "error",
-      macros: {},
-      globalGroup: false,
-      maxExpand: 200,
-      maxSize: 20,
-    });
+    const out = katex.renderToString(text, katexOptions(display));
     if (out.length > MATH_LIMITS.output) return null;
-    return out.replace(/<menclose\b/g, "<mrow").replace(/<\/menclose>/g, "</mrow>");
+    return out
+      .replace(/<menclose\b/g, "<mrow")
+      .replace(/<\/menclose>/g, "</mrow>")
+      .replace(LARGE_OPERATOR, '<mo class="nodi-math-op">$1</mo>');
   } catch {
     return null;
   }
@@ -61,17 +76,23 @@ export function renderMath(text: string, display: boolean): string | null {
 
 export const MathFormula = memo(function MathFormula({ text, display = false }: { text: string; display?: boolean }) {
   const [ready, setReady] = useState(katex !== null);
+  const [failed, setFailed] = useState(false);
   const wanted = mathRefusal(text) === null;
   useEffect(() => {
     if (ready || !wanted) return;
     let live = true;
-    void loadMath().then(() => live && setReady(true), () => undefined);
+    void loadMath().then(() => live && setReady(true), () => live && setFailed(true));
     return () => {
       live = false;
     };
   }, [ready, wanted]);
   const html = useMemo(() => (ready ? renderMath(text, display) : null), [ready, text, display]);
   const className = display ? "nodi-math nodi-math-display" : "nodi-math";
-  if (html === null) return <span className={className}>{display ? "\\[" : "\\("}{text}{display ? "\\]" : "\\)"}</span>;
-  return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  if (html !== null) return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  const pending = wanted && !ready && !failed ? " nodi-math-pending" : "";
+  return (
+    <span className={className + " nodi-math-source" + pending}>
+      {display ? "\\[" : "\\("}{text}{display ? "\\]" : "\\)"}
+    </span>
+  );
 });

@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { ProseView } from "zanni-react";
 import { MessageTap } from "zanni-react/jotai/components/message-tap";
 import katex from "../../assets/katex/katex.js";
-import { MATH_LIMITS, loadMath, mathRefusal } from "../../packages/react/src/math";
+import { MATH_LIMITS, katexOptions, loadMath, mathRefusal } from "../../packages/react/src/math";
 import rows from "./fixtures/formula-render.json";
 import streams from "./fixtures/formula-stream.json";
 
@@ -22,6 +22,15 @@ for (const row of rows) {
     expect(container.querySelectorAll(".nodi-math-scroll")).toHaveLength(row.display);
     expect(container.querySelectorAll("script, [style], a[href^='javascript:']")).toHaveLength(0);
     if ("box" in row) expect(container.querySelector("mrow[notation='box']")).not.toBeNull();
+    if ("operators" in row) {
+      const ops = [...container.querySelectorAll("mo.nodi-math-op")].map((n) => n.textContent);
+      expect(ops).toEqual(row.operators);
+    }
+    if ("overBudget" in row) {
+      const inner = /\\\(([\s\S]*)\\\)/.exec(row.source)![1]!;
+      expect(mathRefusal(inner)).toBeNull();
+      expect(katex.renderToString(inner, katexOptions(false)).length).toBeGreaterThan(MATH_LIMITS.output);
+    }
     if ("refused" in row) {
       const inner = /\\[[(]([\s\S]*)\\[\])]/.exec(row.source)![1]!;
       expect(mathRefusal(inner)).toBe(row.refused);
@@ -92,13 +101,32 @@ for (const row of streams) {
   });
 }
 
-it("a formula shows its source until the renderer has loaded, then renders in place", async () => {
+it("a message without math never loads the renderer", async () => {
+  vi.resetModules();
+  const fresh = await import("zanni-react");
+  const math = await import("../../packages/react/src/math");
+  render(<fresh.ProseView item={{ key: "plain", kind: "prose", node: 0, text: "Plain $5 and `code`.", settled: true }}
+    turn={1} speaking={false} spokenChars={undefined} />);
+  await act(() => new Promise((r) => setTimeout(r, 30)));
+  expect(math.mathLoadState()).toBe("idle");
+});
+
+it("a formula stays hidden, not raw, until the renderer loads, then renders in place", async () => {
   vi.resetModules();
   const fresh = await import("../../packages/react/src/math");
   const { container } = render(<fresh.MathFormula text={"\\frac{u}{v}"} />);
   expect(container.querySelector("math")).toBeNull();
-  expect(container.textContent).toBe("\\(\\frac{u}{v}\\)");
+  expect(container.querySelector(".nodi-math-pending")).not.toBeNull();
   expect(await findMath(container)).not.toBeNull();
+  expect(container.querySelector(".nodi-math-pending")).toBeNull();
+});
+
+it("trust:false alone keeps links and images out, with the pre-filter bypassed", () => {
+  for (const source of ["\\href{https://example.com}{x}", "\\url{https://example.com}", "\\includegraphics{a.png}"]) {
+    const out = katex.renderToString(source, katexOptions(false));
+    expect(out).not.toMatch(/\bhref=|\bsrc=/);
+    expect(mathRefusal(source)).toBe("macro, link or HTML command");
+  }
 });
 
 async function findMath(container: HTMLElement) {
