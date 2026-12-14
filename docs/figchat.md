@@ -387,12 +387,21 @@ not touch the session. While hands-free is live it owns the type
 - Read aloud is one of a message's tap actions (`jotai/components/message-tap.tsx`):
   a single tap on a settled reply or on his own message, or Enter or Space on
   it when focused, swings two glyphs out of the message's bottom edge (170 ms,
-  origin on the edge): Read the reply aloud (replies of finished turns only)
-  and Copy text (the message's markdown source; the rendered text if the source
-  is not known). A second tap, a tap elsewhere, a double click or Escape closes
+  origin on the edge): Read aloud (the tapped input, or a finished reply)
+  and Copy text (the message's markdown source, never substituted rendered
+  text). A second tap, a tap elsewhere, a double click or Escape closes
   it; links, code, drags, long presses, a selection and streaming replies are
   left alone. Targets are 44 px; the glyphs are 13 px in the muted ink, no ring.
   There is no Play beside a reply or in the turn head.
+- Reading his own message sends `{type:"say", turn, source:"input", from:0, part}`
+  on the same authenticated audio socket. No text leaves the client: the gateway
+  resolves the original inquiry segment under attended aria auth. Input audio
+  has its own identity and key (`<store>/<aria>:<turn>/input-0-<part>/out`), and
+  uses the same voce player inside that input message. It never falls back to
+  reply audio. The button is disabled until that connection sends `ready.input`
+  as true; absent means false. The replay guard and socket queue enforce it too,
+  including after reconnect or a server rollback. A capability probe uses
+  `follow=say` while Voice is off, so opening actions synthesizes nothing.
 - Read aloud replays the turn's stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
   When that answers 404 or 410 the player is dropped and the page asks the
   gateway to speak the turn: `{type:"say", turn}` on `/audio/<aria>`, which opens

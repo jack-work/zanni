@@ -102,6 +102,91 @@ async function test(name, fn) {
     assert.ok(socks[0].closed);
   });
 
+  const inputWire = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/speech-input.json')));
+  for (const row of inputWire.rows) await test('speech input: ' + row.name, () => {
+    let sock;
+    class Socket {
+      constructor() { sock = this; this.sent = []; this.listeners = {}; }
+      addEventListener(n, f) { (this.listeners[n] ||= []).push(f); }
+      emit(n, ev) { for (const f of this.listeners[n] || []) f(ev); }
+      send(text) { this.sent.push(JSON.parse(text)); }
+      close() {}
+    }
+    const got = [];
+    const target = { turn: row.turn, ...row.identity };
+    const record = (type) => (e) => {
+      const identity = Object.fromEntries(['turn', 'source', 'from', 'part'].filter((k) => e[k] !== undefined).map((k) => [k, e[k]]));
+      got.push({ type, ...identity });
+      if (type === 'chunk') assert.strictEqual(e.pcm.byteLength, 4);
+    };
+    const conn = speech.gateway({ WebSocket: Socket, base: 'https://fig.example/chat/', window: { setTimeout, clearTimeout } }).open(
+      { aria: 'c0ffee01'.repeat(4) },
+      Object.fromEntries(['start', 'chunk', 'end', 'stored', 'cancel', 'error'].map((type) => [type, record(type)])),
+    );
+    conn.say(row.turn, row.identity.source ? row.identity : undefined);
+    sock.readyState = 1;
+    sock.emit('open', {});
+    if (row.identity.source) assert.deepStrictEqual(sock.sent, [], 'input waits for ready capability');
+    sock.emit('message', { data: JSON.stringify({ type: 'ready', input: true }) });
+    conn.cancel(row.identity.source ? target : undefined);
+    assert.deepStrictEqual(sock.sent, [row.say, row.cancel]);
+    for (const type of ['start', 'chunk', 'end', 'stored', 'cancel', 'error']) {
+      sock.emit('message', { data: JSON.stringify({ type: type === 'error' ? type : 'audio.' + type, ...target, node: 0, offset: 0, bytes: 4 }) });
+      if (type === 'chunk') sock.emit('message', { data: new ArrayBuffer(4) });
+    }
+    assert.deepStrictEqual(got, ['start', 'chunk', 'end', 'stored', 'cancel', 'error'].map((type) => ({ type, ...target })));
+    conn.close();
+  });
+
+  const capability = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/speech-capability.json')));
+  for (const row of capability.rows) await test('speech capability: ' + row.name, () => {
+    const sockets = [], timers = [], errors = [];
+    let disconnected = 0;
+    class Socket {
+      constructor(url) { this.url = url; this.sent = []; this.listeners = {}; sockets.push(this); }
+      addEventListener(n, f) { (this.listeners[n] ||= []).push(f); }
+      emit(n, ev) { for (const f of this.listeners[n] || []) f(ev); }
+      send(text) { this.sent.push(JSON.parse(text)); }
+      close() {}
+    }
+    const conn = speech.gateway({
+      WebSocket: Socket, base: 'https://fig.example/chat/', window: {},
+      setTimeout: (fn) => (timers.push(fn), timers.length), clearTimeout: () => {},
+    }).open({ aria: 'c0ffee01'.repeat(4) }, { error: (e) => errors.push(e.code), disconnected: () => disconnected++ });
+    if (row.mode === 'follow') conn.voice(true);
+    else conn.prepareInput();
+    let allowed = false;
+    for (const step of row.steps) {
+      const prior = sockets.flatMap((s) => s.sent).length;
+      if (step.op === 'ready') allowed = step.input === true;
+      if (step.op === 'close' || step.op === 'halt') allowed = false;
+      let sock = sockets.at(-1);
+      if (step.op === 'input') conn.say(7, { source: 'input', from: 0, part: step.part ?? 1 });
+      if (step.op === 'reply') conn.say(7);
+      if (step.op === 'cancel') conn.cancel(step.part === undefined ? undefined : { turn: 7, source: 'input', from: 0, part: step.part });
+      if (step.op === 'halt') conn.close();
+      if (step.op === 'stale-ready') sockets[0].emit('message', { data: JSON.stringify({ type: 'ready', input: true }) });
+      if (step.op === 'open') { sock.readyState = 1; sock.emit('open', {}); }
+      if (step.op === 'ready') sock.emit('message', { data: JSON.stringify({ type: 'ready', ...(Object.hasOwn(step, 'input') ? { input: step.input } : {}) }) });
+      if (step.op === 'close') { sock.readyState = 3; sock.emit('close', {}); }
+      if (step.op === 'clock') timers.splice(0).forEach((fn) => fn());
+      if (!allowed) assert.deepStrictEqual(sockets.flatMap((s) => s.sent).slice(prior).filter((f) => f.source === 'input'), [], 'no input selector, including cancel, before capability');
+      assert.strictEqual(sockets.flatMap((s) => s.sent).filter((f) => f.type === 'say').length, step.sent, step.op);
+    }
+    assert.strictEqual(sockets.length, row.sockets);
+    assert.deepStrictEqual(errors, row.errors);
+    if (row.disconnects !== undefined) assert.strictEqual(disconnected, row.disconnects);
+    for (const sock of sockets) {
+      const url = new URL(sock.url);
+      assert.strictEqual(url.searchParams.get('follow'), row.mode === 'say' ? 'say' : null);
+      for (const f of sock.sent.filter((f) => f.type === 'say')) {
+        assert.deepStrictEqual(f, row.reply ? { type: 'say', turn: 7 } : { type: 'say', turn: 7, source: 'input', from: 0, part: row.part ?? 1 });
+        assert.ok(!Object.hasOwn(f, 'text'));
+      }
+    }
+    conn.close();
+  });
+
   await test('bundle: the Vite build is flattened so ./assets/<file> in index.html resolves beside it, and every sum matches', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'figchat-dist-'));
     const dist = path.join(root, 'dist');

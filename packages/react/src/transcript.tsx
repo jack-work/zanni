@@ -33,7 +33,7 @@ export function InputView({ input, turn }: { input: InputModel; turn: number }) 
       {input.parts.map((p, i) => {
         const when = i === 0 ? time(Number(input.at)) : "";
         return (
-          <div key={i} className="nodi-said" data-from={p.role} data-part={i} {...(focusable ? { tabIndex: 0, "aria-keyshortcuts": "Enter" } : {})}>
+          <div key={i} className="nodi-said" data-from={p.role} data-part={i} data-input-from="0" {...(focusable ? { tabIndex: 0, "aria-keyshortcuts": "Enter" } : {})}>
             <div className="nodi-by">
               <span className="nodi-who">
                 <Plain text={p.label} />
@@ -43,6 +43,7 @@ export function InputView({ input, turn }: { input: InputModel; turn: number }) 
             <div className="nodi-said-text">
               <Plain text={p.text} />
             </div>
+            <div className="nodi-voice" data-input-voice="" />
           </div>
         );
       })}

@@ -6,6 +6,7 @@ import { voce } from "../audio/voce";
 import { sessionId } from "../telemetry/session";
 import { bootAtom } from "./boot";
 import { attendedAtom } from "./route";
+import type { InputSpeech } from "../audio/types";
 
 function setPlatformSession(type: "playback"): void {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
@@ -43,16 +44,19 @@ export const speakingAtom = atom<{ aria: string; turn: number; node: number; cha
 export const cancelSpeechAtom = atom(0);
 
 export interface VoiceControl {
-  replay(turn: number): void;
+  replay(turn: number, input?: InputSpeech): void;
+  prepareInput?(): void;
 }
 
 export const voiceControlAtom = atom<VoiceControl | null>(null);
+export const inputSpeechReadyAtom = atom(false);
 
-export const replayAtom = atom(null, (get, _set, turn: number) => {
+export const replayAtom = atom(null, (get, _set, turn: number, input?: InputSpeech) => {
+  if (input && !get(inputSpeechReadyAtom)) return;
   unlockAudio(get(audioSessionAtom));
   const at = get(attendedAtom);
   beginAction("speak", at ? { "figaro.aria": at.aria } : {});
-  get(voiceControlAtom)?.replay(turn);
+  get(voiceControlAtom)?.replay(turn, input);
 });
 
 export const speechTransportAtom = atom((get) => speech.gateway({ url: get(bootAtom).audioUrl, session: sessionId }));

@@ -1,0 +1,315 @@
+{
+  "about": "Input read-aloud extends the same voice hub as replies. The rig has reply slots at 27:1 and 28:1, and input slots for turn 27 parts 0 and 1. A target with source=input uses native from 0 and the original segment ordinal. Each step invokes the hub or a transport frame with exactly that identity. An expired step makes player N's cached audio return gone. After all steps, assert every cache key, transport request and relevant player event. No input frame may mount or push into a reply player or its sibling part.",
+  "rows": [
+    {
+      "name": "reply, first input and second input use distinct caches and labels",
+      "steps": [
+        {
+          "op": "replay",
+          "turn": 27
+        },
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        },
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 1
+        }
+      ],
+      "keys": [
+        "home/ARIA:27/out",
+        "home/ARIA:27/input-0-0/out",
+        "home/ARIA:27/input-0-1/out"
+      ],
+      "labels": [
+        "Spoken reply",
+        "Spoken message",
+        "Spoken message"
+      ],
+      "asks": [],
+      "ready": true
+    },
+    {
+      "name": "a missing input cache requests its selector, not a reply",
+      "steps": [
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 1
+        },
+        {
+          "op": "expired",
+          "player": 1
+        }
+      ],
+      "keys": [
+        "home/ARIA:27/input-0-1/out"
+      ],
+      "asks": [
+        "say 27 input:0:1"
+      ],
+      "ready": true
+    },
+    {
+      "name": "input PCM is pushed only into the input player, not the reply",
+      "steps": [
+        {
+          "op": "start",
+          "turn": 27
+        },
+        {
+          "op": "start",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        },
+        {
+          "op": "chunk",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        },
+        {
+          "op": "end",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        }
+      ],
+      "keys": [
+        "",
+        ""
+      ],
+      "asks": [],
+      "events": [
+        "p2 push",
+        "p2 end home/ARIA:27/input-0-0/out"
+      ],
+      "absent": [
+        "p1 push",
+        "p1 end home/ARIA:27/out"
+      ],
+      "noOutputHighlight": true,
+      "ready": true,
+      "mounts": [
+        {
+          "slot": "27:1",
+          "parts": [
+            null
+          ]
+        },
+        {
+          "slot": "input:27:0",
+          "parts": [
+            "0"
+          ]
+        },
+        {
+          "slot": "input:27:1",
+          "parts": []
+        }
+      ]
+    },
+    {
+      "name": "input errors do not fail a reply in the same turn",
+      "steps": [
+        {
+          "op": "start",
+          "turn": 27
+        },
+        {
+          "op": "start",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        },
+        {
+          "op": "error",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        }
+      ],
+      "keys": [
+        "",
+        ""
+      ],
+      "asks": [],
+      "events": [
+        "p2 destroy"
+      ],
+      "absent": [
+        "p1 fail"
+      ],
+      "ready": true
+    },
+    {
+      "name": "a cancelled input part does not stop its sibling or the reply",
+      "steps": [
+        {
+          "op": "start",
+          "turn": 27
+        },
+        {
+          "op": "start",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        },
+        {
+          "op": "start",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 1
+        },
+        {
+          "op": "cancel",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        }
+      ],
+      "keys": [
+        "",
+        "",
+        ""
+      ],
+      "asks": [],
+      "events": [
+        "p2 destroy"
+      ],
+      "absent": [
+        "p1 stop",
+        "p3 stop"
+      ],
+      "ready": true
+    },
+    {
+      "name": "stored input replay mounts in its input slot and keeps its key",
+      "steps": [
+        {
+          "op": "stored",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 1
+        }
+      ],
+      "keys": [
+        "home/ARIA:27/input-0-1/out"
+      ],
+      "asks": [],
+      "ready": true
+    },
+    {
+      "name": "a noncanonical input coordinate creates no player or request",
+      "steps": [
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 1,
+          "part": 0
+        },
+        {
+          "op": "start",
+          "turn": 27,
+          "source": "input",
+          "from": 1,
+          "part": 0
+        },
+        {
+          "op": "chunk",
+          "turn": 27,
+          "source": "input",
+          "from": 1,
+          "part": 0
+        }
+      ],
+      "keys": [],
+      "asks": [],
+      "ready": true
+    },
+    {
+      "name": "a fractional part is not an input selector",
+      "steps": [
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0.5
+        }
+      ],
+      "keys": [],
+      "asks": [],
+      "ready": true
+    },
+    {
+      "name": "input replay without capability: False",
+      "ready": false,
+      "steps": [
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        }
+      ],
+      "keys": [],
+      "asks": []
+    },
+    {
+      "name": "input replay without capability: None",
+      "ready": null,
+      "steps": [
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        }
+      ],
+      "keys": [],
+      "asks": []
+    },
+    {
+      "name": "disconnect clears the capability before any new input replay",
+      "ready": true,
+      "steps": [
+        {
+          "op": "disconnect",
+          "turn": 27
+        },
+        {
+          "op": "replay",
+          "turn": 27,
+          "source": "input",
+          "from": 0,
+          "part": 0
+        }
+      ],
+      "keys": [],
+      "asks": []
+    }
+  ]
+}
