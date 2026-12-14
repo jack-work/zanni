@@ -67,7 +67,19 @@ for (const p of plan) {
   const expected = ['index.js'].concat(fs.existsSync(path.join(dist, 'index.css')) ? ['index.css'] : [], p.extra).sort();
   if (JSON.stringify(built) !== JSON.stringify(expected)) die(p.dist + ' holds ' + built.join(', ') + ', expected ' + expected.join(', '));
   for (const f of built) fs.copyFileSync(path.join(dist, f), path.join(dir, f));
+  if (p.name === 'react') {
+    const fontDir = path.join(assetsDir, 'katex', 'fonts');
+    let css = fs.readFileSync(path.join(dir, 'index.css'), 'utf8');
+    for (const font of fs.readdirSync(fontDir).sort()) {
+      const bytes = fs.readFileSync(path.join(fontDir, font));
+      css = css.replaceAll('data:font/woff2;base64,' + bytes.toString('base64'), './' + font);
+      fs.copyFileSync(path.join(fontDir, font), path.join(dir, font));
+    }
+    if (/data:font\//.test(css)) die('react CSS retains an embedded font');
+    fs.writeFileSync(path.join(dir, 'index.css'), css);
+  }
   for (const [name, from] of p.shipped) fs.copyFileSync(from, path.join(dir, name));
+  fs.copyFileSync(path.join(assetsDir, 'katex', 'LICENSE'), path.join(dir, 'KaTeX-LICENSE.txt'));
   if (!built.includes('index.css')) fs.writeFileSync(path.join(dir, 'index.css'), '');
   fs.writeFileSync(path.join(dir, 'index.d.ts'), flatten(p.jotai));
   const files = fs.readdirSync(dir).sort();

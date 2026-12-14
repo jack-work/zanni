@@ -8,10 +8,12 @@ export interface Reveal {
 export type Span =
   | { kind: "text"; text: string }
   | { kind: "code"; text: string }
+  | { kind: "math"; text: string }
   | { kind: "a"; text: string; href: string }
   | { kind: "b" | "i"; spans: Span[] };
 
 export type Block =
+  | { kind: "math"; text: string }
   | { kind: "p"; text: string }
   | { kind: "code"; lang: string; text: string; open: boolean }
   | { kind: "h"; level: number; text: string }
