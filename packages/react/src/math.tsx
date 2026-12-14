@@ -1,6 +1,19 @@
-import { memo, useMemo } from "react";
-import katex from "../../../assets/katex/katex.js";
-import "../../../assets/katex/katex.css";
+import { memo, useEffect, useMemo, useState } from "react";
+
+type Katex = typeof import("./math-katex").default;
+let katex: Katex | null = null;
+let loading: Promise<Katex> | null = null;
+
+export function loadMath(): Promise<Katex> {
+  loading ??= import("./math-katex").then(
+    (m) => (katex = m.default),
+    (error: unknown) => {
+      loading = null;
+      throw error;
+    },
+  );
+  return loading;
+}
 
 export const MATH_LIMITS = { chars: 4096, commands: 512, depth: 48, cells: 1024, output: 160_000 } as const;
 
@@ -26,7 +39,7 @@ export function mathRefusal(text: string): string | null {
 }
 
 export function renderMath(text: string, display: boolean): string | null {
-  if (mathRefusal(text) !== null) return null;
+  if (katex === null || mathRefusal(text) !== null) return null;
   try {
     const out = katex.renderToString(text, {
       displayMode: display,
@@ -47,7 +60,17 @@ export function renderMath(text: string, display: boolean): string | null {
 }
 
 export const MathFormula = memo(function MathFormula({ text, display = false }: { text: string; display?: boolean }) {
-  const html = useMemo(() => renderMath(text, display), [text, display]);
+  const [ready, setReady] = useState(katex !== null);
+  const wanted = mathRefusal(text) === null;
+  useEffect(() => {
+    if (ready || !wanted) return;
+    let live = true;
+    void loadMath().then(() => live && setReady(true), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [ready, wanted]);
+  const html = useMemo(() => (ready ? renderMath(text, display) : null), [ready, text, display]);
   const className = display ? "nodi-math nodi-math-display" : "nodi-math";
   if (html === null) return <span className={className}>{display ? "\\[" : "\\("}{text}{display ? "\\]" : "\\)"}</span>;
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;

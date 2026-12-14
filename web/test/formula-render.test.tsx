@@ -1,14 +1,15 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { createStore, Provider } from "jotai";
 import { useRef } from "react";
 import { ProseView } from "zanni-react";
 import { MessageTap } from "zanni-react/jotai/components/message-tap";
 import katex from "../../assets/katex/katex.js";
-import { MATH_LIMITS, mathRefusal } from "../../packages/react/src/math";
+import { MATH_LIMITS, loadMath, mathRefusal } from "../../packages/react/src/math";
 import rows from "./fixtures/formula-render.json";
 import streams from "./fixtures/formula-stream.json";
 
+beforeAll(() => loadMath());
 afterEach(cleanup);
 for (const row of rows) {
   it(row.name, () => {
@@ -89,4 +90,18 @@ for (const row of streams) {
     cleanup();
     expect(render(view(source, true)).container.innerHTML).toBe(final);
   });
+}
+
+it("a formula shows its source until the renderer has loaded, then renders in place", async () => {
+  vi.resetModules();
+  const fresh = await import("../../packages/react/src/math");
+  const { container } = render(<fresh.MathFormula text={"\\frac{u}{v}"} />);
+  expect(container.querySelector("math")).toBeNull();
+  expect(container.textContent).toBe("\\(\\frac{u}{v}\\)");
+  expect(await findMath(container)).not.toBeNull();
+});
+
+async function findMath(container: HTMLElement) {
+  for (let i = 0; i < 50 && !container.querySelector("math"); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+  return container.querySelector("math");
 }
