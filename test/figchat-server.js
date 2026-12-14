@@ -336,7 +336,7 @@ function handsFree(req, socket, url) {
     if (buf.every((b) => b === 0)) run.zeros++;
     for (const e of script.events) if (e.at === run.frames) emit(e.frame);
   });
-  socket.on('close', () => { run.closedAt = Date.now(); sockets.delete(socket); });
+  socket.on('close', () => { run.closedAt = Date.now(); sockets.delete(socket); if (handsfreeLive === emit) handsfreeLive = null; });
   socket.on('error', () => sockets.delete(socket));
 }
 
