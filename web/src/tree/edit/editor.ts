@@ -86,11 +86,15 @@ async function load(view: TreeView, door: Door, me: Me | null): Promise<Session>
 }
 
 export async function paint(view: TreeView, door: Door): Promise<void> {
-  if (!s) await load(view, door, null);
+  if (!s && view.canonical) await load(view, door, null);
 }
 
 export async function enter(view: TreeView, door: Door, probe: Probe): Promise<void> {
   if (probe.state !== "in" || !probe.me.editor) return;
+  if (!view.canonical) {
+    showEditing(false);
+    return;
+  }
   let session: Session;
   try {
     session = s ?? (await load(view, door, probe.me));

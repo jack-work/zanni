@@ -3,7 +3,7 @@ import "../look/wear";
 import "../../../assets/strati/strati.js";
 import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
-import { bootAuth, type TreeView } from "./auth";
+import { bootAuth, treesMockAsked, type TreeView } from "./auth";
 import { dimOutside, showChips } from "./chips";
 import type { Family } from "./island";
 import { layoutInput, TREE_LOOK } from "./families";
@@ -13,13 +13,11 @@ const host = document.getElementById("tree-map");
 const head = document.querySelector<HTMLElement>(".tree-head");
 const island = document.getElementById("tree-data")?.textContent;
 let family = island ? (JSON.parse(island) as Family) : null;
+const pageFamily = family;
 const map =
   host && family
     ? albero.mount(document, {
-        label:
-          "Family tree of " +
-          family.title +
-          ". Scroll or drag to pan. Use the buttons or pinch to zoom.",
+        label: mapLabel(family.title),
         wholeFit: 0.05,
         fill: true,
         readable: 0.5,
@@ -56,6 +54,10 @@ if (host && family && map) {
   showChips(head, family.collections, () => sync(false));
 }
 
+function mapLabel(title: string): string {
+  return "Family tree of " + title + ". Scroll or drag to pan. Use the buttons or pinch to zoom.";
+}
+
 function lay(next: Family): void {
   const input = layoutInput(next.nodes, next.edges, next.couples, TREE_LOOK);
   const laid = strati.layout(input.graph, input.options);
@@ -70,9 +72,17 @@ function lay(next: Family): void {
 
 const view: TreeView = {
   head,
+  canonical: true,
+  leaveEdit: null,
   pick: null,
   drawn: null,
-  repaint(next, cards, sub) {
+  repaint(next, cards, sub, fresh = false) {
+    if (fresh) {
+      fitted = false;
+      head?.classList.remove("tree-head-away");
+      document.title = next.title;
+      map?.viewport.setAttribute("aria-label", mapLabel(next.title));
+    }
     family = next;
     people = new Map(next.nodes.map((p) => [p.id, p]));
     lay(next);
@@ -301,3 +311,19 @@ document.addEventListener(
 );
 sync(openCard() != null);
 if (map) void bootAuth(view);
+if (map) void bootSwitch();
+
+async function bootSwitch(): Promise<void> {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="tree-index"]');
+  const mock = treesMockAsked();
+  if (!meta && !mock) return;
+  const [{ bootTrees }, { fetchSource }] = await Promise.all([
+    import("./switch"),
+    import("./trees"),
+  ]);
+  const params = new URLSearchParams(location.search);
+  const source = mock
+    ? await (await import("./trees-mock")).treesMock(params.get("trees-fail"))
+    : fetchSource;
+  await bootTrees(view, { pageTree: mock ? null : meta!.content, family: pageFamily, source });
+}

@@ -268,6 +268,7 @@ function main() {
       noindex: { type: "string", default: "on" },
       title: { type: "string" },
       "edit-base": { type: "string" },
+      trees: { type: "string" },
     },
   });
   for (const k of ["template", "data", "out", "as-of"]) if (!values[k]) throw new Error(`--${k} is required`);
@@ -275,6 +276,8 @@ function main() {
   if (!["on", "off"].includes(values.noindex)) throw new Error("--noindex is on or off");
   const editBase = values["edit-base"];
   if (editBase != null && !/^(\/|https:\/\/[a-z0-9.-]+)$/.test(editBase)) throw new Error("--edit-base is / or an https origin");
+  const treeId = values.trees;
+  if (treeId != null && !/^[a-z0-9-]{1,40}$/.test(treeId)) throw new Error("--trees is this page's tree id: lowercase letters, digits and hyphens");
   const doc = JSON.parse(readFileSync(values.data, "utf8"));
   const site = renderSite(doc, { asOf: Number(values["as-of"]), livingDetail: values["living-detail"] === "keep", title: values.title ?? null });
   let html = readFileSync(join(values.template, "index.html"), "utf8");
@@ -286,6 +289,10 @@ function main() {
   if (editBase != null) {
     html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="tree-edit-base" content="${esc(editBase)}">`);
     html = html.replace("connect-src 'none'", `connect-src ${editBase === "/" ? "'self'" : editBase}`);
+  }
+  if (treeId != null) {
+    html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="tree-index" content="${treeId}">`);
+    html = html.replace(/connect-src ([^;"]+)/, (_, list) => `connect-src ${list === "'none'" ? "'self'" : list.includes("'self'") ? list : `'self' ${list}`}`);
   }
   if (values.noindex === "on") html = html.replace('<meta charset="utf-8">', (m) => `${m}\n<meta name="robots" content="noindex, nofollow">`);
   writeFileSync(join(values.out, "index.html"), html);

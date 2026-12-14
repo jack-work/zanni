@@ -7,6 +7,8 @@ export interface TreeView {
   pick: ((id: string) => boolean) | null;
   drawn: (() => void) | null;
   repaint(next: Family, cards: readonly Element[], sub: string, fresh?: boolean): void;
+  canonical: boolean;
+  leaveEdit: (() => Promise<void>) | null;
   redraw(): void;
 }
 
@@ -21,6 +23,13 @@ export const LOGOUT = (back: string) =>
 export function mockAsked(loc: Location = location): boolean {
   return (
     new URLSearchParams(loc.search).get("edit") === "mock" &&
+    (loc.protocol === "file:" || MOCK_HOSTS.test(loc.hostname))
+  );
+}
+
+export function treesMockAsked(loc: Location = location): boolean {
+  return (
+    new URLSearchParams(loc.search).get("trees") === "mock" &&
     (loc.protocol === "file:" || MOCK_HOSTS.test(loc.hostname))
   );
 }
@@ -92,6 +101,7 @@ export async function bootAuth(view: TreeView): Promise<void> {
     void load().then((m) => (on ? m.enter(view, door, probe) : m.leave(view)));
   });
   if (!control || !view.head) return;
+  view.leaveEdit = async () => (await load()).leave(view);
   view.head.append(control);
   document.documentElement.classList.add("tree-signed-" + probe.state);
   const editor = probe.state === "in" && probe.me.editor;
