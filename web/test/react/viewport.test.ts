@@ -157,6 +157,23 @@ describe("trackViewport", () => {
     vi.useRealTimers();
   });
 
+  it("clears the re-read timer when it stops in the middle of a turn", () => {
+    vi.useFakeTimers();
+    const vv = new FakeViewport();
+    install(vv);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const stop = trackViewport();
+    Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+    window.dispatchEvent(new Event("orientationchange"));
+    expect(vi.getTimerCount()).toBe(1);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
+    vv.height = 300;
+    vi.advanceTimersByTime(TURN_SETTLE_MS);
+    expect(varOf("--zr-vv-h")).toBe("");
+    vi.useRealTimers();
+  });
+
   it("does nothing where there is no visual viewport", () => {
     install(null);
     const stop = vi.fn(trackViewport());
