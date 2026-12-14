@@ -428,6 +428,13 @@
 .nodi-math math { font-family: "KaTeX_Main", math, serif; font-size: 1.05em; }
 .nodi-math .nodi-math-op { font-family: "KaTeX_Size1", "KaTeX_Main", serif; }
 .nodi-math-display .nodi-math-op { font-family: "KaTeX_Size2", "KaTeX_Size1", "KaTeX_Main", serif; }
+.nodi-math:not(.nodi-math-display, .nodi-math-source) {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
 .nodi-math-source { white-space: pre-wrap; overflow-wrap: anywhere; }
 .nodi-math-display.nodi-math-source { width: auto; }
 .nodi-math-pending { visibility: hidden; }
