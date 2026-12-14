@@ -1,5 +1,5 @@
-import { renderSite } from "../../../../bin/tree-site.mjs";
 import { showEditing, type TreeView } from "../auth";
+import { paintFamily } from "../paint";
 import { apply } from "./apply";
 import { readFailure } from "./door";
 import type {
@@ -72,19 +72,9 @@ const button = (text: string, onclick: () => void, cls = "z2-btn") =>
   h("button", { type: "button", class: cls, onclick }, text);
 
 function render(session: Session): void {
-  const site = renderSite(session.doc, {
-    asOf: new Date().getFullYear(),
-    livingDetail: true,
-    title: session.title,
-  });
+  const site = paintFamily(session.view, session.doc, session.title);
   session.ids = site.ids;
   session.back = new Map([...site.ids].map(([id, k]) => [k, id]));
-  const parsed = new DOMParser().parseFromString(site.body, "text/html");
-  session.view.repaint(
-    { title: site.title, ...site.map, collections: site.collections },
-    [...(parsed.querySelector(".cards")?.children ?? [])],
-    parsed.querySelector(".tree-sub")?.textContent ?? "",
-  );
 }
 
 async function load(view: TreeView, door: Door, me: Me | null): Promise<Session> {

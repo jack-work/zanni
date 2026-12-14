@@ -6,7 +6,7 @@ export interface TreeView {
   readonly head: HTMLElement | null;
   pick: ((id: string) => boolean) | null;
   drawn: (() => void) | null;
-  repaint(next: Family, cards: readonly Element[], sub: string): void;
+  repaint(next: Family, cards: readonly Element[], sub: string, fresh?: boolean): void;
   redraw(): void;
 }
 
