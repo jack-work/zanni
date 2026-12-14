@@ -130,6 +130,7 @@ with sync_playwright() as p:
                     page: document.documentElement.scrollWidth,
                     boxes: [...document.querySelectorAll('mrow[notation=box]')].map(n => getComputedStyle(n).borderTopWidth),
                     displays: [...document.querySelectorAll('.nodi-math-scroll')].map(n => ({width:n.clientWidth, scroll:n.scrollWidth})),
+                    inlineWide: [...document.querySelectorAll('.nodi-math:not(.nodi-math-display, .nodi-math-source)')].map(n => n.getBoundingClientRect().right).filter(r => r > innerWidth + 1),
                     csp: window.cspErrors ?? [],
                     annotations: [...document.querySelectorAll('math annotation')].map(n => n.textContent),
                     loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family),
@@ -138,6 +139,7 @@ with sync_playwright() as p:
                 })""")
                 assert got['math'] == expected, got
                 assert got['page'] <= got['viewport'], got
+                assert got['inlineWide'] == [], ('an inline formula runs past the viewport', got['inlineWide'])
                 assert got['inlineStyles'] == 0 and got['csp'] == [] and errors == [], (got, errors)
                 assert got['boxes'] == ['1px'], got
                 assert len(got['annotations']) == expected, got
