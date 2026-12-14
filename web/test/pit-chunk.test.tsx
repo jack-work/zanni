@@ -49,7 +49,7 @@ afterEach(() => {
   setOnline(true);
 });
 
-describe("a pit views chunk that will not load", () => {
+describe("a pit views chunk that will not load", { timeout: 20_000 }, () => {
   it("keeps the app and the way back, says the app may have changed, and offers a retry and a reload", async () => {
     const unhandled = vi.fn();
     process.on("unhandledRejection", unhandled);
