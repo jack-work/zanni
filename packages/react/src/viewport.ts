@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { rootVar } from "./rootvars";
 
 export const KEYBOARD_MIN = 120;
+export const TURN_SETTLE_MS = 1000;
+const TURN_READ_MS = 50;
 
 export interface ViewportFrame {
   readonly height: number;
@@ -74,9 +76,24 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   let open = false;
   let rest = Math.round(window.innerHeight);
   let width = Math.round(window.innerWidth);
+  let settling: ReturnType<typeof setInterval> | undefined;
+  let settleEnd = 0;
+  const stopSettling = () => {
+    if (settling !== undefined) clearInterval(settling);
+    settling = undefined;
+  };
+  const settleAfterTurn = () => {
+    settleEnd = Date.now() + TURN_SETTLE_MS;
+    if (settling !== undefined) return;
+    settling = setInterval(() => {
+      write();
+      if (Date.now() >= settleEnd) stopSettling();
+    }, TURN_READ_MS);
+  };
   const read = () => {
     const typing = editing();
     const w = Math.round(window.innerWidth);
+    if (w !== width) settleAfterTurn();
     if (Math.abs(w - width) > 80 || !typing) rest = Math.round(window.innerHeight);
     width = w;
     return frameOf(vv, window.innerHeight, rest, typing);
@@ -102,6 +119,10 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
       keyboardListeners.forEach((fn) => fn(open));
     }
   };
+  const turned = () => {
+    settleAfterTurn();
+    write();
+  };
   const wake = () => {
     if (document.visibilityState !== "hidden") write();
   };
@@ -109,7 +130,7 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   vv.addEventListener("resize", write);
   vv.addEventListener("scroll", write);
   window.addEventListener("resize", write);
-  window.addEventListener("orientationchange", write);
+  window.addEventListener("orientationchange", turned);
   window.addEventListener("pageshow", wake);
   document.addEventListener("visibilitychange", wake);
   document.addEventListener("focusin", write);
@@ -120,7 +141,8 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     vv.removeEventListener("resize", write);
     vv.removeEventListener("scroll", write);
     window.removeEventListener("resize", write);
-    window.removeEventListener("orientationchange", write);
+    window.removeEventListener("orientationchange", turned);
+    stopSettling();
     window.removeEventListener("pageshow", wake);
     document.removeEventListener("visibilitychange", wake);
     clear();
