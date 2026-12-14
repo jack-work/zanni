@@ -82,6 +82,7 @@ server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Han
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?formula-demo=1'
 expected = sum(row['math'] for row in fixture)
+boxed = sum(row['source'].count('\\boxed') for row in fixture if row['math'])
 results = []
 assert 'math-katex' not in Path(site, 'index.html').read_text(), 'the first page does not preload the math chunk'
 
@@ -145,7 +146,7 @@ with sync_playwright() as p:
                 if width == 390:
                     assert any(w for w, _ in got['inlineFocus']), 'the wide inline row overflows at 390'
                 assert got['inlineStyles'] == 0 and got['csp'] == [] and errors == [], (got, errors)
-                assert got['boxes'] == ['1px'], got
+                assert got['boxes'] == ['1px'] * boxed, ('one 1px border per boxed formula', got['boxes'])
                 assert len(got['annotations']) == expected, got
                 assert all('data:' not in font for font in got['fonts']), got
                 assert any('KaTeX' in family for family in got['loaded']), got
