@@ -49,6 +49,11 @@ function snapshot(family: Family | null): Page | null {
   };
 }
 
+function reopen(hash: string): void {
+  history.replaceState(null, "", location.pathname + location.search);
+  location.hash = hash;
+}
+
 const message = (e: unknown) =>
   e instanceof TreeError || e instanceof Error ? e.message : "the tree could not be loaded";
 
@@ -144,6 +149,7 @@ export async function bootTrees(
       clearFail();
       shown = tree.id;
       paintFamily(view, doc, null, true);
+      if (!fresh && location.hash) reopen(location.hash);
     } catch (e) {
       if (mine !== token) return;
       shown = null;
