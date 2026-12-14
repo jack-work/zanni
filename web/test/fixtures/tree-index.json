@@ -1771,6 +1771,31 @@
    "sha256": "f7241947d4bb96e02ffc5d35a17294933022d989cb9411f9a88664560ede9622",
    "error": "does not allow: a person.a field",
    "lacks": "Bad<b>Key"
+  },
+  {
+   "name": "a person naming a field twice is refused, though JSON.parse would keep the last",
+   "body": "{\"version\":1,\"people\":[{\"id\":\"c0de01\",\"name\":\"Hidden Value\",\"name\":\"Ada Sample\"}],\"unions\":[]}",
+   "sha256": "f1f858cd79f2c189629de25b825604fe025b7e7cdd3ab2d80f9767944281a1cb",
+   "error": "names a field twice in one object: name",
+   "lacks": "Hidden Value"
+  },
+  {
+   "name": "a field named twice through an escape is refused",
+   "body": "{\"version\":1,\"people\":[{\"id\":\"c0de01\",\"n\\u0061me\":\"Hidden Value\",\"name\":\"Ada Sample\"}],\"unions\":[]}",
+   "sha256": "316f23d40a248196c25671027ad419f2ef7f64d17d4d2c94ed4af1e692cb47e4",
+   "error": "names a field twice in one object: name"
+  },
+  {
+   "name": "a top-level field named twice is refused",
+   "body": "{\"version\":1,\"people\":[],\"people\":[{\"id\":\"c0de01\",\"name\":\"Ada Sample\"}],\"unions\":[]}",
+   "sha256": "4ec3468a46384cc68255ac3daab4292b6ca4c69e18b58996c048be22e926e714",
+   "error": "names a field twice in one object: people"
+  },
+  {
+   "name": "the same field in sibling objects reads",
+   "body": "{\"version\":1,\"people\":[{\"id\":\"c0de01\",\"name\":\"Ada Sample\"},{\"id\":\"c0de02\",\"name\":\"Bea Sample\"}],\"unions\":[{\"id\":\"u1\",\"partners\":[\"c0de01\",\"c0de02\"],\"children\":[]}]}",
+   "sha256": "974a0616dafe466c3cc72e1424bbe3755c463719836bf35f0cf527cab3b0e146",
+   "ok": true
   }
  ],
  "source": [

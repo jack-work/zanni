@@ -158,13 +158,49 @@ export async function readTree(bytes: Uint8Array, tree: TreeEntry): Promise<unkn
   }
   if ((await sha256(bytes)) !== tree.sha256) fail(`${tree.label} did not match its hash`);
   let doc: unknown;
+  let text = "";
   try {
-    doc = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    doc = JSON.parse(text);
   } catch {
     fail(`${tree.label} is not valid JSON`);
   }
+  const twice = repeatedKey(text);
+  if (twice != null) fail(`${tree.label} names a field twice in one object: ${named(twice)}`);
   checkFamily(doc, tree.label);
   return doc;
+}
+
+export function repeatedKey(json: string): string | null {
+  const stack: (Set<string> | null)[] = [];
+  let expectKey = false;
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i];
+    if (c === "{") {
+      stack.push(new Set());
+      expectKey = true;
+    } else if (c === "[") {
+      stack.push(null);
+      expectKey = false;
+    } else if (c === "}" || c === "]") {
+      stack.pop();
+      expectKey = false;
+    } else if (c === ",") {
+      expectKey = stack.at(-1) != null;
+    } else if (c === '"') {
+      let j = i + 1;
+      while (json[j] !== '"') j += json[j] === "\\" ? 2 : 1;
+      const keys = stack.at(-1);
+      if (expectKey && keys) {
+        const key = JSON.parse(json.slice(i, j + 1)) as string;
+        if (keys.has(key)) return key;
+        keys.add(key);
+      }
+      expectKey = false;
+      i = j;
+    }
+  }
+  return null;
 }
 
 const BODY = {
