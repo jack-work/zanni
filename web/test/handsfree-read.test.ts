@@ -252,7 +252,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
         return;
       case "stall":
         clock += step.n ?? 2000;
-        timers.filter((t) => t.ms === STALL_MS).at(-1)?.fn();
+        timers.filter((t) => t.ms === STALL_MS && !t.gone).at(-1)?.fn();
         return;
       default:
         throw new Error("unknown step " + step.do);
@@ -291,6 +291,7 @@ function rig(media: Row["media"], captureMode: Row["capture"]) {
       audioCloses: audios.reduce((n, a) => n + a.closes, 0),
       audios: audios.length,
       tracks2: live2.map((t) => t.readyState),
+      watchdogs: timers.filter((t) => t.ms === STALL_MS && !t.gone).length,
       watching,
       end: snap.end,
       ends: snap.ends,
