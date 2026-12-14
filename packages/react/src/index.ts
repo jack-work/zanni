@@ -50,7 +50,7 @@ export { nodi } from "./zanni";
 export type * from "./nodi-types";
 export { NEAR_BOTTOM, scrollEdge, scrollRoot, useTranscriptScroll, watchScroll } from "./scroll";
 export type { TranscriptScroll } from "./scroll";
-export { KEYBOARD_MIN, frameOf, onKeyboard, trackViewport, useViewport, viewportHeight } from "./viewport";
+export { KEYBOARD_MIN, TURN_SETTLE_MS, frameOf, onKeyboard, trackViewport, useViewport, viewportHeight } from "./viewport";
 export type { ViewportFrame } from "./viewport";
 export { LatestPill } from "./latest";
 export { DEPLOY_STEPS, QueueBoard, SINCE_WINDOWS, boardCell, boardColumns, cellTitle, formatRate, shortSha, sinceOf } from "./queue-board";

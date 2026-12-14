@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { KEYBOARD_MIN, frameOf, onKeyboard, trackViewport } from "zanni-react";
+import { KEYBOARD_MIN, TURN_SETTLE_MS, frameOf, onKeyboard, trackViewport } from "zanni-react";
 import { rootVar } from "../../../packages/react/src/rootvars";
 
 const varOf = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name);
@@ -130,6 +130,31 @@ describe("trackViewport", () => {
     expect(varOf("--zr-kb")).toBe("336px");
     stop();
     to.mockRestore();
+  });
+
+  it("reads the viewport again after a turn whose last event still saw the old orientation", () => {
+    vi.useFakeTimers();
+    const vv = new FakeViewport();
+    install(vv);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const root = document.documentElement;
+    const stop = trackViewport(root);
+    Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
+    vv.move(390);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    vv.height = 844;
+    vi.advanceTimersByTime(100);
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    expect(varOf("--zr-vv-h")).toBe("");
+    expect(varOf("--zr-kb")).toBe("");
+    vi.advanceTimersByTime(TURN_SETTLE_MS);
+    expect(vi.getTimerCount()).toBe(0);
+    stop();
+    vi.useRealTimers();
   });
 
   it("does nothing where there is no visual viewport", () => {

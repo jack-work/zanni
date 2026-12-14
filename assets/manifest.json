@@ -609,6 +609,7 @@
             "Shell",
             "Spinner",
             "SteeringView",
+            "TURN_SETTLE_MS",
             "ThinkingView",
             "ToolView",
             "TranscriptContext",

@@ -1,0 +1,16 @@
+{
+  "phone": { "portrait": [390, 844], "landscape": [844, 390] },
+  "settle_ms": 1300,
+  "safe": {
+    "portrait": { "top": 47, "bottom": 34, "left": 0, "right": 0 },
+    "landscape": { "top": 0, "bottom": 21, "left": 47, "right": 47 }
+  },
+  "clear": { "portrait": 18, "landscape": 7 },
+  "rows": [
+    { "name": "safari, a clean turn", "engine": "webkit", "display": "browser", "focus": null, "stale": false },
+    { "name": "safari, the turn's last event still sees the old height", "engine": "webkit", "display": "browser", "focus": null, "stale": true },
+    { "name": "safari, the composer focused through a stale turn", "engine": "webkit", "display": "browser", "focus": ".zr-input", "stale": true },
+    { "name": "home screen, a stale turn", "engine": "webkit", "display": "standalone", "focus": null, "stale": true },
+    { "name": "home screen with safe areas, a stale turn", "engine": "chromium", "display": "standalone", "focus": null, "stale": true, "safe": true }
+  ]
+}

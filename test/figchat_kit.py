@@ -13,10 +13,10 @@ STORE = "fixture"
 FAKE_VISUAL_VIEWPORT = """
 (() => {
   const target = new EventTarget();
-  const state = { kb: 0, top: 0, scale: 1, auto: null };
+  const state = { kb: 0, top: 0, scale: 1, auto: null, held: null };
   const vv = {
     get width() { return innerWidth; },
-    get height() { return state.scale === 1 ? innerHeight - state.kb : innerHeight / state.scale; },
+    get height() { return state.held !== null ? state.held : state.scale === 1 ? innerHeight - state.kb : innerHeight / state.scale; },
     get offsetTop() { return state.top; },
     offsetLeft: 0, pageLeft: 0,
     get pageTop() { return state.top + scrollY; },
@@ -35,6 +35,8 @@ FAKE_VISUAL_VIEWPORT = """
     quiet(kb, top) { state.kb = kb; state.top = top || 0; },
     pinch(scale) { state.scale = scale; emit(); },
     follow(kb, top) { state.auto = { kb, top: top || 0 }; },
+    hold() { state.held = vv.height; },
+    release() { state.held = null; },
   };
   document.addEventListener('focusin', (e) => { if (state.auto && typable(e.target)) setTimeout(() => window.__kb.open(state.auto.kb, state.auto.top), 30); });
   document.addEventListener('focusout', () => { if (state.auto) setTimeout(() => { if (!typable(document.activeElement)) window.__kb.close(); }, 30); });
