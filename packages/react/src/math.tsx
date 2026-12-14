@@ -94,10 +94,15 @@ export const MathFormula = memo(function MathFormula({ text, display = false }: 
     if (!el || display || html === null) return;
     const measure = () => setWide(el.scrollWidth > el.clientWidth + 1);
     measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    fonts?.addEventListener("loadingdone", measure);
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    watch?.observe(el);
+    if (el.firstElementChild) watch?.observe(el.firstElementChild);
+    return () => {
+      watch?.disconnect();
+      fonts?.removeEventListener("loadingdone", measure);
+    };
   }, [display, html]);
   const className = display ? "nodi-math nodi-math-display" : "nodi-math";
   const scrollable = wide && !display ? { tabIndex: 0, role: "group", "aria-label": "Formula, scrolls sideways" } : {};
