@@ -1,5 +1,5 @@
 {
- "about": "The tree menu in real browsers against a page built with --trees quillfeather and a local tree list (contract v1 with its 12-14 amendment, 2026/12/14/tree-multi-garage-design.md): the trees served (bodies invented; 'fixture' is the invented page fixture), per row the server's behaviour, the URL opened, the steps, and what the page must show. Synthetic data only. 'fixture' bodies are projected to the contract's body allowlist; 'huge' is an invented body past the 5 MiB cap, sent without a length. engineNoise names the one message WebKit itself reports when it refuses a redirect; the page catches the refusal. delay: seconds the server waits before answering that tree. setups on a row limits it to those setups. session: sessionStorage set before the page loads. uneditable: the list marks the page's tree not editable.",
+ "about": "The tree menu in real browsers against a page built with --trees quillfeather and a local tree list (contract v1 with its 12-14 amendment, 2026/12/14/tree-multi-garage-design.md): the trees served (bodies invented; 'fixture' is the invented page fixture), per row the server's behaviour, the URL opened, the steps, and what the page must show. Synthetic data only. 'fixture' bodies are projected to the contract's body allowlist; 'huge' is an invented body past the 5 MiB cap, sent without a length. engineNoise names the one message WebKit itself reports when it refuses a redirect; the page catches the refusal. delay: seconds the server waits before answering that tree. setups on a row limits it to those setups. session: sessionStorage set before the page loads. uneditable: the list marks the page's tree not editable. slow: the server waits 1.2 s before answering the list. holdIndexUntil: the list is held until the mock edit door has been asked for that path, so the list lands after the editor's load has started; mock-tree-delay makes that load answer late.",
  "setups": [
   {
    "name": "chromium phone",
@@ -590,12 +590,31 @@
    }
   },
   {
-   "name": "a link to another tree keeps its card",
+   "name": "a link to another tree keeps its card and opens it",
    "query": "?tree=ashgrove#k2",
    "expect": {
     "h1": "Ashgrove",
-    "hash": "#k2"
+    "hash": "#k2",
+    "openCard": "k2"
    }
+  },
+  {
+   "name": "a tree list landing while the editor loads its tree never lets the editor paint the canonical tree",
+   "query": "?edit=mock&as=ada&tree=ashgrove&mock-tree-delay=1500",
+   "session": {
+    "tree-editing": "1"
+   },
+   "steps": [
+    {
+     "wait": 2500
+    }
+   ],
+   "expect": {
+    "h1": "Ashgrove",
+    "editing": false,
+    "cards": 5
+   },
+   "holdIndexUntil": "/_edit/tree"
   }
  ]
 }

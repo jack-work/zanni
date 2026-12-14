@@ -80,7 +80,19 @@ function render(session: Session): void {
 async function load(view: TreeView, door: Door, me: Me | null): Promise<Session> {
   const { head, doc } = await door.tree();
   const title = door.name === "mock" ? null : (view.head?.querySelector("h1")?.textContent ?? null);
-  s = { view, door, me, head, doc, ids: new Map(), back: new Map(), title, picking: null };
+  const session: Session = {
+    view,
+    door,
+    me,
+    head,
+    doc,
+    ids: new Map(),
+    back: new Map(),
+    title,
+    picking: null,
+  };
+  if (!view.canonical) return session;
+  s = session;
   render(s);
   return s;
 }
@@ -104,6 +116,10 @@ export async function enter(view: TreeView, door: Door, probe: Probe): Promise<v
     const said = h("p", { class: "tree-auth-said", role: "alert" }, readFailure(e));
     view.head?.querySelector(".tree-auth-said")?.remove();
     view.head?.querySelector(".tree-auth")?.append(said);
+    return;
+  }
+  if (!view.canonical) {
+    showEditing(false);
     return;
   }
   session.me = probe.me;

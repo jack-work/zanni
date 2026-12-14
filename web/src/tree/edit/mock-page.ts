@@ -22,6 +22,17 @@ export function pageMock(loc: Location = location): Door {
     writes: ask.get("writes") !== "off",
     delay: 150,
   });
+  const asked: string[] = [];
+  const hold = Number(ask.get("mock-tree-delay") ?? "0");
+  const fetchSeen = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const path = new URL(raw, loc.href).pathname;
+    asked.push(path);
+    if (hold > 0 && path.endsWith("/_edit/tree")) {
+      await new Promise((done) => setTimeout(done, hold));
+    }
+    return server.fetch(input, init);
+  }) as typeof fetch;
   const head = () =>
     (server.handle("GET", "/_edit/status").body as { data?: { sha?: string } }).data?.sha ?? "";
   Object.assign(globalThis, {
@@ -37,6 +48,7 @@ export function pageMock(loc: Location = location): Door {
         return wire.status;
       },
       signOut: () => server.signIn(null),
+      asked,
     },
   });
   return httpDoor({
@@ -45,6 +57,6 @@ export function pageMock(loc: Location = location): Door {
     login: () => at("ada"),
     logout: () => at(null),
     here: () => loc.href,
-    fetch: server.fetch,
+    fetch: fetchSeen,
   });
 }
