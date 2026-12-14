@@ -9,7 +9,7 @@
         390,
         844
       ],
-      "streaming": false
+      "streaming": true
     },
     {
       "name": "chromium touch",
