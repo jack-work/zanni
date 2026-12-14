@@ -82,6 +82,7 @@ server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Han
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?formula-demo=1'
 expected = sum(row['math'] for row in fixture)
+boxed = sum(row['source'].count('\\boxed') for row in fixture if row['math'])
 results = []
 assert 'math-katex' not in Path(site, 'index.html').read_text(), 'the first page does not preload the math chunk'
 
@@ -131,6 +132,7 @@ with sync_playwright() as p:
                     boxes: [...document.querySelectorAll('mrow[notation=box]')].map(n => getComputedStyle(n).borderTopWidth),
                     displays: [...document.querySelectorAll('.nodi-math-scroll')].map(n => ({width:n.clientWidth, scroll:n.scrollWidth})),
                     inlineWide: [...document.querySelectorAll('.nodi-math:not(.nodi-math-display, .nodi-math-source)')].map(n => n.getBoundingClientRect().right).filter(r => r > innerWidth + 1),
+                    inlineFocus: [...document.querySelectorAll('.nodi-math:not(.nodi-math-display, .nodi-math-source)')].map(n => [n.scrollWidth > n.clientWidth + 1, n.tabIndex === 0]),
                     csp: window.cspErrors ?? [],
                     annotations: [...document.querySelectorAll('math annotation')].map(n => n.textContent),
                     loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family),
@@ -140,8 +142,11 @@ with sync_playwright() as p:
                 assert got['math'] == expected, got
                 assert got['page'] <= got['viewport'], got
                 assert got['inlineWide'] == [], ('an inline formula runs past the viewport', got['inlineWide'])
+                assert all(w == f for w, f in got['inlineFocus']), ('only an overflowing inline formula is a tab stop', got['inlineFocus'])
+                if width == 390:
+                    assert any(w for w, _ in got['inlineFocus']), 'the wide inline row overflows at 390'
                 assert got['inlineStyles'] == 0 and got['csp'] == [] and errors == [], (got, errors)
-                assert got['boxes'] == ['1px'], got
+                assert got['boxes'] == ['1px'] * boxed, ('one 1px border per boxed formula', got['boxes'])
                 assert len(got['annotations']) == expected, got
                 assert all('data:' not in font for font in got['fonts']), got
                 assert any('KaTeX' in family for family in got['loaded']), got

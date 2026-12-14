@@ -40,7 +40,9 @@
   var LINK = /\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2000})\)/;
   var BARE = /(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/;
   var MATH = /(?<!\\)\\\(([\s\S]{1,16384}?)\\\)/;
-  var INLINE = new RegExp([CODE, BOLD, ITALIC, LINK, BARE, MATH]
+  var DOLLARS = /(?<![\\$])\$\$(?!\$)([\s\S]{1,16384}?)\$\$/;
+  var DOLLAR = /(?<![\\$])\$(?![\s$])((?:[^$\\\n]|\\[^\n]){1,4096}?)(?<![\s\\])\$(?![\d$])/;
+  var INLINE = new RegExp([CODE, BOLD, ITALIC, LINK, BARE, MATH, DOLLARS, DOLLAR]
     .map(function (r) { return r.source; }).join('|'), 'g');
 
   function safeHref(raw) {
@@ -70,6 +72,8 @@
         if (safeHref(m[6])) out.push({ kind: 'a', text: m[5], href: m[6] });
         else plain(m[0]);
       } else if (m[8] != null) out.push({ kind: 'math', text: m[8] });
+      else if (m[9] != null) out.push({ kind: 'math', text: m[9] });
+      else if (m[10] != null) out.push({ kind: 'math', text: m[10] });
       else if (safeHref(m[7])) out.push({ kind: 'a', text: m[7], href: m[7] });
       else plain(m[0]);
     }
@@ -116,6 +120,13 @@
     return rest.slice(0, end);
   }
 
+  function displayFence(line) {
+    var t = line.trim();
+    if (t.indexOf('\\[') === 0) return '\\]';
+    if (t.indexOf('$$') === 0 && t.charAt(2) !== '$') return '$$';
+    return '';
+  }
+
   function parse(lines, live) {
     var out = [], starts = [], para = [], paraAt = 0, i = 0, m;
     var flush = function () {
@@ -140,13 +151,14 @@
         open({ kind: 'code', lang: lang, text: body.join('\n'), open: !closed }, at);
         continue;
       }
-      if (line.trim().indexOf('\\[') === 0) {
+      var fence = displayFence(line);
+      if (fence) {
         var mathEnd = i, mathBody = line.trim().slice(2);
-        while (mathBody.indexOf('\\]') < 0 && mathEnd + 1 < lines.length
+        while (mathBody.indexOf(fence) < 0 && mathEnd + 1 < lines.length
           && mathBody.length < 16384) {
           mathBody += '\n' + lines[++mathEnd];
         }
-        var closeMath = mathBody.indexOf('\\]');
+        var closeMath = mathBody.indexOf(fence);
         if (closeMath >= 0 && !mathBody.slice(closeMath + 2).trim()) {
           open({ kind: 'math', text: mathBody.slice(0, closeMath) }, at);
           i = mathEnd + 1;

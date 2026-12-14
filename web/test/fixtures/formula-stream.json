@@ -52,5 +52,31 @@
       0,
       1
     ]
+  },
+  {
+    "name": "dollar display streams then settles",
+    "steps": [
+      "# Stable\n\n$$",
+      "# Stable\n\n$$\n\\sum_i u_i",
+      "# Stable\n\n$$\n\\sum_i u_i\n$$\n\nAfter."
+    ],
+    "math": [
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "name": "single dollar inline streams then closes",
+    "steps": [
+      "# Stable\n\nratio $\\frac{a}",
+      "# Stable\n\nratio $\\frac{a}{b}",
+      "# Stable\n\nratio $\\frac{a}{b}$ holds"
+    ],
+    "math": [
+      0,
+      0,
+      1
+    ]
   }
 ]

@@ -124,5 +124,59 @@
     "source": "\\(\\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\neq \\)",
     "math": 1,
     "display": 0
+  },
+  {
+    "name": "dollar display on its own lines",
+    "source": "$$\n\\sum_{i=1}^{n} u_i = \\frac{p}{q}\n$$",
+    "math": 1,
+    "display": 1
+  },
+  {
+    "name": "dollar display on one line",
+    "source": "$$\\boxed{\\frac{u+1}{v}}$$",
+    "math": 1,
+    "display": 1
+  },
+  {
+    "name": "double dollars inside a sentence",
+    "source": "where $$u^2$$ grows",
+    "math": 1,
+    "display": 0
+  },
+  {
+    "name": "single dollars inline",
+    "source": "the ratio $\\frac{a}{b}$ holds, and $u$ too",
+    "math": 2,
+    "display": 0
+  },
+  {
+    "name": "currency stays text",
+    "source": "It costs $5 and $10.",
+    "math": 0,
+    "display": 0
+  },
+  {
+    "name": "currency with punctuation stays text",
+    "source": "costs $5, or $10.",
+    "math": 0,
+    "display": 0
+  },
+  {
+    "name": "escaped dollars stay dollars",
+    "source": "escaped \\$5 and \\$u\\$ stay",
+    "math": 0,
+    "display": 0
+  },
+  {
+    "name": "a closing dollar before a digit is no math",
+    "source": "pay $u$5 now",
+    "math": 0,
+    "display": 0
+  },
+  {
+    "name": "dollars in code stay code",
+    "source": "`$u$` and\n\n```\n$$v$$\n```",
+    "math": 0,
+    "display": 0
   }
 ]
