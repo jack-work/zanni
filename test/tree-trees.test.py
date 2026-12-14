@@ -61,6 +61,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path.startswith("/trees/"):
             asked.append(path)
             if path == "/trees/index.json":
+                if mode["index"] == "slow":
+                    time.sleep(1.2)
                 if mode["index"] == "missing":
                     return self.send_error(404)
                 if mode["index"] == "redirect":
@@ -118,6 +120,7 @@ SEEN = """() => ({
   title: document.title,
   mapLabel: document.querySelector('.ordine-viewport')?.getAttribute('aria-label') ?? '',
   hash: location.hash,
+  openCard: document.querySelector('.card:target')?.id ?? null,
 })"""
 
 with sync_playwright() as p:
