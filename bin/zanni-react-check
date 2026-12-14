@@ -36,7 +36,7 @@ const reactCopies = [
 
 const expect = { react: ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'parla.css'], 'react-jotai': ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'pcm-worklet.js'] };
 expect.react.push(...fs.readdirSync(path.join(root, 'assets', 'katex', 'fonts')).sort());
-expect.react.sort();
+for (const files of Object.values(expect)) { files.push('KaTeX-LICENSE.txt'); files.sort(); }
 const bundles = {};
 for (const name of Object.keys(expect)) {
   const top = path.join(dir, name);
@@ -56,6 +56,10 @@ for (const name of Object.keys(expect)) {
     if (have !== m[1]) fail(name + '/' + m[2] + ' does not match SHA256SUMS');
   }
   for (const f of files) if (f !== 'SHA256SUMS' && !listed.has(f)) fail(name + '/' + f + ' is not in SHA256SUMS');
+  const notice = fs.readFileSync(path.join(root, 'assets', 'katex', 'LICENSE'), 'utf8');
+  const shipped = path.join(here, 'KaTeX-LICENSE.txt');
+  if (!fs.existsSync(shipped)) fail(name + ' ships no KaTeX notice');
+  else if (read(shipped) !== notice) fail(name + ' KaTeX notice differs');
   const src = {};
   for (const f of files) {
     if (f === 'SHA256SUMS') continue;

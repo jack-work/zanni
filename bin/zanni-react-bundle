@@ -79,6 +79,7 @@ for (const p of plan) {
     fs.writeFileSync(path.join(dir, 'index.css'), css);
   }
   for (const [name, from] of p.shipped) fs.copyFileSync(from, path.join(dir, name));
+  fs.copyFileSync(path.join(assetsDir, 'katex', 'LICENSE'), path.join(dir, 'KaTeX-LICENSE.txt'));
   if (!built.includes('index.css')) fs.writeFileSync(path.join(dir, 'index.css'), '');
   fs.writeFileSync(path.join(dir, 'index.d.ts'), flatten(p.jotai));
   const files = fs.readdirSync(dir).sort();

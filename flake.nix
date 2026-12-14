@@ -386,6 +386,14 @@
           if node bin/zanni-react-check poisoned-runtime 2> err; then echo "an eval in the runtime went through"; exit 1; fi
           grep -q "runtime/react.js does not match SHA256SUMS" err
           grep -q "runtime/react.js carries eval" err
+          cp -r $bundle poisoned-notice
+          chmod -R u+w poisoned-notice
+          printf '%s\n' 'altered' > poisoned-notice/react/$v/KaTeX-LICENSE.txt
+          if node bin/zanni-react-check poisoned-notice 2> err; then echo "an altered KaTeX notice went through"; exit 1; fi
+          grep -q "react KaTeX notice differs" err
+          rm poisoned-notice/react-jotai/$v/KaTeX-LICENSE.txt
+          if node bin/zanni-react-check poisoned-notice 2> err; then echo "a missing KaTeX notice went through"; exit 1; fi
+          grep -q "react-jotai holds .*expected .*KaTeX-LICENSE.txt" err
           touch $out
         '';
 
