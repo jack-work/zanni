@@ -137,7 +137,17 @@ with sync_playwright() as p:
             pg.on("pageerror", lambda e: errors.append(str(e)))
             if row.get("session"):
                 pg.add_init_script("for (const [k, v] of Object.entries(%s)) sessionStorage.setItem(k, v);" % json.dumps(row["session"]))
-            pg.goto(URL + row["query"])
+            held = []
+            if row.get("holdIndexUntil"):
+                pg.route("**/trees/index.json", lambda route: held.append(route))
+            pg.goto(URL + row["query"], wait_until="commit")
+            if row.get("holdIndexUntil"):
+                pg.wait_for_function(
+                    "p => (globalThis.treeMock?.asked ?? []).some(a => a.endsWith(p))",
+                    arg=row["holdIndexUntil"], timeout=10000)
+                for route in held:
+                    route.continue_()
+                pg.unroute("**/trees/index.json")
             pg.wait_for_selector(".tree-switch:not([hidden])", timeout=10000)
             pg.wait_for_timeout(600)
             for s in row.get("steps", []):
