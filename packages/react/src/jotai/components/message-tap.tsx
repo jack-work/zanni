@@ -71,23 +71,37 @@ async function writeClipboard(text: string): Promise<boolean> {
 }
 
 const GLIDE_STEP_PX = 18;
-const gliding = new WeakMap<HTMLElement, number>();
+const FOLLOW_PX = 2;
+const GLIDE_WAIT_MS = 400;
+const READER = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-function glide(scroller: HTMLElement, by: number): void {
-  const target = scroller.scrollTop + by;
+function following(scroller: HTMLElement): boolean {
+  return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= FOLLOW_PX;
+}
+
+function glide(scroller: HTMLElement, need: () => number): () => void {
   const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  cancelAnimationFrame(gliding.get(scroller) ?? 0);
   if (still || typeof requestAnimationFrame !== "function") {
-    scroller.scrollTop = target;
-    return;
+    scroller.scrollTop += need();
+    return () => {};
   }
-  const step = () => {
-    const left = target - scroller.scrollTop;
-    if (Math.abs(left) < 1) return;
-    scroller.scrollTop += Math.sign(left) * Math.min(GLIDE_STEP_PX, Math.max(1, Math.abs(left) / 3));
-    gliding.set(scroller, requestAnimationFrame(step));
+  let frame = 0;
+  const patience = performance.now() + GLIDE_WAIT_MS;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const type of READER) window.removeEventListener(type, stop, true);
   };
-  gliding.set(scroller, requestAnimationFrame(step));
+  const step = () => {
+    const left = need();
+    if (Math.abs(left) < 1) return stop();
+    const now = scroller.scrollTop;
+    scroller.scrollTop = now + Math.sign(left) * Math.min(GLIDE_STEP_PX, Math.max(1, Math.abs(left) / 3));
+    if (Math.abs(scroller.scrollTop - now) < 0.5 && performance.now() > patience) return stop();
+    frame = requestAnimationFrame(step);
+  };
+  for (const type of READER) window.addEventListener(type, stop, { capture: true, passive: true });
+  frame = requestAnimationFrame(step);
+  return stop;
 }
 
 function selectionIn(list: HTMLElement): boolean {
@@ -118,6 +132,8 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
   const [ack, setAck] = useState("");
   const down = useRef<Down | null>(null);
   const group = useRef<HTMLDivElement | null>(null);
+  const cleared = useRef<Open | null>(null);
+  const gliding = useRef<() => void>(() => {});
   const replay = useSetAtom(replayAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const inputReady = useAtomValue(inputSpeechReadyAtom);
@@ -214,16 +230,31 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
   }, [open, hostRef]);
 
   useEffect(() => {
-    if (!open || !place || !group.current) return;
-    const box = group.current.getBoundingClientRect();
-    const scroller = group.current.closest<HTMLElement>("[data-zr-scroll]");
-    const cover = document.querySelector<HTMLElement>(".zr-pit")?.getBoundingClientRect().top ?? window.innerHeight;
-    const floor = Math.min(window.innerHeight, cover) - CLEAR_PX;
-    const ceiling = (document.querySelector<HTMLElement>(".fw-status")?.getBoundingClientRect().bottom ?? 0) + CLEAR_PX;
-    const shift = box.bottom > floor ? box.bottom - floor : box.top < ceiling ? box.top - ceiling : 0;
-    if (scroller && shift) glide(scroller, shift);
+    if (!open || !place || !group.current || cleared.current === open) return;
+    cleared.current = open;
+    const actions = group.current;
+    const scroller = actions.closest<HTMLElement>("[data-zr-scroll]");
+    const need = () => {
+      if (!actions.isConnected) return 0;
+      const box = actions.getBoundingClientRect();
+      const bottom = box.top + (actions.scrollHeight || box.height);
+      const cover = document.querySelector<HTMLElement>(".zr-pit")?.getBoundingClientRect().top ?? window.innerHeight;
+      const floor = Math.min(window.innerHeight, cover) - CLEAR_PX;
+      const ceiling = (document.querySelector<HTMLElement>(".fw-status")?.getBoundingClientRect().bottom ?? 0) + CLEAR_PX;
+      return bottom > floor ? bottom - floor : box.top < ceiling ? box.top - ceiling : 0;
+    };
+    const shift = need();
+    if (scroller && (shift > 0 || (shift < 0 && !following(scroller)))) gliding.current = glide(scroller, need);
     if (open.keyboard) group.current.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [open, place]);
+
+  useEffect(
+    () => () => {
+      gliding.current();
+      gliding.current = () => {};
+    },
+    [open],
+  );
 
   useEffect(() => {
     if (!ack) return;

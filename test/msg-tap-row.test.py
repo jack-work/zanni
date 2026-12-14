@@ -1,11 +1,12 @@
 import json
 import os
 import sys
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, draft, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-row.json")))
@@ -65,6 +66,7 @@ REST = """() => {
     n: box(document.querySelector('[data-probe=n]')),
     s: document.querySelector('[data-zr-scroll]').scrollTop,
     acts: box(document.querySelector('.fw-msg-acts')),
+    gap: (() => { const s = document.querySelector('[data-zr-scroll]'); return s.scrollHeight - s.scrollTop - s.clientHeight; })(),
     buttons: [...document.querySelectorAll('.fw-msg-acts .fw-msg-act')].map(box),
     status: box(document.querySelector('.fw-status')),
     pit: box(document.querySelector('.zr-pit')),
@@ -76,15 +78,91 @@ def hit(a, b):
     return a and b and a["left"] < b["right"] and b["left"] < a["right"] and a["top"] < b["bottom"] and b["top"] < a["bottom"]
 
 
-def smooth(series):
+def monotone(series, direction):
     vals = [v for v in series if v is not None]
-    if len(vals) < 2:
-        return True, 0, 0
-    steps = [abs(b - a) for a, b in zip(vals, vals[1:])]
-    moved = abs(vals[-1] - vals[0])
-    middle = sum(1 for v in vals if min(vals[0], vals[-1]) + 0.5 < v < max(vals[0], vals[-1]) - 0.5)
-    ok = moved <= e["settle_px"] or (max(steps) <= e["max_step"] and middle >= e["min_steps"])
-    return ok, max(steps), middle
+    tol = e["monotone_px"]
+    if direction > 0:
+        bad = [(a, b) for a, b in zip(vals, vals[1:]) if b < a - tol]
+    elif direction < 0:
+        bad = [(a, b) for a, b in zip(vals, vals[1:]) if b > a + tol]
+    else:
+        ups = any(b > a + tol for a, b in zip(vals, vals[1:]))
+        downs = any(b < a - tol for a, b in zip(vals, vals[1:]))
+        bad = [(0, 0)] if ups and downs else []
+    return not bad, len(bad)
+
+
+GAP = "(() => { const s = document.querySelector('[data-zr-scroll]'); return s.scrollHeight - s.scrollTop - s.clientHeight; })()"
+TOP = "document.querySelector('[data-zr-scroll]').scrollTop"
+
+
+def streaming(pg, d, name, kind, touch):
+    sx = fixture["streaming"]
+    label = "%s, streaming %s" % (name, kind)
+    text = "\n\n".join("Paragraph %d of an invented reply that keeps streaming while the reader looks back, long enough that the message he sent scrolls up under the status bar as the transcript follows the end." % i for i in range(sx["text_paragraphs"]))
+    req = urllib.request.Request(d.base + "/__reply", data=json.dumps({"text": text, "chunks": sx["chunks"]}).encode(), method="POST")
+    urllib.request.urlopen(req).read()
+    said = "[plain] check " + kind
+    draft(pg, said)
+    pg.locator(".zr-send").click()
+    mark = "[...document.querySelectorAll('.nodi-said')].find((n) => n.textContent.includes(%s))" % json.dumps(said)
+    until(pg, "!!" + mark + " && !!" + mark + ".closest('.nodi-turn')")
+    pg.evaluate("(m) => { for (const n of document.querySelectorAll('[data-sent]')) n.removeAttribute('data-sent'); eval(m).dataset.sent = ''; }", mark)
+    mine = pg.locator(".nodi-said[data-sent]")
+    def tap():
+        b = mine.bounding_box()
+        x, y = b["x"] + min(24, b["width"] / 2), b["y"] + min(14, b["height"] / 2)
+        if touch:
+            pg.touchscreen.tap(x, y)
+        else:
+            pg.mouse.click(x, y)
+    sealed = "document.querySelector('.nodi-said[data-sent]').closest('.nodi-turn').dataset.state !== 'open'"
+    if kind == "follow":
+        pg.wait_for_timeout(200)
+        pg.evaluate("document.querySelector('.nodi-said[data-sent]').focus({ preventScroll: true })")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(150)
+        check(pg.locator(".fw-msg-acts .fw-msg-act").count() > 0, "%s: the actions open on his message while the reply streams" % label)
+        until(pg, "(() => { const m = document.querySelector('.nodi-said[data-sent]').getBoundingClientRect(); return m.bottom < document.querySelector('.fw-status').getBoundingClientRect().bottom + 40; })()", 30000)
+        until(pg, sealed, 30000)
+        pg.wait_for_timeout(300)
+        gap = pg.evaluate(GAP)
+        check(gap <= sx["end_px"], "%s: the transcript still follows the bottom with the actions open (%.1f px from the end)" % (label, gap))
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(400)
+        gap = pg.evaluate(GAP)
+        check(pg.locator(".fw-msg-acts").count() == 0 and gap <= sx["end_px"], "%s: and after closing them (%.1f px from the end)" % (label, gap))
+        return
+    pg.wait_for_timeout(1200)
+    pg.evaluate("""() => {
+      const s = document.querySelector('[data-zr-scroll]');
+      const m = document.querySelector('.nodi-said[data-sent]');
+      const floor = document.querySelector('.zr-pit').getBoundingClientRect().top;
+      s.scrollTop += m.getBoundingClientRect().bottom - (floor - 12);
+    }""")
+    pg.wait_for_timeout(150)
+    if pg.evaluate(GAP) <= 60:
+        check(False, "%s: setup: the reader is away from the end before the tap" % label)
+        return
+    tap()
+    if kind == "cancel":
+        pg.wait_for_timeout(sx["cancel_ms"])
+    else:
+        pg.wait_for_timeout(600)
+    before = pg.evaluate(TOP)
+    if touch:
+        pg.evaluate("(px) => { const s = document.querySelector('[data-zr-scroll]'); s.dispatchEvent(new TouchEvent('touchstart', { bubbles: true })); s.scrollTop -= px; }", sx["wheel_px"])
+    else:
+        pg.mouse.move(200, 300)
+        pg.mouse.wheel(0, -sx["wheel_px"])
+    pg.wait_for_timeout(250)
+    after = pg.evaluate(TOP)
+    until(pg, sealed, 30000)
+    pg.wait_for_timeout(300)
+    end = pg.evaluate(TOP)
+    check(after < before - sx["wheel_px"] / 2, "%s: the reader's scroll is taken (%.1f -> %.1f)" % (label, before, after))
+    check(abs(end - after) <= sx["hold_px"], "%s: the view never moves again while the reply streams (%.1f -> %.1f)" % (label, after, end))
+    pg.keyboard.press("Escape")
 
 
 def run(p, setup):
@@ -105,13 +183,14 @@ def run(p, setup):
     pg = ctx.new_page()
     errors = []
     pg.on("pageerror", lambda x: errors.append(str(x)))
-    d = Door(bundle, 12)
+    d = Door(bundle, fixture["streaming"]["step_ms"])
     doors.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     until(pg, "document.querySelectorAll('.nodi-prose[data-settled]').length >= 2 && !!document.querySelector('.nodi-said[data-from=\"you\"]')")
     for target in fixture["targets"]:
         label = "%s, %s" % (name, target["name"])
+        pg.evaluate("document.fonts.ready.then(() => null)")
         info = pg.evaluate(PICK, target["pick"])
         pg.wait_for_timeout(300)
         before = pg.evaluate(REST)
@@ -137,10 +216,10 @@ def run(p, setup):
             transient = [g for f in frames for g in f["glyphs"] if g and f["n"] is not None and g["bottom"] > f["n"] + 0.5]
             check(not transient, "%s: no glyph overlaps the next message on any frame (%d overlapping)" % (label, len(transient)))
         check(not any(hit(b, opened["status"]) for b in opened["buttons"]), "%s: the actions clear the status bar" % label)
-        check(not any(hit(b, opened["pit"]) for b in opened["buttons"]), "%s: the actions clear the drawer and composer" % label)
-        for key, what in (("n", "the next message"), ("t", "the tapped message")):
-            ok, step, middle = smooth([f[key] for f in frames])
-            check(ok, "%s: %s moves smoothly or not at all on open (largest step %.1f px, %d in-between frames)" % (label, what, step, middle))
+        check(not any(hit(b, opened["pit"]) for b in opened["buttons"]), "%s: the actions clear the drawer and composer (buttons end %s, drawer from %.1f, %.1f px from the end)" % (label, [round(b["bottom"], 1) for b in opened["buttons"]], opened["pit"]["top"], opened["gap"]))
+        for key, what, way in (("n", "the next message", 1 if target["scroll_still"] else 0), ("t", "the tapped message", 0)):
+            ok, bad = monotone([f[key] for f in frames], way)
+            check(ok, "%s: %s keeps one direction on open (%d reversals)" % (label, what, bad))
         if target["scroll_still"]:
             check(abs(opened["s"] - before["s"]) <= e["settle_px"], "%s: the scroll position holds on open (%.1f -> %.1f)" % (label, before["s"], opened["s"]))
             check(abs(opened["t"]["top"] - before["t"]["top"]) <= e["settle_px"], "%s: the tapped message stays put on open" % label)
@@ -157,14 +236,17 @@ def run(p, setup):
         frames = pg.evaluate("window.__rows")
         closed = pg.evaluate(REST)
         check(closed["acts"] is None, "%s: a second tap closes them" % label)
-        for key, what in (("n", "the next message"), ("t", "the tapped message")):
-            ok, step, middle = smooth([f[key] for f in frames])
-            check(ok, "%s: %s moves smoothly or not at all on close (largest step %.1f px, %d in-between frames)" % (label, what, step, middle))
+        for key, what, way in (("n", "the next message", -1 if target["scroll_still"] else 0), ("t", "the tapped message", 0)):
+            ok, bad = monotone([f[key] for f in frames], way)
+            check(ok, "%s: %s keeps one direction on close (%d reversals)" % (label, what, bad))
         if info["hasNext"]:
             check(abs((closed["n"]["top"] - closed["t"]["bottom"]) - (before["n"]["top"] - before["t"]["bottom"])) <= e["settle_px"], "%s: closing gives the row back" % label)
         if target["scroll_still"]:
             check(abs(closed["s"] - settled["s"]) <= e["settle_px"], "%s: the scroll position holds on close (%.1f -> %.1f)" % (label, settled["s"], closed["s"]))
         pg.wait_for_timeout(300)
+    if setup.get("streaming"):
+        for kind in ("follow", "away", "cancel"):
+            streaming(pg, d, name, kind, touch)
     check(not errors, "%s: no page errors %s" % (name, errors))
     browser.close()
 
