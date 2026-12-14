@@ -1,0 +1,1875 @@
+{
+ "about": "The tree list and tree data contract v1 with its 12-14 amendment (2026/12/14/tree-multi-garage-design.md): every list or body the page is given and what it reads or the error it shows; per answer from the server, how much the page reads before it stops. Synthetic data only. pad: the list is padded with that many characters before it is read.",
+ "index": [
+  {
+   "name": "a valid list reads whole",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "default": "first",
+   "ids": [
+    "first",
+    "second"
+   ]
+  },
+  {
+   "name": "an unknown schema is refused",
+   "index": {
+    "schema": 2,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "unknown schema"
+  },
+  {
+   "name": "a default that is not a tree is refused",
+   "index": {
+    "schema": 1,
+    "default": "third",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "default is not one of its trees"
+  },
+  {
+   "name": "two trees with one id are refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "first",
+      "label": "Again",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "two trees share the id first"
+  },
+  {
+   "name": "an id with capitals is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "Second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "lowercase letters, digits and hyphens"
+  },
+  {
+   "name": "a data path outside /trees/data is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/elsewhere/second.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "unexpected data path"
+  },
+  {
+   "name": "a data path whose hash is not the entry's is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "unexpected data path"
+  },
+  {
+   "name": "a cross-origin data path is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "https://example.invalid/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "unexpected data path"
+  },
+  {
+   "name": "a label longer than 80 characters is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "no usable label"
+  },
+  {
+   "name": "a label with markup is kept as text",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "<b>Bold</b>",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "default": "first",
+   "ids": [
+    "first",
+    "second"
+   ],
+   "label": "<b>Bold</b>"
+  },
+  {
+   "name": "the old privacy name relations-only is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "relations-only"
+     }
+    ]
+   },
+   "error": "unknown privacy"
+  },
+  {
+   "name": "an unknown privacy is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "all"
+     }
+    ]
+   },
+   "error": "unknown privacy"
+  },
+  {
+   "name": "an empty list is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": []
+   },
+   "error": "names no trees"
+  },
+  {
+   "name": "more than 50 trees are refused",
+   "index": {
+    "schema": 1,
+    "default": "t0",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "t0",
+      "label": "T0",
+      "data": "/trees/data/t0.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t1",
+      "label": "T1",
+      "data": "/trees/data/t1.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t2",
+      "label": "T2",
+      "data": "/trees/data/t2.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t3",
+      "label": "T3",
+      "data": "/trees/data/t3.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t4",
+      "label": "T4",
+      "data": "/trees/data/t4.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t5",
+      "label": "T5",
+      "data": "/trees/data/t5.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t6",
+      "label": "T6",
+      "data": "/trees/data/t6.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t7",
+      "label": "T7",
+      "data": "/trees/data/t7.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t8",
+      "label": "T8",
+      "data": "/trees/data/t8.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t9",
+      "label": "T9",
+      "data": "/trees/data/t9.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t10",
+      "label": "T10",
+      "data": "/trees/data/t10.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t11",
+      "label": "T11",
+      "data": "/trees/data/t11.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t12",
+      "label": "T12",
+      "data": "/trees/data/t12.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t13",
+      "label": "T13",
+      "data": "/trees/data/t13.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t14",
+      "label": "T14",
+      "data": "/trees/data/t14.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t15",
+      "label": "T15",
+      "data": "/trees/data/t15.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t16",
+      "label": "T16",
+      "data": "/trees/data/t16.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t17",
+      "label": "T17",
+      "data": "/trees/data/t17.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t18",
+      "label": "T18",
+      "data": "/trees/data/t18.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t19",
+      "label": "T19",
+      "data": "/trees/data/t19.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t20",
+      "label": "T20",
+      "data": "/trees/data/t20.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t21",
+      "label": "T21",
+      "data": "/trees/data/t21.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t22",
+      "label": "T22",
+      "data": "/trees/data/t22.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t23",
+      "label": "T23",
+      "data": "/trees/data/t23.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t24",
+      "label": "T24",
+      "data": "/trees/data/t24.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t25",
+      "label": "T25",
+      "data": "/trees/data/t25.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t26",
+      "label": "T26",
+      "data": "/trees/data/t26.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t27",
+      "label": "T27",
+      "data": "/trees/data/t27.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t28",
+      "label": "T28",
+      "data": "/trees/data/t28.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t29",
+      "label": "T29",
+      "data": "/trees/data/t29.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t30",
+      "label": "T30",
+      "data": "/trees/data/t30.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t31",
+      "label": "T31",
+      "data": "/trees/data/t31.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t32",
+      "label": "T32",
+      "data": "/trees/data/t32.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t33",
+      "label": "T33",
+      "data": "/trees/data/t33.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t34",
+      "label": "T34",
+      "data": "/trees/data/t34.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t35",
+      "label": "T35",
+      "data": "/trees/data/t35.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t36",
+      "label": "T36",
+      "data": "/trees/data/t36.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t37",
+      "label": "T37",
+      "data": "/trees/data/t37.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t38",
+      "label": "T38",
+      "data": "/trees/data/t38.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t39",
+      "label": "T39",
+      "data": "/trees/data/t39.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t40",
+      "label": "T40",
+      "data": "/trees/data/t40.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t41",
+      "label": "T41",
+      "data": "/trees/data/t41.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t42",
+      "label": "T42",
+      "data": "/trees/data/t42.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t43",
+      "label": "T43",
+      "data": "/trees/data/t43.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t44",
+      "label": "T44",
+      "data": "/trees/data/t44.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t45",
+      "label": "T45",
+      "data": "/trees/data/t45.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t46",
+      "label": "T46",
+      "data": "/trees/data/t46.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t47",
+      "label": "T47",
+      "data": "/trees/data/t47.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t48",
+      "label": "T48",
+      "data": "/trees/data/t48.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t49",
+      "label": "T49",
+      "data": "/trees/data/t49.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t50",
+      "label": "T50",
+      "data": "/trees/data/t50.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "more than 50 trees"
+  },
+  {
+   "name": "a list over 64 KiB is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "error": "larger than 64 KiB",
+   "pad": 66000
+  },
+  {
+   "name": "text that is not JSON is refused",
+   "raw": "{not json",
+   "error": "not valid JSON"
+  },
+  {
+   "name": "a field the contract does not name at the top of the list is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ],
+    "extra": 1
+   },
+   "error": "the tree list carries a field the contract does not allow: extra"
+  },
+  {
+   "name": "a field the contract does not name on an entry is refused",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "Second sample",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations",
+      "source": "canonical-repo"
+     }
+    ]
+   },
+   "error": "a tree entry carries a field the contract does not allow: source"
+  },
+  {
+   "name": "exactly 50 trees read",
+   "index": {
+    "schema": 1,
+    "default": "t0",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "t0",
+      "label": "T0",
+      "data": "/trees/data/t0.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t1",
+      "label": "T1",
+      "data": "/trees/data/t1.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t2",
+      "label": "T2",
+      "data": "/trees/data/t2.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t3",
+      "label": "T3",
+      "data": "/trees/data/t3.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t4",
+      "label": "T4",
+      "data": "/trees/data/t4.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t5",
+      "label": "T5",
+      "data": "/trees/data/t5.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t6",
+      "label": "T6",
+      "data": "/trees/data/t6.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t7",
+      "label": "T7",
+      "data": "/trees/data/t7.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t8",
+      "label": "T8",
+      "data": "/trees/data/t8.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t9",
+      "label": "T9",
+      "data": "/trees/data/t9.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t10",
+      "label": "T10",
+      "data": "/trees/data/t10.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t11",
+      "label": "T11",
+      "data": "/trees/data/t11.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t12",
+      "label": "T12",
+      "data": "/trees/data/t12.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t13",
+      "label": "T13",
+      "data": "/trees/data/t13.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t14",
+      "label": "T14",
+      "data": "/trees/data/t14.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t15",
+      "label": "T15",
+      "data": "/trees/data/t15.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t16",
+      "label": "T16",
+      "data": "/trees/data/t16.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t17",
+      "label": "T17",
+      "data": "/trees/data/t17.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t18",
+      "label": "T18",
+      "data": "/trees/data/t18.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t19",
+      "label": "T19",
+      "data": "/trees/data/t19.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t20",
+      "label": "T20",
+      "data": "/trees/data/t20.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t21",
+      "label": "T21",
+      "data": "/trees/data/t21.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t22",
+      "label": "T22",
+      "data": "/trees/data/t22.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t23",
+      "label": "T23",
+      "data": "/trees/data/t23.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t24",
+      "label": "T24",
+      "data": "/trees/data/t24.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t25",
+      "label": "T25",
+      "data": "/trees/data/t25.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t26",
+      "label": "T26",
+      "data": "/trees/data/t26.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t27",
+      "label": "T27",
+      "data": "/trees/data/t27.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t28",
+      "label": "T28",
+      "data": "/trees/data/t28.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t29",
+      "label": "T29",
+      "data": "/trees/data/t29.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t30",
+      "label": "T30",
+      "data": "/trees/data/t30.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t31",
+      "label": "T31",
+      "data": "/trees/data/t31.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t32",
+      "label": "T32",
+      "data": "/trees/data/t32.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t33",
+      "label": "T33",
+      "data": "/trees/data/t33.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t34",
+      "label": "T34",
+      "data": "/trees/data/t34.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t35",
+      "label": "T35",
+      "data": "/trees/data/t35.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t36",
+      "label": "T36",
+      "data": "/trees/data/t36.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t37",
+      "label": "T37",
+      "data": "/trees/data/t37.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t38",
+      "label": "T38",
+      "data": "/trees/data/t38.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t39",
+      "label": "T39",
+      "data": "/trees/data/t39.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t40",
+      "label": "T40",
+      "data": "/trees/data/t40.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t41",
+      "label": "T41",
+      "data": "/trees/data/t41.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t42",
+      "label": "T42",
+      "data": "/trees/data/t42.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t43",
+      "label": "T43",
+      "data": "/trees/data/t43.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t44",
+      "label": "T44",
+      "data": "/trees/data/t44.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t45",
+      "label": "T45",
+      "data": "/trees/data/t45.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t46",
+      "label": "T46",
+      "data": "/trees/data/t46.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t47",
+      "label": "T47",
+      "data": "/trees/data/t47.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t48",
+      "label": "T48",
+      "data": "/trees/data/t48.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     },
+     {
+      "id": "t49",
+      "label": "T49",
+      "data": "/trees/data/t49.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "default": "t0",
+   "ids": [
+    "t0",
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8",
+    "t9",
+    "t10",
+    "t11",
+    "t12",
+    "t13",
+    "t14",
+    "t15",
+    "t16",
+    "t17",
+    "t18",
+    "t19",
+    "t20",
+    "t21",
+    "t22",
+    "t23",
+    "t24",
+    "t25",
+    "t26",
+    "t27",
+    "t28",
+    "t29",
+    "t30",
+    "t31",
+    "t32",
+    "t33",
+    "t34",
+    "t35",
+    "t36",
+    "t37",
+    "t38",
+    "t39",
+    "t40",
+    "t41",
+    "t42",
+    "t43",
+    "t44",
+    "t45",
+    "t46",
+    "t47",
+    "t48",
+    "t49"
+   ]
+  },
+  {
+   "name": "a label of exactly 80 characters reads",
+   "index": {
+    "schema": 1,
+    "default": "first",
+    "generated": "2026-12-14T18:00:00Z",
+    "trees": [
+     {
+      "id": "first",
+      "label": "First sample",
+      "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": true,
+      "privacy": "living-detail"
+     },
+     {
+      "id": "second",
+      "label": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": 1,
+      "updated": "2026-12-14T18:00:00Z",
+      "editable": false,
+      "privacy": "names-relations"
+     }
+    ]
+   },
+   "default": "first",
+   "ids": [
+    "first",
+    "second"
+   ],
+   "label": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  }
+ ],
+ "base": {
+  "schema": 1,
+  "default": "first",
+  "generated": "2026-12-14T18:00:00Z",
+  "trees": [
+   {
+    "id": "first",
+    "label": "First sample",
+    "data": "/trees/data/first.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "version": 1,
+    "updated": "2026-12-14T18:00:00Z",
+    "editable": true,
+    "privacy": "living-detail"
+   },
+   {
+    "id": "second",
+    "label": "Second sample",
+    "data": "/trees/data/second.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "version": 1,
+    "updated": "2026-12-14T18:00:00Z",
+    "editable": false,
+    "privacy": "names-relations"
+   }
+  ]
+ },
+ "choose": [
+  {
+   "name": "no parameter shows the default",
+   "asked": null,
+   "tree": "first",
+   "replace": false,
+   "notice": false
+  },
+  {
+   "name": "a known tree is shown and kept in the URL",
+   "asked": "second",
+   "tree": "second",
+   "replace": false,
+   "notice": false
+  },
+  {
+   "name": "an unknown tree shows the default with a notice and replaces the URL",
+   "asked": "nope",
+   "tree": "first",
+   "replace": true,
+   "notice": true
+  }
+ ],
+ "data": [
+  {
+   "name": "bytes matching the hash read as a family",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "0ede64887fdba01463b530d406e2ad0d2c9e8fbac66d5cb26fa8ddccb8992f1c",
+   "ok": true
+  },
+  {
+   "name": "bytes that do not match the hash are refused before parsing",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]} ",
+   "sha256": "0ede64887fdba01463b530d406e2ad0d2c9e8fbac66d5cb26fa8ddccb8992f1c",
+   "error": "did not match its hash"
+  },
+  {
+   "name": "matching bytes that are not JSON are refused",
+   "body": "nope",
+   "sha256": "ca3704aa0b06f5954c79ee837faa152d84d6b2d42838f0637a15eda8337dbdce",
+   "error": "is not valid JSON"
+  },
+  {
+   "name": "a body without people is refused",
+   "body": "{\"version\":1,\"unions\":[]}",
+   "sha256": "d75ee593dd09f8b35be972392001bb0cd070901b8ed148256cf3715d5f0cd1a5",
+   "error": "is not a family tree"
+  },
+  {
+   "name": "a root at the top is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}], \"root\": \"c0de01\"}",
+   "sha256": "9e28f745b8a7d9e5c63e7a0beac8193c94600d3d7e64c157c0b7ddf35ce5ef47",
+   "error": "does not allow: the tree.root"
+  },
+  {
+   "name": "a person's living flag is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"living\": true}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "52987ff81416e53bd04e737dbf47eccdfd2e7e3a735fc84587f81d267a69e238",
+   "error": "does not allow: a person.living"
+  },
+  {
+   "name": "a person's notes are refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"notes\": \"invented note\"}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "3602719a021d5db6d94a5c261f5263afc1edfc53a1cf39357af5311ecb15e431",
+   "error": "does not allow: a person.notes"
+  },
+  {
+   "name": "a person's sources are refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"sources\": []}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "954af0bbd1d9e5384eb7133d24c824c720008b87d5a00c1132586cc9b82d9646",
+   "error": "does not allow: a person.sources"
+  },
+  {
+   "name": "an event field beyond date and place is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\", \"note\": \"x\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "5ff1d8581eaa0c1d4e8771f43155b19a5ba0f5ac2151c83d0bb7603af48bb7fd",
+   "error": "does not allow: a person's born.note"
+  },
+  {
+   "name": "a union's marriage is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": [], \"married\": {\"date\": null, \"place\": null}}]}",
+   "sha256": "1a077c304a73ac79305ddb92726430cdbd2165cce4dcba7af08ae99403e01a22",
+   "error": "does not allow: a union.married"
+  },
+  {
+   "name": "a body that is not JSON and misses its hash is refused for the hash, before any parse",
+   "body": "not json at all",
+   "sha256": "a3ead5eedad5df82318c51685dbc1c147a36d1ff8584fc82de6b08d0bf63a795",
+   "error": "did not match its hash"
+  },
+  {
+   "name": "a union naming a partner by number is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [7], \"children\": []}]}",
+   "sha256": "35e1e5ac4633fe6ac6e781d3d2d0ae8b0f6c8aa2ce9ee7425839a6a8ff8d7e7a",
+   "error": "a union names no usable people"
+  },
+  {
+   "name": "a name that is not text is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": 7, \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "3cee2f65bf3d290384754aa52d28396080d4c49fd80fdfedc8d10f5c826fda79",
+   "error": "a person has no usable id or name"
+  },
+  {
+   "name": "a date that is not text is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": 1901, \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "4b827ec94f4cef6f2fbf94818b6fbef22a42764faf39d8775b3b1b516a4d5906",
+   "error": "an event is not text"
+  },
+  {
+   "name": "a birth that is not an object is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": \"1901\", \"died\": {\"date\": null, \"place\": null}}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "bf97f74f2b1621992b8a09f9f34eeb64c98d64a9c00eb8b5133be49e587d8bd3",
+   "error": "a person's born is not an object"
+  },
+  {
+   "name": "a field with an odd name is named only as a field, never echoed",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"Bad<b>Key</b>\": 1}], \"unions\": [{\"id\": \"u1\", \"partners\": [\"c0de01\"], \"children\": []}]}",
+   "sha256": "f7241947d4bb96e02ffc5d35a17294933022d989cb9411f9a88664560ede9622",
+   "error": "does not allow: a person.a field",
+   "lacks": "Bad<b>Key"
+  },
+  {
+   "name": "a person naming a field twice is refused, though JSON.parse would keep the last",
+   "body": "{\"version\":1,\"people\":[{\"id\":\"c0de01\",\"name\":\"Hidden Value\",\"name\":\"Ada Sample\"}],\"unions\":[]}",
+   "sha256": "f1f858cd79f2c189629de25b825604fe025b7e7cdd3ab2d80f9767944281a1cb",
+   "error": "names a field twice in one object: name",
+   "lacks": "Hidden Value"
+  },
+  {
+   "name": "a field named twice through an escape is refused",
+   "body": "{\"version\":1,\"people\":[{\"id\":\"c0de01\",\"n\\u0061me\":\"Hidden Value\",\"name\":\"Ada Sample\"}],\"unions\":[]}",
+   "sha256": "316f23d40a248196c25671027ad419f2ef7f64d17d4d2c94ed4af1e692cb47e4",
+   "error": "names a field twice in one object: name"
+  },
+  {
+   "name": "a top-level field named twice is refused",
+   "body": "{\"version\":1,\"people\":[],\"people\":[{\"id\":\"c0de01\",\"name\":\"Ada Sample\"}],\"unions\":[]}",
+   "sha256": "4ec3468a46384cc68255ac3daab4292b6ca4c69e18b58996c048be22e926e714",
+   "error": "names a field twice in one object: people"
+  },
+  {
+   "name": "the same field in sibling objects reads",
+   "body": "{\"version\":1,\"people\":[{\"id\":\"c0de01\",\"name\":\"Ada Sample\"},{\"id\":\"c0de02\",\"name\":\"Bea Sample\"}],\"unions\":[{\"id\":\"u1\",\"partners\":[\"c0de01\",\"c0de02\"],\"children\":[]}]}",
+   "sha256": "974a0616dafe466c3cc72e1424bbe3755c463719836bf35f0cf527cab3b0e146",
+   "ok": true
+  }
+ ],
+ "source": [
+  {
+   "name": "a body under the cap reads whole",
+   "chunks": [
+    1000,
+    1000
+   ],
+   "limit": 4096,
+   "bytes": 2000
+  },
+  {
+   "name": "a stream past the cap is cut off, though it names no length",
+   "chunks": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000,
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+   ],
+   "limit": 4096,
+   "error": "is too large",
+   "read": 2
+  },
+  {
+   "name": "a stated length past the cap is refused before reading",
+   "chunks": [
+    100
+   ],
+   "length": 5000,
+   "limit": 4096,
+   "error": "is too large",
+   "read": 0
+  },
+  {
+   "name": "a redirected answer is refused",
+   "chunks": [
+    10
+   ],
+   "redirected": true,
+   "limit": 4096,
+   "error": "was redirected"
+  },
+  {
+   "name": "an error status is refused",
+   "chunks": [
+    10
+   ],
+   "status": 404,
+   "limit": 4096,
+   "error": "answered 404"
+  }
+ ],
+ "fetch": {
+  "redirect": "error",
+  "credentials": "omit"
+ },
+ "fetchCap": [
+  {
+   "name": "the list is cut at 64 KiB, not at the tree cap",
+   "which": "index",
+   "bytes": 70000,
+   "error": "is too large"
+  },
+  {
+   "name": "a tree of the same size reads",
+   "which": "data",
+   "bytes": 70000
+  }
+ ]
+}

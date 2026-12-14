@@ -13,9 +13,9 @@ function sources(dir: string): string[] {
 const SINKS =
   /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|new Function|\beval\(|parseFromString|createContextualFragment/g;
 
-const PARSES_GENERATOR_HTML = { file: "src/tree/edit/editor.ts", sink: "parseFromString", count: 1 };
+const PARSES_GENERATOR_HTML = { file: "src/tree/paint.ts", sink: "parseFromString", count: 1 };
 
-it("no source reaches an HTML-parsing sink, but the editor's one parse of the generator's own page", () => {
+it("no source reaches an HTML-parsing sink, but the tree page's one parse of the generator's own page", () => {
   const roots = [join(import.meta.dirname, "..", "src"), join(import.meta.dirname, "..", "..", "packages", "react", "src")];
   const hits = roots.flatMap(sources).flatMap((p) =>
     [...readFileSync(p, "utf8").matchAll(SINKS)].map((m) => `${relative(join(import.meta.dirname, ".."), p)}: ${m[0]}`),
