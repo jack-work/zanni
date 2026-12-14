@@ -133,3 +133,17 @@ async function findMath(container: HTMLElement) {
   for (let i = 0; i < 50 && !container.querySelector("math"); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
   return container.querySelector("math");
 }
+
+for (const [name, scroll, focusable] of [["an overflowing inline formula is a labelled tab stop", 900, true], ["an inline formula that fits is no tab stop", 100, false]] as const) {
+  it(name, () => {
+    const width = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scroll);
+    const client = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(358);
+    const { container } = render(<ProseView item={{ key: name, kind: "prose", node: 0,
+      text: "See \\(\\frac{u}{v}\\) here.", settled: true }} turn={1} speaking={false} spokenChars={undefined} />);
+    const box = container.querySelector<HTMLElement>(".nodi-math")!;
+    expect(box.tabIndex === 0).toBe(focusable);
+    expect(box.hasAttribute("aria-label")).toBe(focusable);
+    width.mockRestore();
+    client.mockRestore();
+  });
+}

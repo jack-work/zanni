@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 type Katex = typeof import("./math-katex").default;
 let katex: Katex | null = null;
@@ -87,8 +87,21 @@ export const MathFormula = memo(function MathFormula({ text, display = false }: 
     };
   }, [ready, wanted]);
   const html = useMemo(() => (ready ? renderMath(text, display) : null), [ready, text, display]);
+  const box = useRef<HTMLSpanElement>(null);
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || display || html === null) return;
+    const measure = () => setWide(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [display, html]);
   const className = display ? "nodi-math nodi-math-display" : "nodi-math";
-  if (html !== null) return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  const scrollable = wide && !display ? { tabIndex: 0, role: "group", "aria-label": "Formula, scrolls sideways" } : {};
+  if (html !== null) return <span ref={box} className={className} {...scrollable} dangerouslySetInnerHTML={{ __html: html }} />;
   const pending = wanted && !ready && !failed ? " nodi-math-pending" : "";
   return (
     <span className={className + " nodi-math-source" + pending}>
