@@ -14,15 +14,21 @@ const SINKS =
   /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|new Function|\beval\(|parseFromString|createContextualFragment/g;
 
 const PARSES_GENERATOR_HTML = { file: "src/tree/edit/editor.ts", sink: "parseFromString", count: 1 };
+const RENDERS_KATEX_MATHML = {
+  file: "../packages/react/src/math.tsx", sink: "dangerouslySetInnerHTML", count: 1,
+};
 
-it("no source reaches an HTML-parsing sink, but the editor's one parse of the generator's own page", () => {
+it("only the generator editor and bounded KaTeX output use parsing sinks", () => {
   const roots = [join(import.meta.dirname, "..", "src"), join(import.meta.dirname, "..", "..", "packages", "react", "src")];
   const hits = roots.flatMap(sources).flatMap((p) =>
     [...readFileSync(p, "utf8").matchAll(SINKS)].map((m) => `${relative(join(import.meta.dirname, ".."), p)}: ${m[0]}`),
   );
-  const allowed = `${PARSES_GENERATOR_HTML.file}: ${PARSES_GENERATOR_HTML.sink}`;
-  expect(hits.filter((h) => h !== allowed)).toEqual([]);
-  expect(hits.filter((h) => h === allowed).length).toBe(PARSES_GENERATOR_HTML.count);
+  const exceptions = [PARSES_GENERATOR_HTML, RENDERS_KATEX_MATHML];
+  const allowed = exceptions.map(x => `${x.file}: ${x.sink}`);
+  expect(hits.filter(h => !allowed.includes(h))).toEqual([]);
+  for (const x of exceptions) {
+    expect(hits.filter(h => h === `${x.file}: ${x.sink}`)).toHaveLength(x.count);
+  }
 });
 
 describe("the generator's page, parsed as the editor parses it, carries hostile text only as text", () => {

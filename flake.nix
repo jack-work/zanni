@@ -386,6 +386,14 @@
           if node bin/zanni-react-check poisoned-runtime 2> err; then echo "an eval in the runtime went through"; exit 1; fi
           grep -q "runtime/react.js does not match SHA256SUMS" err
           grep -q "runtime/react.js carries eval" err
+          cp -r $bundle poisoned-notice
+          chmod -R u+w poisoned-notice
+          printf '%s\n' 'altered' > poisoned-notice/react/$v/KaTeX-LICENSE.txt
+          if node bin/zanni-react-check poisoned-notice 2> err; then echo "an altered KaTeX notice went through"; exit 1; fi
+          grep -q "react KaTeX notice differs" err
+          rm poisoned-notice/react-jotai/$v/KaTeX-LICENSE.txt
+          if node bin/zanni-react-check poisoned-notice 2> err; then echo "a missing KaTeX notice went through"; exit 1; fi
+          grep -q "react-jotai holds .*expected .*KaTeX-LICENSE.txt" err
           touch $out
         '';
 
@@ -636,6 +644,7 @@
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/drawer-touch.test.py ${self.packages.${system}.figchat-shell} test/fixtures/drawer-touch.json 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/figaro-find.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/msg-tap.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/formula-browser.test.py ${self.packages.${system}.figchat-shell} ${./web/test/fixtures/formula-render.json} ${self.packages.${system}.zanni-react} 2>&1 | tee -a $out/log.txt
           python3 test/timing.py $ZANNI_TIMINGS $out/timings.json
         '';
 

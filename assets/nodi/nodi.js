@@ -39,7 +39,8 @@
   var ITALIC = /\*([^\s*](?:[^*]*?[^\s*])?)\*(?!\*)/;
   var LINK = /\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2000})\)/;
   var BARE = /(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/;
-  var INLINE = new RegExp([CODE, BOLD, ITALIC, LINK, BARE]
+  var MATH = /(?<!\\)\\\(([\s\S]{1,16384}?)\\\)/;
+  var INLINE = new RegExp([CODE, BOLD, ITALIC, LINK, BARE, MATH]
     .map(function (r) { return r.source; }).join('|'), 'g');
 
   function safeHref(raw) {
@@ -68,7 +69,8 @@
       else if (m[5] != null) {
         if (safeHref(m[6])) out.push({ kind: 'a', text: m[5], href: m[6] });
         else plain(m[0]);
-      } else if (safeHref(m[7])) out.push({ kind: 'a', text: m[7], href: m[7] });
+      } else if (m[8] != null) out.push({ kind: 'math', text: m[8] });
+      else if (safeHref(m[7])) out.push({ kind: 'a', text: m[7], href: m[7] });
       else plain(m[0]);
     }
     plain(text.slice(last) + rest);
@@ -137,6 +139,27 @@
         var lang = LANG.exec(line.slice(line.indexOf(mark) + mark.length))[1];
         open({ kind: 'code', lang: lang, text: body.join('\n'), open: !closed }, at);
         continue;
+      }
+      if (line.trim().indexOf('\\[') === 0) {
+        var mathEnd = i, mathBody = line.trim().slice(2);
+        while (mathBody.indexOf('\\]') < 0 && mathEnd + 1 < lines.length
+          && mathBody.length < 16384) {
+          mathBody += '\n' + lines[++mathEnd];
+        }
+        var closeMath = mathBody.indexOf('\\]');
+        if (closeMath >= 0 && !mathBody.slice(closeMath + 2).trim()) {
+          open({ kind: 'math', text: mathBody.slice(0, closeMath) }, at);
+          i = mathEnd + 1;
+          continue;
+        }
+        if (live) {
+          for (var k = i; k <= mathEnd; k++) {
+            if (!para.length) paraAt = k;
+            para.push(lines[k]);
+          }
+          i = mathEnd + 1;
+          continue;
+        }
       }
       if (!line.trim()) { flush(); i++; continue; }
       if ((m = HEADING.exec(line)) && !BREAKS.test(tb = headText(line.slice(m[0].length)))) {

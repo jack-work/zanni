@@ -32,7 +32,9 @@ jotai.set(bootAtom, {
   landing: window.location.hash === "",
 });
 host.replaceChildren();
-createRoot(host).render(
+if (new URLSearchParams(location.search).has("formula-demo")) {
+  void import("./formula-demo").then(({ formulaDemo }) => formulaDemo(host));
+} else createRoot(host).render(
   <Provider store={jotai}>
     <App />
   </Provider>,

@@ -78,3 +78,5 @@ Symbols Nerd Font, four glyphs (microphone U+F130, paperclip U+F0C6, speaker U+F
   Dave Gandy, https://fontawesome.com, licensed CC BY 4.0.
   assets/fontpack/fonts/symbols-nerd-subset.woff2, used as a fallback after VT323
   for the compose bar's two icons.
+
+KaTeX 0.19.1 (MIT): assets/katex/LICENSE. Self-hosted JS, stylesheet and WOFF2 fonts.
