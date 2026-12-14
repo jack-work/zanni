@@ -70,6 +70,26 @@ async function writeClipboard(text: string): Promise<boolean> {
   return ok;
 }
 
+const GLIDE_STEP_PX = 18;
+const gliding = new WeakMap<HTMLElement, number>();
+
+function glide(scroller: HTMLElement, by: number): void {
+  const target = scroller.scrollTop + by;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  cancelAnimationFrame(gliding.get(scroller) ?? 0);
+  if (still || typeof requestAnimationFrame !== "function") {
+    scroller.scrollTop = target;
+    return;
+  }
+  const step = () => {
+    const left = target - scroller.scrollTop;
+    if (Math.abs(left) < 1) return;
+    scroller.scrollTop += Math.sign(left) * Math.min(GLIDE_STEP_PX, Math.max(1, Math.abs(left) / 3));
+    gliding.set(scroller, requestAnimationFrame(step));
+  };
+  gliding.set(scroller, requestAnimationFrame(step));
+}
+
 function selectionIn(list: HTMLElement): boolean {
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return false;
@@ -199,7 +219,9 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
     const scroller = group.current.closest<HTMLElement>("[data-zr-scroll]");
     const cover = document.querySelector<HTMLElement>(".zr-pit")?.getBoundingClientRect().top ?? window.innerHeight;
     const floor = Math.min(window.innerHeight, cover) - CLEAR_PX;
-    if (scroller && box.bottom > floor) scroller.scrollTop += box.bottom - floor;
+    const ceiling = (document.querySelector<HTMLElement>(".fw-status")?.getBoundingClientRect().bottom ?? 0) + CLEAR_PX;
+    const shift = box.bottom > floor ? box.bottom - floor : box.top < ceiling ? box.top - ceiling : 0;
+    if (scroller && shift) glide(scroller, shift);
     if (open.keyboard) group.current.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [open, place]);
 

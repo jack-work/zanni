@@ -1,0 +1,22 @@
+{
+  "about": "Opening a message's actions gives them their own compact row under the message: the message gains a small bottom margin, so the next message moves down smoothly to make room instead of the actions covering it. Each setup taps three messages in the real shell: a reply in the middle of the transcript (scrolled to the middle of the view), his own message (also centred), and the last reply (where the actions must also clear the drawer). For each it records, every animation frame from just before the tap to after the swing settles, the tapped and next message tops, the actions' and glyphs' boxes and the scroller position, then taps again to close and records the same. A move is smooth when it passes through at least min_steps intermediate positions and no frame moves more than max_step px; standing still also passes. Overlaps are measured box against box: next message, the fixed status bar, and the drawer (which holds the composer).",
+  "setups": [
+    { "name": "webkit phone", "engine": "webkit", "device": "iPhone 15", "viewport": [390, 844] },
+    { "name": "chromium touch", "engine": "chromium", "viewport": [390, 844], "scale": 3, "touch": true },
+    { "name": "chromium desktop", "engine": "chromium", "viewport": [1280, 800], "scale": 1, "touch": false }
+  ],
+  "targets": [
+    { "name": "a reply mid-transcript", "pick": "middle-reply", "scroll_still": true },
+    { "name": "his own message", "pick": "own", "scroll_still": true },
+    { "name": "the last reply", "pick": "last-reply", "scroll_still": false }
+  ],
+  "expect": {
+    "row_min": 40,
+    "row_max": 52,
+    "clearance": 0,
+    "max_step": 30,
+    "min_steps": 2,
+    "sample_ms": 600,
+    "settle_px": 1
+  }
+}
