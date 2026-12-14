@@ -742,7 +742,7 @@ try:
 
         pg = fresh(390, 844)
         attend(pg, door(150), MAIN)
-        send(pg, "start a long run please")
+        send(pg, "start a long run please [hold 8000]")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool[data-status='running'] summary")
         tail = "(() => { const r = document.querySelector('[data-zr-scroll]'); return Math.round(r.scrollHeight - r.clientHeight - r.scrollTop); })()"
         until(pg, tail + " <= 2")
@@ -758,7 +758,7 @@ try:
 
         pg = fresh()
         attend(pg, door(150), MAIN)
-        send(pg, "start a long run please")
+        send(pg, "start a long run please [hold 8000]")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool[data-status='running']")
         send(pg, "also mind the dark theme")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-steering")
