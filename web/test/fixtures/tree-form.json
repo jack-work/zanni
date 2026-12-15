@@ -1,0 +1,414 @@
+{
+  "synthetic": true,
+  "about": "The tree page reading one tree form through the figaro endpoint (option A, anonymous read and listen). shape: the form state, as the seed writes it, and the tree the painter gets. client: a mock endpoint holding forms, the edits another client makes, and what the page shows. endpoint silent: the socket never opens. patienceMs: how long the page waits before saying so. asked: which URLs turn the form path on; dev marks a host the page treats as a dev host (tests swap the real dev domain for tree.example.dev).",
+  "shape": [
+    {
+      "name": "children follow their order keys and partners are a membership map",
+      "form": {
+        "meta": {
+          "schema": 1,
+          "subject": "import the sample"
+        },
+        "people": {
+          "ash": {
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "born": {
+              "date": "~1890",
+              "place": "Saltmere"
+            }
+          },
+          "bel": {
+            "name": "Bel Wren",
+            "given": "Bel"
+          },
+          "cor": {
+            "name": "Cor Wren"
+          },
+          "dov": {
+            "name": "Dov Wren"
+          }
+        },
+        "unions": {
+          "u1": {
+            "partners": {
+              "ash": true,
+              "bel": true
+            },
+            "children": {
+              "dov": {
+                "order": 1
+              },
+              "cor": {
+                "order": 2
+              }
+            }
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": "~1890",
+              "place": "Saltmere"
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": "Bel",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "cor",
+            "name": "Cor Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "dov",
+            "name": "Dov Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "u1",
+            "partners": [
+              "ash",
+              "bel"
+            ],
+            "children": [
+              "dov",
+              "cor"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "fields the painter does not use stay out, and a member who is not a person is dropped",
+      "form": {
+        "people": {
+          "eli": {
+            "name": "Eli Fern",
+            "notes": "a private note",
+            "sources": {
+              "s1": true
+            },
+            "sex": "f"
+          }
+        },
+        "unions": {
+          "u2": {
+            "partners": {
+              "eli": true,
+              "ghost": true
+            },
+            "children": {
+              "ghost": {
+                "order": 1
+              }
+            }
+          }
+        },
+        "sources": {
+          "s1": {
+            "kind": "letter",
+            "note": "kept in a box"
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "eli",
+            "name": "Eli Fern",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "u2",
+            "partners": [
+              "eli"
+            ],
+            "children": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a collection's members are a membership map",
+      "form": {
+        "people": {
+          "ash": {
+            "name": "Ash Wren"
+          },
+          "bel": {
+            "name": "Bel Wren"
+          }
+        },
+        "unions": {},
+        "collections": {
+          "c1": {
+            "title": "Letters",
+            "kind": "set",
+            "members": {
+              "bel": true,
+              "ash": true
+            }
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [],
+        "collections": [
+          {
+            "title": "Letters",
+            "kind": "set",
+            "root": null,
+            "members": [
+              "ash",
+              "bel"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "client": [
+    {
+      "name": "the page reads the form once and paints it as a new tree",
+      "ref": "@c0ffee0001",
+      "forms": {
+        "@c0ffee0001": "sample"
+      },
+      "edits": [],
+      "paints": [
+        {
+          "title": "Wren",
+          "people": 3,
+          "fresh": true
+        }
+      ],
+      "line": "Live from the tree form, version 1.",
+      "failed": false
+    },
+    {
+      "name": "another client's edit repaints in place, keeping the camera",
+      "ref": "@c0ffee0001",
+      "forms": {
+        "@c0ffee0001": "sample"
+      },
+      "edits": [
+        [
+          [
+            "people",
+            "cor",
+            "name"
+          ],
+          "Cor Wren the Younger"
+        ]
+      ],
+      "paints": [
+        {
+          "title": "Wren",
+          "people": 3,
+          "fresh": true
+        },
+        {
+          "title": "Wren",
+          "people": 3,
+          "fresh": false,
+          "named": "Cor Wren the Younger"
+        }
+      ],
+      "line": "Live from the tree form, version 2.",
+      "failed": false
+    },
+    {
+      "name": "a form the anonymous principal may not read keeps the page's own copy and says why",
+      "ref": "@c0ffee0002",
+      "forms": {
+        "@c0ffee0002": "sample"
+      },
+      "denied": {
+        "@c0ffee0002": "figaro: read on @c0ffee0002 denied to this principal"
+      },
+      "edits": [],
+      "paints": [],
+      "line": "The tree form could not be read (figaro: read on @c0ffee0002 denied to this principal), so the page's own copy is shown.",
+      "failed": true
+    },
+    {
+      "name": "an unknown form answers not found, and the page keeps its own copy",
+      "ref": "@c0ffee0003",
+      "forms": {},
+      "edits": [],
+      "paints": [],
+      "line": "The tree form could not be read (figaro: aria @c0ffee0003 not found), so the page's own copy is shown.",
+      "failed": true
+    },
+    {
+      "name": "an endpoint that never answers leaves the page's own copy and says so",
+      "ref": "@c0ffee0001",
+      "forms": {},
+      "endpoint": "silent",
+      "patienceMs": 30,
+      "edits": [],
+      "paints": [],
+      "line": "The tree form is not answering yet, so the page's own copy is shown.",
+      "failed": false
+    }
+  ],
+  "sample": {
+    "meta": {
+      "schema": 1,
+      "subject": "import the sample"
+    },
+    "people": {
+      "ash": {
+        "name": "Ash Wren",
+        "given": "Ash"
+      },
+      "bel": {
+        "name": "Bel Wren",
+        "given": "Bel"
+      },
+      "cor": {
+        "name": "Cor Wren",
+        "given": "Cor"
+      }
+    },
+    "unions": {
+      "u1": {
+        "partners": {
+          "ash": true,
+          "bel": true
+        },
+        "children": {
+          "cor": {
+            "order": 1
+          }
+        }
+      }
+    }
+  },
+  "asked": [
+    {
+      "name": "a dev host with a form id reads that form",
+      "url": "https://tree.example.dev/?form=@c0ffee0001",
+      "dev": true,
+      "expect": "@c0ffee0001"
+    },
+    {
+      "name": "a dev host may ask for the mock",
+      "url": "https://tree.example.dev/?form=mock",
+      "dev": true,
+      "expect": "mock"
+    },
+    {
+      "name": "a production host ignores the flag",
+      "url": "https://tree.example.org/?form=@c0ffee0001",
+      "dev": false,
+      "expect": null
+    },
+    {
+      "name": "a malformed id is ignored",
+      "url": "https://tree.example.dev/?form=c0ffee0001",
+      "dev": true,
+      "expect": null
+    },
+    {
+      "name": "no flag, no form",
+      "url": "https://tree.example.dev/",
+      "dev": true,
+      "expect": null
+    }
+  ]
+}
