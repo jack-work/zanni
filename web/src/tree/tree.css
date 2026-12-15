@@ -672,3 +672,21 @@ body.tree-page {
 .tree-failed .tree-hint,
 .tree-failed .tree-chips { display: none; }
 .tree-failed .tree:has(.tree-map) .tree-head { position: static; }
+
+.tree-form-line {
+  margin-top: 10px;
+  font: 15px / 1.3 var(--tree-mono);
+  color: var(--z-muted);
+}
+.tree-form-poke {
+  pointer-events: auto;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 12px;
+  font: 15px / 1 var(--tree-mono);
+  color: var(--z-ink);
+  background: var(--z-ground-2);
+  border: 1px solid var(--z-line);
+  border-radius: var(--z-radius-1);
+}
+.tree-form-poke:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }

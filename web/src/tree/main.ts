@@ -4,6 +4,7 @@ import "../../../assets/strati/strati.js";
 import "../../../assets/albero/lente.js";
 import "../../../assets/albero/albero.js";
 import { bootAuth, treesMockAsked, type TreeView } from "./auth";
+import { treeFormAsked } from "./form-asked";
 import { dimOutside, showChips } from "./chips";
 import type { Family } from "./island";
 import { layoutInput, TREE_LOOK } from "./families";
@@ -310,10 +311,12 @@ document.addEventListener(
   true,
 );
 sync(openCard() != null);
-if (map) void bootAuth(view);
+if (map && !treeFormAsked()) void bootAuth(view);
 if (map) void bootSwitch();
 
 async function bootSwitch(): Promise<void> {
+  const asked = treeFormAsked();
+  if (asked) return bootTreeForm(asked);
   const meta = document.querySelector<HTMLMetaElement>('meta[name="tree-index"]');
   const mock = treesMockAsked();
   if (!meta && !mock) return;
@@ -326,4 +329,21 @@ async function bootSwitch(): Promise<void> {
     ? await (await import("./trees-mock")).treesMock(params.get("trees-fail"))
     : fetchSource;
   await bootTrees(view, { pageTree: mock ? null : meta!.content, family: pageFamily, source });
+}
+
+async function bootTreeForm(asked: string): Promise<void> {
+  const { bootForm, anonymousDial } = await import("./form");
+  if (asked !== "mock") {
+    await bootForm(view, { ref: asked, dial: anonymousDial(), label: "the tree form" });
+    return;
+  }
+  const { mockTreeEndpoint } = await import("./form-mock");
+  const mock = mockTreeEndpoint();
+  const { line } = await bootForm(view, { ref: mock.ref, dial: mock.dial, label: "the mock tree form" });
+  const poke = document.createElement("button");
+  poke.type = "button";
+  poke.className = "tree-form-poke";
+  poke.textContent = "Mock: another editor renames Hollis";
+  poke.addEventListener("click", () => void mock.elsewhere());
+  line.box.after(poke);
 }
