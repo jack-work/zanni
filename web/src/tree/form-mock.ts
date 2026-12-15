@@ -5,7 +5,14 @@ import ariaMock from "../../../examples/aria-mock.js";
 export const MOCK_FORM = "@c0ffee7e1a";
 
 interface Doc {
-  people: { id: string; name: string | null; given: string | null; family?: string | null; living?: boolean | null; born: unknown; died: unknown }[];
+  people: {
+    id: string;
+    name: string | null;
+    given: string | null;
+    family?: string | null;
+    born: unknown;
+    died: unknown;
+  }[];
   unions: { id: string; partners: string[]; children: string[] }[];
 }
 
@@ -34,7 +41,10 @@ export function formFromTree(doc: Doc): JsonObject {
       ]),
     ),
     unions: Object.fromEntries(
-      doc.unions.map((u) => [u.id, leaves({ partners: members(u.partners), children: ordered(u.children) })]),
+      doc.unions.map((u) => [
+        u.id,
+        leaves({ partners: members(u.partners), children: ordered(u.children) }),
+      ]),
     ),
   };
 }
@@ -46,7 +56,8 @@ export interface MockTreeEndpoint {
 }
 
 export function mockTreeEndpoint(): MockTreeEndpoint {
-  const core = (ariaMock as { create(o: unknown): unknown }).create({ step: 0, forms: { [MOCK_FORM]: formFromTree(quill as Doc) } }) as { dial: Dial };
+  const make = (ariaMock as { create(o: unknown): { dial: Dial } }).create;
+  const core = make({ step: 0, forms: { [MOCK_FORM]: formFromTree(quill as Doc) } });
   const editor = new FormsClient({ dial: core.dial, client: "mock-editor" });
   const form = editor.retain(MOCK_FORM);
   let turn = 0;

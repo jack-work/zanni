@@ -339,7 +339,8 @@ async function bootTreeForm(asked: string): Promise<void> {
   }
   const { mockTreeEndpoint } = await import("./form-mock");
   const mock = mockTreeEndpoint();
-  const { line } = await bootForm(view, { ref: mock.ref, dial: mock.dial, label: "the mock tree form" });
+  const label = "the mock tree form";
+  const { line } = await bootForm(view, { ref: mock.ref, dial: mock.dial, label });
   const poke = document.createElement("button");
   poke.type = "button";
   poke.className = "tree-form-poke";

@@ -10,7 +10,8 @@ const isObject = (v: unknown): v is Record<string, Json> =>
 
 const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-const event = (v: unknown) => (isObject(v) ? { date: text(v.date), place: text(v.place) } : { date: null, place: null });
+const event = (v: unknown) =>
+  isObject(v) ? { date: text(v.date), place: text(v.place) } : { date: null, place: null };
 
 function ids(v: unknown): string[] {
   if (Array.isArray(v)) return v.filter((x): x is string => typeof x === "string");
@@ -54,6 +55,8 @@ export function treeFromForm(state: JsonObject): unknown {
   return { version: 1, people, unions, ...(collections.length ? { collections } : {}) };
 }
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const anonymousDial = (): Dial => webSocketDial({ url: () => endpointUrl(ENDPOINT_PATH) });
 
 export interface FormLine {
@@ -71,7 +74,7 @@ function line(head: HTMLElement | null): FormLine {
 
 export async function bootForm(
   view: TreeView,
-  opts: { ref: string; dial: Dial; label: string },
+  opts: { ref: string; dial: Dial; label: string; patienceMs?: number },
 ): Promise<{ client: FormsClient; line: FormLine }> {
   const root = document.documentElement;
   root.setAttribute("data-tree-readonly", "");
@@ -94,7 +97,8 @@ export async function bootForm(
       root.classList.remove("tree-failed");
       status.say(`Live from ${opts.label}, version ${s.version}.`);
     } catch (e) {
-      status.say(`${opts.label} could not be shown: ${e instanceof Error ? e.message : String(e)}.`);
+      const why = e instanceof Error ? e.message : String(e);
+      status.say(`${cap(opts.label)} could not be shown: ${why}.`);
     }
   };
   const later = () => {
@@ -104,10 +108,11 @@ export async function bootForm(
     const s = form.status;
     if (s.phase === "failed" || s.phase === "gone" || s.phase === "incompatible") {
       root.classList.add("tree-failed");
+      const why = s.error ?? s.refusal?.reason ?? s.phase;
       status.say(
         painted < 0
-          ? `${opts.label} could not be read (${s.error ?? s.refusal?.reason ?? s.phase}), so the page's own copy is shown.`
-          : `${opts.label} stopped updating (${s.error ?? s.phase}); the last version stays.`,
+          ? `${cap(opts.label)} could not be read (${why}), so the page's own copy is shown.`
+          : `${cap(opts.label)} stopped updating (${why}); the last version stays.`,
       );
       return;
     }
@@ -116,5 +121,10 @@ export async function bootForm(
   });
   form.subscribe([], later);
   later();
+  setTimeout(() => {
+    if (painted < 0 && !root.classList.contains("tree-failed")) {
+      status.say(`${cap(opts.label)} is not answering yet, so the page's own copy is shown.`);
+    }
+  }, opts.patienceMs ?? 8000);
   return { client, line: status };
 }
