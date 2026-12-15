@@ -1,4 +1,5 @@
 import { httpDoor } from "./edit/door";
+import { onDevHost } from "./hosts";
 import type { Door, Probe } from "./edit/model";
 import type { Family } from "./island";
 
@@ -12,7 +13,6 @@ export interface TreeView {
   redraw(): void;
 }
 
-const MOCK_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+\.kelliher\.dev)$/;
 const EDITING = "tree-editing";
 
 export const LOGIN = (back: string) =>
@@ -21,17 +21,11 @@ export const LOGOUT = (back: string) =>
   `https://login.kelliher.info/logout?rd=${encodeURIComponent(back)}`;
 
 export function mockAsked(loc: Location = location): boolean {
-  return (
-    new URLSearchParams(loc.search).get("edit") === "mock" &&
-    (loc.protocol === "file:" || MOCK_HOSTS.test(loc.hostname))
-  );
+  return new URLSearchParams(loc.search).get("edit") === "mock" && onDevHost(loc);
 }
 
 export function treesMockAsked(loc: Location = location): boolean {
-  return (
-    new URLSearchParams(loc.search).get("trees") === "mock" &&
-    (loc.protocol === "file:" || MOCK_HOSTS.test(loc.hostname))
-  );
+  return new URLSearchParams(loc.search).get("trees") === "mock" && onDevHost(loc);
 }
 
 async function doorFor(): Promise<Door | null> {
