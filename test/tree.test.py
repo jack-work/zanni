@@ -16,7 +16,7 @@ import json
 import sys
 import threading
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = sys.argv[1]
 FIXTURE = json.load(open(sys.argv[2]))
@@ -178,6 +178,10 @@ def press(pg, label):
 
 def head(pg, name, h):
     def seen(when, want):
+        try:
+            pg.wait_for_function(f"(() => {{ const g = {HEAD.strip()}; return g.state === '{want}' && g.covered === 0; }})()", timeout=3000)
+        except PlaywrightTimeout:
+            pass
         got = pg.evaluate(HEAD)
         check(got["state"] == want and got["covered"] == 0, f"{name}: {when} the title is {want} and covers no card ({got})")
         heads = pg.get_by_role("heading", level=1).count()

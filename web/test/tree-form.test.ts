@@ -18,12 +18,13 @@ interface ClientRow {
   paints: Paint[];
   line: string;
   failed: boolean;
+  cardLines?: Record<string, string>;
 }
 const fx = JSON.parse(readFileSync("test/fixtures/tree-form.json", "utf8")) as {
   shape: { name: string; form: JsonObject; tree: unknown }[];
   client: ClientRow[];
   sample: JsonObject;
-  asked: { name: string; url: string; dev: boolean; expect: string | null }[];
+  asked: { name: string; url: string; expect: string | null }[];
 };
 
 const settle = () => new Promise((r) => setTimeout(r, 60));
@@ -32,15 +33,11 @@ describe("the tree form becomes the painter's tree", () => {
   for (const row of fx.shape) it(row.name, () => expect(treeFromForm(row.form)).toEqual(row.tree));
 });
 
+const DOMAINS = { "{dev}": "kelliher.dev", "{prod}": "kelliher.info" } as const;
+const real = (url: string) => url.replace(/\{dev\}|\{prod\}/g, (m) => DOMAINS[m as keyof typeof DOMAINS]);
+
 describe("only a dev host turns the form path on", () => {
-  const testDev = /^[a-z0-9-]+\.example\.dev$/;
-  for (const row of fx.asked) {
-    it(row.name, () => {
-      const u = new URL(row.url);
-      expect(testDev.test(u.hostname)).toBe(row.dev);
-      expect(treeFormAsked(u, testDev)).toBe(row.expect);
-    });
-  }
+  for (const row of fx.asked) it(row.name, () => expect(treeFormAsked(new URL(real(row.url)))).toBe(row.expect));
 });
 
 describe("the page reads the tree form through the endpoint", () => {
@@ -53,9 +50,11 @@ describe("the page reads the tree form through the endpoint", () => {
       const head = document.createElement("header");
       document.body.append(head);
       const paints: Paint[] = [];
+      const lines = new Map<string, string>();
       const view = {
         head, canonical: true, pick: null, drawn: null, leaveEdit: null, redraw() {},
         repaint(next: Family, _cards: unknown, _sub: string, fresh = false) {
+          for (const n of next.nodes) lines.set(n.title, n.line);
           const named = row.edits.length && paints.length ? next.nodes.find((n) => n.title === row.edits[0]![1])?.title : undefined;
           paints.push({ title: next.title, people: next.nodes.length, fresh, ...(named ? { named } : {}) });
         },
@@ -74,6 +73,7 @@ describe("the page reads the tree form through the endpoint", () => {
         await settle();
       }
       expect(paints).toEqual(row.paints);
+      for (const [title, has] of Object.entries(row.cardLines ?? {})) expect(lines.get(title)).toContain(has);
       expect(head.querySelector(".tree-form-line")?.textContent).toBe(row.line);
       expect(document.documentElement.classList.contains("tree-failed")).toBe(row.failed);
       expect(document.documentElement.hasAttribute("data-tree-readonly")).toBe(true);

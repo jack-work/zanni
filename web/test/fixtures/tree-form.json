@@ -1,6 +1,6 @@
 {
   "synthetic": true,
-  "about": "The tree page reading one tree form through the figaro endpoint (option A, anonymous read and listen). shape: the form state, as the seed writes it, and the tree the painter gets. client: a mock endpoint holding forms, the edits another client makes, and what the page shows. endpoint silent: the socket never opens. patienceMs: how long the page waits before saying so. asked: which URLs turn the form path on; dev marks a host the page treats as a dev host (tests swap the real dev domain for tree.example.dev).",
+  "about": "The tree page reading one tree form through the figaro endpoint (option A, anonymous read and listen). shape: the form state, as the seed writes it, and the tree the painter gets. client: a mock endpoint holding forms, the edits another client makes, and what the page shows. endpoint silent: the socket never opens. patienceMs: how long the page waits before saying so. asked: which URLs turn the form path on, checked against the page's one dev-host matcher (shared with the edit and trees mocks); {dev} and {prod} stand for the deployed dev and production domains, which the fixture guard keeps out of fixtures. cardLines: a painted card's line must carry that text (the page paints living people's details: the tree's privacy is living-detail).",
   "shape": [
     {
       "name": "children follow their order keys and partners are a membership map",
@@ -259,6 +259,69 @@
           }
         ]
       }
+    },
+    {
+      "name": "living-detail passes through: a living person's dates and stated living reach the painter",
+      "form": {
+        "people": {
+          "ash": {
+            "name": "Ash Wren",
+            "living": true,
+            "born": {
+              "date": "1990",
+              "place": "Saltmere"
+            }
+          },
+          "bel": {
+            "name": "Bel Wren",
+            "living": false,
+            "born": {
+              "date": "1901"
+            },
+            "died": {
+              "date": "1980",
+              "place": "Fenwick"
+            }
+          }
+        },
+        "unions": {}
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": null,
+            "family": null,
+            "living": true,
+            "born": {
+              "date": "1990",
+              "place": "Saltmere"
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": null,
+            "family": null,
+            "living": false,
+            "born": {
+              "date": "1901",
+              "place": null
+            },
+            "died": {
+              "date": "1980",
+              "place": "Fenwick"
+            }
+          }
+        ],
+        "unions": []
+      }
     }
   ],
   "client": [
@@ -277,7 +340,10 @@
         }
       ],
       "line": "Live from the tree form, version 1.",
-      "failed": false
+      "failed": false,
+      "cardLines": {
+        "Ash Wren": "b. 1990, Saltmere"
+      }
     },
     {
       "name": "another client's edit repaints in place, keeping the camera",
@@ -354,7 +420,12 @@
     "people": {
       "ash": {
         "name": "Ash Wren",
-        "given": "Ash"
+        "given": "Ash",
+        "born": {
+          "date": "1990",
+          "place": "Saltmere"
+        },
+        "living": true
       },
       "bel": {
         "name": "Bel Wren",
@@ -381,33 +452,48 @@
   },
   "asked": [
     {
-      "name": "a dev host with a form id reads that form",
-      "url": "https://tree.example.dev/?form=@c0ffee0001",
-      "dev": true,
+      "name": "a dev tree host with a form id reads that form",
+      "url": "https://tree.{dev}/?form=@c0ffee0001",
       "expect": "@c0ffee0001"
     },
     {
-      "name": "a dev host may ask for the mock",
-      "url": "https://tree.example.dev/?form=mock",
-      "dev": true,
+      "name": "any dev site host may ask for the mock",
+      "url": "https://fig.{dev}/?form=mock",
       "expect": "mock"
     },
     {
-      "name": "a production host ignores the flag",
-      "url": "https://tree.example.org/?form=@c0ffee0001",
-      "dev": false,
+      "name": "the local preview server counts as dev",
+      "url": "http://127.0.0.1:4173/?form=mock",
+      "expect": "mock"
+    },
+    {
+      "name": "the production tree host never enters form mode",
+      "url": "https://tree.{prod}/?form=@c0ffee0001",
+      "expect": null
+    },
+    {
+      "name": "other production hosts never enter form mode",
+      "url": "https://fig.{prod}/?form=mock",
+      "expect": null
+    },
+    {
+      "name": "a host that only ends like the dev domain is not dev",
+      "url": "https://tree.{dev}.example.org/?form=mock",
+      "expect": null
+    },
+    {
+      "name": "a nested dev subdomain is not a dev site host",
+      "url": "https://a.tree.{dev}/?form=mock",
       "expect": null
     },
     {
       "name": "a malformed id is ignored",
-      "url": "https://tree.example.dev/?form=c0ffee0001",
-      "dev": true,
+      "url": "https://tree.{dev}/?form=c0ffee0001",
       "expect": null
     },
     {
       "name": "no flag, no form",
-      "url": "https://tree.example.dev/",
-      "dev": true,
+      "url": "https://tree.{dev}/",
       "expect": null
     }
   ]
