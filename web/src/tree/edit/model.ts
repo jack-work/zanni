@@ -21,6 +21,7 @@ export interface Person {
   sources?: string[];
   cites?: Cites;
   confidence?: Record<string, string>;
+  aka?: { name: string; source: string }[];
 }
 
 export interface Note {
