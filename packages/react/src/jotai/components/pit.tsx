@@ -63,11 +63,12 @@ function ViewsMissing({ onRetry }: { onRetry: () => void }) {
     const gone = () => setOnline(false);
     window.addEventListener("online", back);
     window.addEventListener("offline", gone);
+    if (navigator.onLine !== online) (navigator.onLine ? back : gone)();
     return () => {
       window.removeEventListener("online", back);
       window.removeEventListener("offline", gone);
     };
-  }, [onRetry]);
+  }, [onRetry, online]);
   return (
     <>
       <p className="fw-note" role="alert">
