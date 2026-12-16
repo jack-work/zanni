@@ -483,7 +483,7 @@
             "name": "Tamsin Fenwhistle",
             "given": "Tamsin"
           },
-          "w4": {
+          "w0": {
             "name": "Fenwhistle"
           },
           "w5": {
@@ -504,7 +504,7 @@
               "w3": {
                 "order": 1
               },
-              "w4": {
+              "w0": {
                 "order": 1.5
               }
             }
@@ -520,6 +520,21 @@
       "tree": {
         "version": 1,
         "people": [
+          {
+            "id": "w0",
+            "name": "Fenwhistle",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
           {
             "id": "w1",
             "name": "Orrin Fenwhistle",
@@ -566,21 +581,6 @@
             }
           },
           {
-            "id": "w4",
-            "name": "Fenwhistle",
-            "given": null,
-            "family": null,
-            "living": null,
-            "born": {
-              "date": null,
-              "place": null
-            },
-            "died": {
-              "date": null,
-              "place": null
-            }
-          },
-          {
             "id": "w5",
             "name": "Ivo Fenwhistle",
             "given": "Ivo",
@@ -605,7 +605,7 @@
             ],
             "children": [
               "w3",
-              "w4",
+              "w0",
               "w5"
             ]
           },
