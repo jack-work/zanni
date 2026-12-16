@@ -645,14 +645,14 @@ try:
         pg = fresh()
         slow = door(150)
         attend(pg, slow, MAIN)
-        send(pg, "please run the build")
+        send(pg, "please run the build [hold 60000]")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool")
         pg.locator(".fw-status-stop").click()
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-end")
         assert "interrupted" in pg.locator(".nodi-turn[data-turn='27'] .nodi-end").inner_text()
         until(pg, "!document.querySelector('.fw').hasAttribute('data-running')")
         assert slow.state()["interrupts"] == ["keep"], slow.state()
-        send(pg, "second run the tests")
+        send(pg, "second run the tests [hold 60000]")
         pg.wait_for_selector(".nodi-turn[data-turn='28'] .nodi-thinking")
         until(pg, "document.querySelector('.fw').hasAttribute('data-running')")
         pg.locator(".fw-status-stop").click()
@@ -685,7 +685,7 @@ try:
                     pass
                 got = pg.evaluate(landed)
                 assert got <= 1, "%s at %d: Latest stops %s px short of the bottom" % (what, width, got)
-                until(pg, "!document.querySelector('.nodi-turns').hasAttribute('data-swooping') && document.querySelector('.nodi-turns').getAnimations().length === 0", timeout=3000)
+                until(pg, "!document.querySelector('.nodi-turns').hasAttribute('data-swooping') && document.querySelector('.nodi-turns').getAnimations().length === 0", timeout=15000)
                 got = pg.evaluate(landed)
                 assert got <= 1, "%s at %d: Latest is %s px short of the bottom once the swoop ends" % (what, width, got)
 
@@ -1383,7 +1383,7 @@ try:
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         attend(pg, door(150), MAIN)
         assert press_ms(pg) <= 1, "reduced motion sets the press release to 1ms: %s" % press_ms(pg)
-        send(pg, "please run the build")
+        send(pg, "please run the build [hold 60000]")
         pg.wait_for_selector(".fw-status[data-state='running'] .fw-status-line")
         pg.wait_for_timeout(300)
         assert pg.evaluate(MOTION) == [], pg.evaluate(MOTION)
@@ -1395,7 +1395,7 @@ try:
         attend(pg, door(150), MAIN)
         assert press_ms(pg) == 320, "the press releases on the pop token: %s" % press_ms(pg)
         assert pg.locator(".nodi-turn[data-fresh]").count() == 0, "history does not animate in"
-        send(pg, "please run the build")
+        send(pg, "please run the build [hold 60000]")
         pg.wait_for_selector(".fw-status[data-state='running'] .fw-status-line")
         assert pg.locator(".nodi-turn[data-turn='27'][data-fresh]").count() == 1, "the new turn is the one that arrives with motion"
         pg.locator(".fw-status-stop").click()

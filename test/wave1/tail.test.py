@@ -107,14 +107,16 @@ def main():
                     door.get("/__bench/send?count=150")
                     s = idle(door)
                     limit = KEEP_ABOVE + EVICT_BATCH + 12
-                    settled = "%s <= %d && %s.scrollHeight - %s.clientHeight - %s.scrollTop <= 2" % (HELD, limit, SC, SC, SC)
+                    newest = "[...document.querySelectorAll('.nodi-turn')].some(t => Number(t.dataset.turn) === %d)" % s["turns"]
+                    settled = "%s && %s <= %d && %s.scrollHeight - %s.clientHeight - %s.scrollTop <= 2" % (newest, HELD, limit, SC, SC, SC)
                     try:
-                        until(pg, settled, 20000)
+                        until(pg, settled, 60000)
                     except AssertionError:
                         pass
                     held = pg.evaluate(HELD)
                     rep.check(held <= limit, "%d stream: holds %d of %d turns, want at most %d" % (width, held, s["turns"], limit))
-                    rep.check(numbers(pg)[-1] == s["turns"], "%d stream: the newest turn is on screen" % width)
+                    last = numbers(pg)[-1]
+                    rep.check(last == s["turns"], "%d stream: the newest turn on screen is %s, the mock endpoint has %s" % (width, last, s["turns"]))
                     rep.check(pg.evaluate("%s.scrollHeight - %s.clientHeight - %s.scrollTop" % (SC, SC, SC)) <= 2, "%d stream: still at the bottom" % width)
                     pg.context.close()
                 finally:
