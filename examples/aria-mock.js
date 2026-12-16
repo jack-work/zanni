@@ -355,20 +355,36 @@
       return s;
     }
 
+    function endlessProse(a, t, idx) {
+      var ps = pieces(LONG_REPLY), i = 0, at = 0;
+      var item = {
+        fn: function () {
+          var piece = ps[i % ps.length] + ps[(i + 1) % ps.length];
+          i += 2;
+          emit(a, t, [at === 0 ? { id: idx, set: { type: 'prose', role: 'output', markdown: piece } } : { id: idx, patch: { markdown: { at: at, del: 0, ins: piece } } }]);
+          at += ENC.encode(piece).length;
+          a.run.script.unshift(item);
+        },
+        wait: step
+      };
+      return item;
+    }
+
     function plan(a, t, text, attached) {
       if (stream && !/\[error\]/.test(text)) return benchPlan(a, t);
       var s = [], tool = /\[tool\]|run|test|check|build/i.test(text) && !/\[plain\]/.test(text);
-      var think = !/\[plain\]/.test(text), n = 0, idx, md = /\[md\]/.test(text), long = /\[long\]/.test(text);
+      var think = !/\[plain\]/.test(text), n = 0, idx, md = /\[md\]/.test(text), long = /\[long\]/.test(text), endless = /\[endless\]/.test(text);
       var forced = core.nextReply, forcedChunks = core.nextReplyChunks;
       core.nextReply = null;
-      if (md || long || forced != null) tool = false;
-      if (long || forced != null || /\[quiet\]/.test(text)) think = false;
+      if (md || long || endless || forced != null) tool = false;
+      if (long || endless || forced != null || /\[quiet\]/.test(text)) think = false;
       var call = 'call_live' + t.id;
       var gap = function (fn, ms) { s.push({ fn: fn, wait: ms == null ? step : ms }); };
       var seq = function (list) { list.forEach(function (f) { gap(f); }); };
       if (/\[error\]/.test(text)) { gap(function () { a.run.failure = 'error: gateway: HTTP 400: the fake model refused on purpose'; }); return s; }
       if (think) { idx = n++; seq(streamText(a, t, idx, 'thinking', THOUGHTS[t.id % THOUGHTS.length] + ' Then I will answer plainly and name the file.')); }
       idx = n++;
+      if (endless) { s.push(endlessProse(a, t, idx)); return s; }
       var said = attached.length ? 'I read ' + attached.map(function (h) { return h.name + (h.kind === 'pdf' ? ' (pdf, ' + h.pages + ' pages)' : ' (image)'); }).join(' and ') + '.' : '';
       seq(streamText(a, t, idx, 'prose', said || (forced != null ? forced : long ? LONG_REPLY : md ? MD_REPLY : tool ? 'Let me look.' : OPENERS[t.id % OPENERS.length] + BODIES[t.id % BODIES.length]), forced != null && forcedChunks ? forcedChunks : 2));
       if (tool) {

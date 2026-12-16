@@ -1,7 +1,8 @@
 """Bug 5, typing lag: keydown to paint while a reply streams.
 
-200 keystrokes typed into the composer while the fake door streams a long
-reply in 40 ms frames. Latency per key: performance.now() at keydown (capture
+200 keystrokes typed into the composer while the mock endpoint streams a reply
+in 40 ms frames that does not end until the test has finished typing, however
+slow the page is. Latency per key: performance.now() at keydown (capture
 phase on window) to the first task after the next animation frame that
 follows the input event, which runs after that frame's paint. Also counted:
 long tasks, and how often the composer re-renders, read from React's devtools
@@ -91,6 +92,9 @@ PROBE = """
 """
 
 
+SHOWN = "[...document.querySelectorAll('.nodi-prose')].reduce((n, e) => n + e.textContent.length, 0)"
+
+
 def pct(xs, q):
     if not xs:
         return None
@@ -120,7 +124,7 @@ def main():
                 pg.wait_for_selector(".zr-composer .zr-input")
                 pg.wait_for_timeout(1000)
                 if streaming:
-                    pg.locator(".zr-input").fill("[long] stream something long")
+                    pg.locator(".zr-input").fill("[endless] stream until stopped")
                     pg.keyboard.press("Enter")
                     until(pg, "document.querySelector('.nodi-turn[data-state=\"open\"], .nodi-turn[data-state=\"running\"]') !== null || document.querySelector('.fw-status').dataset.state === 'running'", 8000)
                     pg.wait_for_timeout(800)
@@ -128,8 +132,10 @@ def main():
                 pg.evaluate("() => { __lag.lat.length = 0; __lag.longs.length = 0; __lag.events.length = 0; __lag.renders.composer = 0; __lag.renders.commits = 0; __lag.renders.why = {}; __lag.t0 = performance.now(); }")
                 text = ("the quick brown fox jumps over the lazy dog " * 6)[:KEYS]
                 pg.keyboard.type(text, delay=25)
+                shown = pg.evaluate(SHOWN)
                 pg.wait_for_timeout(300)
                 still = pg.evaluate("document.querySelector('.fw-status') && document.querySelector('.fw-status').dataset.state")
+                grew = pg.evaluate(SHOWN) - shown
                 got = pg.evaluate("() => ({ lat: __lag.lat.slice(), longs: __lag.longs.filter(l => l.at >= __lag.t0), events: __lag.events.filter(e => e.at >= __lag.t0), renders: { commits: __lag.renders.commits, composer: __lag.renders.composer, why: __lag.renders.why }, span: performance.now() - __lag.t0 })")
                 lat = got["lat"]
                 frames = round(got["span"] / 40.0) if streaming else 0
@@ -139,13 +145,13 @@ def main():
                     "long_tasks": len(got["longs"]), "long_ms": round(sum(l["ms"] for l in got["longs"]), 1),
                     "slow_events": len(got["events"]),
                     "commits": got["renders"]["commits"], "composer_renders": got["renders"]["composer"], "composer_why": got["renders"]["why"],
-                    "stream_frames_est": frames, "still_running_at_end": still,
+                    "stream_frames_est": frames, "still_running_at_end": still, "grew_after_last_key": grew,
                 }
                 results["streaming" if streaming else "idle"] = r
                 rep.note(("streaming " if streaming else "idle ") + json.dumps(r))
                 rep.check(len(lat) >= KEYS * 0.95, "%s: measured %d of %d keys" % ("streaming" if streaming else "idle", len(lat), KEYS))
                 if streaming:
-                    rep.check(still == "running", "the reply was still streaming when the last key landed (state %r)" % still)
+                    rep.check(still == "running" and grew > 0, "the reply was still streaming when the last key landed (state %r, %d characters painted after it)" % (still, grew))
                 return r
 
             rep.run("idle baseline", lambda: session(False))
