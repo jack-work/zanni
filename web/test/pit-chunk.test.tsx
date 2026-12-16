@@ -93,6 +93,30 @@ describe("a pit views chunk that will not load", { timeout: 20_000 }, () => {
     await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });
   });
 
+  it("loads the view when the connection came back after the offline note drew but before it listened", async () => {
+    setOnline(false);
+    let missed = false;
+    const listen = window.addEventListener.bind(window);
+    const spy = vi.spyOn(window, "addEventListener").mockImplementation((type, ...rest) => {
+      const note = document.querySelector("[role='alert']")?.textContent ?? "";
+      if (!missed && type === "online" && note.startsWith("Offline")) {
+        missed = true;
+        chunk.fail = false;
+        setOnline(true);
+        window.dispatchEvent(new Event("online"));
+      }
+      listen(type, ...(rest as [EventListenerOrEventListenerObject]));
+    });
+    try {
+      await open();
+      const dialog = await openTree();
+      await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });
+      expect(missed).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("tries the chunk again when the view is opened again after Back", async () => {
     await open();
     let dialog = await openTree();
