@@ -1105,6 +1105,305 @@
    "rules": []
   },
   {
+   "name": "schema: other spellings with their sources pass",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais Ó Dreoilín",
+       "source": "parish register"
+      }
+     ]
+    ]
+   ],
+   "rules": []
+  },
+  {
+   "name": "schema: a spelling without its source",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais Ó Dreoilín"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: a spelling with a field beyond name and source",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais",
+       "source": "census",
+       "lang": "ga"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: spellings that are not a list",
+   "set": [
+    [
+     "people.0.aka",
+     {
+      "name": "Ais",
+      "source": "census"
+     }
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: more than 20 spellings",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais 0",
+       "source": "census"
+      },
+      {
+       "name": "Ais 1",
+       "source": "census"
+      },
+      {
+       "name": "Ais 2",
+       "source": "census"
+      },
+      {
+       "name": "Ais 3",
+       "source": "census"
+      },
+      {
+       "name": "Ais 4",
+       "source": "census"
+      },
+      {
+       "name": "Ais 5",
+       "source": "census"
+      },
+      {
+       "name": "Ais 6",
+       "source": "census"
+      },
+      {
+       "name": "Ais 7",
+       "source": "census"
+      },
+      {
+       "name": "Ais 8",
+       "source": "census"
+      },
+      {
+       "name": "Ais 9",
+       "source": "census"
+      },
+      {
+       "name": "Ais 10",
+       "source": "census"
+      },
+      {
+       "name": "Ais 11",
+       "source": "census"
+      },
+      {
+       "name": "Ais 12",
+       "source": "census"
+      },
+      {
+       "name": "Ais 13",
+       "source": "census"
+      },
+      {
+       "name": "Ais 14",
+       "source": "census"
+      },
+      {
+       "name": "Ais 15",
+       "source": "census"
+      },
+      {
+       "name": "Ais 16",
+       "source": "census"
+      },
+      {
+       "name": "Ais 17",
+       "source": "census"
+      },
+      {
+       "name": "Ais 18",
+       "source": "census"
+      },
+      {
+       "name": "Ais 19",
+       "source": "census"
+      },
+      {
+       "name": "Ais 20",
+       "source": "census"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: a padded spelling",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": " Ais",
+       "source": "census"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: a spelling ending in a control the tree's own check strips (U+001F) is padded",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais\u001f",
+       "source": "census"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: a spelling ending in U+FEFF, which the tree's own check does not strip, passes",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais﻿",
+       "source": "census"
+      }
+     ]
+    ]
+   ],
+   "rules": []
+  },
+  {
+   "name": "schema: a decomposed (not NFC) spelling",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Áis",
+       "source": "census"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: a spelling of 81 characters",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ",
+       "source": "census"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: a source of 121 characters",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais",
+       "source": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: the same spelling twice, whatever the source",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ais",
+       "source": "census"
+      },
+      {
+       "name": "Ais",
+       "source": "a letter"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
+   "name": "schema: a spelling equal to the person's own name",
+   "set": [
+    [
+     "people.0.aka",
+     [
+      {
+       "name": "Ambrose Quillfeather",
+       "source": "census"
+      }
+     ]
+    ]
+   ],
+   "rules": [
+    "schema"
+   ]
+  },
+  {
    "name": "schema: an unknown field",
    "set": [
     [
