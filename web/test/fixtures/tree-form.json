@@ -462,6 +462,162 @@
           }
         ]
       }
+    },
+    {
+      "name": "the live seed's shape: only meta, people and unions (no sources), people by name and given, partners a membership map, children by order including a later fractional insert",
+      "form": {
+        "meta": {
+          "schema": 1,
+          "subject": "import the sample tree"
+        },
+        "people": {
+          "w1": {
+            "name": "Orrin Fenwhistle",
+            "given": "Orrin"
+          },
+          "w2": {
+            "name": "Maud Fenwhistle",
+            "given": "Maud"
+          },
+          "w3": {
+            "name": "Tamsin Fenwhistle",
+            "given": "Tamsin"
+          },
+          "w4": {
+            "name": "Fenwhistle"
+          },
+          "w5": {
+            "name": "Ivo Fenwhistle",
+            "given": "Ivo"
+          }
+        },
+        "unions": {
+          "v1": {
+            "partners": {
+              "w1": true,
+              "w2": true
+            },
+            "children": {
+              "w5": {
+                "order": 2
+              },
+              "w3": {
+                "order": 1
+              },
+              "w4": {
+                "order": 1.5
+              }
+            }
+          },
+          "v2": {
+            "partners": {
+              "w3": true
+            },
+            "children": {}
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "w1",
+            "name": "Orrin Fenwhistle",
+            "given": "Orrin",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w2",
+            "name": "Maud Fenwhistle",
+            "given": "Maud",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w3",
+            "name": "Tamsin Fenwhistle",
+            "given": "Tamsin",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w4",
+            "name": "Fenwhistle",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w5",
+            "name": "Ivo Fenwhistle",
+            "given": "Ivo",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "v1",
+            "partners": [
+              "w1",
+              "w2"
+            ],
+            "children": [
+              "w3",
+              "w4",
+              "w5"
+            ]
+          },
+          {
+            "id": "v2",
+            "partners": [
+              "w3"
+            ],
+            "children": []
+          }
+        ]
+      }
     }
   ],
   "client": [
