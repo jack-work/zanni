@@ -55,6 +55,16 @@
     "date": null,
     "place": null
    },
+   "aka": [
+    {
+     "name": "Cuthbert Ó Cleitín",
+     "source": "census, 1901"
+    },
+    {
+     "name": "Cuddy",
+     "source": "family letters"
+    }
+   ],
    "living": null,
    "notes": null,
    "sources": []
@@ -74,6 +84,16 @@
     "date": "1950",
     "place": "Saltmarsh"
    },
+   "aka": [
+    {
+     "name": "Odile Ní Bhairnis",
+     "source": "her own signature"
+    },
+    {
+     "name": "Ódile Bhárnais",
+     "source": "parish register, 1901"
+    }
+   ],
    "living": null,
    "notes": null,
    "sources": []
@@ -226,6 +246,12 @@
     "date": null,
     "place": null
    },
+   "aka": [
+    {
+     "name": "Hollis Ó Cleitín",
+     "source": "school roll"
+    }
+   ],
    "living": null,
    "notes": null,
    "sources": []

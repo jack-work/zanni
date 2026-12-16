@@ -30,16 +30,29 @@ const entries = (v: unknown): [string, Record<string, Json>][] =>
         .flatMap((k) => (isObject(v[k]) ? [[k, v[k] as Record<string, Json>]] : []))
     : [];
 
+function spellings(v: unknown): { name: string; source: string }[] {
+  const listed = Array.isArray(v) ? v : isObject(v) ? ids(v).map((k) => v[k]) : [];
+  return listed.flatMap((a) =>
+    isObject(a) && typeof a.name === "string" && typeof a.source === "string"
+      ? [{ name: a.name, source: a.source }]
+      : [],
+  );
+}
+
 export function treeFromForm(state: JsonObject): unknown {
-  const people = entries(state.people).map(([id, p]) => ({
-    id,
-    name: text(p.name),
-    given: text(p.given),
-    family: text(p.family),
-    living: typeof p.living === "boolean" ? p.living : null,
-    born: event(p.born),
-    died: event(p.died),
-  }));
+  const people = entries(state.people).map(([id, p]) => {
+    const aka = spellings(p.aka);
+    return {
+      id,
+      name: text(p.name),
+      given: text(p.given),
+      family: text(p.family),
+      living: typeof p.living === "boolean" ? p.living : null,
+      born: event(p.born),
+      died: event(p.died),
+      ...(aka.length ? { aka } : {}),
+    };
+  });
   const known = new Set(people.map((p) => p.id));
   const unions = entries(state.unions).map(([id, u]) => ({
     id,
@@ -92,7 +105,7 @@ export async function bootForm(
     if (s.phase !== "ready" || s.version === painted) return;
     const first = painted < 0;
     try {
-      paintFamily(view, treeFromForm(form.root), null, first);
+      paintFamily(view, treeFromForm(form.root), null, true, first);
       painted = s.version;
       root.classList.remove("tree-failed");
       status.say(`Live from ${opts.label}, version ${s.version}.`);

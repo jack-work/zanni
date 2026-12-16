@@ -322,6 +322,146 @@
         ],
         "unions": []
       }
+    },
+    {
+      "name": "other spellings come over in their order keys, each as name and source; entries without both are dropped, and none means no aka",
+      "form": {
+        "meta": {
+          "schema": 1,
+          "subject": "spellings"
+        },
+        "people": {
+          "ash": {
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "aka": {
+              "k2": {
+                "name": "Ais Ó Dreoilín",
+                "source": "parish register",
+                "order": 2
+              },
+              "k1": {
+                "name": "Asher Wren",
+                "source": "census",
+                "order": 1
+              },
+              "k3": {
+                "name": "no source",
+                "order": 3
+              }
+            }
+          },
+          "bel": {
+            "name": "Bel Wren",
+            "given": "Bel",
+            "family": "Wren",
+            "aka": [
+              {
+                "name": "Béil Ní Dhreoilín",
+                "source": "her own signature"
+              }
+            ]
+          },
+          "cor": {
+            "name": "Cor Wren",
+            "given": "Cor",
+            "family": "Wren",
+            "aka": {}
+          }
+        },
+        "unions": {
+          "u1": {
+            "partners": {
+              "ash": true,
+              "bel": true
+            },
+            "children": {
+              "cor": {
+                "order": 1
+              }
+            }
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            },
+            "aka": [
+              {
+                "name": "Asher Wren",
+                "source": "census"
+              },
+              {
+                "name": "Ais Ó Dreoilín",
+                "source": "parish register"
+              }
+            ]
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": "Bel",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            },
+            "aka": [
+              {
+                "name": "Béil Ní Dhreoilín",
+                "source": "her own signature"
+              }
+            ]
+          },
+          {
+            "id": "cor",
+            "name": "Cor Wren",
+            "given": "Cor",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "u1",
+            "partners": [
+              "ash",
+              "bel"
+            ],
+            "children": [
+              "cor"
+            ]
+          }
+        ]
+      }
     }
   ],
   "client": [

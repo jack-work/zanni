@@ -181,6 +181,12 @@ body.tree-page {
 .card-facts { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .card-fact dt { font: 17px / 1 var(--tree-mono); color: var(--z-muted); }
 .card-fact dd { font-size: 18px; }
+.card-aka { margin-top: 14px; }
+.card-aka dt { font: 17px / 1 var(--tree-mono); color: var(--z-muted); }
+.card-aka ul { list-style: none; margin-top: 4px; display: grid; gap: 4px; }
+.card-aka li { font-size: 18px; }
+.card-aka-source { font-size: 15px; color: var(--z-muted); }
+.card-aka-source::before { content: "\00B7\00A0"; }
 .card-family {
   margin-top: 18px;
   display: grid;

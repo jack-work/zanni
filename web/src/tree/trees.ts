@@ -1,3 +1,5 @@
+import { AKA } from "../../../bin/tree-site.mjs";
+
 export const INDEX_PATH = "/trees/index.json";
 export const LIMITS = {
   index: 64 * 1024,
@@ -11,6 +13,8 @@ const HEX = /^[0-9a-f]{64}$/;
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 export type Privacy = "names-relations" | "living-detail";
+
+export const livingDetailOf = (privacy: Privacy): boolean => privacy === "living-detail";
 
 export interface TreeEntry {
   readonly id: string;
@@ -205,7 +209,8 @@ export function repeatedKey(json: string): string | null {
 
 const BODY = {
   top: ["version", "people", "unions"],
-  person: ["id", "name", "given", "born", "died"],
+  person: ["id", "name", "given", "born", "died", "aka"],
+  aka: ["name", "source"],
   event: ["date", "place"],
   union: ["id", "partners", "children"],
 } as const;
@@ -228,6 +233,20 @@ function only(
 
 const text = (v: unknown) => v == null || typeof v === "string";
 
+function checkAka(aka: unknown, label: string): void {
+  if (!Array.isArray(aka) || aka.length > AKA.names) {
+    fail(`${label} is not a family tree: other spellings are not a list of at most ${AKA.names}`);
+  }
+  for (const raw of aka as unknown[]) {
+    const a = only(raw, BODY.aka, "a spelling", label);
+    const fits = (v: unknown, most: number) =>
+      typeof v === "string" && v.trim() !== "" && [...v].length <= most;
+    if (!fits(a.name, AKA.name) || !fits(a.source, AKA.source)) {
+      fail(`${label} is not a family tree: a spelling has no usable name or source`);
+    }
+  }
+}
+
 function checkFamily(doc: unknown, label: string): void {
   const d = only(doc, BODY.top, "the tree", label);
   if (d.version !== 1 || !Array.isArray(d.people) || !Array.isArray(d.unions)) {
@@ -238,6 +257,7 @@ function checkFamily(doc: unknown, label: string): void {
     if (typeof p.id !== "string" || !text(p.name) || !text(p.given)) {
       fail(`${label} is not a family tree: a person has no usable id or name`);
     }
+    if (p.aka != null) checkAka(p.aka, label);
     for (const k of ["born", "died"] as const) {
       if (p[k] == null) continue;
       const e = only(p[k], BODY.event, `a person's ${k}`, label);
