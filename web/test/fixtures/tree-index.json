@@ -1,5 +1,5 @@
 {
- "about": "The tree list and tree data contract v1 with its 12-14 amendment (2026/12/14/tree-multi-garage-design.md): every list or body the page is given and what it reads or the error it shows; per answer from the server, how much the page reads before it stops. Synthetic data only. pad: the list is padded with that many characters before it is read.",
+ "about": "The tree list and tree data contract v1 with its 12-14 amendment (2026/12/14/tree-multi-garage-design.md) and the aka amendment of 12-15 (a person may carry other spellings: name 1 to 80 characters, source 1 to 120, at most 20): every list or body the page is given and what it reads or the error it shows; per answer from the server, how much the page reads before it stops. Synthetic data only. pad: the list is padded with that many characters before it is read.",
  "index": [
   {
    "name": "a valid list reads whole",
@@ -1796,6 +1796,60 @@
    "body": "{\"version\":1,\"people\":[{\"id\":\"c0de01\",\"name\":\"Ada Sample\"},{\"id\":\"c0de02\",\"name\":\"Bea Sample\"}],\"unions\":[{\"id\":\"u1\",\"partners\":[\"c0de01\",\"c0de02\"],\"children\":[]}]}",
    "sha256": "974a0616dafe466c3cc72e1424bbe3755c463719836bf35f0cf527cab3b0e146",
    "ok": true
+  },
+  {
+   "name": "other spellings with their sources read as a family",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"Áda Ní Shampla\", \"source\": \"census, 1911\"}]}], \"unions\": []}",
+   "sha256": "bfbc8412a90508cb211eff6e9c88c9d77f3607f06f4d3defb309d489e9171b2f",
+   "ok": true
+  },
+  {
+   "name": "80 accented characters in a spelling fit (characters, not bytes)",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ\", \"source\": \"ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss\"}]}], \"unions\": []}",
+   "sha256": "7f686a0c005755cafc021e52c4ac119ac476d9a75393123c9e237185151bb786",
+   "ok": true
+  },
+  {
+   "name": "other spellings that are not a list are refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": {\"name\": \"Ada\", \"source\": \"census\"}}], \"unions\": []}",
+   "sha256": "f321738df4474dddf075b11fe039878a3b89220876cd2b45d8009fd5ad0c9a81",
+   "error": "other spellings are not a list"
+  },
+  {
+   "name": "more than 20 other spellings are refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"Ada 0\", \"source\": \"census\"}, {\"name\": \"Ada 1\", \"source\": \"census\"}, {\"name\": \"Ada 2\", \"source\": \"census\"}, {\"name\": \"Ada 3\", \"source\": \"census\"}, {\"name\": \"Ada 4\", \"source\": \"census\"}, {\"name\": \"Ada 5\", \"source\": \"census\"}, {\"name\": \"Ada 6\", \"source\": \"census\"}, {\"name\": \"Ada 7\", \"source\": \"census\"}, {\"name\": \"Ada 8\", \"source\": \"census\"}, {\"name\": \"Ada 9\", \"source\": \"census\"}, {\"name\": \"Ada 10\", \"source\": \"census\"}, {\"name\": \"Ada 11\", \"source\": \"census\"}, {\"name\": \"Ada 12\", \"source\": \"census\"}, {\"name\": \"Ada 13\", \"source\": \"census\"}, {\"name\": \"Ada 14\", \"source\": \"census\"}, {\"name\": \"Ada 15\", \"source\": \"census\"}, {\"name\": \"Ada 16\", \"source\": \"census\"}, {\"name\": \"Ada 17\", \"source\": \"census\"}, {\"name\": \"Ada 18\", \"source\": \"census\"}, {\"name\": \"Ada 19\", \"source\": \"census\"}, {\"name\": \"Ada 20\", \"source\": \"census\"}]}], \"unions\": []}",
+   "sha256": "23517ed4709bcc8492799a4a746cc3ab865da8306dc255b7412592ae086aa673",
+   "error": "other spellings are not a list"
+  },
+  {
+   "name": "a spelling with a field beyond name and source is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"Ada\", \"source\": \"census\", \"lang\": \"ga\"}]}], \"unions\": []}",
+   "sha256": "e1e7759a48e3a05254701b2778ee52554af835e956bf7e6434de7435d253ac5d",
+   "error": "carries a field the tree list does not allow"
+  },
+  {
+   "name": "a spelling without its source is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"Ada\"}]}], \"unions\": []}",
+   "sha256": "ebdbc35a06f06391e19b881468603ad7090c599693d94c4311c1c4fcd81843ce",
+   "error": "a spelling has no usable name or source"
+  },
+  {
+   "name": "a spelling longer than 80 characters is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ\", \"source\": \"census\"}]}], \"unions\": []}",
+   "sha256": "999684193c88134f84078eb418c38912959b743b2cf70a2d99de2c2e98f8fac9",
+   "error": "a spelling has no usable name or source"
+  },
+  {
+   "name": "a spelling source longer than 120 characters is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"Ada\", \"source\": \"sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss\"}]}], \"unions\": []}",
+   "sha256": "425190f94b4af81444ac21dbefef19cc42fbd3d82413e46f57ccae80e0ed63ce",
+   "error": "a spelling has no usable name or source"
+  },
+  {
+   "name": "a blank spelling source is refused",
+   "body": "{\"version\": 1, \"people\": [{\"id\": \"c0de01\", \"name\": \"Ada Sample\", \"given\": \"Ada\", \"born\": {\"date\": \"1901\", \"place\": \"Saltmere\"}, \"died\": {\"date\": null, \"place\": null}, \"aka\": [{\"name\": \"Ada\", \"source\": \"  \"}]}], \"unions\": []}",
+   "sha256": "1cc780002202e45c797db3bb1516d5da3a9256b3c11d08c6aed9ac7ed242aacf",
+   "error": "a spelling has no usable name or source"
   }
  ],
  "source": [

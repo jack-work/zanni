@@ -15,7 +15,7 @@ const pick = (o: Record<string, unknown>, keys: string[]) =>
 function project(doc: { people: Record<string, unknown>[]; unions: Record<string, unknown>[] }) {
   return JSON.stringify({
     version: 1,
-    people: doc.people.map((p) => pick(p, ["id", "name", "given", "born", "died"])),
+    people: doc.people.map((p) => pick(p, ["id", "name", "given", "born", "died", "aka"])),
     unions: doc.unions.map((u) => pick(u, ["id", "partners", "children"])),
   });
 }
@@ -25,7 +25,10 @@ const ashgrove = JSON.stringify({
   people: [
     person("orrin", "Orrin Ashgrove", "Orrin", null),
     person("tamsin", "Tamsin Wexley", "Tamsin", null),
-    person("pell", "Pell Ashgrove", "Pell", null),
+    {
+      ...person("pell", "Pell Ashgrove", "Pell", null),
+      aka: [{ name: "Peadar Ó Fuinseann", source: "school roll" }],
+    },
     person("idony", "Idony Ashgrove", "Idony", null),
     person("corwen", "Corwen Ashgrove", "Corwen", null),
   ],

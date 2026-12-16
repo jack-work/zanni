@@ -3,6 +3,7 @@ import type { Family } from "./island";
 import { paintFamily } from "./paint";
 import {
   choose,
+  livingDetailOf,
   privacyLine,
   readIndex,
   readTree,
@@ -148,7 +149,7 @@ export async function bootTrees(
       if (mine !== token) return;
       clearFail();
       shown = tree.id;
-      paintFamily(view, doc, null, true);
+      paintFamily(view, doc, null, livingDetailOf(tree.privacy), true);
       if (!fresh && location.hash) reopen(location.hash);
     } catch (e) {
       if (mine !== token) return;

@@ -24,3 +24,5 @@ export function renderSite(
   doc: unknown,
   options: { asOf: number; livingDetail?: boolean; title?: string | null },
 ): Site;
+export declare const AKA: { readonly names: number; readonly name: number; readonly source: number };
+export declare function shownDead(person: { living?: unknown; born?: unknown; died?: unknown }, asOf: number): boolean;

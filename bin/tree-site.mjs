@@ -14,6 +14,65 @@ const event = (e) => (e && (e.date || e.place) ? { date: e.date ?? null, year: y
 
 const blank = (s) => s == null || /^[\s?]*$/.test(s);
 
+export const AKA = { names: 20, name: 80, source: 120 };
+
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
+  "october", "november", "december"];
+const MONTH = `(?:${[...MONTH_NAMES, ...MONTH_NAMES.map((m) => m.slice(0, 3)), "sept"].join("|")})\\.?`;
+const EXACT = [
+  "(\\d{4})",
+  "(\\d{4})-\\d{2}(?:-\\d{2})?",
+  `\\d{1,2} ${MONTH},? (\\d{4})`,
+  `${MONTH} \\d{1,2},? (\\d{4})`,
+  `${MONTH},? (\\d{4})`,
+].map((p) => new RegExp(`^(?:${p})$`, "i"));
+
+const exactYear = (date) => {
+  const text = (date ?? "").trim();
+  for (const re of EXACT) {
+    const m = re.exec(text);
+    if (m) return Number(m[1]);
+  }
+  return null;
+};
+
+const plain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+const truthy = (v) => (Array.isArray(v) ? v.length > 0 : plain(v) ? Object.keys(v).length > 0 : Boolean(v));
+const blankText = (s) => s == null || (typeof s === "string" && /^[\s?]*$/.test(s));
+
+export function shownDead(p, asOf) {
+  if (p.living === true) return false;
+  if (plain(p.died) && (!blankText(p.died.date) || !blankText(p.died.place))) return true;
+  if (truthy(p.died)) return false;
+  const date = plain(p.born) ? p.born.date : null;
+  if (blankText(date) || typeof date !== "string" || date.includes("?")) return false;
+  const y = exactYear(date);
+  return y != null && asOf - y > LIVING_SPAN;
+}
+
+function spellings(p) {
+  if (p.aka == null) return [];
+  if (!Array.isArray(p.aka)) throw new Error(`${p.id}'s other spellings are not a list`);
+  if (p.aka.length > AKA.names) throw new Error(`${p.id} has more than ${AKA.names} other spellings`);
+  const own = blank(p.name) ? null : p.name.replace(/^\?\s+|\s+\?$/g, "").normalize("NFC").trim();
+  const seen = new Set();
+  const out = [];
+  for (const a of p.aka) {
+    const keys = a && typeof a === "object" ? Object.keys(a) : [];
+    if (keys.length !== 2 || typeof a.name !== "string" || typeof a.source !== "string") {
+      throw new Error(`${p.id} has a spelling that is not a name and its source`);
+    }
+    const name = a.name.normalize("NFC").trim();
+    const source = a.source.normalize("NFC").trim();
+    if (!name || [...name].length > AKA.name) throw new Error(`${p.id} has a spelling of 1 to ${AKA.name} characters only`);
+    if (!source || [...source].length > AKA.source) throw new Error(`${p.id} has a spelling source of 1 to ${AKA.source} characters only`);
+    if (name === own || seen.has(name)) continue;
+    seen.add(name);
+    out.push({ name, source });
+  }
+  return out;
+}
+
 export function readFamily(doc) {
   const people = new Map();
   for (const p of doc.people ?? []) {
@@ -25,6 +84,8 @@ export function readFamily(doc) {
       stated: typeof p.living === "boolean" ? p.living : null,
       birth: event(p.born),
       death: event(p.died),
+      aka: spellings(p),
+      record: { living: p.living, born: p.born, died: p.died },
       unions: [],
       parents: null,
     });
@@ -163,7 +224,7 @@ function kinList(label, list) {
   return `<div class="card-kin"><dt>${label}</dt><dd><ul>${list.map((q) => `<li><a href="#${sid(q)}">${shown(q)}</a></li>`).join("")}</ul></dd></div>`;
 }
 
-function renderCard(p, detail) {
+function renderCard(p, detail, named) {
   const order = birthOrder(p);
   const lead = [`Generation ${ROMAN[p.gen] ?? p.gen}`];
   if (order && order.of > 1) lead.push(`${ORDINAL[order.n] ?? `no. ${order.n}`} of ${COUNT[order.of] ?? order.of} children`);
@@ -182,6 +243,9 @@ function renderCard(p, detail) {
     `<p class="card-lead">${lead.join(" &middot; ")}</p>` +
     `<h2 id="h-${sid(p)}">${name}</h2>${partial}` +
     (facts.length ? `<dl class="card-facts">${facts.join("")}</dl>` : "") +
+    (named(p) && p.aka.length
+      ? `<dl class="card-aka"><dt>Also known as</dt><dd><ul>${p.aka.map((a) => `<li><span class="card-aka-name">${esc(a.name)}</span> <span class="card-aka-source">${esc(a.source)}</span></li>`).join("")}</ul></dd></dl>`
+      : "") +
     `<dl class="card-family">${kinList("Married", partnersOf(p))}${kinList("Parents", parentsOf(p))}${kinList("Children", childrenOf(p))}${kinList("Brothers and sisters", full)}${kinList("Half brothers and sisters", half)}</dl>` +
     `<a class="card-find" href="#t-${sid(p)}">Show in the tree</a>` +
     `</article>`;
@@ -216,6 +280,7 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
   const order = [...people.values()].sort((a, b) => a.gen - b.gen);
   order.forEach((p, i) => ids.set(p, `k${i + 1}`));
   const detail = (p) => livingDetail || !p.living;
+  const named = (p) => livingDetail || shownDead(p.record, asOf);
   const map = mapOf(head, people, detail);
   const collections = collectionsOf(doc, people);
   const depth = Math.max(...order.map((p) => p.gen));
@@ -228,7 +293,7 @@ export function renderSite(doc, { asOf, livingDetail = false, title = null } = {
     `<p class="tree-hint">Select a name to see their parents, spouse and children.</p></header>` +
     `<section class="ordine tree-map" id="tree-map" aria-label="Family tree"></section>` +
     `<script type="application/json" id="tree-data">${island({ title: family, ...map, ...(collections.length ? { collections } : {}) })}</script>` +
-    `<div class="cards">${order.map((p) => renderCard(p, detail)).join("")}</div>` +
+    `<div class="cards">${order.map((p) => renderCard(p, detail, named)).join("")}</div>` +
     `</main>`;
   return { body, title: family, map, collections, ids: new Map(order.map((p) => [p.id, sid(p)])) };
 }

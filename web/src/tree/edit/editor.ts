@@ -72,7 +72,7 @@ const button = (text: string, onclick: () => void, cls = "z2-btn") =>
   h("button", { type: "button", class: cls, onclick }, text);
 
 function render(session: Session): void {
-  const site = paintFamily(session.view, session.doc, session.title);
+  const site = paintFamily(session.view, session.doc, session.title, true);
   session.ids = site.ids;
   session.back = new Map([...site.ids].map(([id, k]) => [k, id]));
 }
