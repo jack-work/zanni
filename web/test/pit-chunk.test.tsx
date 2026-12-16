@@ -4,13 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockDoor } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 
-const chunk = { fail: true };
+const chunk = { fail: true, attempts: 0 };
 
 let client: AriaClient;
 
 async function open() {
   vi.resetModules();
   vi.doMock("../../packages/react/src/jotai/components/pit-views", async (original) => {
+    chunk.attempts++;
     if (chunk.fail) throw new TypeError("Failed to fetch dynamically imported module");
     return original();
   });
@@ -46,6 +47,7 @@ afterEach(() => {
   client?.close();
   window.location.hash = "";
   chunk.fail = true;
+  chunk.attempts = 0;
   setOnline(true);
 });
 
@@ -85,22 +87,30 @@ describe("a pit views chunk that will not load", { timeout: 20_000 }, () => {
     const note = await within(dialog).findByRole("alert");
     expect(note.textContent).toMatch(/^Offline/);
     expect(within(dialog).queryByRole("button", { name: "Reload the app" })).toBeNull();
+    const offlineAttempts = chunk.attempts;
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    expect((await within(dialog).findByRole("alert")).textContent).toMatch(/^Offline/);
     chunk.fail = false;
     setOnline(true);
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
     await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });
+    expect(chunk.attempts - offlineAttempts).toBe(1);
   });
 
   it("loads the view when the connection came back after the offline note drew but before it listened", async () => {
     setOnline(false);
     let missed = false;
+    let offlineAttempts = 0;
     const listen = window.addEventListener.bind(window);
     const spy = vi.spyOn(window, "addEventListener").mockImplementation((type, ...rest) => {
       const note = document.querySelector("[role='alert']")?.textContent ?? "";
       if (!missed && type === "online" && note.startsWith("Offline")) {
         missed = true;
+        offlineAttempts = chunk.attempts;
         chunk.fail = false;
         setOnline(true);
         window.dispatchEvent(new Event("online"));
@@ -112,6 +122,7 @@ describe("a pit views chunk that will not load", { timeout: 20_000 }, () => {
       const dialog = await openTree();
       await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });
       expect(missed).toBe(true);
+      expect(chunk.attempts - offlineAttempts).toBe(1);
     } finally {
       spy.mockRestore();
     }
