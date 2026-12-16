@@ -467,8 +467,13 @@ with sync_playwright() as p:
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        asked = []
+        pg.on("request", lambda r: asked.append(r.url))
         pg.goto(URL)
         pg.wait_for_load_state("networkidle")
+        menu = pg.evaluate("[document.querySelectorAll('meta[name=\\'tree-index\\'], .tree-switch, .tree-failure').length, document.documentElement.hasAttribute('data-tree-readonly')]")
+        lists = [u for u in asked if "/trees" in u]
+        check(menu == [0, False] and lists == [], f"{name}: a page built without --trees has no tree menu and asks for no tree list ({menu}, {lists})")
         click = (lambda sel: pg.tap(sel)) if touch else (lambda sel: pg.click(sel))
 
         drawn = pg.evaluate("document.querySelectorAll('.ordine-node').length")
