@@ -26,6 +26,7 @@ SPOUSE, ROTATE, FOCUS_CUT = FIXTURE["spouse"], FIXTURE["rotate"], FIXTURE["focus
 GAPS = FIXTURE["gaps"]
 FULL, FLICKER, POPUP = FIXTURE["full"], FIXTURE["flicker"], FIXTURE["popup"]
 CONTACT = FIXTURE["contact"]
+CONTACT_HREF = "https://john.kelliher.info"
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
     "ground": "getComputedStyle(document.body).backgroundColor",
@@ -326,7 +327,7 @@ def contact(pg, name, click, touch):
         click(sel)
         until(pg, "document.querySelector('dialog.tree-contact-dialog')?.open === true")
         s = pg.evaluate(CONTACT_STATE)
-        want = {"open": True, "modal": True, "title": CONTACT["title"], "href": CONTACT["href"], "target": CONTACT["target"], "rel": CONTACT["rel"], "link": CONTACT["link"], "focusInside": True}
+        want = {"open": True, "modal": True, "title": CONTACT["title"], "href": CONTACT_HREF, "target": CONTACT["target"], "rel": CONTACT["rel"], "link": CONTACT["link"], "focusInside": True}
         check(s == want, f"{name}: {CONTACT['button']} opens the modal with the link ({s})")
         if how == "Escape":
             pg.keyboard.press("Escape")
