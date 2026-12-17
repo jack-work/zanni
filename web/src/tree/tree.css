@@ -107,6 +107,12 @@ body.tree-page {
   .tree-map .ordine-zoom { display: none; }
   .tree-map .tree-long { display: none; }
   .tree-map .tree-short { display: inline; }
+  .tree-map .ordine-bar {
+    gap: 4px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+  .tree-map .ordine-tools, .tree-map .tree-end { gap: 4px; }
+  .tree-map .ordine-bar .z2-btn { padding-inline: 6px; justify-content: center; }
 }
 .tree-map .ordine-node { will-change: transform; }
 .tree-map .ordine-spouse {
@@ -678,3 +684,47 @@ body.tree-page {
 .tree-failed .tree-hint,
 .tree-failed .tree-chips { display: none; }
 .tree-failed .tree:has(.tree-map) .tree-head { position: static; }
+
+.tree-map .tree-contact svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.tree-contact-dialog {
+  width: min(26rem, calc(100vw - 2 * var(--tree-edge)));
+  padding: 0;
+  border: 0;
+  border-top: 2px solid var(--z-accent);
+  border-radius: 12px;
+  background: var(--z-ground-2);
+  color: var(--z-ink);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--z-shadow) 40%, transparent);
+}
+.tree-contact-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.tree-contact-box {
+  display: grid;
+  gap: 14px;
+  padding: 16px 20px 20px;
+}
+.tree-contact-dialog h2 {
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.tree-contact-dialog .z2-btn { min-height: 44px; padding: 0 14px; }
+.tree-contact-link {
+  justify-self: start;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tree-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

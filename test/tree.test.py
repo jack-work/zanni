@@ -25,6 +25,8 @@ HEADS, BUTTONS = FIXTURE["head"], FIXTURE["buttons"]
 SPOUSE, ROTATE, FOCUS_CUT = FIXTURE["spouse"], FIXTURE["rotate"], FIXTURE["focusCut"]
 GAPS = FIXTURE["gaps"]
 FULL, FLICKER, POPUP = FIXTURE["full"], FIXTURE["flicker"], FIXTURE["popup"]
+CONTACT = FIXTURE["contact"]
+CONTACT_HREF = "https://john.kelliher.info"
 PALETTE = json.load(open(sys.argv[3]))["palette"]
 SHOWN = {
     "ground": "getComputedStyle(document.body).backgroundColor",
@@ -304,6 +306,36 @@ CUT_CARD = """(whole) => {
 }"""
 
 
+CONTACT_STATE = """(() => { const d = document.querySelector('dialog.tree-contact-dialog'), a = d && d.querySelector('a[href]');
+  return { open: !!d && d.open, modal: !!d && d.matches(':modal'), title: d ? document.getElementById(d.getAttribute('aria-labelledby'))?.textContent : null,
+           href: a && a.getAttribute('href'), target: a && a.target, rel: a && a.rel, link: a && a.textContent,
+           focusInside: !!d && d.contains(document.activeElement) }; })()"""
+
+
+def contact(pg, name, click, touch):
+    sel = ".tree-contact"
+    b = pg.get_by_role("button", name=CONTACT["button"], exact=True)
+    box = b.bounding_box()
+    check(box["width"] >= BUTTONS["minTap"] and box["height"] >= BUTTONS["minTap"], f"{name}: the {CONTACT['button']} button is at least {BUTTONS['minTap']} px ({box})")
+    check(pg.evaluate("document.querySelector('.tree-contact').closest('.ordine-bar') !== null"), f"{name}: {CONTACT['button']} sits in the bar, not on the map")
+    for how in CONTACT["closes"]:
+        before = pg.evaluate("location.hash")
+        click(sel)
+        until(pg, "document.querySelector('dialog.tree-contact-dialog')?.open === true")
+        s = pg.evaluate(CONTACT_STATE)
+        want = {"open": True, "modal": True, "title": CONTACT["title"], "href": CONTACT_HREF, "target": CONTACT["target"], "rel": CONTACT["rel"], "link": CONTACT["link"], "focusInside": True}
+        check(s == want, f"{name}: {CONTACT['button']} opens the modal with the link ({s})")
+        if how == "Escape":
+            pg.keyboard.press("Escape")
+        elif how == "backdrop":
+            (pg.touchscreen.tap(6, 6) if touch else pg.mouse.click(6, 6))
+        else:
+            click(".tree-contact-dialog .tree-contact-close")
+        until(pg, "document.querySelector('dialog.tree-contact-dialog').open === false")
+        until(pg, "document.activeElement?.classList.contains('tree-contact') === true")
+        check(pg.evaluate("location.hash") == before, f"{name}: closing by {how} leaves the hash as it was")
+
+
 def popup(pg, name, click):
     press(pg, BUTTONS["fit"])
     if POPUP["scroll"]:
@@ -532,6 +564,7 @@ with sync_playwright() as p:
         full(pg, name)
         if name in FULL["escape"]:
             escape_guards(pg, name, click)
+        contact(pg, name, click, touch)
         popup(pg, name, click)
         if name in FOCUS_CUT:
             focus_cut(pg, name)

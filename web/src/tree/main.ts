@@ -44,7 +44,7 @@ if (host && family && map) {
   }
   const end = document.createElement("div");
   end.className = "tree-end";
-  end.append(fullButton(), schemeButton());
+  end.append(fullButton(), schemeButton(), contactButton());
   bar.append(tools, end);
   const stage = document.createElement("div");
   stage.className = "ordine-stage";
@@ -198,6 +198,73 @@ function schemeButton(): HTMLButtonElement {
   return button;
 }
 
+const CONTACT = "https://john.kelliher.info";
+
+function contactButton(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "z2-btn tree-contact";
+  button.setAttribute("aria-label", "Contact");
+  button.setAttribute("aria-haspopup", "dialog");
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 20 20");
+  icon.setAttribute("aria-hidden", "true");
+  icon.classList.add("tree-short");
+  const envelope = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  envelope.setAttribute("d", "M2 4h16v12H2zM2 4l8 7 8-7");
+  icon.append(envelope);
+  button.append(label("Contact", "tree-long"), icon);
+  button.addEventListener("click", () => {
+    const dialog = contactDialog();
+    dialog.addEventListener("close", () => button.focus({ preventScroll: true }), { once: true });
+    dialog.showModal();
+  });
+  return button;
+}
+
+let contact: HTMLDialogElement | null = null;
+function contactDialog(): HTMLDialogElement {
+  if (contact) return contact;
+  const dialog = document.createElement("dialog");
+  dialog.className = "tree-contact-dialog";
+  dialog.setAttribute("aria-labelledby", "tree-contact-title");
+  const box = document.createElement("div");
+  box.className = "tree-contact-box";
+  const head = document.createElement("header");
+  head.className = "tree-sheet-head";
+  const title = document.createElement("h2");
+  title.id = "tree-contact-title";
+  title.textContent = "Contact";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "z2-btn tree-contact-close";
+  close.textContent = "Close";
+  close.addEventListener("click", () => dialog.close());
+  head.append(title, close);
+  const line = document.createElement("p");
+  line.textContent = "Questions, corrections or something to add to the tree?";
+  const link = document.createElement("a");
+  link.className = "z2-btn z2-btn-primary tree-contact-link";
+  link.href = CONTACT;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.append("Open the contact page", label(" (opens in a new tab)", "tree-vh"));
+  box.append(head, line, link);
+  dialog.append(box);
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.isComposing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dialog.close();
+  });
+  (document.querySelector(".tree") ?? document.body).append(dialog);
+  contact = dialog;
+  return dialog;
+}
+
 const cardOf = (id: string): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.ordine-node[data-role="${CSS.escape(id)}"]`);
 
@@ -283,7 +350,7 @@ const outside = (e: PointerEvent) => {
     !card ||
     !(e.target instanceof Element) ||
     card.contains(e.target) ||
-    e.target.closest("a[href^='#'], .ordine-node")
+    e.target.closest("a[href^='#'], .ordine-node, dialog")
   )
     return null;
   return card;
