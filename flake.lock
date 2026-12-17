@@ -7,17 +7,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795754858,
-        "narHash": "sha256-nBrzpsfMGsv/9jOas7gbBgX5YuxnF+cf/sNhNg8uYc4=",
-        "ref": "refs/tags/v0.24.8",
-        "rev": "182db7b7e2555e84bd96bf1ccff9f671beeef978",
-        "revCount": 230,
+        "lastModified": 1797421085,
+        "narHash": "sha256-ynjgG+nNAh1I8/0vO2jCl/1IE/cz3e9IWCcENcF9ibk=",
+        "ref": "refs/tags/v0.28.0",
+        "rev": "92ea29482e944840b178387ce53218954a309681",
+        "revCount": 304,
         "type": "git",
         "url": "ssh://git@spain/var/lib/keel/jack/figaro-forms.git"
       },
       "original": {
-        "ref": "refs/tags/v0.24.8",
-        "rev": "182db7b7e2555e84bd96bf1ccff9f671beeef978",
+        "ref": "refs/tags/v0.28.0",
+        "rev": "92ea29482e944840b178387ce53218954a309681",
         "type": "git",
         "url": "ssh://git@spain/var/lib/keel/jack/figaro-forms.git"
       }
