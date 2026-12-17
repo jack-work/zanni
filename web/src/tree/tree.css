@@ -107,7 +107,10 @@ body.tree-page {
   .tree-map .ordine-zoom { display: none; }
   .tree-map .tree-long { display: none; }
   .tree-map .tree-short { display: inline; }
-  .tree-map .ordine-bar { gap: 4px; padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .tree-map .ordine-bar {
+    gap: 4px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
   .tree-map .ordine-tools, .tree-map .tree-end { gap: 4px; }
   .tree-map .ordine-bar .z2-btn { padding-inline: 6px; justify-content: center; }
 }
