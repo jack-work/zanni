@@ -37,7 +37,8 @@ for t in FIXTURE["trees"]:
         body = json.dumps(t["body"]).encode()
     sha = hashlib.sha256(body).hexdigest()
     path = f"/trees/data/{t['id']}.{sha}.json"
-    files[path] = body + (b" " if t.get("tamper") else b"")
+    if not t.get("missing"):
+        files[path] = body + (b" " if t.get("tamper") else b"")
     delays[path] = t.get("delay", 0)
     entries.append({"id": t["id"], "label": t["label"], "data": path, "sha256": sha, "version": 1, "updated": STAMP, "editable": t["editable"], "privacy": t["privacy"]})
 INDEX = {"schema": 1, "default": FIXTURE["default"], "generated": STAMP, "trees": entries}
@@ -71,7 +72,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     self.end_headers()
                     return
                 lists = {"foreign": FOREIGN, "uneditable": UNEDITABLE}
-                body = json.dumps(lists.get(mode["index"], INDEX)).encode()
+                body = b"{" if mode["index"] == "garbled" else json.dumps(lists.get(mode["index"], INDEX)).encode()
             elif path in files:
                 time.sleep(delays[path])
                 body = files[path]
@@ -111,6 +112,8 @@ SEEN = """() => ({
   privacy: document.querySelector('.tree-privacy')?.textContent ?? '',
   failed: document.documentElement.classList.contains('tree-failed'),
   failure: document.querySelector('.tree-failure')?.textContent ?? '',
+  noticeReason: document.querySelector('.tree-notice')?.dataset.reason ?? '',
+  failureReason: document.querySelector('.tree-failure')?.dataset.reason ?? '',
   mapShown: !!document.querySelector('.tree-map')?.getClientRects().length,
   cards: document.querySelectorAll('.cards .card').length,
   readonly: document.documentElement.hasAttribute('data-tree-readonly'),
@@ -175,10 +178,13 @@ with sync_playwright() as p:
                 elif k == "fetchedData":
                     data = [a for a in asked if a.startswith("/trees/data/")]
                     check(data == v, f"{name}: data fetched {data}")
-                elif isinstance(v, str) and k in ("notice", "failure", "privacy", "mapLabel") and v:
+                elif isinstance(v, str) and k in ("notice", "failure", "noticeReason", "failureReason", "privacy", "mapLabel") and v:
                     check(v in got[k], f"{name}: {k} says '{v}' ({got[k]!r})")
                 else:
                     check(got[k] == v, f"{name}: {k} is {v!r} ({got[k]!r})")
+            for said, why in (("notice", "noticeReason"), ("failure", "failureReason")):
+                if got[why]:
+                    check(got[why] not in got[said], f"{name}: the {said} keeps its reason out of what a visitor reads ({got[said]!r})")
             noise = row.get("engineNoise")
             errors = [e for e in errors if not (noise and noise in e)]
             check(not errors, f"{name}: no page errors {errors}")

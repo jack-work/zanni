@@ -7,7 +7,6 @@ import {
   privacyLine,
   readIndex,
   readTree,
-  TreeError,
   type TreeIndex,
   type TreeSource,
 } from "./trees";
@@ -55,8 +54,12 @@ function reopen(hash: string): void {
   location.hash = hash;
 }
 
-const message = (e: unknown) =>
-  e instanceof TreeError || e instanceof Error ? e.message : "the tree could not be loaded";
+const LIST_DOWN = "Other trees cannot be shown right now.";
+const treeDown = (label: string) => `${label} cannot be shown right now.`;
+
+function keepReason(n: HTMLElement, e: unknown): void {
+  n.dataset.reason = e instanceof Error ? e.message : String(e);
+}
 
 export async function bootTrees(
   view: TreeView,
@@ -88,7 +91,8 @@ export async function bootTrees(
   } catch (e) {
     box.hidden = false;
     label.hidden = true;
-    notice.textContent = `Other trees are unavailable (${message(e)}), so this tree is shown.`;
+    notice.textContent = LIST_DOWN;
+    keepReason(notice, e);
     return;
   }
 
@@ -103,15 +107,17 @@ export async function bootTrees(
   let token = 0;
   let shown: string | null = null;
 
-  const fail = (why: string) => {
+  const fail = (why: string, e: unknown) => {
     root.classList.add("tree-failed");
     failure.textContent = why;
+    keepReason(failure, e);
     failure.hidden = false;
   };
   const clearFail = () => {
     root.classList.remove("tree-failed");
     failure.hidden = true;
     failure.textContent = "";
+    delete failure.dataset.reason;
   };
 
   let first = true;
@@ -157,7 +163,7 @@ export async function bootTrees(
       const h1 = head?.querySelector("h1");
       if (h1) h1.textContent = tree.label;
       document.title = tree.label;
-      fail(`${tree.label} could not be shown: ${message(e)}.`);
+      fail(treeDown(tree.label), e);
     } finally {
       if (mine === token) box.removeAttribute("aria-busy");
     }

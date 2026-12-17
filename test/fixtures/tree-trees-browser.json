@@ -1,5 +1,5 @@
 {
- "about": "The tree menu in real browsers against a page built with --trees quillfeather and a local tree list (contract v1 with its 12-14 amendment, 2026/12/14/tree-multi-garage-design.md): the trees served (bodies invented; 'fixture' is the invented page fixture), per row the server's behaviour, the URL opened, the steps, and what the page must show. Synthetic data only. 'fixture' bodies are projected to the contract's body allowlist; 'huge' is an invented body past the 5 MiB cap, sent without a length. engineNoise names the one message WebKit itself reports when it refuses a redirect; the page catches the refusal. delay: seconds the server waits before answering that tree. setups on a row limits it to those setups. session: sessionStorage set before the page loads. uneditable: the list marks the page's tree not editable. slow: the server waits 1.2 s before answering the list. holdIndexUntil: the list is held until the mock edit door has been asked for that path, so the list lands after the editor's load has started; mock-tree-delay makes that load answer late.",
+ "about": "The tree menu in real browsers against a page built with --trees quillfeather and a local tree list (contract v1 with its 12-14 amendment, 2026/12/14/tree-multi-garage-design.md): the trees served (bodies invented; 'fixture' is the invented page fixture), per row the server's behaviour, the URL opened, the steps, and what the page must show. Synthetic data only. 'fixture' bodies are projected to the contract's body allowlist; 'huge' is an invented body past the 5 MiB cap, sent without a length. engineNoise names the one message WebKit itself reports when it refuses a redirect; the page catches the refusal. delay: seconds the server waits before answering that tree. missing: the tree is listed but its data answers 404. notice and failure are the visitor's text; noticeReason and failureReason are the detail the page keeps in data-reason, never in that text. setups on a row limits it to those setups. session: sessionStorage set before the page loads. uneditable: the list marks the page's tree not editable. slow: the server waits 1.2 s before answering the list; garbled: the list is not JSON. holdIndexUntil: the list is held until the mock edit door has been asked for that path, so the list lands after the editor's load has started; mock-tree-delay makes that load answer late.",
  "setups": [
   {
    "name": "chromium phone",
@@ -339,6 +339,34 @@
    "editable": false,
    "privacy": "names-relations",
    "delay": 1.5
+  },
+  {
+   "id": "gone",
+   "label": "Gone",
+   "body": {
+    "version": 1,
+    "people": [
+     {
+      "id": "g1",
+      "name": "Ida Marrowby"
+     }
+    ],
+    "unions": []
+   },
+   "editable": false,
+   "privacy": "names-relations",
+   "missing": true
+  },
+  {
+   "id": "odd",
+   "label": "Odd",
+   "body": {
+    "version": 1,
+    "people": "nobody",
+    "unions": []
+   },
+   "editable": false,
+   "privacy": "names-relations"
   }
  ],
  "default": "quillfeather",
@@ -426,8 +454,9 @@
     "h1": "Broken",
     "select": "broken",
     "failed": true,
-    "failure": "did not match its hash",
-    "mapShown": false
+    "failure": "Broken cannot be shown right now.",
+    "mapShown": false,
+    "failureReason": "did not match its hash"
    }
   },
   {
@@ -436,9 +465,10 @@
    "index": "missing",
    "expect": {
     "h1": "Quillfeather",
-    "notice": "Other trees are unavailable",
+    "notice": "Other trees cannot be shown right now.",
     "failed": false,
-    "menu": false
+    "menu": false,
+    "noticeReason": "answered 404"
    }
   },
   {
@@ -447,10 +477,11 @@
    "index": "foreign",
    "expect": {
     "h1": "Quillfeather",
-    "notice": "unexpected data path",
+    "notice": "Other trees cannot be shown right now.",
     "failed": false,
     "menu": false,
-    "fetchedData": []
+    "fetchedData": [],
+    "noticeReason": "unexpected data path"
    }
   },
   {
@@ -459,9 +490,10 @@
    "index": "redirect",
    "expect": {
     "h1": "Quillfeather",
-    "notice": "could not be fetched",
+    "notice": "Other trees cannot be shown right now.",
     "failed": false,
-    "menu": false
+    "menu": false,
+    "noticeReason": "could not be fetched"
    },
    "engineNoise": "due to access control checks"
   },
@@ -472,8 +504,45 @@
     "h1": "Huge",
     "select": "huge",
     "failed": true,
-    "failure": "is too large",
+    "failure": "Huge cannot be shown right now.",
+    "mapShown": false,
+    "failureReason": "is too large"
+   }
+  },
+  {
+   "name": "a tree whose data answers 404 shows a plain error and keeps the status out of it",
+   "query": "?tree=gone",
+   "expect": {
+    "h1": "Gone",
+    "select": "gone",
+    "failed": true,
+    "failure": "Gone cannot be shown right now.",
+    "failureReason": "answered 404",
     "mapShown": false
+   }
+  },
+  {
+   "name": "a tree that is not a family tree shows a plain error",
+   "query": "?tree=odd",
+   "expect": {
+    "h1": "Odd",
+    "select": "odd",
+    "failed": true,
+    "failure": "Odd cannot be shown right now.",
+    "failureReason": "is not a family tree",
+    "mapShown": false
+   }
+  },
+  {
+   "name": "a garbled tree list leaves the page's tree with a plain notice",
+   "query": "",
+   "index": "garbled",
+   "expect": {
+    "h1": "Quillfeather",
+    "notice": "Other trees cannot be shown right now.",
+    "noticeReason": "not valid JSON",
+    "failed": false,
+    "menu": false
    }
   },
   {
@@ -561,7 +630,9 @@
    "expect": {
     "h1": "Ashgrove",
     "failed": false,
-    "mapShown": true
+    "mapShown": true,
+    "failure": "",
+    "failureReason": ""
    }
   },
   {
