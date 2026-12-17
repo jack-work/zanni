@@ -489,8 +489,10 @@
     }
 
     var methods = {
-      'angelus.hello': function (c, id) {
-        reply(c, id, { version: 1, capabilities: ['qua.images', 'unfollow', 'follow.channels'], node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'boss@edge.test' } });
+      'angelus.hello': function (c, id, p) {
+        if (p.version !== 1 && p.version !== 2) { fail(c, id, -32000, 'figaro: protocol version ' + p.version + ' is not spoken here (1 and 2 are)'); return; }
+        c.hello = p.version;
+        reply(c, id, { version: p.version, capabilities: ['qua.images', 'unfollow', 'follow.channels'], node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'boss@edge.test' } });
       },
       'figaro.form': function (c, id, p) {
         if (p.intrinsic === 'queue' && core.arias[p.figaro_id]) {
@@ -841,6 +843,12 @@
       core.dropped += all.length;
       all.forEach(function (c) { c.open = false; c.sink.close(); });
       return all.length;
+    };
+
+    core.lapse = function () {
+      var told = core.conns.filter(function (c) { return c.hello === 2; });
+      told.forEach(function (c) { c.sink.text(JSON.stringify({ jsonrpc: '2.0', method: 'endpoint.lapsed', params: {} })); });
+      return told.length;
     };
 
     core.held = [];
