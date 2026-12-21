@@ -192,9 +192,10 @@ def run(p, setup):
         until(pg, "document.querySelectorAll('.nodi-prose[data-settled]').length >= 2 && !!document.querySelector('.nodi-said[data-from=\"you\"]')")
         return pg, d
 
-    def close_row(pg, label):
+    def close_row(pg, d, label):
         check(not pg.errors, "%s: no page errors %s" % (label, pg.errors))
         pg.close()
+        d.stop()
 
     for target in fixture["targets"]:
         label = "%s, %s" % (name, target["name"])
@@ -216,7 +217,7 @@ def run(p, setup):
         opened = pg.evaluate(REST)
         check(opened["acts"] is not None, "%s: the actions open" % label)
         if opened["acts"] is None:
-            close_row(pg, label)
+            close_row(pg, d, label)
             continue
         row = opened["n"]["top"] - opened["t"]["bottom"] if info["hasNext"] else None
         if info["hasNext"]:
@@ -254,12 +255,12 @@ def run(p, setup):
         if target["scroll_still"]:
             check(abs(closed["s"] - settled["s"]) <= e["settle_px"], "%s: the scroll position holds on close (%.1f -> %.1f)" % (label, settled["s"], closed["s"]))
         pg.wait_for_timeout(300)
-        close_row(pg, label)
+        close_row(pg, d, label)
     if setup.get("streaming"):
         for kind in ("follow", "away", "cancel"):
             pg, d = open_row()
             streaming(pg, d, name, kind, touch)
-            close_row(pg, "%s, streaming %s" % (name, kind))
+            close_row(pg, d, "%s, streaming %s" % (name, kind))
     ctx.close()
     browser.close()
 
