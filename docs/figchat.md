@@ -387,7 +387,8 @@ does not silence it) and `play-and-record` while hands-free records, and puts
 is hidden or unloaded (read-aloud stops), on unmount, and on every hands-free
 exit. Voice on and a send with Voice on only unlock voce's AudioContext.
 `web/test/fixtures/audio-session-ownership.json` holds the rows, run in jsdom by
-`web/test/audio-session.test.ts`.
+`web/test/audio-session.test.ts` and in WebKit and Chromium by
+`test/audio-session.test.py`.
 
 - Read aloud is one of a message's tap actions (`jotai/components/message-tap.tsx`):
   a single tap on a settled reply or on his own message, or Enter or Space on
