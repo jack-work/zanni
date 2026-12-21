@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { act } from "@testing-library/react";
-import { Composer, KEYBOARD_CLOSE_SETTLE_MS, trackViewport } from "zanni-react";
+import { Composer, KEYBOARD_CLOSE_SETTLE_MS, TURN_SETTLE_MS, onKeyboard, trackViewport } from "zanni-react";
 
 function Harness({ submit = () => {}, running = false, onAttach = () => {}, onCommand = () => {}, commandOn = false, prompt }: { submit?: () => void; onAttach?: () => void; onCommand?: () => void; commandOn?: boolean; running?: boolean; prompt?: string }) {
   const [v, setV] = useState("");
@@ -78,6 +78,302 @@ describe("Composer", () => {
     expect(document.activeElement).not.toBe(box());
     stop();
     vi.useRealTimers();
+  });
+
+  describe("King dismissal rows: a persistent invalid reading dismisses the keyboard, never hides the composer", () => {
+    const root = () => getComputedStyle(document.documentElement);
+    const usable = () => {
+      const h = root().getPropertyValue("--zr-vv-h").trim();
+      const kb = root().getPropertyValue("--zr-kb").trim();
+      return { h, kb, ok: (h === "" || parseFloat(h) > 48) && (kb === "" || parseFloat(kb) < window.innerHeight) };
+    };
+    const setup = (height: number) => {
+      vi.useFakeTimers();
+      const vv = Object.assign(new EventTarget(), { height, offsetTop: 0, scale: 1 });
+      Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+      Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
+      Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+      const seen: boolean[] = [];
+      const off = onKeyboard((open) => seen.push(open));
+      render(<Harness />);
+      const stop = trackViewport();
+      const move = (h: number) => act(() => { vv.height = h; vv.dispatchEvent(new Event("resize")); });
+      const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+      const done = () => { stop(); off(); vi.useRealTimers(); };
+      return { vv, seen, move, wait, done };
+    };
+    const typeDraft = () => fireEvent.change(box(), { target: { value: "a draft before the dismissal" } });
+
+    for (const reading of [0, 8]) {
+      it(`(i) counted open, then ${reading} px persists: onKeyboard(false), the box blurs, the draft stays, re-focus holds`, () => {
+        const t = setup(844);
+        box().focus();
+        typeDraft();
+        t.move(508);
+        expect(t.seen).toEqual([true]);
+        t.move(reading);
+        t.wait(TURN_SETTLE_MS + KEYBOARD_CLOSE_SETTLE_MS + 100);
+        const after = { active: document.activeElement === box(), seen: [...t.seen], draft: box().value, ...usable() };
+        box().focus();
+        t.wait(TURN_SETTLE_MS + KEYBOARD_CLOSE_SETTLE_MS + 100);
+        const refocused = document.activeElement === box();
+        console.log(`(i) ${reading}px: input focused after ${after.active}, seen ${JSON.stringify(after.seen)}, draft ${after.draft === "a draft before the dismissal" ? "kept" : "LOST"}, --zr-vv-h ${after.h || "-"} --zr-kb ${after.kb || "-"}, refocus holds ${refocused}`);
+        t.done();
+        expect(after.active).toBe(false);
+        expect(after.seen).toEqual([true, false]);
+        expect(after.draft).toBe("a draft before the dismissal");
+        expect(after.ok).toBe(true);
+        expect(refocused).toBe(true);
+      });
+
+      it(`(ii) ${reading} px from the first focus, never counted open: the keyboard is still dismissed`, () => {
+        const t = setup(reading);
+        box().focus();
+        typeDraft();
+        t.wait(TURN_SETTLE_MS + KEYBOARD_CLOSE_SETTLE_MS + 100);
+        const after = { active: document.activeElement === box(), seen: [...t.seen], draft: box().value, ...usable() };
+        console.log(`(ii) ${reading}px: input focused after ${after.active}, seen ${JSON.stringify(after.seen)}, draft ${after.draft === "a draft before the dismissal" ? "kept" : "LOST"}, --zr-vv-h ${after.h || "-"} --zr-kb ${after.kb || "-"}`);
+        t.done();
+        expect(after.draft).toBe("a draft before the dismissal");
+        expect(after.ok).toBe(true);
+        expect(after.active).toBe(false);
+      });
+    }
+
+    it("(i) counted open, then a turn whose reading is 0 px and stays: dismissed once the re-read window ends, not before", () => {
+      const t = setup(844);
+      box().focus();
+      typeDraft();
+      t.move(508);
+      Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+      Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
+      t.move(0);
+      t.wait(TURN_SETTLE_MS / 2);
+      const during = { active: document.activeElement === box(), seen: [...t.seen] };
+      t.wait(TURN_SETTLE_MS + KEYBOARD_CLOSE_SETTLE_MS);
+      const after = { active: document.activeElement === box(), seen: [...t.seen], draft: box().value, ...usable() };
+      console.log(`(i) turn 0px: during focused ${during.active} seen ${JSON.stringify(during.seen)}; after focused ${after.active} seen ${JSON.stringify(after.seen)} draft ${after.draft === "a draft before the dismissal" ? "kept" : "LOST"} --zr-vv-h ${after.h || "-"} --zr-kb ${after.kb || "-"}`);
+      t.done();
+      expect(during).toEqual({ active: true, seen: [true] });
+      expect(after.active).toBe(false);
+      expect(after.seen).toEqual([true, false]);
+      expect(after.draft).toBe("a draft before the dismissal");
+      expect(after.ok).toBe(true);
+    });
+
+    it("(i) a focus moved to a button before the dismissal settles is not stolen", () => {
+      const t = setup(844);
+      const button = document.createElement("button");
+      document.body.appendChild(button);
+      box().focus();
+      t.move(508);
+      t.move(0);
+      act(() => button.focus());
+      t.wait(TURN_SETTLE_MS + KEYBOARD_CLOSE_SETTLE_MS + 100);
+      const kept = document.activeElement === button;
+      t.done();
+      button.remove();
+      expect(kept).toBe(true);
+    });
+
+    it("no blur while a turn's readings are valid and settle to a keyboard", () => {
+      const t = setup(844);
+      box().focus();
+      t.move(508);
+      Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+      Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
+      t.move(508);
+      t.wait(200);
+      t.move(191);
+      t.wait(TURN_SETTLE_MS + KEYBOARD_CLOSE_SETTLE_MS + 100);
+      const after = { active: document.activeElement === box(), seen: [...t.seen] };
+      t.done();
+      expect(after.seen).toEqual([true]);
+      expect(after.active).toBe(true);
+    });
+  });
+
+  describe("King episode rows: one dismissal per invalid episode, no stale timer, recovery cancels", () => {
+    const S = KEYBOARD_CLOSE_SETTLE_MS;
+    const setup = (height: number) => {
+      vi.useFakeTimers();
+      const vv = Object.assign(new EventTarget(), { height, offsetTop: 0, scale: 1 });
+      Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+      Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
+      Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+      render(<Harness />);
+      const blurs: number[] = [];
+      const start = Date.now();
+      box().addEventListener("blur", () => blurs.push(Date.now() - start));
+      const stop = trackViewport();
+      const move = (h: number) => act(() => { vv.height = h; vv.dispatchEvent(new Event("resize")); });
+      const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+      const at = () => Date.now() - start;
+      const focused = () => document.activeElement === box();
+      const refocus = () => act(() => { box().focus(); });
+      const done = () => { stop(); vi.useRealTimers(); };
+      return { move, wait, at, focused, refocus, blurs, done };
+    };
+    const report = (name: string, t: { blurs: number[] }, extra = "") => console.log(`EPISODE ${name}: blurs at ${JSON.stringify(t.blurs)} ${extra}`);
+
+    it("(1) one dismissal per continuous invalid episode: a re-focus in the same episode is not dismissed again", () => {
+      const t = setup(0);
+      t.refocus();
+      t.wait(S + 100);
+      const first = [...t.blurs];
+      t.refocus();
+      t.wait(10 * S);
+      const held = t.focused();
+      report("(1) same episode", t, `held after re-focus ${held}`);
+      t.done();
+      expect(first.length).toBe(1);
+      expect(t.blurs.length).toBe(1);
+      expect(held).toBe(true);
+    });
+
+    it("(1) a valid geometry re-arms: the next invalid episode dismisses once more", () => {
+      const t = setup(0);
+      t.refocus();
+      t.wait(S + 100);
+      t.refocus();
+      t.move(508);
+      t.wait(S + 100);
+      const afterValid = t.blurs.length;
+      t.move(0);
+      t.wait(S + 100);
+      report("(1) re-armed", t);
+      t.done();
+      expect(afterValid).toBe(1);
+      expect(t.blurs.length).toBe(2);
+    });
+
+    it("(2) a pending dismissal is cancelled when the geometry recovers", () => {
+      const t = setup(844);
+      t.refocus();
+      t.move(508);
+      t.move(0);
+      t.wait(S / 2);
+      t.move(508);
+      t.wait(4 * S);
+      report("(2) recovery", t);
+      t.done();
+      expect(t.blurs).toEqual([]);
+    });
+
+    it("(2) a pending dismissal is cancelled by a new focus", () => {
+      const t = setup(0);
+      t.refocus();
+      t.wait(S / 2);
+      act(() => { box().blur(); box().focus(); });
+      const blursBefore = t.blurs.length;
+      t.wait(S / 2 + 20);
+      const heldPastOldTimer = t.focused();
+      report("(2) new focus", t, `held past the old timer ${heldPastOldTimer}`);
+      t.done();
+      expect(heldPastOldTimer).toBe(true);
+      expect(t.blurs.length).toBe(blursBefore);
+    });
+
+    it("(2) a pending dismissal after a counted keyboard is cancelled by a new focus", () => {
+      const t = setup(844);
+      t.refocus();
+      t.move(508);
+      t.move(0);
+      t.wait(S / 2);
+      act(() => { box().blur(); box().focus(); });
+      const mine = t.blurs.length;
+      t.wait(S / 2 + 20);
+      const held = t.focused();
+      report("(2) new focus after counted", t, `held past the old timer ${held}`);
+      t.done();
+      expect(mine).toBe(1);
+      expect(held).toBe(true);
+      expect(t.blurs.length).toBe(1);
+    });
+
+    for (const [name, validAt, dismissed] of [["just before", S - 10, false], ["just after", S + 10, true]] as const) {
+      it(`(4) a valid reading ${name} the timer: ${dismissed ? "dismissed once, then normal" : "never dismissed"}`, () => {
+        const t = setup(844);
+        t.refocus();
+        t.move(508);
+        t.move(0);
+        t.wait(validAt);
+        t.move(508);
+        t.wait(4 * S);
+        const after = t.blurs.length;
+        if (dismissed) {
+          t.refocus();
+          t.wait(4 * S);
+        }
+        report(`(4) valid ${name}`, t, `focused at end ${t.focused()}`);
+        const end = t.focused();
+        t.done();
+        expect(after).toBe(dismissed ? 1 : 0);
+        expect(t.blurs.length).toBe(dismissed ? 1 : 0);
+        expect(end).toBe(true);
+      });
+    }
+
+    it("(4) an old episode's timer never fires in the next episode", () => {
+      const t = setup(844);
+      t.refocus();
+      t.move(508);
+      t.move(0);
+      t.wait(S / 2);
+      t.move(508);
+      t.wait(S / 4);
+      const secondStart = t.at();
+      t.move(0);
+      t.wait(S - 20);
+      const beforeSecondTimer = [...t.blurs];
+      t.wait(40);
+      report("(4) stale timer, next episode", t, `second episode began at ${secondStart}`);
+      t.done();
+      expect(beforeSecondTimer).toEqual([]);
+      expect(t.blurs.length).toBe(1);
+    });
+
+    it("(3) after the one dismissal, with the reading still stuck, a tap back in and typing hold for seconds; a valid reading then recovers", () => {
+      const t = setup(0);
+      t.refocus();
+      t.wait(S + 100);
+      expect(t.blurs.length).toBe(1);
+      t.refocus();
+      fireEvent.change(box(), { target: { value: "typed after the dismissal" } });
+      t.wait(5000);
+      const held = { focused: t.focused(), draft: box().value, blurs: t.blurs.length };
+      t.move(508);
+      t.wait(2 * S);
+      const recovered = t.focused();
+      t.move(844);
+      t.wait(S + 100);
+      const closed = t.focused();
+      report("(3) typing over seconds", t, `held ${JSON.stringify(held)} recovered ${recovered} closed-blurred ${!closed}`);
+      t.done();
+      expect(held).toEqual({ focused: true, draft: "typed after the dismissal", blurs: 1 });
+      expect(recovered).toBe(true);
+      expect(closed).toBe(false);
+      expect(t.blurs.length).toBe(2);
+    });
+
+    it("(4) an old episode's timer never fires after a re-focus", () => {
+      const t = setup(0);
+      t.refocus();
+      t.wait(S + 100);
+      t.refocus();
+      t.move(508);
+      t.move(0);
+      t.wait(S / 2);
+      act(() => { box().blur(); box().focus(); });
+      const n = t.blurs.length;
+      t.wait(S / 2 + 20);
+      const held = t.focused();
+      report("(4) stale timer, re-focus", t, `held ${held}`);
+      t.done();
+      expect(n).toBe(2);
+      expect(held).toBe(true);
+      expect(t.blurs.length).toBe(2);
+    });
   });
 
   it("submits from the send button, which says Steer while running", () => {

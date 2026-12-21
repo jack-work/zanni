@@ -91,6 +91,7 @@ export function useVoice({ aria, store }: Attended): void {
           inputSlot,
           inputReady: setInputReady,
           wait: pause,
+          hidden: () => document.visibilityState === "hidden",
           note: (text) => {
             const key = keyOf(store, aria);
             setNote({ key, note: text });
@@ -125,16 +126,17 @@ export function useVoice({ aria, store }: Attended): void {
 
   useEffect(() => {
     const away = () => {
-      if (document.visibilityState !== "hidden") return;
       hub.current?.stopAll();
       session.release();
     };
+    const hidden = () => {
+      if (document.visibilityState === "hidden") away();
+    };
     window.addEventListener("pagehide", away);
-    document.addEventListener("visibilitychange", away);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("pagehide", away);
-      document.removeEventListener("visibilitychange", away);
-      session.release();
+      document.removeEventListener("visibilitychange", hidden);
     };
   }, [session]);
 

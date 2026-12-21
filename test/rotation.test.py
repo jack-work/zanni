@@ -2,11 +2,12 @@ import atexit
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -40,16 +41,21 @@ GEO = """() => {
   const input = document.querySelector('.zr-input').getBoundingClientRect();
   const hit = document.elementFromPoint(input.left + input.width / 2, input.top + input.height / 2);
   const root = getComputedStyle(document.documentElement);
-  return { shell: r('.zr-shell'), status: r('.fw-status'), glyph: r('.fw-status-glyph'), input: r('.zr-input'),
+  return { shell: r('.zr-shell'), status: r('.fw-status'), glyph: r('.fw-status-glyph'), input: r('.zr-input'), composer: r('.zr-composer'),
     tappable: !!hit && (hit === document.querySelector('.zr-input') || document.querySelector('.zr-input').contains(hit)),
     scroll: [scrollX, scrollY, document.documentElement.scrollTop, document.body.scrollTop],
     keyboard: document.documentElement.hasAttribute('data-keyboard'),
+    focused: document.activeElement === document.querySelector('.zr-input'),
+    active: document.activeElement ? document.activeElement.tagName.toLowerCase() + (document.activeElement.className ? '.' + String(document.activeElement.className).split(' ')[0] : '') : 'none',
+    hit: hit ? hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).split(' ')[0] : '') : 'none',
+    draft: document.querySelector('.zr-input').value,
     vvh: root.getPropertyValue('--zr-vv-h').trim() || '-', kb: root.getPropertyValue('--zr-kb').trim() || '-',
     body: Math.round(document.body.getBoundingClientRect().height) };
 }"""
 
 
-def problems(row, o, g, safe, clear, typing):
+def problems(row, o, g, safe, clear, st):
+    typing = st["typing"]
     w, h = fx["phone"][o]
     kb = fx["kb"][o] if typing else 0
     floor = h - kb - (0 if typing else clear)
@@ -57,13 +63,16 @@ def problems(row, o, g, safe, clear, typing):
         (g["shell"]["b"] >= h - kb - 1 if typing else abs(g["shell"]["b"] - h) <= 1, "the shell reaches the keyboard or the bottom of the window"),
         (g["scroll"] == [0, 0, 0, 0], "the page itself is not scrolled"),
         (g["keyboard"] == typing, "a keyboard is counted only while one is up"),
+        (st["focus"] is None or g["focused"] == st["focus"], "the composer keeps its focus while the keyboard is up, and is let go after a dismissal"),
+        (st["pressed"] is None or g["pressed"], "the element the user pressed keeps its focus"),
         (g["status"]["t"] == 0, "the top bar starts at the top edge"),
         (g["glyph"]["t"] >= safe["top"], "the top bar's row starts below the status bar"),
         (g["input"]["t"] >= g["status"]["b"], "the composer sits below the top bar"),
-        (g["input"]["b"] <= floor, "the composer is whole, clear of the home indicator or the keyboard"),
-        (g["input"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
+        (g["input"]["b"] <= floor and (not typing or g["composer"]["b"] <= floor + 1), "the composer is whole, clear of the home indicator or the keyboard"),
+        (g["composer"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
         (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
         (g["tappable"], "a tap on the composer lands on it"),
+        (g["draft"] == st["draft"], "the typed draft is kept"),
     ]
     return [why for ok, why in rules if not ok]
 
@@ -81,21 +90,22 @@ def rows():
 failed = []
 with sync_playwright() as p:
     engines = {}
-    for row in rows():
+    ordered = list(rows())
+    if fx.get("order") == "reverse":
+        ordered.reverse()
+    for row in ordered:
         if row["engine"] not in engines:
-            engines[row["engine"]] = getattr(p, row["engine"]).launch()
-        b = engines[row["engine"]]
+            engines[row["engine"]] = Pages(getattr(p, row["engine"]).launch())
+        pages = engines[row["engine"]]
         w, h = fx["phone"]["portrait"]
         if row["engine"] == "webkit":
             phone = dict(p.devices["iPhone 15"])
             phone["viewport"] = {"width": w, "height": h}
             phone["screen"] = {"width": w, "height": h}
-            ctx = b.new_context(**phone)
+            pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
         else:
-            ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True)
-        ctx.set_default_timeout(HANG_MS)
-        ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
-        pg = ctx.new_page()
+            pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
+        ctx = pg.context
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         d = Door(bundle, 12)
@@ -113,9 +123,6 @@ with sync_playwright() as p:
             assert o["done"] > 0 and not o["lost"], "%s: the safe areas and lvh are overridable: %s" % (row["name"], o)
         none = {"top": 0, "bottom": 0, "left": 0, "right": 0}
         safe = fx["safe_bar_outside"] if row.get("bar") == "outside" else fx["safe"]
-        model = row.get("vv", "live")
-        release = row.get("release", "soon")
-        typing = bool(row.get("kb"))
         held_at = {"stale": None, "zero": 0, "near": fx["near_zero"]}
 
         def insets(o):
@@ -131,16 +138,17 @@ with sync_playwright() as p:
             px = fx["phone"][was][1] if mode == "lag" else fx["phone"][to][1] + fx["bar"]
             pg.evaluate("(px) => document.documentElement.style.setProperty('--t-lvh', px + 'px')", px)
 
-        def let_go():
+        def let_go(model):
             if model != "live":
                 pg.evaluate("window.__kb.release()")
             if row.get("inner"):
                 pg.evaluate("window.__kb.releaseInner()")
 
-        state = {"at": "portrait"}
+        state = {"at": "portrait", "typing": bool(row.get("kb")), "focus": True if row.get("kb") else None, "pressed": None, "draft": fx["draft"]}
         red = []
 
-        def turn(to, quick=False, hidden=False):
+        def turn(step, hidden=False):
+            to, quick, model, release = step["to"], step["quick"], step["vv"], step["release"]
             was = state["at"]
             state["at"] = to
             if hidden:
@@ -152,7 +160,11 @@ with sync_playwright() as p:
                 pg.evaluate("(h) => window.__kb.holdAt(h)", held_at[model])
             if row.get("inner"):
                 pg.evaluate("window.__kb.holdInner()")
-            if typing:
+            if step["blur"]:
+                pg.evaluate("document.activeElement.blur()")
+                state["typing"] = False
+                state["focus"] = False
+            if state["typing"]:
                 pg.evaluate("(kb) => window.__kb.quiet(kb)", fx["kb"][to])
             pg.set_viewport_size({"width": fx["phone"][to][0], "height": fx["phone"][to][1]})
             insets(to)
@@ -165,39 +177,77 @@ with sync_playwright() as p:
                 pg.evaluate("window.__kb.show()")
             pg.wait_for_timeout(fx["soon_ms"])
             if release == "soon":
-                let_go()
+                let_go(model)
             elif release == "late":
                 pg.wait_for_timeout(fx["late_ms"] - fx["soon_ms"])
-                let_go()
+                let_go(model)
             pg.wait_for_timeout(fx["settle_ms"])
             pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+
+        def act(step):
+            if step["do"] == "refocus":
+                pg.locator(".zr-input").focus()
+                if step.get("type"):
+                    pg.keyboard.type(step["type"])
+                    state["draft"] += step["type"]
+                state.update(focus=True, typing=False, pressed=None)
+                pg.wait_for_timeout(step.get("hold_ms", fx["settle_ms"]))
+            elif step["do"] == "recover":
+                pg.evaluate("window.__kb.release()")
+                pg.evaluate("(kb) => window.__kb.open(kb)", fx["kb"][state["at"]])
+                state.update(focus=True, typing=True)
+                pg.wait_for_timeout(fx["settle_ms"])
+            elif step["do"] == "press":
+                pg.locator(step["target"]).first.focus()
+                state.update(focus=False, typing=False, pressed=step["target"])
+                pg.wait_for_timeout(fx["settle_ms"])
+            else:
+                raise AssertionError("unknown step %s" % step)
 
         def check(at):
             o = state["at"]
             g = pg.evaluate(GEO)
-            why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, typing)
-            line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s" % (
-                at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"])
+            g["pressed"] = state["pressed"] is not None and pg.evaluate("(s) => !!document.activeElement && document.activeElement.matches(s)", state["pressed"])
+            why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, state)
+            line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s hit %s active %s draft %s" % (
+                at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"],
+                g["hit"], g["active"], "kept" if g["draft"] == state["draft"] else "LOST %r" % g["draft"])
             print("     " + line + ("   RED: " + "; ".join(why) if why else ""))
             if why:
                 red.append((at, why))
 
         insets("portrait")
         pg.wait_for_timeout(300)
-        if typing:
+        pg.evaluate(DRAFT, fx["draft"])
+        if state["typing"]:
             pg.evaluate("(kb) => window.__kb.follow(kb)", fx["kb"]["portrait"])
+        if row.get("first") in held_at:
+            pg.evaluate("(h) => window.__kb.holdAt(h)", held_at[row["first"]])
         if row.get("focus"):
             pg.locator(row["focus"]).first.focus()
+            if row.get("press_first"):
+                pg.locator(row["press_first"]).first.focus()
+                state["pressed"] = row["press_first"]
             pg.wait_for_timeout(300)
+        if row.get("first"):
+            state.update(typing=False, focus=False)
+            pg.wait_for_timeout(fx["settle_ms"])
         if row.get("pinch"):
             pg.evaluate("(s) => window.__kb.pinch(s)", row["pinch"])
-        print("row  %s %s" % (row["engine"], row["name"]))
+        print("row  %s %s %s" % (time.strftime("%H:%M:%S"), row["engine"], row["name"]))
         check("portrait")
         for i, step in enumerate(row.get("path", ["landscape", "portrait"])):
-            quick = step.endswith("~")
-            turn(step.rstrip("~"), quick=quick, hidden=row.get("hidden"))
-            if not quick:
-                check(step + (" again" if i else ""))
+            step = step if isinstance(step, dict) else {"to": step.rstrip("~"), "quick": step.endswith("~")}
+            if "do" in step:
+                act(step)
+                check(step["do"])
+                continue
+            step = dict({"quick": False, "vv": row.get("vv", "live"), "release": row.get("release", "soon"), "blur": False}, **step)
+            turn(step, hidden=row.get("hidden"))
+            if row.get("lets_go") and not state.get("let_go"):
+                state.update(typing=False, focus=False, let_go=True)
+            if not step["quick"]:
+                check(step["to"] + (" again" if i else ""))
         if row.get("pinch"):
             pg.evaluate("window.__kb.pinch(1)")
             pg.wait_for_timeout(fx["settle_ms"])
@@ -206,15 +256,18 @@ with sync_playwright() as p:
             red.append(("page", errors))
             print("     RED: page errors %s" % errors)
         if row.get("known"):
-            print("     known break: %s" % row["known"])
-            if red and not errors:
-                red = []
-            elif not red:
+            known = row["known"]
+            print("     known break at %s: %s" % (known["at"], known["why"]))
+            if not red:
                 red = [("all", ["a known break no longer breaks; drop 'known' from the row"])]
+            elif [(at, sorted(why)) for at, why in red] == [(known["at"], sorted(known["rules"]))]:
+                red = []
         failed += [(row["name"], at, why) for at, why in red]
-        ctx.close()
-    for b in engines.values():
-        b.close()
+        left = pages.retire(pg)
+        print("     closed %s live at close %s storage %s" % (time.strftime("%H:%M:%S"), left["live"], left["left"]))
+    for pages in engines.values():
+        pages.close()
+        pages.browser.close()
 
 if failed:
     print("rotation: %d steps red" % len(failed))

@@ -383,9 +383,11 @@ starts with it off. Opening another figaro turns it off.
 opening fig, a typed send, waking it or a tap leaves his music playing. It asks
 for `playback` when the first read-aloud clip goes active (so the ringer switch
 does not silence it) and `play-and-record` while hands-free records, and puts
-`auto` back when the last clip ends, stops or fails, on Voice off, when the page
-is hidden or unloaded (read-aloud stops), on unmount, and on every hands-free
-exit. Voice on and a send with Voice on only unlock voce's AudioContext.
+`auto` back when the last clip ends, stops or fails, when the speech socket
+drops mid-reply (the reply fails), on Voice off (which stops Read aloud too),
+when the page is hidden or unloaded (read-aloud stops), on unmount, and on every
+hands-free exit. A followed reply that starts while the page is hidden is not
+played. Voice on and a send with Voice on only unlock voce's AudioContext.
 `web/test/fixtures/audio-session-ownership.json` holds the rows, run in jsdom by
 `web/test/audio-session.test.ts` and in WebKit and Chromium by
 `test/audio-session.test.py`.
