@@ -143,6 +143,8 @@ def run(p, setup):
     check(pg.evaluate(ACTS) == [], "%s: a tap elsewhere closes it" % name)
     errors += [text + " at " + url for text, url in console if url not in missing_cache]
     check(not errors, "%s: no page errors %s" % (name, errors))
+    pg.close()
+    ctx.close()
     browser.close()
 
 
