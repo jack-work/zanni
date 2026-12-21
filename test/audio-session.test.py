@@ -67,10 +67,6 @@ def step(pg, d, do, item):
         for on, kind, target in ((True, "visibilitychange", "document"), (False, "visibilitychange", "document"), (True, "pagehide", "window"), (False, "pageshow", "window")):
             pg.evaluate("([on, kind, target]) => window.__away(on, kind, target)", [on, kind, target])
             pg.wait_for_timeout(100)
-    elif do == "leave":
-        pg.evaluate("window.__away(true, 'visibilitychange', 'document')")
-        pg.evaluate("window.__away(true, 'pagehide', 'window')")
-        pg.wait_for_timeout(200)
     elif do == "hide":
         pg.evaluate("window.__away(true, 'visibilitychange', 'document')")
         pg.wait_for_timeout(200)
@@ -168,14 +164,26 @@ def run(p, setup):
             if item.get("speaks", setup["speaks"]) != setup["speaks"]:
                 continue
             do = item["do"]
+            posts = len(d.state()["otel"])
             check(step(pg, d, do, item), "%s: %s finished" % (label, do))
+            if item.get("flushes"):
+                for _ in range(30):
+                    if len(d.state()["otel"]) > posts:
+                        break
+                    pg.wait_for_timeout(100)
+                sent = len(d.state()["otel"]) - posts
+                timers = pg.evaluate("window.__leakNow().timeouts")
+                check(sent >= 1 and timers == 0, "%s: %s flushes telemetry (%d posts) and leaves no timer (%d)" % (label, do, sent, timers))
             spy = pg.evaluate("window.__audioSpy")
             if "writes" in item:
                 check(spy["writes"] == item["writes"], "%s: after %s the session writes are %s (%s)" % (label, do, item["writes"], spy["writes"]))
             for k, n in item.get("media", {}).items():
                 check(spy[k] == n, "%s: after %s %s is %d (%d)" % (label, do, k, n, spy[k]))
+        check(pg.evaluate("document.visibilityState") == "visible", "%s: the page is visible before it is retired" % label)
+        sites = pg.evaluate("window.__leakSites ? window.__leakSites() : null")
         settled = settle(pg)
-        print("     %s settled after %d ms, drained %s" % (label, settled["waited_ms"], settled["drained"]))
+        gone = {k: v for k, v in (sites or {}).items() if v and not settled["live"].get(k)}
+        print("     %s settled after %d ms; drained %s at %s; still live %s" % (label, settled["waited_ms"], settled["drained"], gone, {k: v for k, v in settled["live"].items() if v}))
         audio = pg.evaluate("window.__leakNow ? window.__leakNow().audio : 0")
         try:
             got = pages.retire(pg, audio=row.get("audio", 0))
