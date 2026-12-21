@@ -6,6 +6,7 @@ export interface AudioSpy {
   elements: number;
   mics: number;
   denyMic: boolean;
+  failCapture: boolean;
   reset(): void;
 }
 
@@ -17,6 +18,7 @@ export const spy: AudioSpy = {
   elements: 0,
   mics: 0,
   denyMic: true,
+  failCapture: false,
   reset() {
     this.writes = [];
     this.contexts = 0;
@@ -63,6 +65,9 @@ class SpyAudioContext {
     this.state = "closed";
     return Promise.resolve();
   }
+  baseLatency = 0;
+  outputLatency = 0;
+  audioWorklet = { addModule: () => (spy.failCapture ? Promise.reject(Object.assign(new Error("worklet"), { name: "AbortError" })) : Promise.resolve()) };
   createGain() {
     return { gain: { value: 1 }, connect() {}, disconnect() {} };
   }
@@ -95,12 +100,20 @@ class SpyAudioContext {
       },
     };
   }
+  createMediaStreamSource() {
+    return { connect() {}, disconnect() {} };
+  }
   addEventListener() {}
   removeEventListener() {}
 }
 
 const w = window as unknown as Record<string, unknown>;
 w.AudioContext = SpyAudioContext;
+w.AudioWorkletNode = class {
+  port = { onmessage: null };
+  connect() {}
+  disconnect() {}
+};
 w.webkitAudioContext = SpyAudioContext;
 
 export const audios: HTMLAudioElement[] = [];

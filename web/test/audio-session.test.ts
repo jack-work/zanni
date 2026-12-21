@@ -17,7 +17,7 @@ const atImport = { writes: [...spy.writes], contexts: spy.contexts, elements: sp
 const MAIN = "c0ffee01".repeat(4);
 const under = '.nodi-turn[data-turn="26"] ';
 
-type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; voce?: string; context?: string; sounding?: number; speaking?: null; live?: boolean; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
+type Row = { name: string; mic?: "deny" | "fails"; steps: string[]; writes: string[]; voce?: string; context?: string; sounding?: number; speaking?: null; live?: boolean; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
 type Table = { rows: { name: string; steps: string[]; writes: string[]; state?: string }[] };
 
 let client: AriaClient | undefined;
@@ -71,6 +71,7 @@ class ProbeSocket {
 
 async function drive(row: Row) {
   spy.denyMic = row.mic === "deny";
+  spy.failCapture = row.mic === "fails";
   ProbeSocket.made = [];
   if (row.steps.includes("offer")) vi.stubGlobal("WebSocket", ProbeSocket);
   let core: ReturnType<typeof mockDoor>["core"];
@@ -190,6 +191,22 @@ async function drive(row: Row) {
         await waitFor(() => expect(probe.closed).toBe(true));
         break;
       }
+      case "hands-free-on": {
+        const asked = spy.mics;
+        if (!document.querySelector(".fw-hands")) {
+          press(document.querySelector(".zr-pit-knob"));
+          await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
+        }
+        await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(false));
+        press(document.querySelector(".fw-hands"));
+        await waitFor(() => expect(spy.mics).toBe(asked + 1));
+        await act(() => new Promise((r) => setTimeout(r, 20)));
+        break;
+      }
+      case "hands-free-off":
+        press(document.querySelector('[aria-label="Stop hands-free"]'));
+        await waitFor(() => expect(document.querySelector('[aria-label="Stop hands-free"]')).toBeNull());
+        break;
       default:
         throw new Error("unknown step " + step);
     }
