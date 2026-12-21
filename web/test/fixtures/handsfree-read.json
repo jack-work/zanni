@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one. Rows may set again: every later microphone request granted (default), denied or slow (regrant answers it); track2 fires an event on the newest re-asked track. Keys: types is every platform audio session type written, in order; micTracks is the readyState of every microphone track ever handed out, in order; asks counts microphone requests. contexts makes every AudioContext start suspended: suspended resumes when asked, stuck resumes only inside tap-to-start (a tap on Start audio). needsTap is the snapshot's ask for that tap; contexts lists the capture contexts' states, then the player's; made counts contexts created. These rows are simulations of iOS, not device evidence.",
+  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one. Rows may set again: every later microphone request granted (default), denied or slow (regrant answers it); track2 fires an event on the newest re-asked track. Keys: types is every platform audio session type written, in order; micTracks is the readyState of every microphone track ever handed out, in order; asks counts microphone requests. contexts makes every AudioContext start suspended: suspended resumes when asked, stuck resumes only inside tap-to-start (a tap on Start audio). needsTap is the snapshot's ask for that tap; contexts lists the capture contexts' states, then the player's; made counts contexts created. These rows are simulations of iOS, not device evidence. playClock makes the player's clock run 5% slow (lags) or stop (frozen) against the rig's wall clock.",
   "rows": [
     {
       "name": "without ready.speaking the client never asks to read a reply",
@@ -3087,6 +3087,260 @@
         "types": [
           "play-and-record",
           "auto"
+        ]
+      }
+    },
+    {
+      "name": "a playback clock running 5% behind the wall clock still drains: the drain check re-arms until the reply has played, then the tail and quiet",
+      "playClock": "lags",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1200
+        },
+        {
+          "do": "level",
+          "n": 2,
+          "level": 0
+        },
+        {
+          "do": "advance",
+          "n": 400
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "play": {
+          "ticks": [
+            0,
+            2147
+          ],
+          "scheduled": 1,
+          "stops": 0,
+          "closes": 0
+        }
+      }
+    },
+    {
+      "name": "a playback clock that never moves (a context that stopped) cannot keep hands-free speaking: 1.5 s past the reply's length the player stops and the tail runs to quiet",
+      "playClock": "frozen",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 2600
+        },
+        {
+          "do": "level",
+          "n": 2,
+          "level": 0
+        },
+        {
+          "do": "advance",
+          "n": 400
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "before that deadline the frozen clock still says speaking",
+      "playClock": "frozen",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 2000
+        }
+      ],
+      "expect": {
+        "state": "speaking",
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          }
         ]
       }
     }

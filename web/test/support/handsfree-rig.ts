@@ -19,7 +19,7 @@ class FakeSocket implements SocketLike {
 }
 
 export type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; sock?: number; level?: number };
-export type Row = { name: string; media?: "denied" | "dismissed" | "unsupported" | "first-denied"; again?: "denied" | "slow"; capture?: "slow" | "fails" | "first-fails-late"; contexts?: "suspended" | "stuck"; steps: Step[]; expect: Record<string, unknown> };
+export type Row = { name: string; media?: "denied" | "dismissed" | "unsupported" | "first-denied"; again?: "denied" | "slow"; capture?: "slow" | "fails" | "first-fails-late"; contexts?: "suspended" | "stuck"; playClock?: "lags" | "frozen"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -36,7 +36,9 @@ function fakeTrack(): FakeTrack {
   return t;
 }
 
-export function rig({ media, capture: captureMode, again, contexts }: Pick<Row, "media" | "capture" | "again" | "contexts">, own?: HandsFreeDeps["audioSession"]) {
+export function rig({ media, capture: captureMode, again, contexts, playClock }: Pick<Row, "media" | "capture" | "again" | "contexts" | "playClock">, own?: HandsFreeDeps["audioSession"]) {
+  let frozenAt: number | undefined;
+  const playNow = () => (playClock === "lags" ? clock * 0.95 : playClock === "frozen" ? (frozenAt ??= clock) : clock);
   let gesture = false;
   const startState = contexts ? "suspended" : "running";
   const resumable = (c: { state: string; on: (() => void)[] }) => () => {
@@ -129,7 +131,7 @@ export function rig({ media, capture: captureMode, again, contexts }: Pick<Row, 
         return resume;
       })(),
       outputLatencyMs: 20,
-      now: () => clock,
+      now: playNow,
       schedule: (pcm, rate, at) => {
         play.scheduled++;
         return at + (pcm.byteLength / 2 / rate) * 1000;

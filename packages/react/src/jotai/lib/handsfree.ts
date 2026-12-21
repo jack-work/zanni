@@ -258,7 +258,7 @@ export class HandsFree {
   private openReader(s: Session): void {
     const playback = this.deps.openPlayback();
     if (!playback) return;
-    s.reader = new Reader({ playback, openSay: () => this.deps.openSay(s.target), setTimeout: (fn, ms) => this.deps.setTimeout(fn, ms), clearTimeout: (id) => this.deps.clearTimeout(id) }, {
+    s.reader = new Reader({ playback, openSay: () => this.deps.openSay(s.target), setTimeout: (fn, ms) => this.deps.setTimeout(fn, ms), clearTimeout: (id) => this.deps.clearTimeout(id), now: () => this.deps.now() }, {
       speaking: (turn) => this.speaking(s, turn),
       quiet: (clipped) => this.quiet(s, clipped),
     });
