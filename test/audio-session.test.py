@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, draft, prove_leak_check, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, draft, prove_leak_check, settle, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2]))["browser"]
@@ -170,6 +170,8 @@ def run(p, setup):
                 check(spy["writes"] == item["writes"], "%s: after %s the session writes are %s (%s)" % (label, do, item["writes"], spy["writes"]))
             for k, n in item.get("media", {}).items():
                 check(spy[k] == n, "%s: after %s %s is %d (%d)" % (label, do, k, n, spy[k]))
+        settled = settle(pg)
+        print("     %s settled after %d ms, drained %s" % (label, settled["waited_ms"], settled["drained"]))
         audio = pg.evaluate("window.__leakNow ? window.__leakNow().audio : 0")
         try:
             got = pages.retire(pg, audio=row.get("audio", 0))
