@@ -315,13 +315,39 @@ failed decision or a lost connection turns hands-free off with the words in the
 box and the reason in the status line. Hands-free lives in memory only; a reload
 starts with it off. Opening another figaro turns it off.
 
+Capture during a reply has two modes, chosen per page load by the query
+(`?hf-capture=zero|release`, `&hf-gap=mute|fill|retire`; `state/hands-free.ts`
+`handsFreeCaptureAtom`). `zero`, the default, is the above: the microphone stays
+live and sends zeros while the reply plays. `release` ends every microphone
+track when the first reply audio arrives and sets the platform session to
+`playback`, so iOS can leave the two-way Bluetooth route while fig speaks; when
+playback drains it sets `play-and-record` and asks for the microphone again in
+the same capture context, and the tail's frames are zeros until `quiet` as in
+`zero`. With `gap=mute` the release is bracketed by `mute` and `unmute` (the
+gateway retires its speech stream and opens a new one). With `gap=fill` or
+`gap=retire` it sends neither, and asks the gateway on the upgrade URL for
+`reply_stream=fill` (it fills the gap between `speaking` and `quiet` with zeros)
+or `reply_stream=retire` (it retires the stream for the reply); only a dev
+gateway started with `--handsfree-reply-stream ask` takes the field. Any other
+gateway refuses it before `ready` with an error `bad-request` whose text names
+`reply_stream`, then close 1008; only that refusal makes the mode unavailable,
+once: the session reconnects without the field on the same microphone and runs
+zero-PCM, and the mode is not tried again on that page. A bare close, an auth
+failure, `disabled`, any other `bad-request`, or anything after `ready` ends the
+session as before. The shell's `data-hands-capture` names
+the mode a live session actually runs.
+The frame watchdog sleeps while the microphone is released. A refused or failed
+request for the microphone ends the session like any other exit. Rows: the release
+rows of `web/test/fixtures/handsfree-read.json`.
+
 ## Audio
 
 `packages/react/src/jotai/lib/audio-session.ts` is the one writer of
 `navigator.audioSession.type`. It writes nothing until fig makes sound, so
 opening fig, a typed send, waking it or a tap leaves his music playing. It asks
 for `playback` when the first read-aloud clip goes active (so the ringer switch
-does not silence it) and `play-and-record` while hands-free records, and puts
+does not silence it) and `play-and-record` while hands-free records (`playback`
+while a released hands-free reply plays), and puts
 `auto` back when the last clip ends, stops or fails, when the speech socket
 drops mid-reply (the reply fails), on Voice off (which stops Read aloud too),
 when the page is hidden or unloaded (read-aloud stops), on unmount, and on every

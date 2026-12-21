@@ -3055,6 +3055,22 @@
       "aria": "home/abc",
       "lang": "x-bad",
       "url": "ws://127.0.0.1:9/chat/stt/handsfree?aria=home%2Fabc&lang=en-US"
+    },
+    {
+      "stt": "stt",
+      "base": "https://fig.example/chat/",
+      "aria": "home/abc",
+      "lang": "en-GB",
+      "reply_stream": "fill",
+      "url": "wss://fig.example/chat/stt/handsfree?aria=home%2Fabc&lang=en-GB&reply_stream=fill"
+    },
+    {
+      "stt": "stt",
+      "base": "https://fig.example/chat/",
+      "aria": "home/abc",
+      "lang": "en-GB",
+      "reply_stream": "retire",
+      "url": "wss://fig.example/chat/stt/handsfree?aria=home%2Fabc&lang=en-GB&reply_stream=retire"
     }
   ],
   "allowed": {

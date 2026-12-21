@@ -810,7 +810,7 @@
     ]
   },
   "handsfree": {
-    "about": "Hands-free's claims through the one AudioSession (state/hands-free.ts handsFreeSessionOwner), driven by the hands-free rig (web/test/support/handsfree-rig.ts; steps as in handsfree-read.json). writes: every platform type write; tracks: every microphone track ever handed out ends live or ended as listed. made counts the AudioContexts the session created (capture and playback). Denied capture (King 12-20, owned by pocket-handsfree): a request denied, dismissed or abandoned writes no session type, makes no context and leaves no track; a grant that lands after Stop, cancel, navigation, unmount, hide or pagehide has its tracks stopped at once.",
+    "about": "Hands-free's claims through the one AudioSession (state/hands-free.ts handsFreeSessionOwner), driven by the hands-free rig (web/test/support/handsfree-rig.ts; steps as in handsfree-read.json, plan picks the capture mode). writes: every platform type write; tracks: every microphone track ever handed out ends live or ended as listed. Release mode must leave no live track and no play-and-record while fig speaks, and every exit gives the session back. made counts the AudioContexts the session created (capture and playback). Denied capture (King 12-20, owned by pocket-handsfree): a request denied, dismissed or abandoned writes no session type, makes no context and leaves no track; a grant that lands after Stop, cancel, navigation, unmount, hide or pagehide has its tracks stopped at once.",
     "rows": [
       {
         "name": "zero-PCM holds play-and-record through a reply and gives it back on Stop",
@@ -889,6 +889,805 @@
           "ended",
           "ended"
         ]
+      },
+      {
+        "name": "release: while fig speaks no track is live and the session is playback",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback"
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: when the reply ends the microphone and play-and-record come back; Stop gives both back",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.end",
+              "turn": 7
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1030
+          },
+          {
+            "do": "advance",
+            "n": 310
+          },
+          {
+            "do": "off"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: the microphone refused when asked again leaves no recording session",
+        "again": "denied",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.end",
+              "turn": 7
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1030
+          },
+          {
+            "do": "advance",
+            "n": 310
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: the returned microphone ending on its own leaves no recording session",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.end",
+              "turn": 7
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1030
+          },
+          {
+            "do": "advance",
+            "n": 310
+          },
+          {
+            "do": "track2",
+            "reason": "ended"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: a route change (a new microphone) is taken when asked again; the old track stays ended",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.end",
+              "turn": 7
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1030
+          },
+          {
+            "do": "advance",
+            "n": 310
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record"
+        ],
+        "tracks": [
+          "ended",
+          "ended",
+          "live"
+        ]
+      },
+      {
+        "name": "release: Stop while fig speaks gives playback back",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "off"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: a server error while fig speaks gives playback back",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "error",
+              "code": "speech",
+              "text": "pool full"
+            }
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: the page going hidden while fig speaks gives playback back",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "exit",
+            "reason": "hidden"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: pagehide while the microphone is asked again ends the late track and gives the session back",
+        "again": "slow",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.end",
+              "turn": 7
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1030
+          },
+          {
+            "do": "exit",
+            "reason": "pagehide"
+          },
+          {
+            "do": "regrant"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "release: unmount while the microphone is back gives everything back",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.end",
+              "turn": 7
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1030
+          },
+          {
+            "do": "advance",
+            "n": 310
+          },
+          {
+            "do": "exit",
+            "reason": "unmount"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "a microphone refused at the start claims nothing",
+        "media": "denied",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": []
       },
       {
         "name": "denied capture (NotAllowedError): no session write, no AudioContext, playback never taken",
@@ -1087,6 +1886,24 @@
           "ended",
           "ended"
         ]
+      },
+      {
+        "name": "release mode, denied capture at the start: nothing claimed, nothing made",
+        "media": "denied",
+        "steps": [
+          {
+            "do": "on",
+            "plan": {
+              "capture": "release",
+              "gap": "mute"
+            }
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0
       }
     ]
   }

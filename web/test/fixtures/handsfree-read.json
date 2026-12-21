@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one. Rows may set again: every later microphone request granted (default), denied or slow (regrant answers it); track2 fires an event on the newest re-asked track. Keys: types is every platform audio session type written, in order; micTracks is the readyState of every microphone track ever handed out, in order; asks counts microphone requests. contexts makes every AudioContext start suspended: suspended resumes when asked, stuck resumes only inside tap-to-start (a tap on Start audio). needsTap is the snapshot's ask for that tap; contexts lists the capture contexts' states, then the player's; made counts contexts created. These rows are simulations of iOS, not device evidence. playClock makes the player's clock run 5% slow (lags) or stop (frozen) against the rig's wall clock.",
+  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one. Rows may set again: every later microphone request granted (default), denied or slow (regrant answers it); track2 fires an event on the newest re-asked track. Keys: types is every platform audio session type written, in order; micTracks is the readyState of every microphone track ever handed out, in order; asks counts microphone requests. contexts makes every AudioContext start suspended: suspended resumes when asked, stuck resumes only inside tap-to-start (a tap on Start audio). needsTap is the snapshot's ask for that tap; contexts lists the capture contexts' states, then the player's; made counts contexts created. These rows are simulations of iOS, not device evidence. Capture modes (pocket-handsfree, 12-20): on may carry plan {capture: zero|release, gap: mute|fill|retire}; open and say take sock to address a later socket. Keys: streams is each socket's reply_stream (empty when left out); capture is the snapshot's capture plan, the mode the session runs. playClock makes the player's clock run 5% slow (lags) or stop (frozen) against the rig's wall clock.",
   "rows": [
     {
       "name": "without ready.speaking the client never asks to read a reply",
@@ -3091,6 +3091,2150 @@
       }
     },
     {
+      "name": "release: the first reply audio ends every microphone track, suspends the capture context, sends speaking then mute, sends no audio, and the platform session turns to playback",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "frames",
+          "n": 3
+        }
+      ],
+      "expect": {
+        "state": "speaking",
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "captureStops": 1,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          }
+        ],
+        "frames": 0,
+        "types": [
+          "play-and-record",
+          "playback"
+        ],
+        "watchdogs": 0,
+        "audioCloses": 0,
+        "asks": 1,
+        "audio": "suspended"
+      }
+    },
+    {
+      "name": "release: when the reply drains the microphone is asked for again at once, unmute follows the capture, the tail's frames are zeros, and microphone audio leaves only after quiet",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "level",
+          "n": 4,
+          "level": 0
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "unmute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "zeroFrames": 4,
+        "frames": 6,
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record"
+        ],
+        "asks": 2,
+        "micTracks": [
+          "ended",
+          "ended",
+          "live"
+        ],
+        "watchdogs": 1,
+        "audios": 1,
+        "audio": "running"
+      }
+    },
+    {
+      "name": "release: a slow microphone keeps the state speaking past quiet; quiet still goes before the first microphone frame, then unmute, then audio",
+      "again": "slow",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "regrant"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          },
+          {
+            "type": "unmute"
+          }
+        ],
+        "zeroFrames": 0,
+        "frames": 2
+      }
+    },
+    {
+      "name": "release: while the microphone is asked for again the session still says speaking",
+      "again": "slow",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "advance",
+          "n": 310
+        }
+      ],
+      "expect": {
+        "state": "speaking",
+        "watchdogs": 0,
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "micTracks": [
+          "ended",
+          "ended"
+        ]
+      }
+    },
+    {
+      "name": "release: a refused microphone at the reply's end ends the session with the reason; no track is live and the platform session is auto",
+      "again": "denied",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "mic",
+        "note": "Microphone blocked. Allow it for this site in the browser settings, then try again.",
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "auto"
+        ],
+        "micTracks": [
+          "ended",
+          "ended"
+        ],
+        "closed": [
+          1000
+        ],
+        "play": {
+          "ticks": [
+            0,
+            2200
+          ],
+          "scheduled": 1,
+          "stops": 1,
+          "closes": 1
+        },
+        "watching": 0
+      }
+    },
+    {
+      "name": "release: a microphone that ends on its own after it came back ends the session; nothing stays live",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "track2",
+          "reason": "ended"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "interrupted",
+        "micTracks": [
+          "ended",
+          "ended",
+          "ended"
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record",
+          "auto"
+        ],
+        "audio": "closed"
+      }
+    },
+    {
+      "name": "release: a different microphone (a route or device change) that comes back is used; the old one stays ended",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "micTracks": [
+          "ended",
+          "ended",
+          "live"
+        ],
+        "frames": 2,
+        "zeroFrames": 0
+      }
+    },
+    {
+      "name": "release: Stop while the reply plays ends the session: no track live, playback and capture closed, the platform session auto",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "off"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "stop",
+        "micTracks": [
+          "ended",
+          "ended"
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "audio": "closed",
+        "play": {
+          "ticks": [
+            0
+          ],
+          "scheduled": 1,
+          "stops": 1,
+          "closes": 1
+        },
+        "watching": 0,
+        "asks": 1
+      }
+    },
+    {
+      "name": "release: the page going hidden while the reply plays ends the session the same way",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "exit",
+          "reason": "hidden"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "hidden",
+        "micTracks": [
+          "ended",
+          "ended"
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "audio": "closed",
+        "watching": 0
+      }
+    },
+    {
+      "name": "release: pagehide while the microphone is asked for again ends it; the late grant's track is ended as it arrives",
+      "again": "slow",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "exit",
+          "reason": "pagehide"
+        },
+        {
+          "do": "regrant"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "pagehide",
+        "micTracks": [
+          "ended",
+          "ended",
+          "ended"
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "auto"
+        ],
+        "captureStops": 1
+      }
+    },
+    {
+      "name": "release: unmount while the microphone is back ends every track",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "exit",
+          "reason": "unmount"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "unmount",
+        "micTracks": [
+          "ended",
+          "ended",
+          "ended"
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record",
+          "auto"
+        ],
+        "audio": "closed"
+      }
+    },
+    {
+      "name": "release: a server error while the reply plays ends the session; nothing is live",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "speech",
+            "text": "pool full"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "server",
+        "micTracks": [
+          "ended",
+          "ended"
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto"
+        ],
+        "note": "Hands-free is not available right now."
+      }
+    },
+    {
+      "name": "release: a chunk that resumes the reply in the tail releases the microphone it just got back",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "chunk",
+          "n": 500
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "speaking",
+        "micTracks": [
+          "ended",
+          "ended",
+          "ended"
+        ],
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "unmute"
+          },
+          {
+            "type": "mute"
+          }
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record",
+          "playback"
+        ],
+        "frames": 0,
+        "watchdogs": 0
+      }
+    },
+    {
+      "name": "release: Stop reading stops the playback and asks for the microphone at once; quiet after the tail",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 8000
+        },
+        {
+          "do": "advance",
+          "n": 500
+        },
+        {
+          "do": "stopreading"
+        },
+        {
+          "do": "advance",
+          "n": 10
+        },
+        {
+          "do": "advance",
+          "n": 300
+        },
+        {
+          "do": "frames",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "asks": 2,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "unmute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "frames": 1,
+        "zeroFrames": 0
+      }
+    },
+    {
+      "name": "release: Mute while the reply plays keeps the microphone off at the end; Unmute then asks for it",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "asks": 1,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "frames": 0,
+        "micTracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed"
+      }
+    },
+    {
+      "name": "release: Unmute after a Mute during the reply listens again with a new context and sends unmute",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "unmute"
+        },
+        {
+          "do": "frames",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "asks": 2,
+        "audios": 2,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          },
+          {
+            "type": "unmute"
+          }
+        ],
+        "frames": 1
+      }
+    },
+    {
+      "name": "release: Unmute while the reply still plays says Paused while reading and brings the microphone back at the reply's end",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "unmute"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "asks": 2,
+        "audios": 2,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "unmute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "frames": 1
+      }
+    },
+    {
+      "name": "release with gap fill: no mute or unmute; speaking, then quiet before the first microphone frame",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "level",
+          "n": 2,
+          "level": 0
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "zeroFrames": 2,
+        "frames": 4,
+        "micTracks": [
+          "ended",
+          "ended",
+          "live"
+        ],
+        "types": [
+          "play-and-record",
+          "playback",
+          "auto",
+          "play-and-record"
+        ]
+      }
+    },
+    {
+      "name": "release with gap fill: the frame watchdog sleeps while the microphone is released, so a long reply is not an interruption",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 20000
+        },
+        {
+          "do": "stall",
+          "n": 15000
+        }
+      ],
+      "expect": {
+        "state": "speaking",
+        "watchdogs": 0,
+        "end": ""
+      }
+    },
+    {
+      "name": "zero-PCM (the default) never releases: the microphone stays live through the reply and only zeros leave",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "frames",
+          "n": 3
+        }
+      ],
+      "expect": {
+        "state": "speaking",
+        "micTracks": [
+          "live",
+          "live"
+        ],
+        "types": [
+          "play-and-record"
+        ],
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          }
+        ],
+        "zeroFrames": 3,
+        "asks": 1
+      }
+    },
+    {
+      "name": "release with fill asks the gateway for reply_stream=fill on the upgrade",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "streams": [
+          "fill"
+        ],
+        "capture": {
+          "capture": "release",
+          "gap": "fill"
+        }
+      }
+    },
+    {
+      "name": "release with retire asks for reply_stream=retire",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "retire"
+          }
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "streams": [
+          "retire"
+        ],
+        "capture": {
+          "capture": "release",
+          "gap": "retire"
+        }
+      }
+    },
+    {
+      "name": "zero-PCM and release with mute leave reply_stream out",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        }
+      ],
+      "expect": {
+        "streams": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "a requested reply stream refused with bad-request before ready: the mode is unavailable, so the session reconnects without it as zero-PCM on the same microphone",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "the reply_stream query field is taken only by a gateway started with --handsfree-reply-stream ask"
+          }
+        },
+        {
+          "do": "open",
+          "sock": 1
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "streams": [
+          "fill",
+          ""
+        ],
+        "capture": {
+          "capture": "zero",
+          "gap": "mute"
+        },
+        "closed": [
+          1000
+        ],
+        "asks": 1,
+        "micTracks": [
+          "live",
+          "live"
+        ],
+        "end": "",
+        "note": ""
+      }
+    },
+    {
+      "name": "a bare close 1008 bad-request with no error frame does not fall back: the session ends",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "retire"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "drop",
+          "code": 1008,
+          "reason": "bad-request"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "drop",
+        "streams": [
+          "retire"
+        ],
+        "capture": {
+          "capture": "zero",
+          "gap": "mute"
+        },
+        "note": "Hands-free refused this request."
+      }
+    },
+    {
+      "name": "after a fallback the reply is read with zero-PCM: no release, no mute",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "the reply_stream query field is taken only by a gateway started with --handsfree-reply-stream ask"
+          }
+        },
+        {
+          "do": "open",
+          "sock": 1
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        }
+      ],
+      "expect": {
+        "state": "speaking",
+        "micTracks": [
+          "live",
+          "live"
+        ],
+        "types": [
+          "play-and-record"
+        ],
+        "asks": 1
+      }
+    },
+    {
+      "name": "bad-request without a requested reply stream is an error as before",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "bad"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "server",
+        "streams": [
+          ""
+        ],
+        "note": "Hands-free refused this request."
+      }
+    },
+    {
+      "name": "bad-request after ready is an error as before, even with a requested reply stream",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "bad pcm frame"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "server",
+        "streams": [
+          "fill"
+        ]
+      }
+    },
+    {
       "name": "a playback clock running 5% behind the wall clock still drains: the drain check re-arms until the reply has played, then the tail and quiet",
       "playClock": "lags",
       "steps": [
@@ -3342,6 +5486,416 @@
             "turn": 7
           }
         ]
+      }
+    },
+    {
+      "name": "an auth failure on the upgrade (close 1006) does not fall back: the session ends",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "drop",
+          "code": 1006,
+          "reason": ""
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "drop",
+        "streams": [
+          "fill"
+        ]
+      }
+    },
+    {
+      "name": "hands-free disabled does not fall back: the session ends",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "disabled",
+            "text": "hands-free is turned off on this gateway"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "server",
+        "streams": [
+          "fill"
+        ]
+      }
+    },
+    {
+      "name": "a bad-request that is not about reply_stream does not fall back",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "bad pcm frame"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "server",
+        "streams": [
+          "fill"
+        ]
+      }
+    },
+    {
+      "name": "once speech was accepted (after ready) a reply_stream refusal does not fall back",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "partial",
+            "msg": 1,
+            "text": "half a thought"
+          }
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "the reply_stream query field is taken only by a gateway started with --handsfree-reply-stream ask"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "server",
+        "streams": [
+          "fill"
+        ],
+        "kept": [
+          "half a thought"
+        ]
+      }
+    },
+    {
+      "name": "the fallback happens once: a second reply_stream refusal on the zero-PCM socket ends the session",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "fill"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "the reply_stream query field is taken only by a gateway started with --handsfree-reply-stream ask"
+          }
+        },
+        {
+          "do": "open",
+          "sock": 1
+        },
+        {
+          "do": "say",
+          "sock": 1,
+          "frame": {
+            "type": "error",
+            "code": "bad-request",
+            "text": "the reply_stream query field is taken only by a gateway started with --handsfree-reply-stream ask"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "end": "server",
+        "streams": [
+          "fill",
+          ""
+        ],
+        "sockets": 2
+      }
+    },
+    {
+      "name": "release: Mute while the microphone is asked for again is honoured: the late grant's track ends at once, no frame leaves, no unmute is sent, the session stays muted",
+      "again": "slow",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "regrant"
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "frames": 0,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "micTracks": [
+          "ended",
+          "ended",
+          "ended"
+        ],
+        "asks": 2
+      }
+    },
+    {
+      "name": "Mute before the first grant is honoured: the grant's tracks end, nothing is claimed, the session connects muted and tells the gateway, no frame leaves",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "frames": 0,
+        "clientFrames": [
+          {
+            "type": "mute"
+          }
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "types": [],
+        "made": 0
+      }
+    },
+    {
+      "name": "Unmute after a Mute before the first grant asks again, claims at that grant, sends unmute and listens",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "unmute"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "frames": 2,
+        "clientFrames": [
+          {
+            "type": "mute"
+          },
+          {
+            "type": "unmute"
+          }
+        ],
+        "types": [
+          "play-and-record"
+        ],
+        "asks": 2
+      }
+    },
+    {
+      "name": "a Mute before the first grant reaches the gateway only after its ready, so a gateway that retires the first speech stream on mute still says ready",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "clientFrames": [],
+        "frames": 0
       }
     }
   ]

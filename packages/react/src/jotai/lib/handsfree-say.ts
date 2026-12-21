@@ -28,6 +28,8 @@ export interface ReaderDeps {
 
 export interface ReaderEvents {
   speaking(turn: number): void;
+  draining(): void;
+  resumed(): void;
   quiet(clippedMs: number): void;
 }
 
@@ -197,7 +199,10 @@ export class Reader {
   private chunk(pcm: ArrayBuffer): void {
     if (this.sayDone) return;
     const now = this.deps.playback.now();
-    if (this.inTail) this.abortTail();
+    if (this.inTail) {
+      this.abortTail();
+      this.on.resumed();
+    }
     if (!this.speaking) {
       this.speaking = true;
       this.on.speaking(this.turn);
@@ -231,6 +236,7 @@ export class Reader {
     this.clipped = 0;
     this.cancelTick = this.deps.playback.tick(this.tailStart + this.tailMs - TICK_MS);
     this.later(() => this.endTail(), this.tailMs);
+    this.on.draining();
   }
 
   private abortTail(): void {

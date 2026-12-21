@@ -61,6 +61,13 @@ export function App() {
       data-hands={hands.state}
       data-hands-end={hands.end || undefined}
       data-hands-ends={hands.ends || undefined}
+      data-hands-capture={
+        hands.state === "off" || hands.state === "unsupported"
+          ? undefined
+          : hands.capture.capture === "zero" || hands.capture.gap === "mute"
+            ? hands.capture.capture
+            : hands.capture.gap
+      }
     >
       <StatusBar />
       <div className="fw-body">

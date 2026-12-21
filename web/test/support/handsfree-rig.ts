@@ -1,8 +1,9 @@
-import { HandsFree, STALL_MS, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../../packages/react/src/jotai/lib/handsfree";
+import { HandsFree, STALL_MS, type Capture, type CapturePlan, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../../packages/react/src/jotai/lib/handsfree";
 
 class FakeSocket implements SocketLike {
   binaryType = "blob";
   readyState = 0;
+  replyStream = "";
   onopen: (() => void) | null = null;
   onmessage: ((ev: { data: unknown }) => void) | null = null;
   onclose: ((ev?: { code?: number; reason?: string }) => void) | null = null;
@@ -18,7 +19,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-export type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; sock?: number; level?: number };
+export type Step = { do: string; n?: number; frame?: unknown; data?: string; code?: number; reason?: string; turn?: number; sock?: number; level?: number; plan?: CapturePlan };
 export type Row = { name: string; media?: "denied" | "dismissed" | "unsupported" | "first-denied"; again?: "denied" | "slow"; capture?: "slow" | "fails" | "first-fails-late"; contexts?: "suspended" | "stuck"; playClock?: "lags" | "frozen"; steps: Step[]; expect: Record<string, unknown> };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -59,7 +60,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
   let captures = 0;
   let exit: (reason: EndReason) => void = () => {};
   let watching = 0;
-  const audios: { state: string; closes: number; on: (() => void)[] }[] = [];
+  const audios: { state: string; closes: number; on: (() => void)[]; resume: () => Promise<void> }[] = [];
   const lastAudio = () => audios.at(-1) ?? { state: "none", closes: 0, on: [] };
   const sockets: FakeSocket[] = [];
   const timers: { fn: () => void; ms: number; due: number; gone: boolean }[] = [];
@@ -92,15 +93,21 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
     media: { devices: { getUserMedia: () => (asks++ === 0 ? asked : askAgain()) }, streaming: media !== "unsupported" },
     openAudio: () => {
       order.push("openAudio");
-      const a = { state: startState, closes: 0, on: [] as (() => void)[] };
+      const a = { state: startState, closes: 0, on: [] as (() => void)[], resume: () => Promise.resolve() };
       audios.push(a);
       const resume = resumable(a);
+      a.resume = resume;
       if (contexts === "suspended") void resume();
       return {
         get state() {
           return a.state;
         },
         resume,
+        suspend: () => {
+          if (a.state !== "running") return;
+          a.state = "suspended";
+          a.on.forEach((fn) => fn());
+        },
         close: () => {
           a.closes++;
           a.state = "closed";
@@ -116,8 +123,9 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
         exit = () => {};
       };
     },
-    open: () => {
+    open: (_target, replyStream) => {
       const s = new FakeSocket();
+      s.replyStream = replyStream ?? "";
       sockets.push(s);
       return s;
     },
@@ -151,6 +159,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
     capture: (_s, onFrame, audio) => {
       const cap: Capture = { stop: () => captureStops++ };
       const a = audios.at(-1);
+      if (a && audio && a.state === "suspended") void a.resume();
       if (a && audio && a.state === "suspended")
         return new Promise<Capture>((resolve) => a.on.push(() => {
           if (a.state !== "running") return;
@@ -185,7 +194,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
   const run = async (step: Step) => {
     switch (step.do) {
       case "on":
-        hf.on("home/abc", { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) }, step.turn ?? -1);
+        hf.on("home/abc", { sent: (m, t) => sent.push([m, t]), keep: (t) => kept.push(t) }, step.turn ?? -1, step.plan);
         return;
       case "grant":
         grant();
@@ -357,6 +366,8 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
       audioCloses: audios.reduce((n, a) => n + a.closes, 0),
       audios: audios.length,
       tracks2: live2().map((t) => t.readyState),
+      streams: sockets.map((x) => x.replyStream),
+      capture: snap.capture,
       needsTap: snap.needsTap,
       made: audios.length + playbacks,
       contexts: [...audios.map((x) => x.state), player.state],

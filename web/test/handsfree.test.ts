@@ -324,9 +324,9 @@ describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
       expect(uaToken(u.ua)).toBe(u.token);
     });
   }
-  for (const u of fixture.urls) {
-    it("socket url for " + u.stt + " at " + u.base, () => {
-      expect(handsFreeSocketUrl(u.stt, u.aria, u.lang, u.base).href).toBe(u.url);
+  for (const u of fixture.urls as { stt: string; aria: string; lang: string; base: string; url: string; reply_stream?: "fill" | "retire" }[]) {
+    it("socket url for " + u.stt + " at " + u.base + (u.reply_stream ? " with reply_stream " + u.reply_stream : ""), () => {
+      expect(handsFreeSocketUrl(u.stt, u.aria, u.lang, u.base, u.reply_stream).href).toBe(u.url);
     });
   }
 });
