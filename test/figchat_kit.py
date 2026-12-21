@@ -396,10 +396,14 @@ class Pages:
         ctx.clear_permissions()
         if pg.shared and self.reuse:
             pg.goto("about:blank")
+            heard = {event for event, _ in pg.row_listeners} & {"pageerror", "console"}
+            deaf = getattr(pg, "heard_errors", False) and not heard
             for event, fn in pg.row_listeners:
                 pg.remove_listener(event, fn)
             pg.row_listeners = []
+            pg.heard_errors = bool(heard)
             self.idle[pg.key] = pg
+            assert not deaf, "DEAF: a reused page listened for errors on an earlier row but not on this one, so its 'no errors' would be vacuous"
         else:
             pg.close()
             if not pg.shared:
