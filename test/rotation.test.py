@@ -7,7 +7,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, prove_leak_check, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -94,10 +94,24 @@ with sync_playwright() as p:
     if fx.get("order") == "reverse":
         ordered.reverse()
     for row in ordered:
+        w, h = fx["phone"]["portrait"]
         if row["engine"] not in engines:
             engines[row["engine"]] = Pages(getattr(p, row["engine"]).launch())
+
+            def canary_page(pages=engines[row["engine"]], engine=row["engine"]):
+                if engine == "webkit":
+                    phone = dict(p.devices["iPhone 15"], viewport={"width": w, "height": h}, screen={"width": w, "height": h})
+                    pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
+                else:
+                    pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
+                d = Door(bundle, 12)
+                doors.append(d)
+                pg.goto(d.url + "#/gluck/" + MAIN)
+                until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+                return pg
+
+            prove_leak_check(engines[row["engine"]], canary_page, lambda line: print("     %s %s" % (row["engine"], line)))
         pages = engines[row["engine"]]
-        w, h = fx["phone"]["portrait"]
         if row["engine"] == "webkit":
             phone = dict(p.devices["iPhone 15"])
             phone["viewport"] = {"width": w, "height": h}

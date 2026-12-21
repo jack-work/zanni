@@ -72,12 +72,18 @@ with sync_playwright() as p:
 
     pages = Pages(browser)
 
+    def heard(pg, console=False):
+        pg.errors = []
+        if not getattr(pg, "heard", False):
+            pg.heard = True
+            pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+            if console:
+                pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
+        return pg
+
     def fresh(fake=True):
         pg = pages.page("phone, fake viewport" if fake else "phone", phone, (FAKE_VISUAL_VIEWPORT,) if fake else ())
-        pg.errors = []
-        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
-        pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
-        return pg
+        return heard(pg, console=True)
 
     def attend(pg, d, aria=MAIN):
         pg.goto("about:blank")
@@ -294,9 +300,7 @@ with sync_playwright() as p:
     assert sent(sender)[-1] == "dictated into the box\n".strip() or sent(sender)[-1].startswith("dictated into the box"), sent(sender)
     pages.retire(pg)
 
-    pg = pages.page("desktop", {"viewport": {"width": 390, "height": 844}})
-    pg.errors = []
-    pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+    pg = heard(pages.page("desktop", {"viewport": {"width": 390, "height": 844}}))
     desk = door(12)
     attend(pg, desk)
     pg.locator(".zr-input").click()
@@ -453,9 +457,7 @@ with sync_playwright() as p:
 
     NO_FIELD_SIZING = "(() => { const was = CSS.supports.bind(CSS); CSS.supports = (a, b) => (a === 'field-sizing' ? false : was(a, b)); })();"
     for label, fallback in (("native field-sizing", False), ("the scrollHeight fallback", True)):
-        pg = pages.page("phone, fake viewport, no field-sizing" if fallback else "phone, fake viewport", phone, (FAKE_VISUAL_VIEWPORT, NO_FIELD_SIZING) if fallback else (FAKE_VISUAL_VIEWPORT,))
-        pg.errors = []
-        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        pg = heard(pages.page("phone, fake viewport, no field-sizing" if fallback else "phone, fake viewport", phone, (FAKE_VISUAL_VIEWPORT, NO_FIELD_SIZING) if fallback else (FAKE_VISUAL_VIEWPORT,)))
         attend(pg, fast)
         if fallback:
             pg.evaluate("document.styleSheets[0].insertRule('.zr-input { field-sizing: fixed !important; }')")

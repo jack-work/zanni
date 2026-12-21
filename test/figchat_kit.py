@@ -362,8 +362,8 @@ class Pages:
     def retire(self, pg):
         ctx = pg.context
         start = pg.evaluate("window.__leakAtStart || null")
-        live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
+        live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
         ctx.clear_cookies()
         ctx.clear_permissions()
         if pg.shared and self.reuse:
@@ -375,10 +375,35 @@ class Pages:
                 ctx.close()
             assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
-        assert live is None or not any(live.values()), "the row leaves no live timers, frames, audio or media behind: %s" % live
+        assert live is None or not any(live.values()), "LEAK: the row leaves live timers, frames, audio or media behind: %s" % live
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
     def close(self):
         for ctx in self.contexts.values():
             ctx.close()
+
+
+LEAKS = {
+    "a leaked setInterval": "() => { setInterval(() => {}, 1000); }",
+    "a playing media element": """async () => { const c = document.createElement('canvas'); c.width = c.height = 8;
+      const v = document.createElement('video'); v.muted = true; v.srcObject = c.captureStream(); document.body.appendChild(v); await v.play(); }""",
+}
+
+
+def prove_leak_check(pages, open_page, log=print):
+    """Each injected leak must make Pages.retire fail; returns the failing lines."""
+    lines = []
+    for what, js in LEAKS.items():
+        pg = open_page()
+        pg.evaluate(js)
+        try:
+            pages.retire(pg)
+        except AssertionError as e:
+            line = str(e).splitlines()[0]
+            assert line.startswith("LEAK"), "%s failed retire for another reason: %s" % (what, line)
+            log("leak check RED on %s: %s" % (what, line))
+            lines.append(line)
+            continue
+        raise AssertionError("the leak check let %s through" % what)
+    return lines
