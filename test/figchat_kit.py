@@ -583,7 +583,7 @@ def away(pg):
     """Hidden, visible, pagehide, pageshow, as a phone leaves and comes back: fig flushes its telemetry; the page ends visible. Returns the telemetry requests the page made meanwhile."""
     posts = []
     def heard(req):
-        if "/v1/traces" in req.url or "/v1/logs" in req.url:
+        if "/v1/" in req.url or not req.url.startswith("http://127.0.0.1:"):
             posts.append(req.url)
     type(pg).on(pg, "request", heard)
     try:
@@ -592,8 +592,8 @@ def away(pg):
     finally:
         type(pg).remove_listener(pg, "request", heard)
     assert state == "visible", "the page is visible again after away: %s" % state
-    stray = [u for u in posts if not u.startswith("http://127.0.0.1:")]
-    assert not stray, "telemetry left the mock: %s" % stray
+    stray = [u for u in posts if not u.startswith(("http://127.0.0.1:", "about:", "data:", "blob:"))]
+    assert not stray, "a request left the mock during away: %s" % stray
     return posts
 
 
