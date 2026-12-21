@@ -2,11 +2,12 @@ import atexit
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -87,21 +88,22 @@ def rows():
 failed = []
 with sync_playwright() as p:
     engines = {}
-    for row in rows():
+    ordered = list(rows())
+    if fx.get("order") == "reverse":
+        ordered.reverse()
+    for row in ordered:
         if row["engine"] not in engines:
-            engines[row["engine"]] = getattr(p, row["engine"]).launch()
-        b = engines[row["engine"]]
+            engines[row["engine"]] = Pages(getattr(p, row["engine"]).launch())
+        pages = engines[row["engine"]]
         w, h = fx["phone"]["portrait"]
         if row["engine"] == "webkit":
             phone = dict(p.devices["iPhone 15"])
             phone["viewport"] = {"width": w, "height": h}
             phone["screen"] = {"width": w, "height": h}
-            ctx = b.new_context(**phone)
+            pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
         else:
-            ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True)
-        ctx.set_default_timeout(HANG_MS)
-        ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
-        pg = ctx.new_page()
+            pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
+        ctx = pg.context
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         d = Door(bundle, 12)
@@ -200,7 +202,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(300)
         if row.get("pinch"):
             pg.evaluate("(s) => window.__kb.pinch(s)", row["pinch"])
-        print("row  %s %s" % (row["engine"], row["name"]))
+        print("row  %s %s %s" % (time.strftime("%H:%M:%S"), row["engine"], row["name"]))
         check("portrait")
         for i, step in enumerate(row.get("path", ["landscape", "portrait"])):
             step = step if isinstance(step, dict) else {"to": step.rstrip("~"), "quick": step.endswith("~")}
@@ -225,9 +227,11 @@ with sync_playwright() as p:
             elif [(at, sorted(why)) for at, why in red] == [(known["at"], sorted(known["rules"]))]:
                 red = []
         failed += [(row["name"], at, why) for at, why in red]
-        ctx.close()
-    for b in engines.values():
-        b.close()
+        left = pages.retire(pg)
+        print("     closed %s live at close %s storage %s" % (time.strftime("%H:%M:%S"), left["live"], left["left"]))
+    for pages in engines.values():
+        pages.close()
+        pages.browser.close()
 
 if failed:
     print("rotation: %d steps red" % len(failed))
