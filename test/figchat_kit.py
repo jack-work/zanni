@@ -498,11 +498,21 @@ def reusing(browser):
     """With FIGCHAT_PAGE_REUSE=1, a WebKit browser whose contexts and pages are shared per profile.
 
     Runners keep calling new_context, new_page and close as before; a page's close (or its
-    context's) resets it through Pages.retire and parks it for the next row of the same profile.
+    context's) ends the row through end_row and parks the page for the next row of the same
+    profile. A row that leaves AudioContexts open declares them: page.close(audio=1).
     Without the variable, or for another engine, the browser is returned unchanged."""
     if os.environ.get("FIGCHAT_PAGE_REUSE") != "1" or browser.browser_type.name != "webkit":
         return browser
     return _Reusing(browser)
+
+
+def end_row(pages, pg, audio=None):
+    """A runner's close on a reused page: the page leaves and comes back (fig's real flush), settles, then retires strictly with the AudioContexts the row declares."""
+    if pg.url.startswith("http"):
+        posts = away(pg)
+        quiet = settle(pg)
+        print("     end of row: away requested %s; settled after %d ms, drained %s" % (posts, quiet["waited_ms"], quiet["drained"]), flush=True)
+    return pages.retire(pg, audio=audio)
 
 
 class _Reusing:
@@ -543,7 +553,7 @@ class _Profile:
         if not getattr(pg, "reused_close", False):
             pg.reused_close = True
             pages = self._pages
-            pg.close = lambda **_: None if pg in pages.idle.values() else pages.retire(pg)
+            pg.close = lambda audio=None, **_: None if pg in pages.idle.values() else end_row(pages, pg, audio)
         self._open.append(pg)
         return pg
 
@@ -551,9 +561,9 @@ class _Profile:
     def pages(self):
         return [p for p in self._open if p not in self._pages.idle.values()]
 
-    def close(self):
+    def close(self, audio=None, **_):
         for pg in self.pages:
-            self._pages.retire(pg)
+            end_row(self._pages, pg, audio)
         self._open = []
 
     def __getattr__(self, name):
