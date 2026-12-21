@@ -51,8 +51,28 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+class ProbeSocket {
+  static made: ProbeSocket[] = [];
+  readyState = 0;
+  binaryType = "blob";
+  closed = false;
+  onopen: (() => void) | null = null;
+  onmessage: ((ev: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(readonly url: string) {
+    ProbeSocket.made.push(this);
+  }
+  send() {}
+  close() {
+    this.closed = true;
+  }
+}
+
 async function drive(row: Row) {
   spy.denyMic = row.mic === "deny";
+  ProbeSocket.made = [];
+  if (row.steps.includes("offer")) vi.stubGlobal("WebSocket", ProbeSocket);
   let core: ReturnType<typeof mockDoor>["core"];
   ({ core, client } = mockDoor(1));
   window.location.hash = "#/home/" + MAIN;
@@ -163,6 +183,13 @@ async function drive(row: Row) {
       case "unmount":
         view.unmount();
         break;
+      case "offer": {
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("follow=say"))).toBe(true));
+        const probe = ProbeSocket.made.find((w) => w.url.includes("follow=say"))!;
+        act(() => probe.onmessage?.({ data: JSON.stringify({ type: "ready", aria: MAIN, store: "home", input: true }) }));
+        await waitFor(() => expect(probe.closed).toBe(true));
+        break;
+      }
       default:
         throw new Error("unknown step " + step);
     }

@@ -341,6 +341,13 @@ down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
 text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
 client; `state/hands-free.ts` holds its snapshot.
 
+The row is enabled only where the gateway offers hands-free. Once per page
+the session opens `/audio/<aria>?follow=say`, reads its `ready` and closes it:
+`handsfree: true` offers it, or, from a gateway that does not send that field,
+`input: true` (the dev line, which turns hands-free on by default; prod
+v0.28.0 sends neither and refuses `/stt/handsfree`). A refusal with code or
+close reason `disabled` disables it for the rest of the page's life.
+
 While it runs the composer is a read-only preview of the pending words that
 grows over several lines, with no Send: Clear drops the pending words and keeps
 listening, Stop (the pressed microphone) ends the session and puts the unsent

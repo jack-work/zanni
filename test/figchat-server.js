@@ -362,7 +362,7 @@ function inputSay(aria, socket, m, send) {
 }
 
 function sayAudio(req, socket, url) {
-  seen.audio++;
+  let counted = false;
   const run = { follow: url.searchParams.get('follow') || '', say: [], cancels: 0 };
   seen.says.push(run);
   handshake(req, socket);
@@ -374,6 +374,7 @@ function sayAudio(req, socket, url) {
   reader(socket, (t) => {
     let m;
     try { m = JSON.parse(t); } catch (e) { return; }
+    if (!counted) { counted = true; seen.audio++; }
     if (m.type === 'cancel') { run.cancels++; return; }
     if (m.type !== 'say') return;
     if (m.source === 'input') { inputSay(aria, socket, m, text); return; }

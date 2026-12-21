@@ -95,6 +95,7 @@ export interface HandsFreeDeps {
   capture(stream: MediaStream, onFrame: (pcm: ArrayBuffer, level: number) => void, audio: AudioLike | null): Promise<Capture>;
   watch(exit: (reason: EndReason) => void): () => void;
   audioSession(type: SessionType): void;
+  refused?(code: string): void;
   unavailable?(plan: CapturePlan): void;
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
@@ -123,6 +124,39 @@ export function handsFreeSayUrl(sttUrl: string, target: string, base: string = d
   u.protocol = u.protocol === "https:" ? "wss:" : u.protocol === "http:" ? "ws:" : u.protocol;
   u.searchParams.set("follow", "say");
   return u;
+}
+
+export const OFFER_WAIT_MS = 5000;
+
+export function offersHandsFree(ready: { readonly input?: unknown; readonly handsfree?: unknown }): boolean {
+  return typeof ready.handsfree === "boolean" ? ready.handsfree : ready.input === true;
+}
+
+export function askOffer(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (offered: boolean) => {
+      if (done) return;
+      done = true;
+      unwait(timer);
+      socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+      socket.close(1000);
+      resolve(offered);
+    };
+    const timer = wait(() => finish(false), OFFER_WAIT_MS);
+    socket.onmessage = (ev) => {
+      if (typeof ev.data !== "string") return;
+      let f: { type?: unknown; input?: unknown; handsfree?: unknown };
+      try {
+        f = JSON.parse(ev.data) as typeof f;
+      } catch {
+        return;
+      }
+      if (f.type === "ready") finish(offersHandsFree(f));
+    };
+    socket.onclose = () => finish(false);
+    socket.onerror = () => {};
+  });
 }
 
 export function handsFreeFault(code: string, text: string): string {
@@ -615,6 +649,7 @@ export class HandsFree {
       if (s.ended) return;
       const reason = ev?.reason ?? "";
       s.probe.socketClose({ code: ev?.code ?? 1006, reason, wasClean: ev?.wasClean ?? false });
+      if (reason === "disabled") this.deps.refused?.(reason);
       const lost = this.current.preview.trim() ? "Hands-free lost its connection. Your last words may or may not have been sent; check the transcript before sending them again." : "Hands-free lost its connection.";
       this.dispose("drop", /^[a-z][a-z0-9-]{0,31}$/.test(reason) && reason !== "client" ? handsFreeFault(reason, "") : lost);
     };
@@ -711,6 +746,7 @@ export class HandsFree {
         if (code === "bad-request" && this.fallBack(s, text)) return;
         s.code = code || "unknown";
         s.probe.failed(code, msg);
+        if (code === "disabled") this.deps.refused?.(code);
         const kept = typeof f.kept === "string" ? f.kept : undefined;
         this.dispose("server", f.maybe_sent === true ? handsFreeFault("send-unknown", "") : kept && s.unsent ? s.unsent : handsFreeFault(code, text), kept);
         return;
