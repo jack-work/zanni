@@ -378,7 +378,7 @@ with sync_playwright() as p:
     assert not pg.errors, pg.errors
     pages.retire(idle(pg))
 
-    pg = pages.page("desktop", {"viewport": {"width": 390, "height": 844}})
+    pg = heard(pages.page("desktop", {"viewport": {"width": 390, "height": 844}}))
     attend(pg, fast)
     box = pg.locator("[data-zr-scroll]").bounding_box()
     pg.mouse.move(box["x"] + 100, box["y"] + 300)
@@ -392,6 +392,7 @@ with sync_playwright() as p:
     pg.mouse.wheel(0, -400)
     pg.wait_for_timeout(300)
     assert geometry(pg)["docScroll"] == [0, 0, 0], "an overscroll at the top does not chain to the page"
+    assert not pg.errors, pg.errors
     pages.retire(idle(pg))
 
     pg = fresh()
