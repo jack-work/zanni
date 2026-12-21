@@ -320,6 +320,37 @@ describe("trackViewport", () => {
     vi.useRealTimers();
   });
 
+  it("after a turn, takes no typed reading taller than the window CSS lays out, and lets the keyboard go if it stays", () => {
+    vi.useFakeTimers();
+    const vv = new FakeViewport();
+    install(vv);
+    const rect = Element.prototype.getBoundingClientRect;
+    let laidOut = 844;
+    const probe = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.classList.contains("zr-rest-probe") ? ({ height: laidOut } as DOMRect) : rect.call(this);
+    });
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const root = document.documentElement;
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport(root);
+    typing();
+    vv.move(508);
+    laidOut = 390;
+    Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    expect(varOf("--zr-vv-h")).toBe("390px");
+    expect(varOf("--zr-kb")).toBe("");
+    expect(seen).toEqual([true]);
+    vi.advanceTimersByTime(TURN_SETTLE_MS + 100);
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    expect(seen).toEqual([true, false]);
+    off();
+    stop();
+    probe.mockRestore();
+    vi.useRealTimers();
+  });
+
   it("clears the re-read timer when it stops in the middle of a turn", () => {
     vi.useFakeTimers();
     const vv = new FakeViewport();

@@ -42,6 +42,8 @@
       { "name": "keyboard up, zero reading during the turn", "kb": true, "focus": ".zr-input", "vv": "zero" },
       { "name": "keyboard up, zero reading stuck past the window", "kb": true, "focus": ".zr-input", "vv": "zero", "release": "stuck", "lets_go": true },
       { "name": "keyboard up, near-zero reading stuck past the window", "kb": true, "focus": ".zr-input", "vv": "near", "release": "stuck", "lets_go": true },
+      { "name": "keyboard up, stale reading stuck through the turn", "kb": true, "focus": ".zr-input", "vv": "stale", "release": "stuck", "lets_go": true },
+      { "name": "keyboard up, stale reading and innerHeight stuck through the turn", "kb": true, "focus": ".zr-input", "vv": "stale", "inner": true, "release": "stuck", "lets_go": true },
       { "name": "keyboard up, blur with the reading stuck and no turn", "kb": true, "focus": ".zr-input", "path": [{ "to": "portrait", "vv": "stale", "release": "stuck", "blur": true }, "landscape"] },
       { "name": "keyboard up in landscape, blur and turn to portrait, reading stuck", "kb": true, "focus": ".zr-input", "path": ["landscape", { "to": "portrait", "vv": "stale", "release": "stuck", "blur": true }] },
       { "name": "keyboard up in portrait, blur and turn to landscape, reading stuck", "kb": true, "focus": ".zr-input", "path": [{ "to": "landscape", "vv": "stale", "release": "stuck", "blur": true }, "portrait"] },

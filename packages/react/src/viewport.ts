@@ -76,6 +76,7 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   let last = "";
   let open = false;
   let rest = Math.round(window.innerHeight);
+  let room = rest;
   let width = Math.round(window.innerWidth);
   let settling: ReturnType<typeof setInterval> | undefined;
   let settleEnd = 0;
@@ -95,15 +96,18 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   const read = () => {
     const typing = editing();
     const w = Math.round(window.innerWidth);
-    if (w !== width) settle();
-    if (Math.abs(w - width) > 80) rest = Math.max(Math.round(window.innerHeight), restHeight());
-    else if (!typing) rest = Math.round(window.innerHeight);
-    width = w;
     const layout = Math.round(window.innerHeight);
+    if (w !== width) settle();
+    if (Math.abs(w - width) > 80) {
+      room = restHeight() || layout;
+      rest = Math.max(layout, room);
+    } else if (!typing) rest = room = layout;
+    width = w;
     const f = frameOf(vv, layout, rest, typing);
     const closing = open && settling !== undefined && closingAt === w;
-    if (f.height > READING_MIN && (typing || (f.keyboard ? closing : f.top + f.height <= layout + 1))) return f;
-    return { height: layout, top: 0, inset: 0, keyboard: typing && open && settling !== undefined };
+    const believed = typing ? f.top + f.height <= room + 1 : f.keyboard ? closing : f.top + f.height <= layout + 1;
+    if (f.height > READING_MIN && believed) return f;
+    return { height: Math.min(layout, room), top: 0, inset: 0, keyboard: typing && open && settling !== undefined };
   };
   const write = () => {
     let f = read();
