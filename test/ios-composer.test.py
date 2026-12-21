@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
 import timing
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, assert_centred, away, keystrokes, quantile, rgb, settle, shade, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, admit_shots, assert_centred, away, keystrokes, quantile, rgb, settle, shade, shot, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -72,7 +72,10 @@ with sync_playwright() as p:
 
     pages = Pages(browser)
 
-    def idle(pg, leave=False):
+    def otel(d):
+        return [o["path"] for o in d.state()["otel"]]
+
+    def idle(pg, leave=None):
         open_pit = "(() => { const p = document.querySelector('.zr-pit'); return !!p && p.dataset.snap !== 'closed'; })()"
         if pg.url.startswith("http") and pg.evaluate(open_pit):
             assert pg.evaluate("(() => { const b = document.querySelector('.zr-pit-close') || document.querySelector('.zr-pit-scrim'); if (b) b.click(); return !!b; })()"), "an open pit has a close button or a scrim to close it by"
@@ -80,13 +83,19 @@ with sync_playwright() as p:
         if pg.url.startswith("http"):
             pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
             if leave:
-                away(pg)
+                before = len(otel(leave))
+                seen = away(pg)
+                got = otel(leave)[before:]
+                print("away: the mock received %d telemetry posts %s; the page requested %s" % (len(got), got, seen))
             quiet = settle(pg)
             print("settled after %d ms, drained %s, live %s" % (quiet["waited_ms"], quiet["drained"], quiet["live"]))
+        rest = admit_shots(pg, pg.errors)
+        assert not rest, "the row ends without page errors: %s" % rest
         return pg
 
     def heard(pg, console=False):
         pg.errors = []
+        pg.shots = 0
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         if console:
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
@@ -233,7 +242,7 @@ with sync_playwright() as p:
         pg.evaluate("window.scrollTo(0, 200)")
         assert geometry(pg)["docScroll"] == [0, 0, 0]
         near(geometry(pg)["composer"]["bottom"], g["composer"]["bottom"], "the composer did not move")
-        pg.screenshot(path=os.path.join(shots, "kb-%d.png" % top)) if shots else None
+        shot(pg, path=os.path.join(shots, "kb-%d.png" % top)) if shots else None
         assert not pg.errors, pg.errors
         pages.retire(idle(pg))
 
@@ -297,7 +306,7 @@ with sync_playwright() as p:
     assert sent(sender) == ["keep the keyboard", "second"], sent(sender)
     assert geometry(pg)["active"] != "zr-input", "a send with the keyboard already down does not raise it"
     assert not pg.errors, pg.errors
-    pages.retire(idle(pg, leave=True))
+    pages.retire(idle(pg, leave=sender))
 
     pg = fresh()
     attend(pg, sender)
@@ -309,7 +318,7 @@ with sync_playwright() as p:
     pg.locator(".zr-send").tap()
     until(pg, "document.querySelector(\".nodi-turn[data-turn='29']\")", 10000)
     assert sent(sender)[-1] == "dictated into the box\n".strip() or sent(sender)[-1].startswith("dictated into the box"), sent(sender)
-    pages.retire(idle(pg, leave=True))
+    pages.retire(idle(pg, leave=sender))
 
     pg = heard(pages.page("desktop", {"viewport": {"width": 390, "height": 844}}))
     desk = door(12)
@@ -328,7 +337,7 @@ with sync_playwright() as p:
     until(pg, "document.querySelector(\".nodi-turn[data-turn='27']\")", 10000)
     assert sent(desk) == ["ime text"], sent(desk)
     assert pg.evaluate("document.activeElement.className") == "zr-input"
-    pages.retire(idle(pg, leave=True))
+    pages.retire(idle(pg, leave=desk))
 
     pg = fresh()
     attend(pg, fast)
@@ -372,7 +381,7 @@ with sync_playwright() as p:
     assert not pg.errors, pg.errors
     pages.retire(idle(pg))
 
-    pg = pages.page("desktop", {"viewport": {"width": 390, "height": 844}})
+    pg = heard(pages.page("desktop", {"viewport": {"width": 390, "height": 844}}))
     attend(pg, fast)
     box = pg.locator("[data-zr-scroll]").bounding_box()
     pg.mouse.move(box["x"] + 100, box["y"] + 300)
@@ -386,6 +395,7 @@ with sync_playwright() as p:
     pg.mouse.wheel(0, -400)
     pg.wait_for_timeout(300)
     assert geometry(pg)["docScroll"] == [0, 0, 0], "an overscroll at the top does not chain to the page"
+    assert not pg.errors, pg.errors
     pages.retire(idle(pg))
 
     pg = fresh()
@@ -393,8 +403,8 @@ with sync_playwright() as p:
     attend(pg, lagdoor)
     pg.locator(".zr-input").tap()
     keystrokes(pg, 12, 10)
-    idle = keystrokes(pg, 40, 10)
-    print("idle p50 %.1f p95 %.1f max %.1f" % (statistics.median(idle), quantile(idle, 0.95), max(idle)))
+    typing_alone = keystrokes(pg, 40, 10)
+    print("idle p50 %.1f p95 %.1f max %.1f" % (statistics.median(typing_alone), quantile(typing_alone, 0.95), max(typing_alone)))
     busy = []
     for n in range(27, 35):
         if len(busy) >= 80:
@@ -406,12 +416,12 @@ with sync_playwright() as p:
             busy += keystrokes(pg, 3, 0)
     print("streaming n %d p50 %.1f p95 %.1f max %.1f" % (len(busy), statistics.median(busy), quantile(busy, 0.95), max(busy)))
     assert len(busy) >= 40, "enough keystrokes landed while a turn streamed: %d" % len(busy)
-    ratio = statistics.median(busy) / statistics.median(idle)
+    ratio = statistics.median(busy) / statistics.median(typing_alone)
     print("streaming over idle p50 ratio %.2f (report only)" % ratio)
     limit = max(TARGET_P95_MS, RELEASE_P95_MS * RELEASE_SLACK)
     timing.record("ios.streaming_typing.p95", round(quantile(busy, 0.95), 1), round(limit, 1))
     timing.record("ios.streaming_typing.over_idle_p50", round(ratio, 2), 2, "ratio")
-    pages.retire(idle(pg, leave=True))
+    pages.retire(idle(pg, leave=lagdoor))
 
     pg = fresh()
     steady = door(40)
@@ -431,14 +441,14 @@ with sync_playwright() as p:
         assert state[3], "and it keeps focus"
         assert state[1] == 3 + i and state[2] == "ab" + "X" * (i + 1) + "cdef", "the caret stays where the typing is: %s" % state
     assert pg.evaluate("document.querySelector('.fw').hasAttribute('data-running')") or True
-    pages.retire(idle(pg, leave=True))
+    pages.retire(idle(pg, leave=steady))
 
     pg = fresh()
     attend(pg, fast)
     rects = lambda: pg.evaluate("""() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, b: b.bottom }; }; return { bar: r('.zr-composer'), input: r('.zr-input'), send: r('.zr-send'), attach: r('.zr-attach') }; }""")
-    idle = rects()
-    assert idle["attach"]["x"] + idle["attach"]["w"] <= idle["input"]["x"] + 1 and idle["input"]["x"] + idle["input"]["w"] <= idle["send"]["x"] + 1, "attach, input and the pair share one row: %s" % idle
-    assert abs(idle["send"]["b"] - idle["input"]["b"]) <= 1 and abs(idle["attach"]["b"] - idle["input"]["b"]) <= 1, "on one baseline: %s" % idle
+    rest = rects()
+    assert rest["attach"]["x"] + rest["attach"]["w"] <= rest["input"]["x"] + 1 and rest["input"]["x"] + rest["input"]["w"] <= rest["send"]["x"] + 1, "attach, input and the pair share one row: %s" % rest
+    assert abs(rest["send"]["b"] - rest["input"]["b"]) <= 1 and abs(rest["attach"]["b"] - rest["input"]["b"]) <= 1, "on one baseline: %s" % rest
     pg.evaluate("window.__node = document.querySelector('.zr-input')")
     pg.locator(".zr-input").tap()
     pg.keyboard.insert_text("fits on a line")
@@ -457,18 +467,18 @@ with sync_playwright() as p:
     assert over["input"]["w"] >= over["bar"]["w"] - 36, "on overflow the input takes the full bar width: %s" % over
     assert over["send"]["y"] >= over["input"]["b"] - 1 and over["attach"]["y"] >= over["input"]["b"] - 1, "on overflow the pills sit below the input: %s" % over
     assert abs(over["send"]["x"] + over["send"]["w"] - (over["input"]["x"] + over["input"]["w"])) < 2 and abs(over["attach"]["x"] - over["input"]["x"]) < 2, "the pair is right-justified and the attachments button left: %s" % over
-    assert over["input"]["h"] > idle["input"]["h"] + 20, "and the input grows taller: %s" % over
+    assert over["input"]["h"] > rest["input"]["h"] + 20, "and the input grows taller: %s" % over
     assert pg.evaluate("document.activeElement === window.__node"), "the same node keeps focus, so the keyboard stays up through the stack"
     pg.locator(".zr-input").fill("")
     pg.wait_for_timeout(30)
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
     back = rects()
-    assert back["send"]["y"] < back["input"]["b"] - 1 and abs(back["input"]["w"] - idle["input"]["w"]) <= 2, "an empty input puts the row back: %s" % back
+    assert back["send"]["y"] < back["input"]["b"] - 1 and abs(back["input"]["w"] - rest["input"]["w"]) <= 2, "an empty input puts the row back: %s" % back
     pages.retire(idle(pg))
 
     NO_FIELD_SIZING = "(() => { const was = CSS.supports.bind(CSS); CSS.supports = (a, b) => (a === 'field-sizing' ? false : was(a, b)); })();"
     for label, fallback in (("native field-sizing", False), ("the scrollHeight fallback", True)):
-        pg = heard(pages.page("phone, fake viewport, no field-sizing" if fallback else "phone, fake viewport", phone, (FAKE_VISUAL_VIEWPORT, NO_FIELD_SIZING) if fallback else (FAKE_VISUAL_VIEWPORT,)))
+        pg = heard(pages.page("phone, fake viewport, no field-sizing" if fallback else "phone, fake viewport", phone, (FAKE_VISUAL_VIEWPORT, NO_FIELD_SIZING) if fallback else (FAKE_VISUAL_VIEWPORT,)), console=True)
         attend(pg, fast)
         if fallback:
             pg.evaluate("document.styleSheets[0].insertRule('.zr-input { field-sizing: fixed !important; }')")
@@ -565,10 +575,7 @@ with sync_playwright() as p:
         assert box["width"] >= 44 and box["height"] >= 44, "a message action is thumb size: %s" % box
         glyph = b.locator(".fw-msg-glyph").bounding_box()
         assert abs(glyph["x"] + glyph["width"] / 2 - box["x"] - box["width"] / 2) <= 1, "the small glyph is horizontally centred in its 44 px target"
-    shot_sheet = "Refused to apply a stylesheet"
-    pg.errors = [e for e in pg.errors if shot_sheet not in e]
-    assert not pg.errors, pg.errors
-    pages.retire(idle(pg, leave=True))
+    pages.retire(idle(pg, leave=pills_door))
 
     PNG = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(40))
     PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
@@ -606,7 +613,7 @@ with sync_playwright() as p:
     assert pg.locator(".zr-tray-item").count() == 0
     pg.errors = [e for e in pg.errors if "415" not in e]
     assert not pg.errors, pg.errors
-    pages.retire(idle(pg, leave=True))
+    pages.retire(idle(pg, leave=attach_door))
 
     pages.close()
     browser.close()
