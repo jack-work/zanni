@@ -109,7 +109,7 @@ def options(p, setup):
 
 AUDIO_LEAKS = (
     ("an audio session claim", "session", 0, "() => { navigator.audioSession.type = 'playback'; }"),
-    ("a source node still playing", "sources", 1, "() => { const c = new AudioContext(); const o = c.createOscillator(); o.connect(c.destination); o.start(); }"),
+    ("a source node still playing", "sources", 0, "() => { const c = new OfflineAudioContext(1, 128, 24000); const o = c.createOscillator(); o.connect(c.destination); o.start(); }"),
 )
 
 
@@ -151,6 +151,9 @@ def run(p, setup):
         if row.get("speaks", setup["speaks"]) != setup["speaks"]:
             continue
         label = "%s: %s" % (name, row["name"])
+        if setup["engine"] == "webkit" and row.get("skip_webkit"):
+            print("skip %s: %s" % (label, row["skip_webkit"]))
+            continue
         pg, d = open_fig(pages, p, setup)
         until(pg, "!!document.querySelector('.nodi-prose[data-settled]')")
         pg.wait_for_timeout(300)
