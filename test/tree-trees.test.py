@@ -48,6 +48,8 @@ UNEDITABLE = json.loads(json.dumps(INDEX))
 UNEDITABLE["trees"][0]["editable"] = False
 mode = {"index": "ok"}
 asked = []
+cookies = []
+GATE = "tree_gate=in"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -61,6 +63,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path.startswith("/trees/"):
             asked.append(path)
+            carried = GATE in (self.headers.get("Cookie") or "")
+            cookies.append(carried)
+            if mode["index"] == "gated" and not carried:
+                self.send_response(302)
+                self.send_header("Location", "/login?rd=" + path)
+                self.end_headers()
+                return
             if path == "/trees/index.json":
                 if mode["index"] == "slow":
                     time.sleep(1.2)
@@ -135,7 +144,10 @@ with sync_playwright() as p:
             name = f"{setup['name']}: {row['name']}"
             mode["index"] = row.get("index", "ok")
             asked.clear()
+            cookies.clear()
             pg = browser.new_page(viewport=setup["viewport"], has_touch=setup["touch"], is_mobile=setup["touch"])
+            if row.get("signedIn"):
+                pg.context.add_cookies([{"name": "tree_gate", "value": "in", "url": URL}])
             errors = []
             pg.on("pageerror", lambda e: errors.append(str(e)))
             if row.get("session"):
@@ -172,7 +184,9 @@ with sync_playwright() as p:
             got = pg.evaluate(SEEN)
             want = row["expect"]
             for k, v in want.items():
-                if k == "notFetched":
+                if k == "everyFetchSignedIn":
+                    check(bool(cookies) and all(cookies) == v, f"{name}: every /trees/ fetch carried the session cookie is {v} ({cookies})")
+                elif k == "notFetched":
                     hit = [a for a in asked for i in v if a.startswith(f"/trees/data/{i}.")]
                     check(hit == [], f"{name}: never fetched the data of {v} ({hit})")
                 elif k == "fetchedData":

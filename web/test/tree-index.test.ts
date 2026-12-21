@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { choose, fetchSource, readCapped, readIndex, readTree, type TreeEntry } from "../src/tree/trees";
+import { choose, fetchSource, readCapped, readIndex, readTree, SignedOut, type TreeEntry } from "../src/tree/trees";
 
 interface IndexCase {
   readonly name: string;
@@ -43,6 +43,8 @@ interface SourceCase {
   readonly length?: number;
   readonly status?: number;
   readonly redirected?: boolean;
+  readonly opaque?: boolean;
+  readonly signedOut?: boolean;
   readonly bytes?: number;
   readonly error?: string;
   readonly read?: number;
@@ -110,6 +112,7 @@ function answer(c: SourceCase): { res: Response; pulled: () => number } {
   const headers = c.length != null ? { "content-length": String(c.length) } : undefined;
   const res = new Response(body, { status: c.status ?? 200, headers });
   if (c.redirected) Object.defineProperty(res, "redirected", { value: true });
+  if (c.opaque) Object.defineProperty(res, "type", { value: "opaqueredirect" });
   return { res, pulled: () => pulled };
 }
 
@@ -119,12 +122,13 @@ describe("the page reads no more of an answer than the cap allows", () => {
     const run = readCapped(res, c.limit, "the answer");
     if (c.error) {
       await expect(run).rejects.toThrow(c.error);
+      if (c.signedOut != null) expect(await run.catch((e) => e instanceof SignedOut)).toBe(c.signedOut);
       if (c.read != null) expect(pulled()).toBe(c.read);
     } else expect((await run).byteLength).toBe(c.bytes);
   });
 });
 
-describe("the page asks for the list and the trees without following redirects", () => {
+describe("the page asks for the list and the trees with its session, without following redirects", () => {
   afterEach(() => vi.unstubAllGlobals());
   it.each(["index", "data"] as const)("%s", async (which) => {
     const seen: RequestInit[] = [];
