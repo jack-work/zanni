@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, draft, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, draft, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2]))["browser"]
@@ -55,81 +55,98 @@ def turns(pg):
     return pg.evaluate("Math.max(0, ...[...document.querySelectorAll('.nodi-turn')].map(t => Number(t.dataset.turn)))")
 
 
-def run(p, setup):
-    name = setup["name"]
+def step(pg, d, do, item):
+    if do == "send":
+        last = turns(pg)
+        sent = len(d.state()["sent"])
+        draft(pg, item["text"])
+        pg.locator(".zr-send").click()
+        until(pg, "document.querySelectorAll('.nodi-turn').length > 0 && Math.max(...[...document.querySelectorAll('.nodi-turn')].map(t => Number(t.dataset.turn))) > %d" % last)
+        return len(d.state()["sent"]) == sent + 1
+    if do == "away":
+        for on, kind, target in ((True, "visibilitychange", "document"), (False, "visibilitychange", "document"), (True, "pagehide", "window"), (False, "pageshow", "window")):
+            pg.evaluate("([on, kind, target]) => window.__away(on, kind, target)", [on, kind, target])
+            pg.wait_for_timeout(100)
+    elif do == "hide":
+        pg.evaluate("window.__away(true, 'visibilitychange', 'document')")
+        pg.wait_for_timeout(200)
+    elif do == "show":
+        pg.evaluate("window.__away(false, 'visibilitychange', 'document')")
+        pg.evaluate("window.__away(false, 'pageshow', 'window')")
+        pg.wait_for_timeout(300)
+    elif do == "tap-idle":
+        box = pg.locator(".fw-status").bounding_box() or {"x": 4, "y": 4, "width": 1, "height": 1}
+        pg.mouse.click(box["x"] + box["width"] - 8, box["y"] + box["height"] / 2)
+        pg.wait_for_timeout(300)
+    elif do in ("voice-on", "voice-off"):
+        want = "true" if do == "voice-on" else "false"
+        pg.locator(".zr-pit-knob").focus()
+        pg.keyboard.press("Enter")
+        pg.wait_for_selector(".zr-pit[role=dialog] .fw-voice")
+        if pg.locator(".fw-voice").get_attribute("aria-pressed") != want:
+            pg.locator(".fw-voice").click()
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+        pg.wait_for_timeout(300)
+    elif do == "spoken":
+        until(pg, "window.__audioSpy.writes.length >= %d" % len(item["writes"]), timeout=20000)
+    elif do == "drained":
+        until(pg, "window.__audioSpy.writes.length >= %d" % len(item["writes"]), timeout=60000)
+    else:
+        raise AssertionError("unknown step " + do)
+    return True
+
+
+def options(p, setup):
     w, h = setup["viewport"]
     if setup["engine"] == "webkit":
-        browser = p.webkit.launch()
         args = dict(p.devices[setup["device"]])
         args["viewport"] = {"width": w, "height": h}
         args["screen"] = {"width": w, "height": h}
+        return args
+    return {"viewport": {"width": w, "height": h}, "device_scale_factor": setup.get("scale", 1), "is_mobile": setup["touch"], "has_touch": setup["touch"]}
+
+
+def run(p, setup):
+    name = setup["name"]
+    if setup["engine"] == "webkit":
+        browser = p.webkit.launch()
     else:
         browser = p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
-        args = {"viewport": {"width": w, "height": h}, "device_scale_factor": setup.get("scale", 1), "is_mobile": setup["touch"], "has_touch": setup["touch"]}
-    ctx = browser.new_context(**args)
-    ctx.set_default_timeout(HANG_MS)
-    ctx.add_init_script(SPY)
-    ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
-    pg = ctx.new_page()
-    errors = []
-    pg.on("pageerror", lambda x: errors.append(str(x)))
-    d = Door(bundle, 12)
-    doors.append(d)
-    for step in fixture["steps"]:
-        if step.get("speaks", setup["speaks"]) != setup["speaks"]:
+    pages = Pages(browser)
+    for row in fixture["rows"]:
+        if row.get("speaks", setup["speaks"]) != setup["speaks"]:
             continue
-        do = step["do"]
-        if do == "load":
-            pg.goto(d.url + "#/gluck/" + MAIN)
-            until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
-            until(pg, "!!document.querySelector('.nodi-prose[data-settled]')")
-            pg.wait_for_timeout(300)
-        elif do == "send":
-            last = turns(pg)
-            sent = len(d.state()["sent"])
-            draft(pg, step["text"])
-            pg.locator(".zr-send").click()
-            until(pg, "document.querySelectorAll('.nodi-turn').length > 0 && Math.max(...[...document.querySelectorAll('.nodi-turn')].map(t => Number(t.dataset.turn))) > %d" % last)
-            check(len(d.state()["sent"]) == sent + 1, "%s: %s: the door took the message" % (name, step["text"]))
-        elif do == "away":
-            for on, kind, target in ((True, "visibilitychange", "document"), (False, "visibilitychange", "document"), (True, "pagehide", "window"), (False, "pageshow", "window")):
-                pg.evaluate("([on, kind, target]) => window.__away(on, kind, target)", [on, kind, target])
-                pg.wait_for_timeout(100)
-        elif do == "hide":
-            pg.evaluate("window.__away(true, 'visibilitychange', 'document')")
-            pg.wait_for_timeout(200)
-        elif do == "show":
-            pg.evaluate("window.__away(false, 'visibilitychange', 'document')")
-            pg.evaluate("window.__away(false, 'pageshow', 'window')")
-            pg.wait_for_timeout(300)
-        elif do == "tap-idle":
-            box = pg.locator(".fw-status").bounding_box() or {"x": 4, "y": 4, "width": 1, "height": 1}
-            pg.mouse.click(box["x"] + box["width"] - 8, box["y"] + box["height"] / 2)
-            pg.wait_for_timeout(300)
-        elif do in ("voice-on", "voice-off"):
-            want = "true" if do == "voice-on" else "false"
-            pg.locator(".zr-pit-knob").focus()
-            pg.keyboard.press("Enter")
-            pg.wait_for_selector(".zr-pit[role=dialog] .fw-voice")
-            if pg.locator(".fw-voice").get_attribute("aria-pressed") != want:
-                pg.locator(".fw-voice").click()
-            pg.keyboard.press("Escape")
-            pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
-            pg.wait_for_timeout(300)
-        elif do == "spoken":
-            n = len(step["writes"])
-            until(pg, "window.__audioSpy.writes.length >= %d" % n, timeout=20000)
-        elif do == "drained":
-            n = len(step["writes"])
-            until(pg, "window.__audioSpy.writes.length >= %d" % n, timeout=60000)
-        else:
-            raise AssertionError("unknown step " + do)
-        spy = pg.evaluate("window.__audioSpy")
-        if "writes" in step:
-            check(spy["writes"] == step["writes"], "%s: after %s the session writes are %s (%s)" % (name, do, step["writes"], spy["writes"]))
-        for k, n in step.get("media", {}).items():
-            check(spy[k] == n, "%s: after %s %s is %d (%d)" % (name, do, k, n, spy[k]))
-    check(not errors, "%s: no page errors %s" % (name, errors))
+        label = "%s: %s" % (name, row["name"])
+        pg = pages.page(setup["engine"], options(p, setup), (SPY, FAKE_VISUAL_VIEWPORT))
+        errors = []
+        pg.on("pageerror", lambda x: errors.append(str(x)))
+        d = Door(bundle, 12)
+        doors.append(d)
+        pg.goto(d.url + "#/gluck/" + MAIN)
+        until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+        until(pg, "!!document.querySelector('.nodi-prose[data-settled]')")
+        pg.wait_for_timeout(300)
+        for item in row["steps"]:
+            if item.get("speaks", setup["speaks"]) != setup["speaks"]:
+                continue
+            do = item["do"]
+            check(step(pg, d, do, item), "%s: %s finished" % (label, do))
+            spy = pg.evaluate("window.__audioSpy")
+            if "writes" in item:
+                check(spy["writes"] == item["writes"], "%s: after %s the session writes are %s (%s)" % (label, do, item["writes"], spy["writes"]))
+            for k, n in item.get("media", {}).items():
+                check(spy[k] == n, "%s: after %s %s is %d (%d)" % (label, do, k, n, spy[k]))
+        audio = pg.evaluate("window.__leakNow ? window.__leakNow().audio : 0")
+        try:
+            got = pages.retire(pg, audio=row.get("audio", 0))
+            check(True, "%s: retired clean %s" % (label, got["live"]))
+        except AssertionError as e:
+            check(False, "%s: %s (open AudioContexts %d)" % (label, e, audio))
+        check(not errors, "%s: no page errors %s" % (label, errors))
+        d.stop()
+        doors.remove(d)
+    pages.close()
     browser.close()
 
 

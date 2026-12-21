@@ -227,7 +227,7 @@
     }
   ],
   "browser": {
-    "about": "test/audio-session.test.py: the real fig web shell on the mock door (test/figchat-server.js), once per setup, with the same spy installed by an init script. Steps run in order on one page; after each, writes is the whole list of type writes since load and media the counts since load. send waits for the reply turn; spoken waits until the reply's live speech has claimed playback; drained waits until the clip has ended. A step without writes is not checked (a voiced send races its own speech). speaks true runs a step only where the setup speaks, false only where it does not, absent everywhere: headless WebKit here never runs the AudioContext, so live speech there is for the phone (the same reason msg-tap reads aloud only in Chromium).",
+    "about": "test/audio-session.test.py: the real fig web shell on the mock door (test/figchat-server.js) with the same spy as an init script. Each row is its own page from figchat_kit's Pages (with FIGCHAT_PAGE_REUSE=1 one page per profile, reset between rows), loads fig, runs its steps, and is retired through the kit's leak check. After each step writes is the whole list of type writes since load and media the counts since load; a step without writes is not checked (a voiced send races its own speech). Steps: send (type a message and wait for its reply turn), away (hidden, visible, pagehide, pageshow), hide, show, tap-idle, voice-on, voice-off, spoken (wait until the reply's live speech has claimed playback), drained (wait until it has played out). speaks: true runs a row only where the setup speaks, false only where it does not, absent everywhere: headless WebKit here never runs the AudioContext, so live speech there is for the phone. audio: the AudioContexts the row leaves open (voce keeps one for the page's life once Voice is on); the kit checks exactly that count and that no source node, media or audio session claim is left.",
     "setups": [
       {
         "name": "webkit phone",
@@ -251,150 +251,162 @@
         "speaks": true
       }
     ],
-    "steps": [
+    "rows": [
       {
-        "do": "load",
-        "writes": [],
-        "media": {
-          "contexts": 0,
-          "elements": 0,
-          "mics": 0
-        }
+        "name": "open, a typed send, an app switch and an idle tap claim nothing and make no media",
+        "steps": [
+          {
+            "do": "send",
+            "text": "please run the tests",
+            "writes": [],
+            "media": {
+              "contexts": 0,
+              "elements": 0,
+              "mics": 0
+            }
+          },
+          {
+            "do": "away",
+            "writes": [],
+            "media": {
+              "contexts": 0,
+              "elements": 0,
+              "mics": 0
+            }
+          },
+          {
+            "do": "tap-idle",
+            "writes": [],
+            "media": {
+              "contexts": 0,
+              "elements": 0,
+              "mics": 0
+            }
+          }
+        ]
       },
       {
-        "do": "send",
-        "text": "please run the tests",
-        "writes": [],
-        "media": {
-          "contexts": 0,
-          "elements": 0,
-          "mics": 0
-        }
-      },
-      {
-        "do": "away",
-        "writes": [],
-        "media": {
-          "contexts": 0,
-          "elements": 0,
-          "mics": 0
-        }
-      },
-      {
-        "do": "tap-idle",
-        "writes": [],
-        "media": {
-          "contexts": 0,
-          "elements": 0,
-          "mics": 0
-        }
-      },
-      {
-        "do": "voice-on",
-        "writes": [],
-        "media": {
-          "elements": 0,
-          "mics": 0
-        }
-      },
-      {
-        "do": "send",
-        "text": "a quiet [plain] note",
-        "writes": [],
-        "media": {
-          "elements": 0,
-          "mics": 0
-        },
-        "speaks": false
-      },
-      {
-        "do": "send",
-        "text": "just a [plain] hello",
-        "media": {
-          "mics": 0
-        },
-        "speaks": true
-      },
-      {
-        "do": "spoken",
-        "writes": [
-          "playback"
+        "name": "Voice on, a send, an app switch and Voice off claim nothing and make no audio element",
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": [],
+            "media": {
+              "elements": 0,
+              "mics": 0
+            }
+          },
+          {
+            "do": "send",
+            "text": "a quiet [plain] note",
+            "writes": [],
+            "media": {
+              "elements": 0,
+              "mics": 0
+            },
+            "speaks": false
+          },
+          {
+            "do": "hide",
+            "writes": []
+          },
+          {
+            "do": "show",
+            "writes": []
+          },
+          {
+            "do": "voice-off",
+            "writes": [],
+            "media": {
+              "elements": 0,
+              "mics": 0
+            }
+          }
         ],
-        "speaks": true
+        "audio": 1
       },
       {
-        "do": "drained",
-        "writes": [
-          "playback",
-          "auto"
+        "name": "a spoken reply claims playback and gives it back when it has played",
+        "speaks": true,
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": []
+          },
+          {
+            "do": "send",
+            "text": "just a [plain] hello",
+            "media": {
+              "mics": 0
+            }
+          },
+          {
+            "do": "spoken",
+            "writes": [
+              "playback"
+            ]
+          },
+          {
+            "do": "drained",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "voice-off",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          }
         ],
-        "speaks": true
+        "audio": 1
       },
       {
-        "do": "send",
-        "text": "and a [plain] goodbye",
-        "speaks": true
-      },
-      {
-        "do": "spoken",
-        "writes": [
-          "playback",
-          "auto",
-          "playback"
+        "name": "hidden mid-speech gives playback back, and waking and Voice off claim nothing",
+        "speaks": true,
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": []
+          },
+          {
+            "do": "send",
+            "text": "and a [plain] goodbye"
+          },
+          {
+            "do": "spoken",
+            "writes": [
+              "playback"
+            ]
+          },
+          {
+            "do": "hide",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "show",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "voice-off",
+            "writes": [
+              "playback",
+              "auto"
+            ],
+            "media": {
+              "mics": 0
+            }
+          }
         ],
-        "speaks": true
-      },
-      {
-        "do": "hide",
-        "writes": [
-          "playback",
-          "auto",
-          "playback",
-          "auto"
-        ],
-        "speaks": true
-      },
-      {
-        "do": "show",
-        "writes": [
-          "playback",
-          "auto",
-          "playback",
-          "auto"
-        ],
-        "speaks": true
-      },
-      {
-        "do": "voice-off",
-        "writes": [
-          "playback",
-          "auto",
-          "playback",
-          "auto"
-        ],
-        "media": {
-          "mics": 0
-        },
-        "speaks": true
-      },
-      {
-        "do": "hide",
-        "writes": [],
-        "speaks": false
-      },
-      {
-        "do": "show",
-        "writes": [],
-        "speaks": false
-      },
-      {
-        "do": "voice-off",
-        "writes": [],
-        "media": {
-          "elements": 0,
-          "mics": 0
-        },
-        "speaks": false
+        "audio": 1
       }
     ]
   },
