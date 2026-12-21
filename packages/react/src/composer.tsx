@@ -126,6 +126,8 @@ export function Composer(props: ComposerProps) {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const box = input.current;
+    const keep = () => clearTimeout(timer);
     const off = onKeyboard((open) => {
       clearTimeout(timer);
       if (open) return;
@@ -133,8 +135,10 @@ export function Composer(props: ComposerProps) {
         if (document.activeElement === input.current) input.current?.blur();
       }, KEYBOARD_CLOSE_SETTLE_MS);
     });
+    box?.addEventListener("focus", keep);
     return () => {
       clearTimeout(timer);
+      box?.removeEventListener("focus", keep);
       off();
     };
   }, []);

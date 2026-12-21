@@ -1,16 +1,62 @@
 {
   "phone": { "portrait": [390, 844], "landscape": [844, 390] },
   "settle_ms": 1300,
+  "soon_ms": 200,
+  "late_ms": 1500,
+  "quick_ms": 100,
+  "near_zero": 8,
+  "draft": "a draft typed before the turn",
+  "composer_reach": 40,
+  "kb": { "portrait": 336, "landscape": 199 },
   "safe": {
     "portrait": { "top": 47, "bottom": 34, "left": 0, "right": 0 },
     "landscape": { "top": 0, "bottom": 21, "left": 47, "right": 47 }
   },
+  "safe_bar_outside": {
+    "portrait": { "top": 0, "bottom": 34, "left": 0, "right": 0 },
+    "landscape": { "top": 0, "bottom": 21, "left": 47, "right": 47 }
+  },
+  "bar": 47,
   "clear": { "portrait": 18, "landscape": 7 },
+  "held_look_css": ".fw-status { position: relative; flex: none; top: auto; left: auto; right: auto; } .fw-status + .fw-body { margin-top: 0; }",
   "rows": [
-    { "name": "safari, a clean turn", "engine": "webkit", "display": "browser", "focus": null, "stale": false },
-    { "name": "safari, the turn's last event still sees the old height", "engine": "webkit", "display": "browser", "focus": null, "stale": true },
-    { "name": "safari, the composer focused through a stale turn", "engine": "webkit", "display": "browser", "focus": ".zr-input", "stale": true },
-    { "name": "home screen, a stale turn", "engine": "webkit", "display": "standalone", "focus": null, "stale": true },
-    { "name": "home screen with safe areas, a stale turn", "engine": "chromium", "display": "standalone", "focus": null, "stale": true, "safe": true }
-  ]
+    { "name": "safari, a clean turn", "engine": "webkit", "display": "browser", "focus": null },
+    { "name": "safari, the turn's last event still sees the old height", "engine": "webkit", "display": "browser", "focus": null, "vv": "stale" },
+    { "name": "safari, the composer focused through a stale turn", "engine": "webkit", "display": "browser", "focus": ".zr-input", "vv": "stale" },
+    { "name": "home screen, a stale turn", "engine": "webkit", "display": "standalone", "focus": null, "vv": "stale" },
+    { "name": "home screen with safe areas, a stale turn", "engine": "chromium", "display": "standalone", "focus": null, "vv": "stale", "safe": true }
+  ],
+  "matrix": {
+    "engines": ["webkit", "chromium"],
+    "looks": ["dev", "held"],
+    "models": [
+      { "name": "stale reading, settles soon", "vv": "stale" },
+      { "name": "zero reading during the turn", "vv": "zero" },
+      { "name": "near-zero reading during the turn", "vv": "near" },
+      { "name": "stale reading, settles after the window", "vv": "stale", "release": "late" },
+      { "name": "zero reading, settles after the window", "vv": "zero", "release": "late" },
+      { "name": "stale reading stuck until the next event", "vv": "stale", "release": "stuck" },
+      { "name": "zero reading stuck until the next event", "vv": "zero", "release": "stuck" },
+      { "name": "keyboard up, innerHeight stale from the old orientation", "kb": true, "focus": ".zr-input", "inner": true },
+      { "name": "keyboard up, innerHeight stuck from the old orientation", "kb": true, "focus": ".zr-input", "inner": true, "release": "stuck" },
+      { "name": "keyboard up, stale reading", "kb": true, "focus": ".zr-input", "vv": "stale" },
+      { "name": "keyboard up, zero reading during the turn", "kb": true, "focus": ".zr-input", "vv": "zero" },
+      { "name": "keyboard up, zero reading stuck past the window", "kb": true, "focus": ".zr-input", "vv": "zero", "release": "stuck", "lets_go": true },
+      { "name": "keyboard up, near-zero reading stuck past the window", "kb": true, "focus": ".zr-input", "vv": "near", "release": "stuck", "lets_go": true },
+      { "name": "keyboard up, stale reading stuck through the turn", "kb": true, "focus": ".zr-input", "vv": "stale", "release": "stuck", "lets_go": true },
+      { "name": "keyboard up, stale reading and innerHeight stuck through the turn", "kb": true, "focus": ".zr-input", "vv": "stale", "inner": true, "release": "stuck", "lets_go": true },
+      { "name": "case (a): keyboard up, zero reading stuck past the window, a tap back in and typing hold, a valid reading recovers", "kb": true, "focus": ".zr-input", "vv": "zero", "release": "stuck", "lets_go": true, "path": ["landscape", { "do": "refocus", "type": " and more", "hold_ms": 3000 }, { "do": "recover" }] },
+      { "name": "case (b): zero reading from the first focus is dismissed once, a tap back in and typing hold, a valid reading recovers", "kb": true, "focus": ".zr-input", "first": "zero", "path": [{ "do": "refocus", "type": " and more", "hold_ms": 3000 }, { "do": "recover" }, "landscape"] },
+      { "name": "case (b) with a press: the knob pressed before the dismissal settles keeps its focus", "kb": true, "focus": ".zr-input", "first": "near", "press_first": ".zr-pit-knob", "path": [{ "do": "refocus" }, { "do": "recover" }, "landscape"] },
+      { "name": "keyboard up, blur with the reading stuck and no turn", "kb": true, "focus": ".zr-input", "path": [{ "to": "portrait", "vv": "stale", "release": "stuck", "blur": true }, "landscape"] },
+      { "name": "keyboard up in landscape, blur and turn to portrait, reading stuck", "kb": true, "focus": ".zr-input", "path": ["landscape", { "to": "portrait", "vv": "stale", "release": "stuck", "blur": true }] },
+      { "name": "keyboard up in portrait, blur and turn to landscape, reading stuck", "kb": true, "focus": ".zr-input", "path": [{ "to": "landscape", "vv": "stale", "release": "stuck", "blur": true }, "portrait"] },
+      { "name": "three quick turns, stale readings", "vv": "stale", "path": ["landscape~", "portrait~", "landscape", "portrait"] },
+      { "name": "turned while hidden, stale until resume", "vv": "stale", "hidden": true },
+      { "name": "lvh lags one turn behind", "lvh": "lag" },
+      { "name": "lvh one bar too tall after the turn, status bar outside the page", "lvh": "tall", "bar": "outside" },
+      { "name": "lvh one bar too tall after the turn, page under the status bar", "lvh": "tall", "known": { "at": "portrait again", "rules": ["the shell reaches the keyboard or the bottom of the window"], "why": "app.css cannot tell this lvh from the short launch of WebKit 301108, which it corrects; no source reports it, the phone's ?diag would" } },
+      { "name": "pinched through a stale turn", "vv": "stale", "pinch": 1.5 }
+    ]
+  }
 }
