@@ -387,7 +387,8 @@ does not silence it) and `play-and-record` while hands-free records, and puts
 drops mid-reply (the reply fails), on Voice off (which stops Read aloud too),
 when the page is hidden or unloaded (read-aloud stops), on unmount, and on every
 hands-free exit. A followed reply that starts while the page is hidden is not
-played. Voice on and a send with Voice on only unlock voce's AudioContext.
+played. Voice on and a send with Voice on only unlock voce's AudioContext;
+Voice off and a hidden page suspend it again (voce.rest).
 `web/test/fixtures/audio-session-ownership.json` holds the rows, run in jsdom by
 `web/test/audio-session.test.ts` and in WebKit and Chromium by
 `test/audio-session.test.py`.

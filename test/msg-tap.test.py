@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-browser.json")))
@@ -54,7 +54,7 @@ def run(p, setup):
     name = setup["name"]
     w, h = setup["viewport"]
     if setup["engine"] == "webkit":
-        browser = p.webkit.launch()
+        browser = reusing(p.webkit.launch())
         args = dict(p.devices[setup["device"]])
         args["viewport"] = {"width": w, "height": h}
         args["screen"] = {"width": w, "height": h}

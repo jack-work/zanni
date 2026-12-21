@@ -291,24 +291,47 @@ LEAK_PROBE = """
   const live = { timeouts: new Set(), intervals: new Set(), frames: new Set(), audio: [] };
   const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
   const rf = window.requestAnimationFrame, cf = window.cancelAnimationFrame;
+  const asked = new Map();
+  const site = () => (new Error().stack || '').split('\\n').slice(2, 4).map((l) => l.trim()).join(' < ');
   window.setTimeout = function (fn, ms, ...args) {
     if (typeof fn !== 'function') return st.call(window, fn, ms, ...args);
-    const id = st.call(window, function () { live.timeouts.delete(id); return fn.apply(this, arguments); }, ms, ...args);
+    const id = st.call(window, function () { live.timeouts.delete(id); asked.delete('t' + id); return fn.apply(this, arguments); }, ms, ...args);
     live.timeouts.add(id);
+    asked.set('t' + id, site());
     return id;
   };
-  window.clearTimeout = function (id) { live.timeouts.delete(id); return ct.call(window, id); };
-  window.setInterval = function (...a) { const id = si.apply(window, a); live.intervals.add(id); return id; };
-  window.clearInterval = function (id) { live.intervals.delete(id); return ci.call(window, id); };
-  window.requestAnimationFrame = function (fn) { const id = rf.call(window, (t) => { live.frames.delete(id); fn(t); }); live.frames.add(id); return id; };
-  window.cancelAnimationFrame = function (id) { live.frames.delete(id); return cf.call(window, id); };
+  window.clearTimeout = function (id) { live.timeouts.delete(id); asked.delete('t' + id); return ct.call(window, id); };
+  window.setInterval = function (...a) { const id = si.apply(window, a); live.intervals.add(id); asked.set('i' + id, site()); return id; };
+  window.clearInterval = function (id) { live.intervals.delete(id); asked.delete('i' + id); return ci.call(window, id); };
+  window.__leakSites = () => ({ timeouts: [...live.timeouts].map((id) => asked.get('t' + id) || ''), intervals: [...live.intervals].map((id) => asked.get('i' + id) || ''), frames: [...live.frames].map((id) => asked.get(id) || '') });
+  window.requestAnimationFrame = function (fn) {
+    const id = rf.call(window, (t) => { live.frames.delete(id); asked.delete(id); fn(t); });
+    live.frames.add(id);
+    asked.set(id, (new Error().stack || '').split('\\n').slice(2, 4).map((l) => l.trim()).join(' < '));
+    return id;
+  };
+  window.cancelAnimationFrame = function (id) { live.frames.delete(id); asked.delete(id); return cf.call(window, id); };
+  window.__leakFrames = () => [...live.frames].map((id) => [id, asked.get(id) || '']);
   for (const name of ['AudioContext', 'webkitAudioContext']) {
     const Real = window[name];
     if (!Real) continue;
     window[name] = class extends Real { constructor(...a) { super(...a); live.audio.push(this); } };
   }
+  const sources = new Set();
+  const Source = window.AudioScheduledSourceNode;
+  if (Source) {
+    const start = Source.prototype.start;
+    Source.prototype.start = function (...a) {
+      sources.add(this);
+      this.addEventListener('ended', () => sources.delete(this), { once: true });
+      return start.apply(this, a);
+    };
+  }
+  window.__audioStates = () => live.audio.filter((a) => a.state !== 'closed').map((a) => a.state);
   window.__leakNow = () => ({ timeouts: live.timeouts.size, intervals: live.intervals.size, frames: live.frames.size,
     audio: live.audio.filter((a) => a.state !== 'closed').length,
+    sources: [...sources].filter((n) => n.context.state !== 'closed').length,
+    session: navigator.audioSession && navigator.audioSession.type !== 'auto' ? navigator.audioSession.type : '',
     media: [...document.querySelectorAll('audio, video')].filter((m) => !m.paused).length });
 })();
 """
@@ -328,14 +351,50 @@ FORGET = """async () => {
 }"""
 
 
+def once_per_page(pg):
+    """A reused page drops each row's listeners when it is parked and takes each init script once."""
+    on, add_init_script = pg.on, pg.add_init_script
+    pg.row_listeners = []
+    scripts = set()
+
+    def row_on(event, fn):
+        pg.row_listeners.append((event, fn))
+        return on(event, fn)
+
+    def init_once(script=None, path=None):
+        text = script if script is not None else open(path).read()
+        if text not in scripts:
+            scripts.add(text)
+            add_init_script(script=text)
+
+    pg.on = row_on
+    pg.add_init_script = init_once
+
+
+class LeakError(AssertionError):
+    def __init__(self, message, live):
+        super().__init__(message)
+        self.live = live
+
+
 class Pages:
-    """One context per device profile, a fresh page per row, and nothing carried from one row to the next."""
+    """One context per device profile, a fresh page per row, and nothing carried from one row to the next.
+
+    With FIGCHAT_PAGE_REUSE=1 a shared profile keeps one page, reset to about:blank between rows,
+    so WebKit's web process exits once, at the end, instead of at every row."""
 
     def __init__(self, browser):
         self.browser = browser
         self.contexts = {}
+        self.reuse = os.environ.get("FIGCHAT_PAGE_REUSE") == "1"
+        self.idle = {}
 
     def page(self, key, options, scripts=(), shared=True):
+        if shared and key in self.idle:
+            pg = self.idle.pop(key)
+            if options.get("viewport"):
+                pg.set_viewport_size(options["viewport"])
+            return pg
         ctx = self.contexts.get(key) if shared else None
         if ctx is None:
             ctx = self.browser.new_context(**options)
@@ -346,23 +405,209 @@ class Pages:
                 self.contexts[key] = ctx
         pg = ctx.new_page()
         pg.shared = shared
+        pg.key = key
+        if shared and self.reuse:
+            once_per_page(pg)
         return pg
 
-    def retire(self, pg):
+    def retire(self, pg, audio=None):
+        if audio is None:
+            audio = getattr(pg, "audio", 0)
         ctx = pg.context
         start = pg.evaluate("window.__leakAtStart || null")
-        live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
+        live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+        sites = pg.evaluate("window.__leakSites ? window.__leakSites() : null") if live and any(live.values()) else None
+        states = pg.evaluate("window.__audioStates ? window.__audioStates() : []") if live is not None and live["audio"] else []
+        if live is None and pg.url.startswith("http"):
+            raise LeakError("LEAK PROBE MISSING: the page has no __leakNow, so no leak could be read", {})
         ctx.clear_cookies()
         ctx.clear_permissions()
-        pg.close()
-        if not pg.shared:
-            ctx.close()
-        assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
+        if pg.shared and self.reuse:
+            pg.goto("about:blank")
+            heard = {event for event, _ in pg.row_listeners} & {"pageerror", "console"}
+            deaf = getattr(pg, "heard_errors", set()) - heard
+            for event, fn in pg.row_listeners:
+                pg.remove_listener(event, fn)
+            pg.row_listeners = []
+            pg.heard_errors = heard
+            self.idle[pg.key] = pg
+            assert not deaf, "DEAF: a reused page listened for %s on an earlier row but not on this one, so its 'no errors' would be vacuous" % sorted(deaf)
+        else:
+            pg.close()
+            if not pg.shared:
+                ctx.close()
+            assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
+        if live is not None and live["audio"] != audio:
+            raise LeakError("LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s; requested at %s" % (live["audio"], audio, live, sites), live)
+        if live is not None and any(v for k, v in live.items() if k != "audio"):
+            raise LeakError("LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s; requested at %s" % (live, sites), live)
+        assert all(state == "suspended" for state in states), "a declared AudioContext is %s at idle, not suspended: it keeps the phone's audio hardware awake" % states
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
     def close(self):
         for ctx in self.contexts.values():
             ctx.close()
+
+
+LEAKS = {
+    "a leaked setInterval": ("intervals", "() => { setInterval(() => {}, 1000); }"),
+    "a playing media element": ("media", """async () => {
+      if (!/Chrome/.test(navigator.userAgent)) {
+        const a = document.createElement('audio');
+        Object.defineProperty(a, 'paused', { get: () => false });
+        document.body.appendChild(a);
+        return 'reported playing';
+      }
+      const rate = 8000, n = rate, b = new DataView(new ArrayBuffer(44 + n));
+      const put = (o, t) => [...t].forEach((ch, k) => b.setUint8(o + k, ch.charCodeAt(0)));
+      put(0, 'RIFF'); b.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+      b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); put(36, 'data'); b.setUint32(40, n, true);
+      for (let k = 0; k < n; k++) b.setUint8(44 + k, 128);
+      const a = document.createElement('audio'); a.muted = true; a.loop = true; a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+      document.body.appendChild(a);
+      await Promise.race([a.play().catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
+      return !a.paused; }"""),
+}
+
+
+def prove_leak_check(pages, open_page, log=print):
+    """Each injected leak must make Pages.retire fail; returns the failing lines."""
+    lines = []
+    for what, (count, js) in LEAKS.items():
+        pg = open_page()
+        pg.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
+        pg.wait_for_timeout(500)
+        log("fig at idle before %s: %s" % (what, pg.evaluate("window.__leakNow()")))
+        pg.evaluate(js)
+        try:
+            pages.retire(pg)
+        except LeakError as e:
+            assert e.live.get(count, 0) >= 1, "%s was caught, but not by its own count %r: %s" % (what, count, e.live)
+            line = str(e).splitlines()[0]
+            log("leak check RED on %s (%s %d): %s" % (what, count, e.live[count], line))
+            lines.append(line)
+            continue
+        raise AssertionError("the leak check let %s through" % what)
+    return lines
+
+
+def reusing(browser):
+    """With FIGCHAT_PAGE_REUSE=1, a WebKit browser whose contexts and pages are shared per profile.
+
+    Runners keep calling new_context, new_page and close as before; a page's close (or its
+    context's) resets it through Pages.retire and parks it for the next row of the same profile.
+    Without the variable, or for another engine, the browser is returned unchanged."""
+    if os.environ.get("FIGCHAT_PAGE_REUSE") != "1" or browser.browser_type.name != "webkit":
+        return browser
+    return _Reusing(browser)
+
+
+class _Reusing:
+    def __init__(self, browser):
+        self._browser = browser
+        self._pages = Pages(browser)
+
+    def __getattr__(self, name):
+        return getattr(self._browser, name)
+
+    def new_context(self, **options):
+        return _Profile(self._pages, options)
+
+    def new_page(self, **options):
+        return _Profile(self._pages, options).new_page()
+
+    def close(self):
+        self._pages.close()
+        self._browser.close()
+
+
+class _Profile:
+    def __init__(self, pages, options):
+        self._pages = pages
+        self._options = options
+        self._scripts = []
+        self._open = []
+
+    def add_init_script(self, script=None, path=None):
+        self._scripts.append(script if script is not None else open(path).read())
+
+    def set_default_timeout(self, ms):
+        pass
+
+    def new_page(self):
+        key = json.dumps(self._options, sort_keys=True, default=str) + "\0" + "\0".join(self._scripts)
+        pg = self._pages.page(key, self._options, tuple(self._scripts))
+        if not getattr(pg, "reused_close", False):
+            pg.reused_close = True
+            pages = self._pages
+            pg.close = lambda **_: None if pg in pages.idle.values() else pages.retire(pg)
+        self._open.append(pg)
+        return pg
+
+    @property
+    def pages(self):
+        return [p for p in self._open if p not in self._pages.idle.values()]
+
+    def close(self):
+        for pg in self.pages:
+            self._pages.retire(pg)
+        self._open = []
+
+    def __getattr__(self, name):
+        if not self._open:
+            raise AttributeError("a reused profile has no context until its first new_page; %s was asked for before it" % name)
+        return getattr(self._open[-1].context, name)
+
+
+SETTLES = ("timeouts", "intervals", "frames")
+
+
+AWAY = """() => {
+  const set = (hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+  };
+  set(true); document.dispatchEvent(new Event('visibilitychange'));
+  set(false); document.dispatchEvent(new Event('visibilitychange'));
+  set(true); window.dispatchEvent(new Event('pagehide'));
+  set(false); window.dispatchEvent(new Event('pageshow'));
+  delete document.hidden; delete document.visibilityState;
+  return document.visibilityState;
+}"""
+
+
+def away(pg):
+    """Hidden, visible, pagehide, pageshow, as a phone leaves and comes back: fig flushes its telemetry; the page ends visible."""
+    state = pg.evaluate(AWAY)
+    assert state == "visible", "the page is visible again after away: %s" % state
+    pg.wait_for_timeout(100)
+
+
+def settle(pg, cap_ms=2500, every_ms=50):
+    """Waits until fig has no timer or frame live, up to cap_ms; audio and media are left to the row and retire to judge."""
+    first = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+    if first is None:
+        return {"waited_ms": 0, "drained": {}, "live": None}
+    now, waited = first, 0
+    while any(now[k] for k in SETTLES) and waited < cap_ms:
+        pg.wait_for_timeout(every_ms)
+        waited += every_ms
+        now = pg.evaluate("window.__leakNow()")
+    return {"waited_ms": waited, "drained": {k: first[k] - now[k] for k in first if isinstance(first[k], int) and first[k] > now[k]}, "live": now}
+
+
+def sample_idle_frames(pg, idle_ms=3000, every_ms=100, for_ms=2000):
+    """Lets fig idle, then samples pending animation frames: a loop shows as ever-new ids."""
+    pg.wait_for_timeout(idle_ms)
+    seen, counts, stacks = set(), [], {}
+    for _ in range(for_ms // every_ms):
+        frames = pg.evaluate("window.__leakFrames()")
+        counts.append(len(frames))
+        for fid, stack in frames:
+            seen.add(fid)
+            stacks[stack] = stacks.get(stack, 0) + 1
+        pg.wait_for_timeout(every_ms)
+    return {"pending per sample": counts, "distinct frame ids": len(seen), "requested from": stacks}

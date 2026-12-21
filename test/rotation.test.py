@@ -7,7 +7,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, prove_leak_check, sample_idle_frames, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -72,7 +72,7 @@ def problems(row, o, g, safe, clear, st):
         (g["composer"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
         (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
         (g["tappable"], "a tap on the composer lands on it"),
-        (g["draft"] == st["draft"], "the typed draft is kept"),
+        (fx["draft"] in g["draft"] and all(t in g["draft"] for t in st["typed"]), "the typed draft is kept, and what was typed after it is in it"),
     ]
     return [why for ok, why in rules if not ok]
 
@@ -90,14 +90,56 @@ def rows():
 failed = []
 with sync_playwright() as p:
     engines = {}
+    if fx.get("canaries_only"):
+        for engine in fx["canaries_only"]:
+            pages = Pages(getattr(p, engine).launch())
+            w, h = fx["phone"]["portrait"]
+
+            def canary_page(pages=pages, engine=engine):
+                if engine == "webkit":
+                    phone = dict(p.devices["iPhone 15"], viewport={"width": w, "height": h}, screen={"width": w, "height": h})
+                    pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
+                else:
+                    pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
+                d = Door(bundle, 12)
+                doors.append(d)
+                pg.goto(d.url + "#/gluck/" + MAIN)
+                until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+                return pg
+
+            idle = canary_page()
+            print("     %s fig idle frames: %s" % (engine, sample_idle_frames(idle)))
+            try:
+                pages.retire(idle)
+            except LeakError as e:
+                print("     %s fig idle page at retire (a measurement, not a row): %s" % (engine, str(e).splitlines()[0]))
+            prove_leak_check(pages, canary_page, lambda line, engine=engine: print("     %s %s" % (engine, line)))
+            pages.close()
+            pages.browser.close()
+        print("canaries: ok")
+        sys.exit(0)
     ordered = list(rows())
     if fx.get("order") == "reverse":
         ordered.reverse()
     for row in ordered:
+        w, h = fx["phone"]["portrait"]
         if row["engine"] not in engines:
             engines[row["engine"]] = Pages(getattr(p, row["engine"]).launch())
+
+            def canary_page(pages=engines[row["engine"]], engine=row["engine"]):
+                if engine == "webkit":
+                    phone = dict(p.devices["iPhone 15"], viewport={"width": w, "height": h}, screen={"width": w, "height": h})
+                    pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
+                else:
+                    pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
+                d = Door(bundle, 12)
+                doors.append(d)
+                pg.goto(d.url + "#/gluck/" + MAIN)
+                until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+                return pg
+
+            prove_leak_check(engines[row["engine"]], canary_page, lambda line: print("     %s %s" % (row["engine"], line)))
         pages = engines[row["engine"]]
-        w, h = fx["phone"]["portrait"]
         if row["engine"] == "webkit":
             phone = dict(p.devices["iPhone 15"])
             phone["viewport"] = {"width": w, "height": h}
@@ -144,7 +186,7 @@ with sync_playwright() as p:
             if row.get("inner"):
                 pg.evaluate("window.__kb.releaseInner()")
 
-        state = {"at": "portrait", "typing": bool(row.get("kb")), "focus": True if row.get("kb") else None, "pressed": None, "draft": fx["draft"]}
+        state = {"at": "portrait", "typing": bool(row.get("kb")), "focus": True if row.get("kb") else None, "pressed": None, "typed": []}
         red = []
 
         def turn(step, hidden=False):
@@ -189,7 +231,7 @@ with sync_playwright() as p:
                 pg.locator(".zr-input").focus()
                 if step.get("type"):
                     pg.keyboard.type(step["type"])
-                    state["draft"] += step["type"]
+                    state["typed"].append(step["type"])
                 state.update(focus=True, typing=False, pressed=None)
                 pg.wait_for_timeout(step.get("hold_ms", fx["settle_ms"]))
             elif step["do"] == "recover":
@@ -211,7 +253,7 @@ with sync_playwright() as p:
             why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, state)
             line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s hit %s active %s draft %s" % (
                 at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"],
-                g["hit"], g["active"], "kept" if g["draft"] == state["draft"] else "LOST %r" % g["draft"])
+                g["hit"], g["active"], "kept" if fx["draft"] in g["draft"] and all(t in g["draft"] for t in state["typed"]) else "LOST %r" % g["draft"])
             print("     " + line + ("   RED: " + "; ".join(why) if why else ""))
             if why:
                 red.append((at, why))

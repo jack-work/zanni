@@ -25,7 +25,10 @@ export const voiceAtom = atom(false);
 export const toggleVoiceAtom = atom(null, (get, set) => {
   const on = !get(voiceAtom);
   if (on) voce.unlock(window);
-  else get(audioSessionAtom).release();
+  else {
+    get(audioSessionAtom).release();
+    voce.rest(window);
+  }
   set(voiceAtom, on);
 });
 
