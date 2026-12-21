@@ -327,6 +327,7 @@ LEAK_PROBE = """
       return start.apply(this, a);
     };
   }
+  window.__audioStates = () => live.audio.filter((a) => a.state !== 'closed').map((a) => a.state);
   window.__leakNow = () => ({ timeouts: live.timeouts.size, intervals: live.intervals.size, frames: live.frames.size,
     audio: live.audio.filter((a) => a.state !== 'closed').length,
     sources: [...sources].filter((n) => n.context.state !== 'closed').length,
@@ -417,6 +418,7 @@ class Pages:
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
         live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
         sites = pg.evaluate("window.__leakSites ? window.__leakSites() : null") if live and any(live.values()) else None
+        states = pg.evaluate("window.__audioStates ? window.__audioStates() : []") if live is not None and live["audio"] else []
         if live is None and pg.url.startswith("http"):
             raise LeakError("LEAK PROBE MISSING: the page has no __leakNow, so no leak could be read", {})
         ctx.clear_cookies()
@@ -441,6 +443,7 @@ class Pages:
             raise LeakError("LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s; requested at %s" % (live["audio"], audio, live, sites), live)
         if live is not None and any(v for k, v in live.items() if k != "audio"):
             raise LeakError("LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s; requested at %s" % (live, sites), live)
+        assert all(state == "suspended" for state in states), "a declared AudioContext is %s at idle, not suspended: it keeps the phone's audio hardware awake" % states
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
@@ -560,6 +563,27 @@ class _Profile:
 
 
 SETTLES = ("timeouts", "intervals", "frames")
+
+
+AWAY = """() => {
+  const set = (hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+  };
+  set(true); document.dispatchEvent(new Event('visibilitychange'));
+  set(false); document.dispatchEvent(new Event('visibilitychange'));
+  set(true); window.dispatchEvent(new Event('pagehide'));
+  set(false); window.dispatchEvent(new Event('pageshow'));
+  delete document.hidden; delete document.visibilityState;
+  return document.visibilityState;
+}"""
+
+
+def away(pg):
+    """Hidden, visible, pagehide, pageshow, as a phone leaves and comes back: fig flushes its telemetry; the page ends visible."""
+    state = pg.evaluate(AWAY)
+    assert state == "visible", "the page is visible again after away: %s" % state
+    pg.wait_for_timeout(100)
 
 
 def settle(pg, cap_ms=2500, every_ms=50):
