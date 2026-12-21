@@ -510,7 +510,10 @@ def end_row(pages, pg, audio=0):
         posts = away(pg)
         quiet = settle(pg)
         print("     end of row: away requested %s; settled after %d ms, drained %s" % (posts, quiet["waited_ms"], quiet["drained"]), flush=True)
-    return pages.retire(pg, audio=audio)
+    try:
+        return pages.retire(pg, audio=audio)
+    finally:
+        print("     retired %s" % time.strftime("%H:%M:%S"), flush=True)
 
 
 class _Reusing:
