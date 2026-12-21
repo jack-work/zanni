@@ -1,16 +1,45 @@
 {
   "phone": { "portrait": [390, 844], "landscape": [844, 390] },
   "settle_ms": 1300,
+  "soon_ms": 200,
+  "late_ms": 1500,
+  "quick_ms": 100,
+  "near_zero": 8,
+  "composer_reach": 40,
+  "kb": { "portrait": 336, "landscape": 199 },
   "safe": {
     "portrait": { "top": 47, "bottom": 34, "left": 0, "right": 0 },
     "landscape": { "top": 0, "bottom": 21, "left": 47, "right": 47 }
   },
+  "safe_bar_outside": {
+    "portrait": { "top": 0, "bottom": 34, "left": 0, "right": 0 },
+    "landscape": { "top": 0, "bottom": 21, "left": 47, "right": 47 }
+  },
+  "bar": 47,
   "clear": { "portrait": 18, "landscape": 7 },
+  "held_look_css": ".fw-status { position: relative; flex: none; top: auto; left: auto; right: auto; } .fw-status + .fw-body { margin-top: 0; }",
   "rows": [
-    { "name": "safari, a clean turn", "engine": "webkit", "display": "browser", "focus": null, "stale": false },
-    { "name": "safari, the turn's last event still sees the old height", "engine": "webkit", "display": "browser", "focus": null, "stale": true },
-    { "name": "safari, the composer focused through a stale turn", "engine": "webkit", "display": "browser", "focus": ".zr-input", "stale": true },
-    { "name": "home screen, a stale turn", "engine": "webkit", "display": "standalone", "focus": null, "stale": true },
-    { "name": "home screen with safe areas, a stale turn", "engine": "chromium", "display": "standalone", "focus": null, "stale": true, "safe": true }
-  ]
+    { "name": "safari, a clean turn", "engine": "webkit", "display": "browser", "focus": null },
+    { "name": "safari, the turn's last event still sees the old height", "engine": "webkit", "display": "browser", "focus": null, "vv": "stale" },
+    { "name": "safari, the composer focused through a stale turn", "engine": "webkit", "display": "browser", "focus": ".zr-input", "vv": "stale" },
+    { "name": "home screen, a stale turn", "engine": "webkit", "display": "standalone", "focus": null, "vv": "stale" },
+    { "name": "home screen with safe areas, a stale turn", "engine": "chromium", "display": "standalone", "focus": null, "vv": "stale", "safe": true }
+  ],
+  "matrix": {
+    "engines": ["webkit", "chromium"],
+    "looks": ["dev", "held"],
+    "models": [
+      { "name": "stale reading, settles soon", "vv": "stale" },
+      { "name": "zero reading during the turn", "vv": "zero" },
+      { "name": "near-zero reading during the turn", "vv": "near" },
+      { "name": "keyboard up, innerHeight stale from the old orientation", "kb": true, "focus": ".zr-input", "inner": true },
+      { "name": "keyboard up, stale reading", "kb": true, "focus": ".zr-input", "vv": "stale" },
+      { "name": "keyboard up, zero reading during the turn", "kb": true, "focus": ".zr-input", "vv": "zero" },
+      { "name": "three quick turns, stale readings", "vv": "stale", "path": ["landscape~", "portrait~", "landscape", "portrait"] },
+      { "name": "lvh lags one turn behind", "lvh": "lag" },
+      { "name": "lvh one bar too tall after the turn, status bar outside the page", "lvh": "tall", "bar": "outside" },
+      { "name": "lvh one bar too tall after the turn, page under the status bar", "lvh": "tall", "known": "app.css cannot tell this lvh from the short launch of WebKit 301108, which it corrects; no source reports it, the phone's ?diag would" },
+      { "name": "pinched through a stale turn", "vv": "stale", "pinch": 1.5 }
+    ]
+  }
 }

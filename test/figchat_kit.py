@@ -13,10 +13,13 @@ STORE = "fixture"
 FAKE_VISUAL_VIEWPORT = """
 (() => {
   const target = new EventTarget();
-  const state = { kb: 0, top: 0, scale: 1, auto: null, held: null };
+  const state = { kb: 0, top: 0, scale: 1, auto: null, held: null, inner: null, hidden: false };
+  const innerOf = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+  const layout = () => innerOf.get.call(window);
+  let innerFaked = false, hiddenFaked = false;
   const vv = {
     get width() { return innerWidth; },
-    get height() { return state.held !== null ? state.held : state.scale === 1 ? innerHeight - state.kb : innerHeight / state.scale; },
+    get height() { return state.held !== null ? state.held : state.scale === 1 ? layout() - state.kb : layout() / state.scale; },
     get offsetTop() { return state.top; },
     offsetLeft: 0, pageLeft: 0,
     get pageTop() { return state.top + scrollY; },
@@ -36,7 +39,28 @@ FAKE_VISUAL_VIEWPORT = """
     pinch(scale) { state.scale = scale; emit(); },
     follow(kb, top) { state.auto = { kb, top: top || 0 }; },
     hold() { state.held = vv.height; },
+    holdAt(h) { state.held = h; },
     release() { state.held = null; },
+    holdInner() {
+      if (!innerFaked) { innerFaked = true; Object.defineProperty(window, 'innerHeight', { get() { return state.inner !== null ? state.inner : layout(); }, configurable: true }); }
+      state.inner = layout();
+    },
+    releaseInner() { state.inner = null; },
+    hide() {
+      if (!hiddenFaked) {
+        hiddenFaked = true;
+        Object.defineProperty(document, 'visibilityState', { get() { return state.hidden ? 'hidden' : 'visible'; }, configurable: true });
+        Object.defineProperty(document, 'hidden', { get() { return state.hidden; }, configurable: true });
+      }
+      state.hidden = true;
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      document.dispatchEvent(new Event('visibilitychange'));
+    },
+    show() {
+      state.hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    },
   };
   document.addEventListener('focusin', (e) => { if (state.auto && typable(e.target)) setTimeout(() => window.__kb.open(state.auto.kb, state.auto.top), 30); });
   document.addEventListener('focusout', () => { if (state.auto) setTimeout(() => { if (!typable(document.activeElement)) window.__kb.close(); }, 30); });

@@ -1,3 +1,4 @@
+import atexit
 import json
 import os
 import sys
@@ -11,39 +12,76 @@ bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
 
 doors = []
-import atexit
 atexit.register(lambda: [d.stop() for d in doors])
 
 STANDALONE = """() => { const inner = [];
   for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) if (rule instanceof CSSMediaRule && rule.conditionText.includes('display-mode: standalone')) for (const r of rule.cssRules) inner.push(r.cssText);
   const s = new CSSStyleSheet(); s.replaceSync(inner.join('\\n')); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return inner.length; }"""
 
+HELD_LOOK = """(css) => {
+  const m = document.createElement('meta'); m.name = 'apple-mobile-web-app-status-bar-style'; m.content = 'black-translucent'; document.head.appendChild(m);
+  const s = new CSSStyleSheet(); s.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s];
+  return getComputedStyle(document.querySelector('.fw-status')).position; }"""
+
+OVERRIDABLE = """() => {
+  const pat = /env\\(safe-area-inset-(top|right|bottom|left)((?:,[^()]*)?)\\)|100lvh/g;
+  const sub = (t) => t.replace(pat, (m, side, fb) => side ? 'var(--t-safe-' + side + ', env(safe-area-inset-' + side + (fb || '') + '))' : 'var(--t-lvh, 100lvh)');
+  let done = 0, lost = [];
+  const walk = (host) => { const list = host.cssRules; for (let i = 0; i < list.length; i++) { const r = list[i];
+    if (!(r instanceof CSSStyleRule) && r.cssRules) { walk(r); continue; }
+    if (!(r instanceof CSSStyleRule)) continue;
+    const text = r.cssText; pat.lastIndex = 0; if (!pat.test(text)) continue; pat.lastIndex = 0;
+    host.deleteRule(i); try { host.insertRule(sub(text), i); done++; } catch (e) { host.insertRule(text, i); lost.push(text.slice(0, 60)); } } };
+  for (const s of [...document.styleSheets, ...document.adoptedStyleSheets]) { try { walk(s); } catch (e) { if (!String(e).includes('SecurityError')) throw e; } }
+  return { done, lost }; }"""
+
 GEO = """() => {
   const r = (s) => { const n = document.querySelector(s); if (!n) return null; const b = n.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
   const input = document.querySelector('.zr-input').getBoundingClientRect();
   const hit = document.elementFromPoint(input.left + input.width / 2, input.top + input.height / 2);
-  return { wide: innerWidth, view: innerHeight, shell: r('.zr-shell'), status: r('.fw-status'), glyph: r('.fw-status-glyph'), input: r('.zr-input'),
+  const root = getComputedStyle(document.documentElement);
+  return { shell: r('.zr-shell'), status: r('.fw-status'), glyph: r('.fw-status-glyph'), input: r('.zr-input'),
     tappable: !!hit && (hit === document.querySelector('.zr-input') || document.querySelector('.zr-input').contains(hit)),
     scroll: [scrollX, scrollY, document.documentElement.scrollTop, document.body.scrollTop],
-    keyboard: document.documentElement.hasAttribute('data-keyboard') };
+    keyboard: document.documentElement.hasAttribute('data-keyboard'),
+    vvh: root.getPropertyValue('--zr-vv-h').trim() || '-', kb: root.getPropertyValue('--zr-kb').trim() || '-',
+    body: Math.round(document.body.getBoundingClientRect().height) };
 }"""
 
 
-def check(row, at, g, safe, clear):
-    where = "%s, %s" % (row["name"], at)
-    assert abs(g["shell"]["b"] - g["view"]) <= 1, "%s: the shell reaches the bottom of the window: %s" % (where, g)
-    assert g["scroll"] == [0, 0, 0, 0], "%s: the page itself is not scrolled: %s" % (where, g)
-    assert not g["keyboard"], "%s: no keyboard is open, so none is counted: %s" % (where, g)
-    assert g["status"]["t"] == 0, "%s: the top bar starts at the top edge: %s" % (where, g)
-    assert g["glyph"]["t"] >= safe["top"], "%s: the top bar's row starts below the status bar: %s" % (where, g)
-    assert g["input"]["t"] >= 0 and g["input"]["b"] <= g["view"] - clear, "%s: the composer is whole on screen, clear of the home indicator: %s" % (where, g)
-    assert g["input"]["l"] >= safe["left"] and g["input"]["r"] <= g["wide"] - safe["right"], "%s: and clear of the notch: %s" % (where, g)
-    assert g["tappable"], "%s: a tap on the composer lands on it: %s" % (where, g)
+def problems(row, o, g, safe, clear, typing):
+    w, h = fx["phone"][o]
+    kb = fx["kb"][o] if typing else 0
+    floor = h - kb - (0 if typing else clear)
+    rules = [
+        (g["shell"]["b"] >= h - kb - 1 if typing else abs(g["shell"]["b"] - h) <= 1, "the shell reaches the keyboard or the bottom of the window"),
+        (g["scroll"] == [0, 0, 0, 0], "the page itself is not scrolled"),
+        (g["keyboard"] == typing, "a keyboard is counted only while one is up"),
+        (g["status"]["t"] == 0, "the top bar starts at the top edge"),
+        (g["glyph"]["t"] >= safe["top"], "the top bar's row starts below the status bar"),
+        (g["input"]["t"] >= g["status"]["b"], "the composer sits below the top bar"),
+        (g["input"]["b"] <= floor, "the composer is whole, clear of the home indicator or the keyboard"),
+        (g["input"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
+        (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
+        (g["tappable"], "a tap on the composer lands on it"),
+    ]
+    return [why for ok, why in rules if not ok]
 
 
+def rows():
+    for row in fx["rows"]:
+        yield dict(row, look="dev")
+    m = fx["matrix"]
+    for model in m["models"]:
+        for look in m["looks"]:
+            for engine in m["engines"]:
+                yield dict(model, engine=engine, look=look, display="standalone", safe=True, name="%s, %s look, %s" % (model["name"], look, engine))
+
+
+failed = []
 with sync_playwright() as p:
     engines = {}
-    for row in fx["rows"]:
+    for row in rows():
         if row["engine"] not in engines:
             engines[row["engine"]] = getattr(p, row["engine"]).launch()
         b = engines[row["engine"]]
@@ -66,34 +104,121 @@ with sync_playwright() as p:
         until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
         if row["display"] == "standalone":
             assert pg.evaluate(STANDALONE) >= 2, "%s: the home screen rules apply" % row["name"]
-        cdp = ctx.new_cdp_session(pg) if row.get("safe") else None
+        if row["look"] == "held":
+            assert pg.evaluate(HELD_LOOK, fx["held_look_css"]) == "relative", "%s: the held look's top bar is in the shell's flow" % row["name"]
+        cdp = ctx.new_cdp_session(pg) if row.get("safe") and row["engine"] == "chromium" else None
+        drawn = row.get("safe") and row["engine"] == "webkit"
+        if drawn or row.get("lvh"):
+            o = pg.evaluate(OVERRIDABLE)
+            assert o["done"] > 0 and not o["lost"], "%s: the safe areas and lvh are overridable: %s" % (row["name"], o)
         none = {"top": 0, "bottom": 0, "left": 0, "right": 0}
+        safe = fx["safe_bar_outside"] if row.get("bar") == "outside" else fx["safe"]
+        model = row.get("vv", "live")
+        release = row.get("release", "soon")
+        typing = bool(row.get("kb"))
+        held_at = {"stale": None, "zero": 0, "near": fx["near_zero"]}
 
-        def turn(to):
-            if row["stale"]:
-                pg.evaluate("window.__kb.hold()")
-            pg.set_viewport_size({"width": fx["phone"][to][0], "height": fx["phone"][to][1]})
+        def insets(o):
             if cdp:
-                cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": fx["safe"][to]})
-            pg.wait_for_timeout(200)
-            if row["stale"]:
+                cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": safe[o]})
+            if drawn:
+                pg.evaluate("(s) => { for (const k in s) document.documentElement.style.setProperty('--t-safe-' + k, s[k] + 'px'); }", safe[o])
+
+        def lvh(was, to):
+            mode = row.get("lvh")
+            if not mode:
+                return
+            px = fx["phone"][was][1] if mode == "lag" else fx["phone"][to][1] + fx["bar"]
+            pg.evaluate("(px) => document.documentElement.style.setProperty('--t-lvh', px + 'px')", px)
+
+        def let_go():
+            if model != "live":
                 pg.evaluate("window.__kb.release()")
+            if row.get("inner"):
+                pg.evaluate("window.__kb.releaseInner()")
+
+        state = {"at": "portrait"}
+        red = []
+
+        def turn(to, quick=False, hidden=False):
+            was = state["at"]
+            state["at"] = to
+            if hidden:
+                pg.evaluate("window.__kb.hide()")
+            pg.evaluate("window.__kb.release()")
+            if model == "stale":
+                pg.evaluate("window.__kb.hold()")
+            elif model in held_at:
+                pg.evaluate("(h) => window.__kb.holdAt(h)", held_at[model])
+            if row.get("inner"):
+                pg.evaluate("window.__kb.holdInner()")
+            if typing:
+                pg.evaluate("(kb) => window.__kb.quiet(kb)", fx["kb"][to])
+            pg.set_viewport_size({"width": fx["phone"][to][0], "height": fx["phone"][to][1]})
+            insets(to)
+            lvh(was, to)
+            if quick:
+                pg.wait_for_timeout(fx["quick_ms"])
+                return
+            if hidden:
+                pg.wait_for_timeout(fx["settle_ms"])
+                pg.evaluate("window.__kb.show()")
+            pg.wait_for_timeout(fx["soon_ms"])
+            if release == "soon":
+                let_go()
+            elif release == "late":
+                pg.wait_for_timeout(fx["late_ms"] - fx["soon_ms"])
+                let_go()
             pg.wait_for_timeout(fx["settle_ms"])
             pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
 
-        if cdp:
-            cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": fx["safe"]["portrait"]})
-            pg.wait_for_timeout(300)
-        if row["focus"]:
+        def check(at):
+            o = state["at"]
+            g = pg.evaluate(GEO)
+            why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, typing)
+            line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s" % (
+                at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"])
+            print("     " + line + ("   RED: " + "; ".join(why) if why else ""))
+            if why:
+                red.append((at, why))
+
+        insets("portrait")
+        pg.wait_for_timeout(300)
+        if typing:
+            pg.evaluate("(kb) => window.__kb.follow(kb)", fx["kb"]["portrait"])
+        if row.get("focus"):
             pg.locator(row["focus"]).first.focus()
-        check(row, "portrait", pg.evaluate(GEO), fx["safe"]["portrait"] if cdp else none, fx["clear"]["portrait"] if cdp else 0)
-        turn("landscape")
-        check(row, "landscape", pg.evaluate(GEO), fx["safe"]["landscape"] if cdp else none, fx["clear"]["landscape"] if cdp else 0)
-        turn("portrait")
-        check(row, "portrait again", pg.evaluate(GEO), fx["safe"]["portrait"] if cdp else none, fx["clear"]["portrait"] if cdp else 0)
-        assert not errors, "%s: no page errors %s" % (row["name"], errors)
-        print("ok  ", row["engine"], row["name"])
+            pg.wait_for_timeout(300)
+        if row.get("pinch"):
+            pg.evaluate("(s) => window.__kb.pinch(s)", row["pinch"])
+        print("row  %s %s" % (row["engine"], row["name"]))
+        check("portrait")
+        for i, step in enumerate(row.get("path", ["landscape", "portrait"])):
+            quick = step.endswith("~")
+            turn(step.rstrip("~"), quick=quick, hidden=row.get("hidden"))
+            if not quick:
+                check(step + (" again" if i else ""))
+        if row.get("pinch"):
+            pg.evaluate("window.__kb.pinch(1)")
+            pg.wait_for_timeout(fx["settle_ms"])
+            check("unpinched")
+        if errors:
+            red.append(("page", errors))
+            print("     RED: page errors %s" % errors)
+        if row.get("known"):
+            print("     known break: %s" % row["known"])
+            if red and not errors:
+                red = []
+            elif not red:
+                red = [("all", ["a known break no longer breaks; drop 'known' from the row"])]
+        failed += [(row["name"], at, why) for at, why in red]
         ctx.close()
     for b in engines.values():
         b.close()
+
+if failed:
+    print("rotation: %d steps red" % len(failed))
+    for name, at, why in failed:
+        print("RED  %s, %s: %s" % (name, at, "; ".join(why) if isinstance(why, list) else why))
+    sys.exit(1)
 print("rotation: ok")
