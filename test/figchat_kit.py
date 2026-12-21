@@ -13,10 +13,13 @@ STORE = "fixture"
 FAKE_VISUAL_VIEWPORT = """
 (() => {
   const target = new EventTarget();
-  const state = { kb: 0, top: 0, scale: 1, auto: null, held: null };
+  const state = { kb: 0, top: 0, scale: 1, auto: null, held: null, inner: null, hidden: false };
+  const innerOf = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+  const layout = () => innerOf.get.call(window);
+  let innerFaked = false, hiddenFaked = false;
   const vv = {
     get width() { return innerWidth; },
-    get height() { return state.held !== null ? state.held : state.scale === 1 ? innerHeight - state.kb : innerHeight / state.scale; },
+    get height() { return state.held !== null ? state.held : state.scale === 1 ? layout() - state.kb : layout() / state.scale; },
     get offsetTop() { return state.top; },
     offsetLeft: 0, pageLeft: 0,
     get pageTop() { return state.top + scrollY; },
@@ -36,7 +39,28 @@ FAKE_VISUAL_VIEWPORT = """
     pinch(scale) { state.scale = scale; emit(); },
     follow(kb, top) { state.auto = { kb, top: top || 0 }; },
     hold() { state.held = vv.height; },
+    holdAt(h) { state.held = h; },
     release() { state.held = null; },
+    holdInner() {
+      if (!innerFaked) { innerFaked = true; Object.defineProperty(window, 'innerHeight', { get() { return state.inner !== null ? state.inner : layout(); }, configurable: true }); }
+      state.inner = layout();
+    },
+    releaseInner() { state.inner = null; },
+    hide() {
+      if (!hiddenFaked) {
+        hiddenFaked = true;
+        Object.defineProperty(document, 'visibilityState', { get() { return state.hidden ? 'hidden' : 'visible'; }, configurable: true });
+        Object.defineProperty(document, 'hidden', { get() { return state.hidden; }, configurable: true });
+      }
+      state.hidden = true;
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      document.dispatchEvent(new Event('visibilitychange'));
+    },
+    show() {
+      state.hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    },
   };
   document.addEventListener('focusin', (e) => { if (state.auto && typable(e.target)) setTimeout(() => window.__kb.open(state.auto.kb, state.auto.top), 30); });
   document.addEventListener('focusout', () => { if (state.auto) setTimeout(() => { if (!typable(document.activeElement)) window.__kb.close(); }, 30); });
@@ -258,3 +282,103 @@ def read_aloud(pg, turn):
     b = pg.locator(".fw-msg-acts .fw-msg-act[data-action='read']")
     b.wait_for()
     b.click()
+
+
+LEAK_PROBE = """
+(() => {
+  const count = (f) => { try { return f(); } catch (e) { return -1; } };
+  window.__leakAtStart = { local: count(() => localStorage.length), session: count(() => sessionStorage.length), cookie: count(() => document.cookie) };
+  const live = { timeouts: new Set(), intervals: new Set(), frames: new Set(), audio: [] };
+  const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
+  const rf = window.requestAnimationFrame, cf = window.cancelAnimationFrame;
+  window.setTimeout = function (fn, ms, ...args) {
+    if (typeof fn !== 'function') return st.call(window, fn, ms, ...args);
+    const id = st.call(window, function () { live.timeouts.delete(id); return fn.apply(this, arguments); }, ms, ...args);
+    live.timeouts.add(id);
+    return id;
+  };
+  window.clearTimeout = function (id) { live.timeouts.delete(id); return ct.call(window, id); };
+  window.setInterval = function (...a) { const id = si.apply(window, a); live.intervals.add(id); return id; };
+  window.clearInterval = function (id) { live.intervals.delete(id); return ci.call(window, id); };
+  window.requestAnimationFrame = function (fn) { const id = rf.call(window, (t) => { live.frames.delete(id); fn(t); }); live.frames.add(id); return id; };
+  window.cancelAnimationFrame = function (id) { live.frames.delete(id); return cf.call(window, id); };
+  for (const name of ['AudioContext', 'webkitAudioContext']) {
+    const Real = window[name];
+    if (!Real) continue;
+    window[name] = class extends Real { constructor(...a) { super(...a); live.audio.push(this); } };
+  }
+  window.__leakNow = () => ({ timeouts: live.timeouts.size, intervals: live.intervals.size, frames: live.frames.size,
+    audio: live.audio.filter((a) => a.state !== 'closed').length,
+    media: [...document.querySelectorAll('audio, video')].filter((m) => !m.paused).length });
+})();
+"""
+
+FORGET = """async () => {
+  localStorage.clear();
+  sessionStorage.clear();
+  const dbs = indexedDB.databases ? await indexedDB.databases() : [];
+  for (const d of dbs) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+  if (self.caches) for (const k of await caches.keys()) await caches.delete(k);
+  const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+  for (const r of regs) await r.unregister();
+  return { local: localStorage.length, session: sessionStorage.length,
+    caches: self.caches ? (await caches.keys()).length : 0,
+    workers: navigator.serviceWorker ? (await navigator.serviceWorker.getRegistrations()).length : 0,
+    databases: dbs.map((d) => d.name) };
+}"""
+
+
+class Pages:
+    """One context per device profile, a fresh page per row, and nothing carried from one row to the next.
+
+    With FIGCHAT_PAGE_REUSE=1 a shared profile keeps one page, reset to about:blank between rows,
+    so WebKit's web process exits once, at the end, instead of at every row."""
+
+    def __init__(self, browser):
+        self.browser = browser
+        self.contexts = {}
+        self.reuse = os.environ.get("FIGCHAT_PAGE_REUSE") == "1"
+        self.idle = {}
+
+    def page(self, key, options, scripts=(), shared=True):
+        if shared and key in self.idle:
+            pg = self.idle.pop(key)
+            if options.get("viewport"):
+                pg.set_viewport_size(options["viewport"])
+            return pg
+        ctx = self.contexts.get(key) if shared else None
+        if ctx is None:
+            ctx = self.browser.new_context(**options)
+            ctx.set_default_timeout(HANG_MS)
+            for s in (LEAK_PROBE,) + tuple(scripts):
+                ctx.add_init_script(s)
+            if shared:
+                self.contexts[key] = ctx
+        pg = ctx.new_page()
+        pg.shared = shared
+        pg.key = key
+        return pg
+
+    def retire(self, pg):
+        ctx = pg.context
+        start = pg.evaluate("window.__leakAtStart || null")
+        live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+        left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
+        ctx.clear_cookies()
+        ctx.clear_permissions()
+        if pg.shared and self.reuse:
+            pg.goto("about:blank")
+            self.idle[pg.key] = pg
+        else:
+            pg.close()
+            if not pg.shared:
+                ctx.close()
+            assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
+        assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
+        assert live is None or not any(live.values()), "the row leaves no live timers, frames, audio or media behind: %s" % live
+        assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
+        return {"start": start, "live": live, "left": left}
+
+    def close(self):
+        for ctx in self.contexts.values():
+            ctx.close()
