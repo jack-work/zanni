@@ -415,3 +415,70 @@ def prove_leak_check(pages, open_page, log=print):
         raise AssertionError("the leak check let %s through" % what)
     return lines
 
+
+def reusing(browser):
+    """With FIGCHAT_PAGE_REUSE=1, a WebKit browser whose contexts and pages are shared per profile.
+
+    Runners keep calling new_context, new_page and close as before; a page's close (or its
+    context's) resets it through Pages.retire and parks it for the next row of the same profile.
+    Without the variable, or for another engine, the browser is returned unchanged."""
+    if os.environ.get("FIGCHAT_PAGE_REUSE") != "1" or browser.browser_type.name != "webkit":
+        return browser
+    return _Reusing(browser)
+
+
+class _Reusing:
+    def __init__(self, browser):
+        self._browser = browser
+        self._pages = Pages(browser)
+
+    def __getattr__(self, name):
+        return getattr(self._browser, name)
+
+    def new_context(self, **options):
+        return _Profile(self._pages, options)
+
+    def new_page(self, **options):
+        return _Profile(self._pages, options).new_page()
+
+    def close(self):
+        self._pages.close()
+        self._browser.close()
+
+
+class _Profile:
+    def __init__(self, pages, options):
+        self._pages = pages
+        self._options = options
+        self._scripts = []
+        self._open = []
+
+    def add_init_script(self, script=None, path=None):
+        self._scripts.append(script if script is not None else open(path).read())
+
+    def set_default_timeout(self, ms):
+        pass
+
+    def new_page(self):
+        key = json.dumps(self._options, sort_keys=True, default=str) + "\0" + "\0".join(self._scripts)
+        pg = self._pages.page(key, self._options, tuple(self._scripts))
+        if not getattr(pg, "reused_close", False):
+            pg.reused_close = True
+            pages = self._pages
+            pg.close = lambda **_: None if pg in pages.idle.values() else pages.retire(pg)
+        self._open.append(pg)
+        return pg
+
+    @property
+    def pages(self):
+        return [p for p in self._open if p not in self._pages.idle.values()]
+
+    def close(self):
+        for pg in self.pages:
+            self._pages.retire(pg)
+        self._open = []
+
+    def __getattr__(self, name):
+        if not self._open:
+            self.new_page()
+        return getattr(self._open[-1].context, name)

@@ -51,7 +51,7 @@ def main():
         with sync_playwright() as p:
             engines = {
                 "chromium": (p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]), {"viewport": {"width": 1280, "height": 800}, "permissions": ["microphone"]}),
-                "webkit": (p.webkit.launch(), {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}),
+                "webkit": (reusing(p.webkit.launch()), {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}),
             }
 
             def session(engine, work, hands):

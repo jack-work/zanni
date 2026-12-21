@@ -10,7 +10,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import MAIN, Door, until
+from figchat_kit import MAIN, Door, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "handsfree-browser.json")))
@@ -222,7 +222,7 @@ def step(pg, door, s, touch, setup, row):
 with sync_playwright() as p:
     for setup in fixture["setups"]:
         engine = getattr(p, setup["engine"])
-        browser = engine.launch(args=["--autoplay-policy=no-user-gesture-required"] if setup["engine"] == "chromium" else [])
+        browser = reusing(engine.launch(args=["--autoplay-policy=no-user-gesture-required"] if setup["engine"] == "chromium" else []))
         for row in fixture["rows"]:
             if setup["name"] not in row.get("setups", [setup["name"]]):
                 continue
