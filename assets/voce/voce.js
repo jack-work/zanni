@@ -168,7 +168,10 @@
   function engine(win) {
     var e = engines.get(win);
     if (e) return e;
-    e = { ctx: null, out: null, current: null, held: false, lead: PREBUFFER, sounding: 0, resting: false };
+    e = {
+      ctx: null, out: null, current: null, held: false,
+      lead: PREBUFFER, sounding: 0, resting: false,
+    };
     e.sound = function (d) {
       e.sounding = Math.max(0, e.sounding + d);
       e.settleRest();
