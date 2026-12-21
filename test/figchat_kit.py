@@ -300,8 +300,15 @@ LEAK_PROBE = """
   window.clearTimeout = function (id) { live.timeouts.delete(id); return ct.call(window, id); };
   window.setInterval = function (...a) { const id = si.apply(window, a); live.intervals.add(id); return id; };
   window.clearInterval = function (id) { live.intervals.delete(id); return ci.call(window, id); };
-  window.requestAnimationFrame = function (fn) { const id = rf.call(window, (t) => { live.frames.delete(id); fn(t); }); live.frames.add(id); return id; };
-  window.cancelAnimationFrame = function (id) { live.frames.delete(id); return cf.call(window, id); };
+  const asked = new Map();
+  window.requestAnimationFrame = function (fn) {
+    const id = rf.call(window, (t) => { live.frames.delete(id); asked.delete(id); fn(t); });
+    live.frames.add(id);
+    asked.set(id, (new Error().stack || '').split('\\n').slice(2, 4).map((l) => l.trim()).join(' < '));
+    return id;
+  };
+  window.cancelAnimationFrame = function (id) { live.frames.delete(id); asked.delete(id); return cf.call(window, id); };
+  window.__leakFrames = () => [...live.frames].map((id) => [id, asked.get(id) || '']);
   for (const name of ['AudioContext', 'webkitAudioContext']) {
     const Real = window[name];
     if (!Real) continue;
@@ -406,6 +413,8 @@ class Pages:
         start = pg.evaluate("window.__leakAtStart || null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
         live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+        if live is None and pg.url.startswith("http"):
+            raise LeakError("LEAK PROBE MISSING: the page has no __leakNow, so no leak could be read", {})
         ctx.clear_cookies()
         ctx.clear_permissions()
         if pg.shared and self.reuse:
@@ -462,6 +471,9 @@ def prove_leak_check(pages, open_page, log=print):
     lines = []
     for what, (count, js) in LEAKS.items():
         pg = open_page()
+        pg.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
+        pg.wait_for_timeout(500)
+        log("fig at idle before %s: %s" % (what, pg.evaluate("window.__leakNow()")))
         pg.evaluate(js)
         try:
             pages.retire(pg)
@@ -541,3 +553,17 @@ class _Profile:
         if not self._open:
             raise AttributeError("a reused profile has no context until its first new_page; %s was asked for before it" % name)
         return getattr(self._open[-1].context, name)
+
+
+def sample_idle_frames(pg, idle_ms=3000, every_ms=100, for_ms=2000):
+    """Lets fig idle, then samples pending animation frames: a loop shows as ever-new ids."""
+    pg.wait_for_timeout(idle_ms)
+    seen, counts, stacks = set(), [], {}
+    for _ in range(for_ms // every_ms):
+        frames = pg.evaluate("window.__leakFrames()")
+        counts.append(len(frames))
+        for fid, stack in frames:
+            seen.add(fid)
+            stacks[stack] = stacks.get(stack, 0) + 1
+        pg.wait_for_timeout(every_ms)
+    return {"pending per sample": counts, "distinct frame ids": len(seen), "requested from": stacks}

@@ -7,7 +7,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, prove_leak_check, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, prove_leak_check, sample_idle_frames, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -90,6 +90,34 @@ def rows():
 failed = []
 with sync_playwright() as p:
     engines = {}
+    if fx.get("canaries_only"):
+        for engine in fx["canaries_only"]:
+            pages = Pages(getattr(p, engine).launch())
+            w, h = fx["phone"]["portrait"]
+
+            def canary_page(pages=pages, engine=engine):
+                if engine == "webkit":
+                    phone = dict(p.devices["iPhone 15"], viewport={"width": w, "height": h}, screen={"width": w, "height": h})
+                    pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
+                else:
+                    pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
+                d = Door(bundle, 12)
+                doors.append(d)
+                pg.goto(d.url + "#/gluck/" + MAIN)
+                until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+                return pg
+
+            idle = canary_page()
+            print("     %s fig idle frames: %s" % (engine, sample_idle_frames(idle)))
+            try:
+                pages.retire(idle)
+            except LeakError as e:
+                print("     %s fig idle page at retire (a measurement, not a row): %s" % (engine, str(e).splitlines()[0]))
+            prove_leak_check(pages, canary_page, lambda line, engine=engine: print("     %s %s" % (engine, line)))
+            pages.close()
+            pages.browser.close()
+        print("canaries: ok")
+        sys.exit(0)
     ordered = list(rows())
     if fx.get("order") == "reverse":
         ordered.reverse()
