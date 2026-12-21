@@ -543,13 +543,16 @@ class _Profile:
         return getattr(self._open[-1].context, name)
 
 
+SETTLES = ("timeouts", "intervals", "frames")
+
+
 def settle(pg, cap_ms=2500, every_ms=50):
-    """Waits until fig has no timer, frame, audio or media live, up to cap_ms; what is still live after is for retire to judge."""
+    """Waits until fig has no timer or frame live, up to cap_ms; audio and media are left to the row and retire to judge."""
     first = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
     if first is None:
         return {"waited_ms": 0, "drained": {}, "live": None}
     now, waited = first, 0
-    while any(now.values()) and waited < cap_ms:
+    while any(now[k] for k in SETTLES) and waited < cap_ms:
         pg.wait_for_timeout(every_ms)
         waited += every_ms
         now = pg.evaluate("window.__leakNow()")
