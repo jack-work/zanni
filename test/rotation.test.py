@@ -68,7 +68,7 @@ def problems(row, o, g, safe, clear, st):
         (g["status"]["t"] == 0, "the top bar starts at the top edge"),
         (g["glyph"]["t"] >= safe["top"], "the top bar's row starts below the status bar"),
         (g["input"]["t"] >= g["status"]["b"], "the composer sits below the top bar"),
-        (g["input"]["b"] <= floor, "the composer is whole, clear of the home indicator or the keyboard"),
+        (g["input"]["b"] <= floor and (not typing or g["composer"]["b"] <= floor + 1), "the composer is whole, clear of the home indicator or the keyboard"),
         (g["composer"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
         (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
         (g["tappable"], "a tap on the composer lands on it"),
