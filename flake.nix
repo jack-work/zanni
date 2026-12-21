@@ -229,6 +229,7 @@
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
             FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
           } ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             set -o pipefail
             export HOME=$TMPDIR
             node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} ${./test/fixtures/tree-templates.json} 2>&1 | tee $TMPDIR/node.log
@@ -420,6 +421,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir tree && cd tree
@@ -437,6 +439,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -450,6 +453,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -463,6 +467,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -477,6 +482,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -490,6 +496,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir -p tree/test
@@ -505,6 +512,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -518,6 +526,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir -p site/test/fixtures
@@ -533,6 +542,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir site
@@ -547,6 +557,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir site
@@ -561,6 +572,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -574,6 +586,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -587,6 +600,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -600,6 +614,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -613,6 +628,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -629,6 +645,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -664,6 +681,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -783,6 +801,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -796,6 +815,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
