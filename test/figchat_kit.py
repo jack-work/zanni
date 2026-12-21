@@ -329,13 +329,23 @@ FORGET = """async () => {
 
 
 class Pages:
-    """One context per device profile, a fresh page per row, and nothing carried from one row to the next."""
+    """One context per device profile, a fresh page per row, and nothing carried from one row to the next.
+
+    With FIGCHAT_PAGE_REUSE=1 a shared profile keeps one page, reset to about:blank between rows,
+    so WebKit's web process exits once, at the end, instead of at every row."""
 
     def __init__(self, browser):
         self.browser = browser
         self.contexts = {}
+        self.reuse = os.environ.get("FIGCHAT_PAGE_REUSE") == "1"
+        self.idle = {}
 
     def page(self, key, options, scripts=(), shared=True):
+        if shared and key in self.idle:
+            pg = self.idle.pop(key)
+            if options.get("viewport"):
+                pg.set_viewport_size(options["viewport"])
+            return pg
         ctx = self.contexts.get(key) if shared else None
         if ctx is None:
             ctx = self.browser.new_context(**options)
@@ -346,6 +356,7 @@ class Pages:
                 self.contexts[key] = ctx
         pg = ctx.new_page()
         pg.shared = shared
+        pg.key = key
         return pg
 
     def retire(self, pg):
@@ -355,10 +366,14 @@ class Pages:
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
         ctx.clear_cookies()
         ctx.clear_permissions()
-        pg.close()
-        if not pg.shared:
-            ctx.close()
-        assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
+        if pg.shared and self.reuse:
+            pg.goto("about:blank")
+            self.idle[pg.key] = pg
+        else:
+            pg.close()
+            if not pg.shared:
+                ctx.close()
+            assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
