@@ -33,19 +33,6 @@ SPY = """
   window.Audio = function (src) { spy.elements++; return new RealAudio(src); };
   const md = navigator.mediaDevices;
   if (md && md.getUserMedia) md.getUserMedia = () => { spy.mics++; return Promise.reject(new DOMException('denied', 'NotAllowedError')); };
-  const timers = new Map();
-  const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
-  const note = (kind, fn, ms) => ({ kind, ms, fn: String(fn).slice(0, 160), stack: (new Error().stack || '').split('\n').slice(2, 6).join(' | ') });
-  window.setTimeout = function (fn, ms, ...a) {
-    if (typeof fn !== 'function') return st.call(window, fn, ms, ...a);
-    const id = st.call(window, function () { timers.delete(id); return fn.apply(this, arguments); }, ms, ...a);
-    timers.set(id, note('timeout', fn, ms));
-    return id;
-  };
-  window.clearTimeout = function (id) { timers.delete(id); return ct.call(window, id); };
-  window.setInterval = function (fn, ms, ...a) { const id = si.call(window, fn, ms, ...a); timers.set(id, note('interval', fn, ms)); return id; };
-  window.clearInterval = function (id) { timers.delete(id); return ci.call(window, id); };
-  window.__liveTimers = () => [...timers.values()];
   let hidden = false;
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' });
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
@@ -184,14 +171,11 @@ def run(p, setup):
             for k, n in item.get("media", {}).items():
                 check(spy[k] == n, "%s: after %s %s is %d (%d)" % (label, do, k, n, spy[k]))
         audio = pg.evaluate("window.__leakNow ? window.__leakNow().audio : 0")
-        timers = pg.evaluate("window.__liveTimers()")
         try:
             got = pages.retire(pg, audio=row.get("audio", 0))
             check(True, "%s: retired clean %s" % (label, got["live"]))
         except AssertionError as e:
             check(False, "%s: %s (open AudioContexts %d)" % (label, e, audio))
-            for t in timers:
-                print("     live %s %sms: %s :: %s" % (t["kind"], t["ms"], t["fn"], t["stack"]))
         check(not pg.errors, "%s: no page errors %s" % (label, pg.errors))
         d.stop()
         doors.remove(d)
