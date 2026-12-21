@@ -317,8 +317,20 @@ LEAK_PROBE = """
     if (!Real) continue;
     window[name] = class extends Real { constructor(...a) { super(...a); live.audio.push(this); } };
   }
+  const sources = new Set();
+  const Source = window.AudioScheduledSourceNode;
+  if (Source) {
+    const start = Source.prototype.start;
+    Source.prototype.start = function (...a) {
+      sources.add(this);
+      this.addEventListener('ended', () => sources.delete(this), { once: true });
+      return start.apply(this, a);
+    };
+  }
   window.__leakNow = () => ({ timeouts: live.timeouts.size, intervals: live.intervals.size, frames: live.frames.size,
     audio: live.audio.filter((a) => a.state !== 'closed').length,
+    sources: [...sources].filter((n) => n.context.state !== 'closed').length,
+    session: navigator.audioSession && navigator.audioSession.type !== 'auto' ? navigator.audioSession.type : '',
     media: [...document.querySelectorAll('audio, video')].filter((m) => !m.paused).length });
 })();
 """
@@ -397,7 +409,9 @@ class Pages:
             once_per_page(pg)
         return pg
 
-    def retire(self, pg):
+    def retire(self, pg, audio=None):
+        if audio is None:
+            audio = getattr(pg, "audio", 0)
         ctx = pg.context
         start = pg.evaluate("window.__leakAtStart || null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
@@ -423,8 +437,10 @@ class Pages:
                 ctx.close()
             assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
-        if live is not None and any(live.values()):
-            raise LeakError("LEAK: the row leaves live timers, frames, audio or media behind: %s; requested at %s" % (live, sites), live)
+        if live is not None and live["audio"] != audio:
+            raise LeakError("LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s; requested at %s" % (live["audio"], audio, live, sites), live)
+        if live is not None and any(v for k, v in live.items() if k != "audio"):
+            raise LeakError("LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s; requested at %s" % (live, sites), live)
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
