@@ -304,7 +304,7 @@ LEAK_PROBE = """
   window.requestAnimationFrame = function (fn) {
     const id = rf.call(window, (t) => { live.frames.delete(id); asked.delete(id); fn(t); });
     live.frames.add(id);
-    asked.set(id, (new Error().stack || '').split('\n').slice(2, 4).map((l) => l.trim()).join(' < '));
+    asked.set(id, (new Error().stack || '').split('\\n').slice(2, 4).map((l) => l.trim()).join(' < '));
     return id;
   };
   window.cancelAnimationFrame = function (id) { live.frames.delete(id); asked.delete(id); return cf.call(window, id); };
@@ -399,6 +399,8 @@ class Pages:
         start = pg.evaluate("window.__leakAtStart || null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
         live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+        if live is None and pg.url.startswith("http"):
+            raise LeakError("LEAK PROBE MISSING: the page has no __leakNow, so no leak could be read", {})
         ctx.clear_cookies()
         ctx.clear_permissions()
         if pg.shared and self.reuse:
