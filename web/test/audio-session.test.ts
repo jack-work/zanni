@@ -238,7 +238,7 @@ function hubRig() {
         play: () => set("playing"),
         pause: go({ playing: "paused", loading: "paused" }),
         destroy: () => {},
-        speaking: () => state === "live",
+        speaking: () => state === "live" || state === "draining",
         state: () => state,
         drained: go({ draining: "idle" }),
       };

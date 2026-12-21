@@ -465,7 +465,7 @@
     ]
   },
   "hub": {
-    "about": "VoiceHub (lib/voice-hub.ts) with Voice on, a fake voce whose players change state at once, and a fake speech socket. Steps: speak (the socket starts a live reply and sends a chunk), end (the socket ends it), drained (the player's buffer runs out), voice-off, error (the socket reports a speech fault for the turn), disconnected (the socket drops), close (the hub closes with the page), hide/show (the page's visibility). writes: every type write, in order; state, when given, the reply player's state at the end.",
+    "about": "VoiceHub (lib/voice-hub.ts) with Voice on, a fake voce whose players follow voce's table at once (speaking is live or draining), and a fake speech socket. Steps: speak (the socket starts a live reply and sends a chunk), end (the socket ends it), drained (the player's buffer runs out), voice-off, error (the socket reports a speech fault for the turn), disconnected (the socket drops), close (the hub closes with the page), hide/show (the page's visibility). writes: every type write, in order; state, when given, the reply player's state at the end.",
     "rows": [
       {
         "name": "a live reply claims playback and Voice off gives it back",
@@ -523,6 +523,32 @@
           "auto"
         ],
         "state": "lost"
+      },
+      {
+        "name": "a socket drop after the reply was fully received lets it play out, then gives playback back",
+        "steps": [
+          "speak",
+          "end",
+          "disconnected"
+        ],
+        "writes": [
+          "playback"
+        ],
+        "state": "draining"
+      },
+      {
+        "name": "the played-out tail after a socket drop gives playback back when it drains",
+        "steps": [
+          "speak",
+          "end",
+          "disconnected",
+          "drained"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ],
+        "state": "idle"
       },
       {
         "name": "a reply that starts while the page is hidden claims nothing",

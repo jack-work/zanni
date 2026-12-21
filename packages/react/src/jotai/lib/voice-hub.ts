@@ -129,7 +129,7 @@ export class VoiceHub {
           this.deps.inputReady?.(false);
           for (const feed of this.feeds.values()) {
             if (feed.input) this.discard(feed);
-            else if (feed.player?.speaking()) this.failTurn(feed.key);
+            else if (feed.player?.state() === "live") this.failTurn(feed.key);
           }
         },
         start: (e) => this.start(e),
@@ -191,7 +191,7 @@ export class VoiceHub {
 
   private halt(player: VocePlayer | null): void {
     if (!player) return;
-    if (player.speaking() || player.state() === "draining") player.stop();
+    if (player.speaking()) player.stop();
     else player.pause();
   }
 
