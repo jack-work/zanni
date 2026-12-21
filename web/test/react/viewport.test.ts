@@ -276,6 +276,50 @@ describe("trackViewport", () => {
     probe.mockRestore();
   });
 
+  it("lets a keyboard still counted after a blur go on the turn that follows", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
+    const root = document.documentElement;
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport(root);
+    const input = typing();
+    vv.move(191);
+    input.blur();
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    expect(varOf("--zr-kb")).toBe("");
+    expect(varOf("--zr-vv-h")).toBe("");
+    expect(seen).toEqual([true, false]);
+    off();
+    stop();
+  });
+
+  it("lets a keyboard that never reports closing after a blur go when the re-read window ends", () => {
+    vi.useFakeTimers();
+    const vv = new FakeViewport();
+    install(vv);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const root = document.documentElement;
+    const stop = trackViewport(root);
+    const input = typing();
+    vv.move(508);
+    input.blur();
+    vi.advanceTimersByTime(TURN_SETTLE_MS / 2);
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    vi.advanceTimersByTime(TURN_SETTLE_MS);
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    expect(varOf("--zr-kb")).toBe("");
+    expect(vi.getTimerCount()).toBe(0);
+    stop();
+    vi.useRealTimers();
+  });
+
   it("clears the re-read timer when it stops in the middle of a turn", () => {
     vi.useFakeTimers();
     const vv = new FakeViewport();

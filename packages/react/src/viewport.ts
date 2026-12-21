@@ -79,11 +79,12 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   let width = Math.round(window.innerWidth);
   let settling: ReturnType<typeof setInterval> | undefined;
   let settleEnd = 0;
+  let closingAt = -1;
   const stopSettling = () => {
     if (settling !== undefined) clearInterval(settling);
     settling = undefined;
   };
-  const settleAfterTurn = () => {
+  const settle = () => {
     settleEnd = Date.now() + TURN_SETTLE_MS;
     if (settling !== undefined) return;
     settling = setInterval(() => {
@@ -94,13 +95,14 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   const read = () => {
     const typing = editing();
     const w = Math.round(window.innerWidth);
-    if (w !== width) settleAfterTurn();
+    if (w !== width) settle();
     if (Math.abs(w - width) > 80) rest = Math.max(Math.round(window.innerHeight), restHeight());
     else if (!typing) rest = Math.round(window.innerHeight);
     width = w;
     const layout = Math.round(window.innerHeight);
     const f = frameOf(vv, layout, rest, typing);
-    if (f.height > READING_MIN && (typing || (f.keyboard ? open : f.top + f.height <= layout + 1))) return f;
+    const closing = open && settling !== undefined && closingAt === w;
+    if (f.height > READING_MIN && (typing || (f.keyboard ? closing : f.top + f.height <= layout + 1))) return f;
     return { height: layout, top: 0, inset: 0, keyboard: typing && open && settling !== undefined };
   };
   const write = () => {
@@ -125,7 +127,14 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     }
   };
   const turned = () => {
-    settleAfterTurn();
+    settle();
+    write();
+  };
+  const letGo = () => {
+    if (!editing()) {
+      closingAt = width;
+      settle();
+    }
     write();
   };
   const wake = () => {
@@ -139,10 +148,10 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   window.addEventListener("pageshow", wake);
   document.addEventListener("visibilitychange", wake);
   document.addEventListener("focusin", write);
-  document.addEventListener("focusout", write);
+  document.addEventListener("focusout", letGo);
   return () => {
     document.removeEventListener("focusin", write);
-    document.removeEventListener("focusout", write);
+    document.removeEventListener("focusout", letGo);
     vv.removeEventListener("resize", write);
     vv.removeEventListener("scroll", write);
     window.removeEventListener("resize", write);

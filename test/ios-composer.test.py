@@ -514,9 +514,9 @@ with sync_playwright() as p:
     pg.locator(".zr-input").focus()
     pg.evaluate("window.__kb.open(%d, 0)" % KB)
     pg.wait_for_timeout(150)
-    pg.locator(".zr-pit-knob").focus()
-    pg.keyboard.press("Enter")
+    pg.locator(".zr-pit-knob").click()
     pg.wait_for_selector(".zr-pit[data-snap='full']")
+    assert pg.evaluate("document.activeElement.className") == "zr-input", "a tap on the knob leaves the composer typing"
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
     pit = pg.evaluate("(() => { const p = document.querySelector('.zr-pit').getBoundingClientRect(); const b = document.querySelector('.zr-pit-body').getBoundingClientRect(); return [p.top, b.bottom]; })()")
     near(pit[0], 34, "with the keyboard up there is no room for half, so the pit opens full, its knob's reach below the top")
