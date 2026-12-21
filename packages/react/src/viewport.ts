@@ -94,7 +94,8 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     const typing = editing();
     const w = Math.round(window.innerWidth);
     if (w !== width) settleAfterTurn();
-    if (Math.abs(w - width) > 80 || !typing) rest = Math.round(window.innerHeight);
+    if (Math.abs(w - width) > 80) rest = Math.max(Math.round(window.innerHeight), restHeight());
+    else if (!typing) rest = Math.round(window.innerHeight);
     width = w;
     const layout = Math.round(window.innerHeight);
     const f = frameOf(vv, layout, rest, typing);

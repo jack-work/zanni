@@ -203,6 +203,33 @@ describe("trackViewport", () => {
     stop();
   });
 
+  it("keeps the keyboard through a turn back whose innerHeight is stuck in the old orientation", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const rect = Element.prototype.getBoundingClientRect;
+    const probe = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.classList.contains("zr-rest-probe") ? ({ height: 844 } as DOMRect) : rect.call(this);
+    });
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const root = document.documentElement;
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport(root);
+    typing();
+    vv.move(508);
+    Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+    vv.move(191);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
+    vv.move(508);
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    expect(varOf("--zr-vv-h")).toBe("508px");
+    expect(seen).toEqual([true]);
+    off();
+    stop();
+    probe.mockRestore();
+  });
+
   it("clears the re-read timer when it stops in the middle of a turn", () => {
     vi.useFakeTimers();
     const vv = new FakeViewport();

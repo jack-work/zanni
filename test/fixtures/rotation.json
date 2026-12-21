@@ -37,6 +37,7 @@
       { "name": "stale reading stuck until the next event", "vv": "stale", "release": "stuck" },
       { "name": "zero reading stuck until the next event", "vv": "zero", "release": "stuck" },
       { "name": "keyboard up, innerHeight stale from the old orientation", "kb": true, "focus": ".zr-input", "inner": true },
+      { "name": "keyboard up, innerHeight stuck from the old orientation", "kb": true, "focus": ".zr-input", "inner": true, "release": "stuck" },
       { "name": "keyboard up, stale reading", "kb": true, "focus": ".zr-input", "vv": "stale" },
       { "name": "keyboard up, zero reading during the turn", "kb": true, "focus": ".zr-input", "vv": "zero" },
       { "name": "three quick turns, stale readings", "vv": "stale", "path": ["landscape~", "portrait~", "landscape", "portrait"] },
