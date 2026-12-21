@@ -1,5 +1,5 @@
 {
-  "about": "Who owns the iOS audio session (navigator.audioSession.type) and when fig makes media. A spy installed before any app module loads records every type write and every AudioContext, audio element and getUserMedia call (test/support/audio-spy.ts). Each row renders the app on the mock door and runs steps: open (load and go live), type-send (type and send a message), hide/show (visibilitychange), pagehide/pageshow, tap-idle (a tap on the page that starts nothing), voice-on/voice-off (the Voice pill), read (Read aloud on turn 26), playing (the audio element starts), stop (the player's Pause), ended, error (the audio element fails and its status check says 500), unmount (the app unmounts), mute-events (from here the audio element fires no pause, as a suspended page may not). writes: every type write since the row began, in order. media: counts since the row began; a key left out is not checked; voce, when given, is the data-state of turn 26's player at the end; the AudioContext is one per page, so after a row has unlocked it later rows count 0. mic: deny makes getUserMedia reject.",
+  "about": "Who owns the iOS audio session (navigator.audioSession.type) and when fig makes media. A spy installed before any app module loads records every type write and every AudioContext, audio element and getUserMedia call (test/support/audio-spy.ts). Each row renders the app on the mock door and runs steps: open (load and go live), type-send (type and send a message), hide/show (visibilitychange), pagehide/pageshow, pagehide-visible (pagehide with visibilityState still visible, as iOS can fire it on an app switch), tap-idle (a tap on the page that starts nothing), voice-on/voice-off (the Voice pill), read (Read aloud on turn 26), playing (the audio element starts), stop (the player's Pause), ended, error (the audio element fails and its status check says 500), unmount (the app unmounts), mute-events (from here the audio element fires no pause, as a suspended page may not). writes: every type write since the row began, in order. media: counts since the row began; a key left out is not checked; voce, when given, is the data-state of turn 26's player at the end; the AudioContext is one per page, so after a row has unlocked it later rows count 0. mic: deny makes getUserMedia reject.",
   "rows": [
     {
       "name": "opening the page claims nothing and makes no media",
@@ -177,6 +177,19 @@
         "read",
         "playing",
         "pagehide"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "pagehide while the page still says visible gives playback back",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "pagehide-visible"
       ],
       "writes": [
         "playback",

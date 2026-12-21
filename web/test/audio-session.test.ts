@@ -97,6 +97,9 @@ async function drive(row: Row) {
       case "pagehide":
         page("pagehide", window, true);
         break;
+      case "pagehide-visible":
+        page("pagehide", window);
+        break;
       case "pageshow":
         page("pageshow", window, false);
         break;
