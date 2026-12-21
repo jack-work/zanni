@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
 import timing
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, assert_centred, away, keystrokes, quantile, rgb, settle, shade, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, admit_shots, assert_centred, away, keystrokes, quantile, rgb, settle, shade, shot, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -89,11 +89,13 @@ with sync_playwright() as p:
                 print("away: the mock received %d telemetry posts %s; the page requested %s" % (len(got), got, seen))
             quiet = settle(pg)
             print("settled after %d ms, drained %s, live %s" % (quiet["waited_ms"], quiet["drained"], quiet["live"]))
-        assert not pg.errors, "the row ends without page errors: %s" % pg.errors
+        rest = admit_shots(pg, pg.errors)
+        assert not rest, "the row ends without page errors: %s" % rest
         return pg
 
     def heard(pg, console=False):
         pg.errors = []
+        pg.shots = 0
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         if console:
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
@@ -240,7 +242,7 @@ with sync_playwright() as p:
         pg.evaluate("window.scrollTo(0, 200)")
         assert geometry(pg)["docScroll"] == [0, 0, 0]
         near(geometry(pg)["composer"]["bottom"], g["composer"]["bottom"], "the composer did not move")
-        pg.screenshot(path=os.path.join(shots, "kb-%d.png" % top)) if shots else None
+        shot(pg, path=os.path.join(shots, "kb-%d.png" % top)) if shots else None
         assert not pg.errors, pg.errors
         pages.retire(idle(pg))
 
@@ -573,9 +575,6 @@ with sync_playwright() as p:
         assert box["width"] >= 44 and box["height"] >= 44, "a message action is thumb size: %s" % box
         glyph = b.locator(".fw-msg-glyph").bounding_box()
         assert abs(glyph["x"] + glyph["width"] / 2 - box["x"] - box["width"] / 2) <= 1, "the small glyph is horizontally centred in its 44 px target"
-    shot_sheet = "Refused to apply a stylesheet"
-    pg.errors = [e for e in pg.errors if shot_sheet not in e]
-    assert not pg.errors, pg.errors
     pages.retire(idle(pg, leave=pills_door))
 
     PNG = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(40))

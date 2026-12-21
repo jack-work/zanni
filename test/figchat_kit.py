@@ -113,8 +113,29 @@ def png_mean(png):
     return [t / (w * h) for t in total]
 
 
+SHOT_SHEET = "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+
+
+def shot(target, **options):
+    """A screenshot of a page or locator, counted on its page: in WebKit each one injects a <style> the mock's CSP refuses (playwright screenshotter, syncAnimations)."""
+    page = target if hasattr(target, "goto") else target.page
+    page.shots = getattr(page, "shots", 0) + 1
+    return target.screenshot(**options)
+
+
+def admit_shots(pg, errors, log=print):
+    """Removes at most one refusal of SHOT_SHEET per screenshot the row took, logs the count, and returns every other error."""
+    refused = [e for e in errors if e == SHOT_SHEET]
+    shots = getattr(pg, "shots", 0)
+    pg.shots = 0
+    assert len(refused) <= shots, "%d stylesheet refusals but only %d screenshots: a refusal the screenshots do not explain: %s" % (len(refused), shots, SHOT_SHEET)
+    if shots or refused:
+        log("     admitted %d screenshot style refusals (%d shots)" % (len(refused), shots))
+    return [e for e in errors if e != SHOT_SHEET]
+
+
 def shade(pg, x, y, size=6):
-    return png_mean(pg.screenshot(clip={"x": x, "y": y, "width": size, "height": size}))
+    return png_mean(shot(pg, clip={"x": x, "y": y, "width": size, "height": size}))
 
 
 def rgb(css):
@@ -267,7 +288,7 @@ def ink_offset(png, inset=7, threshold=90):
 
 
 def assert_centred(loc, what, tol=1.0, blank_ok=False):
-    got = ink_offset(loc.screenshot(scale="css", caret="initial", animations="allow"))
+    got = ink_offset(shot(loc, scale="css", caret="initial", animations="allow"))
     if got is None and blank_ok:
         return
     assert got is not None, "%s draws no glyph" % what
@@ -490,6 +511,41 @@ def prove_leak_check(pages, open_page, log=print):
             continue
         raise AssertionError("the leak check let %s through" % what)
     return lines
+
+
+def prove_shot_admission(pages, open_page, log=print):
+    """The screenshot allowance admits exactly the refusals its screenshots cause: one shot admits its own, none admits none, an extra inline style fails."""
+    webkit = pages.browser.browser_type.name == "webkit"
+    def row(shots, inline):
+        pg = open_page()
+        heard = []
+        pg.on("console", lambda m: heard.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
+        pg.on("pageerror", lambda e: heard.append(str(e)))
+        pg.shots = 0
+        for _ in range(shots):
+            shot(pg, clip={"x": 0, "y": 0, "width": 4, "height": 4})
+        if inline:
+            pg.evaluate("(() => { const s = document.createElement('style'); s.textContent = 'body {}'; document.head.appendChild(s); })()")
+        pg.wait_for_timeout(300)
+        try:
+            rest = admit_shots(pg, heard, log)
+            ok = not rest
+        except AssertionError as e:
+            rest, ok = [str(e).splitlines()[0]], False
+        pages.retire(pg)
+        return ok, rest, heard
+    ok, rest, heard = row(1, False)
+    assert ok and heard.count(SHOT_SHEET) == (1 if webkit else 0), "one screenshot gives exactly its own refusal in WebKit and none in Chromium: %s" % heard
+    log("shot check ok: 1 shot, %d refusal admitted" % heard.count(SHOT_SHEET))
+    ok, rest, heard = row(0, False)
+    assert ok and not heard, "no screenshot, no refusal: %s" % heard
+    log("shot check ok: 0 shots, 0 refusals")
+    ok, rest, heard = row(0, True)
+    assert not ok, "an inline style with no screenshot must fail the row: %s" % heard
+    log("shot check RED on an inline style with no screenshot: %s" % rest)
+    ok, rest, heard = row(1, True)
+    assert not ok, "an inline style beside one screenshot must fail the row: %s" % heard
+    log("shot check RED on one refusal more than the screenshots: %s" % rest)
 
 
 def reusing(browser):

@@ -7,7 +7,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, prove_leak_check, sample_idle_frames, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, prove_leak_check, prove_shot_admission, sample_idle_frames, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -114,6 +114,7 @@ with sync_playwright() as p:
             except LeakError as e:
                 print("     %s fig idle page at retire (a measurement, not a row): %s" % (engine, str(e).splitlines()[0]))
             prove_leak_check(pages, canary_page, lambda line, engine=engine: print("     %s %s" % (engine, line)))
+            prove_shot_admission(pages, canary_page, lambda line, engine=engine: print("     %s %s" % (engine, line.strip())))
             pages.close()
             pages.browser.close()
         print("canaries: ok")
