@@ -1897,7 +1897,16 @@
    ],
    "redirected": true,
    "limit": 4096,
-   "error": "was redirected"
+   "error": "was redirected",
+   "signedOut": true
+  },
+  {
+   "name": "the sign-in gate's answer, unfollowed, reads as signed out",
+   "chunks": [],
+   "opaque": true,
+   "limit": 4096,
+   "error": "was redirected",
+   "signedOut": true
   },
   {
    "name": "an error status is refused",
@@ -1906,12 +1915,13 @@
    ],
    "status": 404,
    "limit": 4096,
-   "error": "answered 404"
+   "error": "answered 404",
+   "signedOut": false
   }
  ],
  "fetch": {
-  "redirect": "error",
-  "credentials": "omit"
+  "redirect": "manual",
+  "credentials": "same-origin"
  },
  "fetchCap": [
   {

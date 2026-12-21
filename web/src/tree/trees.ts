@@ -40,6 +40,8 @@ export interface TreeSource {
 
 export class TreeError extends Error {}
 
+export class SignedOut extends TreeError {}
+
 const LIST = {
   top: ["schema", "default", "generated", "trees"],
   entry: ["id", "label", "data", "sha256", "version", "updated", "editable", "privacy"],
@@ -277,7 +279,9 @@ function checkFamily(doc: unknown, label: string): void {
 }
 
 export async function readCapped(res: Response, limit: number, what: string): Promise<Uint8Array> {
-  if (res.type === "opaqueredirect" || res.redirected) fail(`${what} was redirected`);
+  if (res.type === "opaqueredirect" || res.redirected) {
+    throw new SignedOut(`${what} was redirected`);
+  }
   if (!res.ok) fail(`${what} answered ${res.status}`);
   if (Number(res.headers.get("content-length") ?? "0") > limit) fail(`${what} is too large`);
   const parts: Uint8Array[] = [];
@@ -304,7 +308,7 @@ export async function readCapped(res: Response, limit: number, what: string): Pr
   return bytes;
 }
 
-const GET: RequestInit = { credentials: "omit", redirect: "error" };
+const GET: RequestInit = { credentials: "same-origin", redirect: "manual" };
 
 async function get(path: string, init: RequestInit, what: string): Promise<Response> {
   try {

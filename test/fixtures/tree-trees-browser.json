@@ -485,17 +485,35 @@
    }
   },
   {
-   "name": "a redirected tree list is refused and leaves the page's tree",
+   "name": "a redirected tree list asks the visitor to sign in again and leaves the page's tree",
    "query": "",
    "index": "redirect",
    "expect": {
     "h1": "Quillfeather",
-    "notice": "Other trees cannot be shown right now.",
+    "notice": "Your sign-in has run out.",
     "failed": false,
     "menu": false,
-    "noticeReason": "could not be fetched"
-   },
-   "engineNoise": "due to access control checks"
+    "noticeReason": "was redirected"
+   }
+  },
+  {
+   "name": "behind the sign-in gate, a signed-in visitor's list and tree fetches carry the session and the menu loads",
+   "query": "",
+   "index": "gated",
+   "signedIn": true,
+   "steps": [
+    {
+     "pick": "ashgrove"
+    }
+   ],
+   "expect": {
+    "h1": "Ashgrove",
+    "cards": 5,
+    "menu": true,
+    "notice": "",
+    "failed": false,
+    "everyFetchSignedIn": true
+   }
   },
   {
    "name": "a tree past the 5 MiB cap is cut off unread and shows its error alone",

@@ -1,4 +1,4 @@
-import type { TreeView } from "./auth";
+import { LOGIN, type TreeView } from "./auth";
 import type { Family } from "./island";
 import { paintFamily } from "./paint";
 import {
@@ -7,6 +7,7 @@ import {
   privacyLine,
   readIndex,
   readTree,
+  SignedOut,
   type TreeIndex,
   type TreeSource,
 } from "./trees";
@@ -56,6 +57,16 @@ function reopen(hash: string): void {
 
 const LIST_DOWN = "Other trees cannot be shown right now.";
 const treeDown = (label: string) => `${label} cannot be shown right now.`;
+const SIGNED_OUT = "Your sign-in has run out. ";
+
+function askSignIn(n: HTMLElement): void {
+  n.textContent = SIGNED_OUT;
+  const a = document.createElement("a");
+  a.className = "tree-signin-again";
+  a.href = LOGIN(location.href);
+  a.textContent = "Sign in again";
+  n.append(a);
+}
 
 function keepReason(n: HTMLElement, e: unknown): void {
   n.dataset.reason = e instanceof Error ? e.message : String(e);
@@ -91,7 +102,8 @@ export async function bootTrees(
   } catch (e) {
     box.hidden = false;
     label.hidden = true;
-    notice.textContent = LIST_DOWN;
+    if (e instanceof SignedOut) askSignIn(notice);
+    else notice.textContent = LIST_DOWN;
     keepReason(notice, e);
     return;
   }
@@ -109,7 +121,8 @@ export async function bootTrees(
 
   const fail = (why: string, e: unknown) => {
     root.classList.add("tree-failed");
-    failure.textContent = why;
+    if (e instanceof SignedOut) askSignIn(failure);
+    else failure.textContent = why;
     keepReason(failure, e);
     failure.hidden = false;
   };
