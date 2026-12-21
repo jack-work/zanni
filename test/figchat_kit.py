@@ -291,16 +291,19 @@ LEAK_PROBE = """
   const live = { timeouts: new Set(), intervals: new Set(), frames: new Set(), audio: [] };
   const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
   const rf = window.requestAnimationFrame, cf = window.cancelAnimationFrame;
+  const asked = new Map();
+  const site = () => (new Error().stack || '').split('\\n').slice(2, 4).map((l) => l.trim()).join(' < ');
   window.setTimeout = function (fn, ms, ...args) {
     if (typeof fn !== 'function') return st.call(window, fn, ms, ...args);
-    const id = st.call(window, function () { live.timeouts.delete(id); return fn.apply(this, arguments); }, ms, ...args);
+    const id = st.call(window, function () { live.timeouts.delete(id); asked.delete('t' + id); return fn.apply(this, arguments); }, ms, ...args);
     live.timeouts.add(id);
+    asked.set('t' + id, site());
     return id;
   };
-  window.clearTimeout = function (id) { live.timeouts.delete(id); return ct.call(window, id); };
-  window.setInterval = function (...a) { const id = si.apply(window, a); live.intervals.add(id); return id; };
-  window.clearInterval = function (id) { live.intervals.delete(id); return ci.call(window, id); };
-  const asked = new Map();
+  window.clearTimeout = function (id) { live.timeouts.delete(id); asked.delete('t' + id); return ct.call(window, id); };
+  window.setInterval = function (...a) { const id = si.apply(window, a); live.intervals.add(id); asked.set('i' + id, site()); return id; };
+  window.clearInterval = function (id) { live.intervals.delete(id); asked.delete('i' + id); return ci.call(window, id); };
+  window.__leakSites = () => ({ timeouts: [...live.timeouts].map((id) => asked.get('t' + id) || ''), intervals: [...live.intervals].map((id) => asked.get('i' + id) || ''), frames: [...live.frames].map((id) => asked.get(id) || '') });
   window.requestAnimationFrame = function (fn) {
     const id = rf.call(window, (t) => { live.frames.delete(id); asked.delete(id); fn(t); });
     live.frames.add(id);
@@ -413,6 +416,7 @@ class Pages:
         start = pg.evaluate("window.__leakAtStart || null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
         live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+        sites = pg.evaluate("window.__leakSites ? window.__leakSites() : null") if live and any(live.values()) else None
         if live is None and pg.url.startswith("http"):
             raise LeakError("LEAK PROBE MISSING: the page has no __leakNow, so no leak could be read", {})
         ctx.clear_cookies()
@@ -434,9 +438,9 @@ class Pages:
             assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
         if live is not None and live["audio"] != audio:
-            raise LeakError("LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s" % (live["audio"], audio, live), live)
+            raise LeakError("LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s; requested at %s" % (live["audio"], audio, live, sites), live)
         if live is not None and any(v for k, v in live.items() if k != "audio"):
-            raise LeakError("LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s" % live, live)
+            raise LeakError("LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s; requested at %s" % (live, sites), live)
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
