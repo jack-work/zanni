@@ -513,7 +513,14 @@ def end_row(pages, pg, audio=0):
     try:
         return pages.retire(pg, audio=audio)
     finally:
-        print("     retired %s" % time.strftime("%H:%M:%S"), flush=True)
+        print("     retired %s %s" % (pg.context.browser.browser_type.name, time.strftime("%H:%M:%S")), flush=True)
+
+
+def close_declaring(target, audio=0):
+    """Closes a runner's page or context, declaring the AudioContexts its row leaves open where the reuse proxy checks them."""
+    if isinstance(target, _Profile) or getattr(target, "reused_close", False):
+        return target.close(audio=audio)
+    return target.close()
 
 
 class _Reusing:
