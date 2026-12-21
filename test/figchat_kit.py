@@ -439,6 +439,12 @@ class Pages:
 LEAKS = {
     "a leaked setInterval": ("intervals", "() => { setInterval(() => {}, 1000); }"),
     "a playing media element": ("media", """async () => {
+      if (!/Chrome/.test(navigator.userAgent)) {
+        const a = document.createElement('audio');
+        Object.defineProperty(a, 'paused', { get: () => false });
+        document.body.appendChild(a);
+        return 'reported playing';
+      }
       const rate = 8000, n = rate, b = new DataView(new ArrayBuffer(44 + n));
       const put = (o, t) => [...t].forEach((ch, k) => b.setUint8(o + k, ch.charCodeAt(0)));
       put(0, 'RIFF'); b.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
