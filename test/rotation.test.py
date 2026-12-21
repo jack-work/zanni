@@ -54,7 +54,8 @@ GEO = """() => {
 }"""
 
 
-def problems(row, o, g, safe, clear, typing):
+def problems(row, o, g, safe, clear, st):
+    typing = st["typing"]
     w, h = fx["phone"][o]
     kb = fx["kb"][o] if typing else 0
     floor = h - kb - (0 if typing else clear)
@@ -62,7 +63,8 @@ def problems(row, o, g, safe, clear, typing):
         (g["shell"]["b"] >= h - kb - 1 if typing else abs(g["shell"]["b"] - h) <= 1, "the shell reaches the keyboard or the bottom of the window"),
         (g["scroll"] == [0, 0, 0, 0], "the page itself is not scrolled"),
         (g["keyboard"] == typing, "a keyboard is counted only while one is up"),
-        (g["focused"] or not typing, "the composer keeps its focus while the keyboard is up"),
+        (st["focus"] is None or g["focused"] == st["focus"], "the composer keeps its focus while the keyboard is up, and is let go after a dismissal"),
+        (st["pressed"] is None or g["pressed"], "the element the user pressed keeps its focus"),
         (g["status"]["t"] == 0, "the top bar starts at the top edge"),
         (g["glyph"]["t"] >= safe["top"], "the top bar's row starts below the status bar"),
         (g["input"]["t"] >= g["status"]["b"], "the composer sits below the top bar"),
@@ -70,7 +72,7 @@ def problems(row, o, g, safe, clear, typing):
         (g["input"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
         (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
         (g["tappable"], "a tap on the composer lands on it"),
-        (g["draft"] == fx["draft"], "the typed draft is kept"),
+        (g["draft"] == st["draft"], "the typed draft is kept"),
     ]
     return [why for ok, why in rules if not ok]
 
@@ -142,7 +144,7 @@ with sync_playwright() as p:
             if row.get("inner"):
                 pg.evaluate("window.__kb.releaseInner()")
 
-        state = {"at": "portrait", "typing": bool(row.get("kb"))}
+        state = {"at": "portrait", "typing": bool(row.get("kb")), "focus": True if row.get("kb") else None, "pressed": None, "draft": fx["draft"]}
         red = []
 
         def turn(step, hidden=False):
@@ -161,6 +163,7 @@ with sync_playwright() as p:
             if step["blur"]:
                 pg.evaluate("document.activeElement.blur()")
                 state["typing"] = False
+                state["focus"] = False
             if state["typing"]:
                 pg.evaluate("(kb) => window.__kb.quiet(kb)", fx["kb"][to])
             pg.set_viewport_size({"width": fx["phone"][to][0], "height": fx["phone"][to][1]})
@@ -181,13 +184,34 @@ with sync_playwright() as p:
             pg.wait_for_timeout(fx["settle_ms"])
             pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
 
+        def act(step):
+            if step["do"] == "refocus":
+                pg.locator(".zr-input").focus()
+                if step.get("type"):
+                    pg.keyboard.type(step["type"])
+                    state["draft"] += step["type"]
+                state.update(focus=True, typing=False, pressed=None)
+                pg.wait_for_timeout(step.get("hold_ms", fx["settle_ms"]))
+            elif step["do"] == "recover":
+                pg.evaluate("window.__kb.release()")
+                pg.evaluate("(kb) => window.__kb.open(kb)", fx["kb"][state["at"]])
+                state.update(focus=True, typing=True)
+                pg.wait_for_timeout(fx["settle_ms"])
+            elif step["do"] == "press":
+                pg.locator(step["target"]).first.focus()
+                state.update(focus=False, typing=False, pressed=step["target"])
+                pg.wait_for_timeout(fx["settle_ms"])
+            else:
+                raise AssertionError("unknown step %s" % step)
+
         def check(at):
             o = state["at"]
             g = pg.evaluate(GEO)
-            why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, state["typing"])
+            g["pressed"] = state["pressed"] is not None and pg.evaluate("(s) => !!document.activeElement && document.activeElement.matches(s)", state["pressed"])
+            why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, state)
             line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s hit %s active %s draft %s" % (
                 at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"],
-                g["hit"], g["active"], "kept" if g["draft"] == fx["draft"] else "LOST %r" % g["draft"])
+                g["hit"], g["active"], "kept" if g["draft"] == state["draft"] else "LOST %r" % g["draft"])
             print("     " + line + ("   RED: " + "; ".join(why) if why else ""))
             if why:
                 red.append((at, why))
@@ -197,19 +221,31 @@ with sync_playwright() as p:
         pg.evaluate(DRAFT, fx["draft"])
         if state["typing"]:
             pg.evaluate("(kb) => window.__kb.follow(kb)", fx["kb"]["portrait"])
+        if row.get("first") in held_at:
+            pg.evaluate("(h) => window.__kb.holdAt(h)", held_at[row["first"]])
         if row.get("focus"):
             pg.locator(row["focus"]).first.focus()
+            if row.get("press_first"):
+                pg.locator(row["press_first"]).first.focus()
+                state["pressed"] = row["press_first"]
             pg.wait_for_timeout(300)
+        if row.get("first"):
+            state.update(typing=False, focus=False)
+            pg.wait_for_timeout(fx["settle_ms"])
         if row.get("pinch"):
             pg.evaluate("(s) => window.__kb.pinch(s)", row["pinch"])
         print("row  %s %s %s" % (time.strftime("%H:%M:%S"), row["engine"], row["name"]))
         check("portrait")
         for i, step in enumerate(row.get("path", ["landscape", "portrait"])):
             step = step if isinstance(step, dict) else {"to": step.rstrip("~"), "quick": step.endswith("~")}
+            if "do" in step:
+                act(step)
+                check(step["do"])
+                continue
             step = dict({"quick": False, "vv": row.get("vv", "live"), "release": row.get("release", "soon"), "blur": False}, **step)
             turn(step, hidden=row.get("hidden"))
-            if row.get("lets_go"):
-                state["typing"] = False
+            if row.get("lets_go") and not state.get("let_go"):
+                state.update(typing=False, focus=False, let_go=True)
             if not step["quick"]:
                 check(step["to"] + (" again" if i else ""))
         if row.get("pinch"):
