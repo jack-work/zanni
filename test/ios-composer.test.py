@@ -164,17 +164,21 @@ with sync_playwright() as p:
         pg = fresh()
         attend(pg, fast)
         surface = rgb(pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-head')).backgroundColor"))
+        pg.locator(".zr-input").focus()
         pg.evaluate("window.__kb.open(%d, %d)" % (kb, top))
         pg.wait_for_timeout(250)
         g = geometry(pg)
         floor = pg.evaluate("innerHeight")
         below = list(range(int(g["composer"]["bottom"]) + 2, floor - 6, 40)) + [floor - 6]
+        checked = 0
         for y in below:
             if y < g["composer"]["bottom"] + 1:
                 continue
+            checked += 1
             same_colour(shade(pg, 120, y), surface, "the strip %d px from the top, %d px of keyboard at offset %d, is the composer's colour and not the page's" % (y, kb, top))
             owner = pg.evaluate("(() => { const n = document.elementFromPoint(120, %d); return !!n && !!n.closest('.zr-pit'); })()" % y)
             assert owner, "the drawer's own surface is what lies under the composer at %d (keyboard %d, offset %d)" % (y, kb, top)
+        assert checked or kb - top <= 8, "a %d px keyboard at offset %d leaves a strip under the composer, and it was checked: %s" % (kb, top, g)
         pg.context.close()
 
     pg = fresh()
