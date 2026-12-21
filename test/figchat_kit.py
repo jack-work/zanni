@@ -410,9 +410,7 @@ class Pages:
             once_per_page(pg)
         return pg
 
-    def retire(self, pg, audio=None):
-        if audio is None:
-            audio = getattr(pg, "audio", 0)
+    def retire(self, pg, audio=0):
         ctx = pg.context
         start = pg.evaluate("window.__leakAtStart || null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
@@ -506,7 +504,7 @@ def reusing(browser):
     return _Reusing(browser)
 
 
-def end_row(pages, pg, audio=None):
+def end_row(pages, pg, audio=0):
     """A runner's close on a reused page: the page leaves and comes back (fig's real flush), settles, then retires strictly with the AudioContexts the row declares."""
     if pg.url.startswith("http"):
         posts = away(pg)
@@ -553,7 +551,7 @@ class _Profile:
         if not getattr(pg, "reused_close", False):
             pg.reused_close = True
             pages = self._pages
-            pg.close = lambda audio=None, **_: None if pg in pages.idle.values() else end_row(pages, pg, audio)
+            pg.close = lambda audio=0, **_: None if pg in pages.idle.values() else end_row(pages, pg, audio)
         self._open.append(pg)
         return pg
 
@@ -561,7 +559,7 @@ class _Profile:
     def pages(self):
         return [p for p in self._open if p not in self._pages.idle.values()]
 
-    def close(self, audio=None, **_):
+    def close(self, audio=0, **_):
         for pg in self.pages:
             end_row(self._pages, pg, audio)
         self._open = []
