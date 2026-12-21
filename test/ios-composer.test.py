@@ -400,8 +400,8 @@ with sync_playwright() as p:
     attend(pg, lagdoor)
     pg.locator(".zr-input").tap()
     keystrokes(pg, 12, 10)
-    calm = keystrokes(pg, 40, 10)
-    print("idle p50 %.1f p95 %.1f max %.1f" % (statistics.median(calm), quantile(calm, 0.95), max(calm)))
+    typing_alone = keystrokes(pg, 40, 10)
+    print("idle p50 %.1f p95 %.1f max %.1f" % (statistics.median(typing_alone), quantile(typing_alone, 0.95), max(typing_alone)))
     busy = []
     for n in range(27, 35):
         if len(busy) >= 80:
@@ -413,7 +413,7 @@ with sync_playwright() as p:
             busy += keystrokes(pg, 3, 0)
     print("streaming n %d p50 %.1f p95 %.1f max %.1f" % (len(busy), statistics.median(busy), quantile(busy, 0.95), max(busy)))
     assert len(busy) >= 40, "enough keystrokes landed while a turn streamed: %d" % len(busy)
-    ratio = statistics.median(busy) / statistics.median(calm)
+    ratio = statistics.median(busy) / statistics.median(typing_alone)
     print("streaming over idle p50 ratio %.2f (report only)" % ratio)
     limit = max(TARGET_P95_MS, RELEASE_P95_MS * RELEASE_SLACK)
     timing.record("ios.streaming_typing.p95", round(quantile(busy, 0.95), 1), round(limit, 1))
