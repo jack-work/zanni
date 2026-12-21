@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one.",
+  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one. Rows may set again: every later microphone request granted (default), denied or slow (regrant answers it); track2 fires an event on the newest re-asked track. Keys: types is every platform audio session type written, in order; micTracks is the readyState of every microphone track ever handed out, in order; asks counts microphone requests. contexts makes every AudioContext start suspended: suspended resumes when asked, stuck resumes only inside tap-to-start (a tap on Start audio). needsTap is the snapshot's ask for that tap; contexts lists the capture contexts' states, then the player's; made counts contexts created. These rows are simulations of iOS, not device evidence.",
   "rows": [
     {
       "name": "without ready.speaking the client never asks to read a reply",
@@ -2800,6 +2800,293 @@
         "watchdogs": 0,
         "kept": [
           "is it pinned"
+        ]
+      }
+    },
+    {
+      "name": "suspended contexts that resume on their own after a delayed grant (simulated): no tap is asked; capture and the first reply start",
+      "contexts": "suspended",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 800
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "needsTap": false,
+        "state": "speaking",
+        "contexts": [
+          "running",
+          "running"
+        ],
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          }
+        ],
+        "frames": 4,
+        "zeroFrames": 2
+      }
+    },
+    {
+      "name": "contexts left suspended after a delayed grant (simulated iOS): after 700 ms the composer asks for one tap, and nothing is captured or played meanwhile",
+      "contexts": "stuck",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 800
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "needsTap": true,
+        "state": "asking",
+        "contexts": [
+          "suspended",
+          "suspended"
+        ],
+        "frames": 0,
+        "play": {
+          "ticks": [],
+          "scheduled": 0,
+          "stops": 0,
+          "closes": 0
+        }
+      }
+    },
+    {
+      "name": "one tap resumes both the capture and the reply's player: listening, then the first reply plays",
+      "contexts": "stuck",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 800
+        },
+        {
+          "do": "tap-to-start"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "needsTap": false,
+        "state": "speaking",
+        "contexts": [
+          "running",
+          "running"
+        ],
+        "frames": 4,
+        "zeroFrames": 2,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "no tap is asked while the contexts run",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 800
+        }
+      ],
+      "expect": {
+        "needsTap": false,
+        "state": "listening"
+      }
+    },
+    {
+      "name": "Stop while waiting for the tap ends everything: the track, both contexts and the session",
+      "contexts": "stuck",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 800
+        },
+        {
+          "do": "off"
+        }
+      ],
+      "expect": {
+        "needsTap": false,
+        "state": "off",
+        "micTracks": [
+          "ended",
+          "ended"
+        ],
+        "audio": "closed",
+        "play": {
+          "ticks": [],
+          "scheduled": 0,
+          "stops": 1,
+          "closes": 1
+        },
+        "types": [
+          "play-and-record",
+          "auto"
         ]
       }
     }

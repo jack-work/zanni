@@ -808,5 +808,286 @@
         ]
       }
     ]
+  },
+  "handsfree": {
+    "about": "Hands-free's claims through the one AudioSession (state/hands-free.ts handsFreeSessionOwner), driven by the hands-free rig (web/test/support/handsfree-rig.ts; steps as in handsfree-read.json). writes: every platform type write; tracks: every microphone track ever handed out ends live or ended as listed. made counts the AudioContexts the session created (capture and playback). Denied capture (King 12-20, owned by pocket-handsfree): a request denied, dismissed or abandoned writes no session type, makes no context and leaves no track; a grant that lands after Stop, cancel, navigation, unmount, hide or pagehide has its tracks stopped at once.",
+    "rows": [
+      {
+        "name": "zero-PCM holds play-and-record through a reply and gives it back on Stop",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1000
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it"
+            }
+          },
+          {
+            "do": "speak",
+            "turn": 7
+          },
+          {
+            "do": "sayopen"
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.start",
+              "turn": 7,
+              "rate": 24000
+            }
+          },
+          {
+            "do": "chunk",
+            "n": 1000
+          },
+          {
+            "do": "saytext",
+            "frame": {
+              "type": "audio.end",
+              "turn": 7
+            }
+          },
+          {
+            "do": "advance",
+            "n": 1030
+          },
+          {
+            "do": "advance",
+            "n": 310
+          },
+          {
+            "do": "off"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "auto"
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "denied capture (NotAllowedError): no session write, no AudioContext, playback never taken",
+        "media": "denied",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0
+      },
+      {
+        "name": "dismissed prompt (the request fails with no answer, AbortError): no session write, no AudioContext",
+        "media": "dismissed",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0
+      },
+      {
+        "name": "a prompt left unanswered, then Stop: no session write, no AudioContext",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "off"
+          }
+        ],
+        "writes": [],
+        "made": 0
+      },
+      {
+        "name": "cancel while permission is pending, then a late grant: its tracks stop at once, no session write, no AudioContext",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "cancel"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0,
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "Stop while permission is pending, then a late grant: its tracks stop at once, nothing claimed",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "off"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0,
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "navigation to another figaro while permission is pending, then a late grant: tracks stopped, nothing claimed",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "exit",
+            "reason": "figaro"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0,
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "unmount while permission is pending, then a late grant: tracks stopped, nothing claimed",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "exit",
+            "reason": "unmount"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0,
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "the page hidden while permission is pending, then a late grant: tracks stopped, nothing claimed",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "exit",
+            "reason": "hidden"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0,
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "pagehide while permission is pending, then a late grant: tracks stopped, nothing claimed",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "exit",
+            "reason": "pagehide"
+          },
+          {
+            "do": "grant"
+          }
+        ],
+        "writes": [],
+        "made": 0,
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "name": "the normal path claims play-and-record only after the grant, makes its two contexts then, and gives the session back on Stop",
+        "steps": [
+          {
+            "do": "on"
+          },
+          {
+            "do": "grant"
+          },
+          {
+            "do": "open"
+          },
+          {
+            "do": "say",
+            "frame": {
+              "type": "ready",
+              "speaking": true
+            }
+          },
+          {
+            "do": "off"
+          }
+        ],
+        "writes": [
+          "play-and-record",
+          "auto"
+        ],
+        "made": 2,
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      }
+    ]
   }
 }

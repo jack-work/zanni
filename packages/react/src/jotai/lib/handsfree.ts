@@ -5,6 +5,7 @@ import { NO_PROBE, guardProbe, type CaptureInfo, type HandsFreeProbe, type StopR
 export const QUEUE_FRAMES = 50;
 export const READY_WAIT_MS = 10000;
 export const DRAIN_MS = 1000;
+export const RESUME_WAIT_MS = 700;
 const UNSENT_NOTES: Record<UnsentReason, string> = {
   ended: "Not sent: you stopped before it finished. The words are in the box.",
   no: "Not sent: it did not sound finished. The words are in the box.",
@@ -19,6 +20,8 @@ export function unsentNote(reason: unknown): string {
 
 export const MAYBE_SENT = "Hands-free stopped. Your last words may or may not have been sent; check the transcript before sending them again.";
 export const STALL_MS = 1500;
+
+export type SessionType = "play-and-record" | "auto";
 
 export type HandsFreeState = "unsupported" | "off" | "asking" | "listening" | "speaking" | "muted";
 
@@ -41,6 +44,7 @@ export interface HandsFreeSnapshot {
   readonly tailMs: number;
   readonly awaiting: string;
   readonly replyAfter: number;
+  readonly needsTap: boolean;
 }
 
 export interface SocketLike {
@@ -62,6 +66,7 @@ export interface Capture {
 export interface AudioLike {
   readonly state?: string;
   close(): Promise<void> | void;
+  resume?(): Promise<void> | void;
   addEventListener?(type: "statechange", fn: () => void): void;
 }
 
@@ -73,7 +78,7 @@ export interface HandsFreeDeps {
   open(target: string): SocketLike;
   capture(stream: MediaStream, onFrame: (pcm: ArrayBuffer, level: number) => void, audio: AudioLike | null): Promise<Capture>;
   watch(exit: (reason: EndReason) => void): () => void;
-  recording(on: boolean): void;
+  audioSession(type: SessionType): void;
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
   now(): number;
@@ -160,7 +165,7 @@ function stopReasonOf(reason: EndReason, code: string): StopReason {
 
 const LEAVING = new Set<EndReason>(["stop", "figaro", "unmount", "signed-out", "pagehide", "hidden"]);
 
-const OFF: HandsFreeSnapshot = { state: "off", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "", replyAfter: -1 };
+const OFF: HandsFreeSnapshot = { state: "off", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "", replyAfter: -1, needsTap: false };
 
 function stopRule(text: unknown, source: unknown): StopRule | null {
   if (typeof text !== "string" || !text.trim()) return null;
@@ -187,6 +192,9 @@ class Session {
   reader: Reader | null = null;
   unwatch: () => void = () => {};
   muted = false;
+  asking = false;
+  claimed = false;
+  gen = 0;
   constructor(readonly target: string, readonly sink: HandsFreeSink, public audio: AudioLike | null, readonly probe: HandsFreeProbe) {}
 }
 
@@ -213,23 +221,15 @@ export class HandsFree {
     if (this.current.state !== "off" || this.session) return;
     const devices = this.deps.media.devices;
     if (!devices) return;
-    this.deps.recording(true);
     let probe = NO_PROBE;
     try {
       probe = this.deps.probe?.() ?? NO_PROBE;
     } catch {
       probe = NO_PROBE;
     }
-    const s = new Session(target, sink, this.deps.openAudio(), guardProbe(probe));
+    const s = new Session(target, sink, null, guardProbe(probe));
     this.session = s;
     this.latestSession = s;
-    const playback = this.deps.openPlayback();
-    if (playback) {
-      s.reader = new Reader({ playback, openSay: () => this.deps.openSay(target), setTimeout: (fn, ms) => this.deps.setTimeout(fn, ms), clearTimeout: (id) => this.deps.clearTimeout(id) }, {
-        speaking: (turn) => this.speaking(s, turn),
-        quiet: (clipped) => this.quiet(s, clipped),
-      });
-    }
     this.set({ ...OFF, state: "asking", msg: 1, ends: 0, replyAfter });
     s.probe.begin(target);
     s.unwatch = this.deps.watch((reason) => this.dispose(reason));
@@ -240,12 +240,7 @@ export class HandsFree {
     const s = this.session;
     if (!s || s.ended || s.muted || !s.capturing) return;
     s.muted = true;
-    s.capturing = false;
-    this.deps.clearTimeout(s.stall);
-    s.capture?.stop();
-    s.capture = null;
-    s.stream?.getTracks().forEach((t) => t.stop());
-    s.stream = null;
+    this.stopMic(s);
     const audio = s.audio;
     s.audio = null;
     void Promise.resolve(audio?.close()).catch(() => {});
@@ -256,26 +251,85 @@ export class HandsFree {
 
   unmute(): void {
     const s = this.session;
-    if (!s || s.ended || !s.muted || s.audio) return;
-    s.audio = this.deps.openAudio();
+    if (!s || s.ended || !s.muted || s.asking) return;
     this.startMic(s, false);
+  }
+
+  private openReader(s: Session): void {
+    const playback = this.deps.openPlayback();
+    if (!playback) return;
+    s.reader = new Reader({ playback, openSay: () => this.deps.openSay(s.target), setTimeout: (fn, ms) => this.deps.setTimeout(fn, ms), clearTimeout: (id) => this.deps.clearTimeout(id) }, {
+      speaking: (turn) => this.speaking(s, turn),
+      quiet: (clipped) => this.quiet(s, clipped),
+    });
+  }
+
+  resumeAudio(): void {
+    const s = this.session;
+    if (!s || s.ended) return;
+    const audio = s.audio;
+    void Promise.all([Promise.resolve(audio?.resume?.()).catch(() => {}), s.reader?.resume()]).then(() => this.checkSuspended(s));
+  }
+
+  private suspended(s: Session): boolean {
+    return s.audio?.state === "suspended" || !!s.reader?.suspended;
+  }
+
+  private checkSuspended(s: Session): void {
+    if (s.ended || s !== this.session) return;
+    const needsTap = this.suspended(s);
+    if (needsTap !== this.current.needsTap) this.patch({ needsTap });
+  }
+
+  private watchSuspended(s: Session): void {
+    if (!this.suspended(s)) return;
+    this.deps.setTimeout(() => this.checkSuspended(s), RESUME_WAIT_MS);
+  }
+
+  private claim(s: Session, type: SessionType): void {
+    s.claimed = true;
+    this.deps.audioSession(type);
+  }
+
+  private openCapture(s: Session): void {
+    const audio = this.deps.openAudio();
+    s.audio = audio;
+    audio?.addEventListener?.("statechange", () => {
+      const st = audio.state;
+      if (s.ended || !st || s.audio !== audio) return;
+      s.probe.audioState(st);
+      if (st === "running" && this.current.needsTap) this.checkSuspended(s);
+      if (s.capturing && st !== "running" && st !== "closed") this.interrupted(s);
+    });
+  }
+
+  private stopMic(s: Session): void {
+    s.gen++;
+    s.capturing = false;
+    this.deps.clearTimeout(s.stall);
+    s.capture?.stop();
+    s.capture = null;
+    s.stream?.getTracks().forEach((t) => t.stop());
+    s.stream = null;
   }
 
   private startMic(s: Session, first: boolean): void {
     const devices = this.deps.media.devices;
     if (!devices) return;
-    const audio = s.audio;
-    audio?.addEventListener?.("statechange", () => {
-      const st = audio.state;
-      if (s.ended || !st || s.audio !== audio) return;
-      s.probe.audioState(st);
-      if (s.capturing && st !== "running" && st !== "closed") this.interrupted(s);
-    });
+    const gen = s.gen;
+    s.asking = true;
     devices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then((stream) => {
-      if (s.ended || s.audio !== audio) {
+      s.asking = false;
+      if (s.ended || s.gen !== gen) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
+      this.claim(s, "play-and-record");
+      if (!s.audio) this.openCapture(s);
+      if (first) this.openReader(s);
+      this.watchSuspended(s);
+      const audio = s.audio;
+      const stale = () => s.ended || s.audio !== audio || s.gen !== gen;
       s.stream = stream;
       s.probe.micGranted();
       for (const t of stream.getTracks()) {
@@ -287,7 +341,7 @@ export class HandsFree {
       }
       if (first) this.connect(s);
       return this.deps.capture(stream, (pcm, level) => this.frame(s, pcm, level), audio).then((cap) => {
-        if (s.ended || s.audio !== audio) {
+        if (stale()) {
           cap.stop();
           return;
         }
@@ -305,6 +359,7 @@ export class HandsFree {
         }
       });
     }, (err: unknown) => {
+      s.asking = false;
       if (s !== this.session || s.ended) return;
       s.probe.micDenied(err);
       this.dispose("mic", micFault(err));
@@ -355,15 +410,12 @@ export class HandsFree {
     this.deps.clearTimeout(s.stall);
     s.unwatch();
     s.reader?.dispose();
-    s.capture?.stop();
-    s.capture = null;
-    s.stream?.getTracks().forEach((t) => t.stop());
-    s.stream = null;
+    this.stopMic(s);
     void Promise.resolve(s.audio?.close()).catch(() => {});
     const sock = s.socket;
     s.socket = null;
     s.queue = [];
-    this.deps.recording(false);
+    if (s.claimed) this.deps.audioSession("auto");
     const msg = this.current.msg;
     const text = (kept ?? this.current.preview).trim();
     this.set({ ...OFF, note, end: reason, ends: this.current.ends + 1 });

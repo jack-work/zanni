@@ -4,20 +4,25 @@ import { OtlpHandsFreeProbe } from "../telemetry/handsfree";
 import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { openPlayback } from "../lib/playback";
 import { canRecord } from "../lib/mic";
-import { HandsFree, handsFreeSayUrl, handsFreeSocketUrl, type EndReason, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
+import { HandsFree, handsFreeSayUrl, handsFreeSocketUrl, type EndReason, type HandsFreeSnapshot, type SessionType, type SocketLike } from "../lib/handsfree";
+import type { AudioSession } from "../lib/audio-session";
 import { audioSessionAtom } from "./audio";
 import { bootAtom } from "./boot";
 import { draftAtom, holdSpoken, keyOf } from "./composer";
 import { attendedAtom } from "./route";
 import { turnsAtom } from "./aria";
 
-export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "", replyAfter: -1 });
+export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "", replyAfter: -1, needsTap: false });
 export const handsFreeKeyAtom = atom("");
 export const handsFreeSentAtom = atom(0);
 const controller = atom<HandsFree | null>(null);
 
 export function handsFreeLive(state: HandsFreeSnapshot["state"]): boolean {
   return state === "asking" || state === "listening" || state === "speaking" || state === "muted";
+}
+
+export function handsFreeSessionOwner(session: AudioSession): (type: SessionType) => void {
+  return (type) => session.record(type === "play-and-record");
 }
 
 function watchPage(exit: (reason: EndReason) => void): () => void {
@@ -52,7 +57,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       open: (target) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, navigator.language || "en-US")).href) as unknown as SocketLike,
       capture: (stream, onFrame, audio) => captureFrames(stream, onFrame, audio as AudioContext),
       watch: watchPage,
-      recording: (on) => session.record(on),
+      audioSession: handsFreeSessionOwner(session),
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
       now: () => performance.now(),
@@ -87,6 +92,10 @@ export const speakHandsFreeAtom = atom(null, (get, _set, turn: number) => {
 
 export const stopReadingAtom = atom(null, (get) => {
   get(controller)?.stopReading();
+});
+
+export const resumeHandsFreeAtom = atom(null, (get) => {
+  get(controller)?.resumeAudio();
 });
 
 export const muteHandsFreeAtom = atom(null, (get) => {

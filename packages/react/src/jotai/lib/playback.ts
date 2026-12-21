@@ -19,6 +19,10 @@ export function openPlayback(): Playback | null {
     node.stop(Math.max(ctx.currentTime, until / 1000));
   };
   return {
+    get state() {
+      return ctx.state;
+    },
+    resume: () => ctx.resume(),
     get outputLatencyMs() {
       return ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000;
     },

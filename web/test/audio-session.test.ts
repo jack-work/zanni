@@ -4,7 +4,8 @@ import { createElement } from "react";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { AudioSession, bootAtom, speakingAtom } from "zanni-react/jotai";
+import { AudioSession, bootAtom, handsFreeSessionOwner, speakingAtom } from "zanni-react/jotai";
+import { rig as handsFreeRig, type Row as HandsFreeRow } from "./support/handsfree-rig";
 import { VoiceHub } from "../../packages/react/src/jotai/lib/voice-hub";
 import type { SpeechHandlers, SpeechTransport, VoceApi, VoceOptions, VocePlayer } from "../../packages/react/src/jotai/audio/types";
 import { mockDoor } from "./mock";
@@ -323,6 +324,22 @@ describe("a reply spoken live with Voice on (fixtures/audio-session-ownership.js
       for (const step of row.steps) await r.run(step);
       expect(r.writes).toEqual(row.writes);
       if (row.state) expect(r.state()).toBe(row.state);
+    });
+  }
+});
+
+type OwnedRow = HandsFreeRow & { writes: string[]; tracks?: string[]; made?: number };
+
+describe("hands-free ownership of the audio session (fixtures/audio-session-ownership.json handsfree)", () => {
+  for (const row of (fixture as unknown as { handsfree: { rows: OwnedRow[] } }).handsfree.rows) {
+    it(row.name, async () => {
+      const writes: string[] = [];
+      const session = new AudioSession({ setType: (t) => writes.push(t) });
+      const r = handsFreeRig(row, handsFreeSessionOwner(session));
+      for (const step of row.steps) await r.run(step);
+      expect(writes).toEqual(row.writes);
+      if (row.tracks) expect(r.seen().micTracks).toEqual(row.tracks);
+      if (row.made !== undefined) expect({ made: r.seen().made }).toEqual({ made: row.made });
     });
   }
 });

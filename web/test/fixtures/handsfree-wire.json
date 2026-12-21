@@ -726,7 +726,7 @@
       }
     },
     {
-      "name": "a refused microphone turns hands-free off with the reason",
+      "name": "a refused microphone turns hands-free off with the reason and never claimed the audio session",
       "media": "denied",
       "steps": [
         {
@@ -741,10 +741,7 @@
         "note": "Microphone blocked. Allow it for this site in the browser settings, then try again.",
         "kept": [],
         "closed": [],
-        "recording": [
-          true,
-          false
-        ],
+        "recording": [],
         "sockets": 0,
         "events": [
           "handsfree.mic.denied WARN",
@@ -763,7 +760,7 @@
       }
     },
     {
-      "name": "off before permission answers closes everything and keeps nothing",
+      "name": "off before permission answers closes everything, keeps nothing and claimed nothing",
       "steps": [
         {
           "do": "on"
@@ -780,15 +777,13 @@
         "kept": [],
         "client": [],
         "closed": [],
-        "recording": [
-          true,
-          false
-        ],
+        "recording": [],
         "sockets": 0,
         "tracks": [
           "ended",
           "ended"
-        ]
+        ],
+        "order": []
       }
     },
     {
@@ -1954,7 +1949,7 @@
       }
     },
     {
-      "name": "a refused microphone ends through the one dispose and closes the context made in the tap",
+      "name": "a refused microphone ends through the one dispose and made no context",
       "media": "denied",
       "steps": [
         {
@@ -1967,13 +1962,13 @@
       "expect": {
         "end": "mic",
         "ends": 1,
-        "audio": "closed",
-        "audioCloses": 1,
+        "order": [],
+        "audioCloses": 0,
         "watching": 0
       }
     },
     {
-      "name": "the context is made in on() itself, before permission is answered",
+      "name": "no context is made and nothing is claimed before permission is answered",
       "steps": [
         {
           "do": "on"
@@ -1981,7 +1976,8 @@
       ],
       "expect": {
         "state": "asking",
-        "audio": "running",
+        "order": [],
+        "recording": [],
         "watching": 1
       }
     },
@@ -2228,10 +2224,13 @@
       }
     },
     {
-      "name": "the audio session is set to play-and-record before the context is made",
+      "name": "after the grant the audio session is set to play-and-record before the context is made",
       "steps": [
         {
           "do": "on"
+        },
+        {
+          "do": "grant"
         }
       ],
       "expect": {

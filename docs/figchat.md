@@ -278,12 +278,24 @@ the turn arrives through the transcript like any other.
 
 Each hands-free session is one object in `lib/handsfree.ts`, the only code in
 fig web that asks for the microphone (a row in `web/test/fixtures/mic-owner.json`
-fails on any other caller). It holds the tracks, the AudioContext made in the
-Hands-free tap, the worklet and the socket, and it ends only through its one
+fails on any other caller). It holds the tracks, its capture and playback
+AudioContexts, the worklet and the socket, and it ends only through its one
 idempotent `dispose(reason)`: Stop, opening another figaro, leaving the view,
 signing out, `pagehide`, the page going hidden, and every server-side end all
 call it. Dispose ends every track and closes the context at once; the socket
 gets `end` and at most one more second to say `sent` or `done`.
+
+Nothing is claimed before the microphone is granted: the Hands-free tap asks
+for it first, and only a grant sets the audio session to `play-and-record` and
+makes the two AudioContexts. A refusal, a dismissed prompt, or Stop, cancel,
+navigation, unmount or the page going hidden while the prompt is open writes no
+session type and makes no context, and a grant that lands after any of those
+has its tracks stopped at once. A context made after the grant may start
+suspended (iOS outside a tap); if either is still suspended 700 ms later the
+composer shows Start audio, and one tap resumes both. Rows: the `handsfree`
+section of `web/test/fixtures/audio-session-ownership.json` and the context
+rows of `web/test/fixtures/handsfree-read.json` (simulated, not device
+evidence).
 
 Mute stops every microphone track and closes the capture context; nothing is
 recorded and no frame leaves until Unmute, a tap that asks for the microphone
@@ -292,7 +304,7 @@ again in a new context. The socket and the pending words stay.
 When the gateway's `ready` says `speaking`, the session reads aloud the reply
 to each message it sent (never a reply to a typed message): it asks
 `/audio/<aria>?follow=say` for that turn and plays the PCM through its own
-playback context, made in the Hands-free tap. Half-duplex: while a reply
+playback context, made at the grant. Half-duplex: while a reply
 plays the session sends zeros instead of the microphone and tells the gateway
 `speaking`; after playback drains it keeps sending zeros for the room tail
 (measured once per session from the go-ahead tick and the microphone level),
