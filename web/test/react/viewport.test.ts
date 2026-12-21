@@ -188,6 +188,52 @@ describe("trackViewport", () => {
     stop();
   });
 
+  it("never sits the composer in a viewport of 48 px or less, even while typing, and lets the keyboard go", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const root = document.documentElement;
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport(root);
+    typing();
+    vv.move(508);
+    for (const height of [0, 8, 47, 48]) {
+      vv.move(height);
+      expect(root.hasAttribute("data-keyboard")).toBe(false);
+      expect(varOf("--zr-vv-h")).toBe("");
+      expect(varOf("--zr-kb")).toBe("");
+    }
+    expect(seen).toEqual([true, false]);
+    off();
+    stop();
+  });
+
+  it("waits out an empty reading in a turn with the keyboard kept, and lets it go when the reading never comes", () => {
+    vi.useFakeTimers();
+    const vv = new FakeViewport();
+    install(vv);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const root = document.documentElement;
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport(root);
+    typing();
+    vv.move(508);
+    Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
+    vv.move(0);
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    expect(varOf("--zr-vv-h")).toBe("390px");
+    expect(varOf("--zr-kb")).toBe("");
+    expect(seen).toEqual([true]);
+    vi.advanceTimersByTime(TURN_SETTLE_MS + 100);
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    expect(seen).toEqual([true, false]);
+    off();
+    stop();
+    vi.useRealTimers();
+  });
+
   it("keeps counting a keyboard that is still closing after the blur", () => {
     const vv = new FakeViewport();
     install(vv);

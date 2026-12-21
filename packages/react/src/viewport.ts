@@ -3,6 +3,7 @@ import { rootVar } from "./rootvars";
 
 export const KEYBOARD_MIN = 120;
 export const TURN_SETTLE_MS = 1000;
+const READING_MIN = 48;
 const TURN_READ_MS = 50;
 
 export interface ViewportFrame {
@@ -86,8 +87,8 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     settleEnd = Date.now() + TURN_SETTLE_MS;
     if (settling !== undefined) return;
     settling = setInterval(() => {
-      write();
       if (Date.now() >= settleEnd) stopSettling();
+      write();
     }, TURN_READ_MS);
   };
   const read = () => {
@@ -99,8 +100,8 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     width = w;
     const layout = Math.round(window.innerHeight);
     const f = frameOf(vv, layout, rest, typing);
-    if (typing || (f.keyboard ? open : f.top + f.height <= layout + 1)) return f;
-    return { height: layout, top: 0, inset: 0, keyboard: false };
+    if (f.height > READING_MIN && (typing || (f.keyboard ? open : f.top + f.height <= layout + 1))) return f;
+    return { height: layout, top: 0, inset: 0, keyboard: typing && open && settling !== undefined };
   };
   const write = () => {
     let f = read();
