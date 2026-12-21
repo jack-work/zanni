@@ -74,11 +74,9 @@ with sync_playwright() as p:
 
     def heard(pg, console=False):
         pg.errors = []
-        if not getattr(pg, "heard", False):
-            pg.heard = True
-            pg.on("pageerror", lambda e: pg.errors.append(str(e)))
-            if console:
-                pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
+        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        if console:
+            pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
         return pg
 
     def fresh(fake=True):
