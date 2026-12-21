@@ -60,7 +60,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
   let captures = 0;
   let exit: (reason: EndReason) => void = () => {};
   let watching = 0;
-  const audios: { state: string; closes: number; on: (() => void)[] }[] = [];
+  const audios: { state: string; closes: number; on: (() => void)[]; resume: () => Promise<void> }[] = [];
   const lastAudio = () => audios.at(-1) ?? { state: "none", closes: 0, on: [] };
   const sockets: FakeSocket[] = [];
   const timers: { fn: () => void; ms: number; due: number; gone: boolean }[] = [];
@@ -94,15 +94,21 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
     media: { devices: { getUserMedia: () => (asks++ === 0 ? asked : askAgain()) }, streaming: media !== "unsupported" },
     openAudio: () => {
       order.push("openAudio");
-      const a = { state: startState, closes: 0, on: [] as (() => void)[] };
+      const a = { state: startState, closes: 0, on: [] as (() => void)[], resume: () => Promise.resolve() };
       audios.push(a);
       const resume = resumable(a);
+      a.resume = resume;
       if (contexts === "suspended") void resume();
       return {
         get state() {
           return a.state;
         },
         resume,
+        suspend: () => {
+          if (a.state !== "running") return;
+          a.state = "suspended";
+          a.on.forEach((fn) => fn());
+        },
         close: () => {
           a.closes++;
           a.state = "closed";
@@ -154,6 +160,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
     capture: (_s, onFrame, audio) => {
       const cap: Capture = { stop: () => captureStops++ };
       const a = audios.at(-1);
+      if (a && audio && a.state === "suspended") void a.resume();
       if (a && audio && a.state === "suspended")
         return new Promise<Capture>((resolve) => a.on.push(() => {
           if (a.state !== "running") return;

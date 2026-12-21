@@ -83,6 +83,7 @@ export interface AudioLike {
   readonly state?: string;
   close(): Promise<void> | void;
   resume?(): Promise<void> | void;
+  suspend?(): Promise<void> | void;
   addEventListener?(type: "statechange", fn: () => void): void;
 }
 
@@ -387,6 +388,7 @@ export class HandsFree {
     s.released = true;
     this.stopMic(s);
     if (s.plan.gap === "mute") this.muteGateway(s);
+    void Promise.resolve(s.audio?.suspend?.()).catch(() => {});
     this.claim(s, "playback");
   }
 

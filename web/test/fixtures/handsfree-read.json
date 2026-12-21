@@ -3091,7 +3091,7 @@
       }
     },
     {
-      "name": "release: the first reply audio ends every microphone track, sends speaking then mute, sends no audio, and the platform session turns to playback",
+      "name": "release: the first reply audio ends every microphone track, suspends the capture context, sends speaking then mute, sends no audio, and the platform session turns to playback",
       "steps": [
         {
           "do": "on",
@@ -3172,7 +3172,8 @@
         ],
         "watchdogs": 0,
         "audioCloses": 0,
-        "asks": 1
+        "asks": 1,
+        "audio": "suspended"
       }
     },
     {
@@ -3287,7 +3288,8 @@
           "live"
         ],
         "watchdogs": 1,
-        "audios": 1
+        "audios": 1,
+        "audio": "running"
       }
     },
     {
