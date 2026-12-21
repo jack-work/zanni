@@ -5,6 +5,7 @@ import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { openPlayback } from "../lib/playback";
 import { canRecord } from "../lib/mic";
 import { HandsFree, handsFreeSayUrl, handsFreeSocketUrl, type EndReason, type HandsFreeSnapshot, type SocketLike } from "../lib/handsfree";
+import { audioSessionAtom } from "./audio";
 import { bootAtom } from "./boot";
 import { draftAtom, holdSpoken, keyOf } from "./composer";
 import { attendedAtom } from "./route";
@@ -17,16 +18,6 @@ const controller = atom<HandsFree | null>(null);
 
 export function handsFreeLive(state: HandsFreeSnapshot["state"]): boolean {
   return state === "asking" || state === "listening" || state === "speaking" || state === "muted";
-}
-
-function platformSession(type: "play-and-record" | "auto"): void {
-  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-  if (!session) return;
-  try {
-    session.type = type;
-  } catch {
-    return;
-  }
 }
 
 function watchPage(exit: (reason: EndReason) => void): () => void {
@@ -52,6 +43,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
   if (!at || get(handsFreeAtom).state === "unsupported") return;
   if (!hf) {
     const stt = get(bootAtom).sttUrl;
+    const session = get(audioSessionAtom);
     hf = new HandsFree({
       media: browserMedia(),
       openAudio,
@@ -60,7 +52,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       open: (target) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, navigator.language || "en-US")).href) as unknown as SocketLike,
       capture: (stream, onFrame, audio) => captureFrames(stream, onFrame, audio as AudioContext),
       watch: watchPage,
-      recording: (on) => platformSession(on ? "play-and-record" : "auto"),
+      recording: (on) => session.record(on),
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),
       now: () => performance.now(),

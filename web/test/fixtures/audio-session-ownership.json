@@ -1,0 +1,812 @@
+{
+  "about": "Who owns the iOS audio session (navigator.audioSession.type) and when fig makes media. A spy installed before any app module loads records every type write and every AudioContext, audio element and getUserMedia call (test/support/audio-spy.ts). Each row renders the app on the mock door and runs steps: open (load and go live), type-send (type and send a message), hide/show (visibilitychange), pagehide/pageshow, pagehide-visible (pagehide with visibilityState still visible, as iOS can fire it on an app switch), tap-idle (a tap on the page that starts nothing), voice-on/voice-off (the Voice pill), read (Read aloud on turn 26), playing (the audio element starts), stop (the player's Pause), ended, error (the audio element fails and its status check says 500), unmount (the app unmounts), speak (the fake speech socket starts a live reply on turn 26 and sends one chunk), mute-events (from here the audio element fires no pause, as a suspended page may not). writes: every type write since the row began, in order. media: counts since the row began; a key left out is not checked; context, when given, is the state of voce's one AudioContext at the end; sounding the scheduled sources not yet ended; speaking the speaking atom; live whether any player is still live; voce, when given, is the data-state of turn 26's player at the end; the AudioContext is one per page, so after a row has unlocked it later rows count 0. mic: deny makes getUserMedia reject.",
+  "rows": [
+    {
+      "name": "opening the page claims nothing and makes no media",
+      "steps": [
+        "open"
+      ],
+      "writes": [],
+      "media": {
+        "contexts": 0,
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "a typed send with Voice off claims nothing and makes no media",
+      "steps": [
+        "open",
+        "type-send"
+      ],
+      "writes": [],
+      "media": {
+        "contexts": 0,
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "switching apps and coming back claims nothing",
+      "steps": [
+        "open",
+        "hide",
+        "show",
+        "pagehide",
+        "pageshow"
+      ],
+      "writes": [],
+      "media": {
+        "contexts": 0,
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "an idle tap claims nothing",
+      "steps": [
+        "open",
+        "tap-idle"
+      ],
+      "writes": [],
+      "media": {
+        "contexts": 0,
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "Voice turned on then off, then a send, claims nothing and makes no audio element",
+      "steps": [
+        "open",
+        "voice-on",
+        "voice-off",
+        "type-send",
+        "hide",
+        "show"
+      ],
+      "writes": [],
+      "media": {
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "turning Voice off claims nothing and makes no audio element",
+      "steps": [
+        "open",
+        "voice-on",
+        "voice-off"
+      ],
+      "writes": [],
+      "media": {
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "Voice off rests the AudioContext, so idle fig leaves the audio hardware asleep",
+      "steps": [
+        "open",
+        "voice-on",
+        "voice-off"
+      ],
+      "writes": [],
+      "context": "suspended"
+    },
+    {
+      "name": "a hidden page rests the AudioContext while Voice is on",
+      "steps": [
+        "open",
+        "voice-on",
+        "hide"
+      ],
+      "writes": [],
+      "context": "suspended"
+    },
+    {
+      "name": "Voice on resumes the rested AudioContext inside its own tap",
+      "steps": [
+        "open",
+        "voice-on",
+        "voice-off",
+        "voice-on"
+      ],
+      "writes": [],
+      "context": "running"
+    },
+    {
+      "name": "with Voice on, coming back to the page resumes the AudioContext, so the next reply plays with no tap",
+      "steps": [
+        "open",
+        "voice-on",
+        "hide",
+        "show"
+      ],
+      "writes": [],
+      "context": "running"
+    },
+    {
+      "name": "with Voice off, coming back to the page leaves the AudioContext asleep",
+      "steps": [
+        "open",
+        "voice-on",
+        "voice-off",
+        "hide",
+        "show",
+        "pageshow"
+      ],
+      "writes": [],
+      "context": "suspended"
+    },
+    {
+      "name": "Voice off during a live reply ends its sources and clears speaking before the AudioContext rests",
+      "steps": [
+        "open",
+        "voice-on",
+        "speak",
+        "voice-off"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ],
+      "sounding": 0,
+      "speaking": null,
+      "live": false,
+      "context": "suspended"
+    },
+    {
+      "name": "hidden mid-speech ends the live reply's sources and clears speaking before the AudioContext rests",
+      "steps": [
+        "open",
+        "voice-on",
+        "speak",
+        "hide"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ],
+      "sounding": 0,
+      "speaking": null,
+      "live": false,
+      "context": "suspended"
+    },
+    {
+      "name": "the next Voice on after a reply was cut plays nothing old",
+      "steps": [
+        "open",
+        "voice-on",
+        "speak",
+        "voice-off",
+        "voice-on"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ],
+      "sounding": 0,
+      "live": false,
+      "context": "running"
+    },
+    {
+      "name": "capture denied: open, send and tap ask for no microphone",
+      "mic": "deny",
+      "steps": [
+        "open",
+        "type-send",
+        "tap-idle",
+        "hide",
+        "show"
+      ],
+      "writes": [],
+      "media": {
+        "contexts": 0,
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "a typed send with Voice on claims nothing until a reply plays",
+      "steps": [
+        "open",
+        "voice-on",
+        "type-send"
+      ],
+      "writes": [],
+      "media": {
+        "elements": 0
+      }
+    },
+    {
+      "name": "Read aloud claims playback and gives it back when the clip ends",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "ended"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ],
+      "media": {
+        "elements": 1
+      }
+    },
+    {
+      "name": "Read aloud gives playback back when stopped",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "stop"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "Read aloud gives playback back when the audio fails",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "error"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "hidden mid-speech gives playback back, and waking claims nothing",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "hide",
+        "show",
+        "pageshow"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "pagehide mid-speech gives playback back",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "pagehide"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "pagehide while the page still says visible gives playback back",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "pagehide-visible"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "hidden mid-speech gives playback back even when the media element never reports its pause",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "mute-events",
+        "hide"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "Voice turned off mid-speech stops Read aloud and gives playback back",
+      "steps": [
+        "open",
+        "voice-on",
+        "read",
+        "playing",
+        "voice-off"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ],
+      "voce": "paused"
+    },
+    {
+      "name": "unmounting mid-speech gives playback back",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "unmount"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    }
+  ],
+  "browser": {
+    "about": "test/audio-session.test.py: the real fig web shell on the mock endpoint (test/figchat-server.js) with the same spy as an init script. Each row is its own page from figchat_kit's Pages (with FIGCHAT_PAGE_REUSE=1 one page per profile, reset between rows), loads fig, runs its steps, and is retired through the kit's leak check. After each step writes is the whole list of type writes since load and media the counts since load; a step without writes is not checked (a voiced send races its own speech). Steps: send (type a message and wait for its reply turn), away (hidden, visible, pagehide, pageshow), hide, show, tap-idle, voice-on, voice-off, spoken (wait until the reply's live speech has claimed playback), drained (wait until it has played out). speaks: true runs a row only where the setup speaks, false only where it does not, absent everywhere: headless WebKit here never runs the AudioContext, so live speech there is for the phone. audio: the AudioContexts the row leaves open (voce keeps one for the page's life once Voice is on); the kit checks exactly that count and that no source node, media or audio session claim is left. skip_webkit: a row that would start real audio output, skipped in WebKit with its reason logged. flushes: the step must send at least one telemetry post to the mock endpoint (fig's flush on hidden and pagehide); the strict retire after settle proves its 10 s timer is gone. Before retire every row is settled (the kit's settle); the request sites of whatever settle drained are logged as drained. settles: after the step, wait up to 2.5 s for the AudioContext to drain, then require no source sounding and the given context state, right there, not only at retire. idle: wait until the reply's turn has finished (no running status), so its streaming timers stop before the row's away and retire.",
+    "setups": [
+      {
+        "name": "webkit phone",
+        "engine": "webkit",
+        "device": "iPhone 15",
+        "viewport": [
+          390,
+          844
+        ],
+        "speaks": false
+      },
+      {
+        "name": "chromium touch",
+        "engine": "chromium",
+        "viewport": [
+          390,
+          844
+        ],
+        "scale": 3,
+        "touch": true,
+        "speaks": true
+      }
+    ],
+    "rows": [
+      {
+        "name": "open, a typed send, an app switch and an idle tap claim nothing and make no media",
+        "steps": [
+          {
+            "do": "send",
+            "text": "please run the tests",
+            "writes": [],
+            "media": {
+              "contexts": 0,
+              "elements": 0,
+              "mics": 0
+            }
+          },
+          {
+            "do": "away",
+            "writes": [],
+            "media": {
+              "contexts": 0,
+              "elements": 0,
+              "mics": 0
+            }
+          },
+          {
+            "do": "tap-idle",
+            "writes": [],
+            "media": {
+              "contexts": 0,
+              "elements": 0,
+              "mics": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "Voice on, a send, an app switch and Voice off claim nothing and make no audio element",
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": [],
+            "media": {
+              "elements": 0,
+              "mics": 0
+            }
+          },
+          {
+            "do": "send",
+            "text": "a quiet [plain] note",
+            "writes": [],
+            "media": {
+              "elements": 0,
+              "mics": 0
+            },
+            "speaks": false
+          },
+          {
+            "do": "hide",
+            "writes": []
+          },
+          {
+            "do": "show",
+            "writes": []
+          },
+          {
+            "do": "voice-off",
+            "writes": [],
+            "media": {
+              "elements": 0,
+              "mics": 0
+            }
+          }
+        ],
+        "audio": 1,
+        "skip_webkit": "Voice on makes voce's AudioContext and the mock door speaks the reply; real Web Audio output aborts headless WPE"
+      },
+      {
+        "name": "Voice off during a live reply ends its sources before the AudioContext rests",
+        "speaks": true,
+        "audio": 1,
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": []
+          },
+          {
+            "do": "send",
+            "text": "a [long] [plain] story please"
+          },
+          {
+            "do": "spoken",
+            "writes": [
+              "playback"
+            ]
+          },
+          {
+            "do": "voice-off",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "idle",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "away",
+            "writes": [
+              "playback",
+              "auto"
+            ],
+            "flushes": true
+          }
+        ]
+      },
+      {
+        "name": "a spoken reply claims playback and gives it back when it has played",
+        "speaks": true,
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": []
+          },
+          {
+            "do": "send",
+            "text": "just a [plain] hello",
+            "media": {
+              "mics": 0
+            }
+          },
+          {
+            "do": "spoken",
+            "writes": [
+              "playback"
+            ]
+          },
+          {
+            "do": "drained",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "voice-off",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "away",
+            "writes": [
+              "playback",
+              "auto"
+            ],
+            "flushes": true
+          }
+        ],
+        "audio": 1
+      },
+      {
+        "name": "hidden mid-speech gives playback back, and waking and Voice off claim nothing",
+        "speaks": true,
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": []
+          },
+          {
+            "do": "send",
+            "text": "and a [plain] goodbye"
+          },
+          {
+            "do": "spoken",
+            "writes": [
+              "playback"
+            ]
+          },
+          {
+            "do": "hide",
+            "writes": [
+              "playback",
+              "auto"
+            ],
+            "settles": {
+              "sources": 0,
+              "context": "suspended"
+            }
+          },
+          {
+            "do": "show",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "voice-off",
+            "writes": [
+              "playback",
+              "auto"
+            ],
+            "media": {
+              "mics": 0
+            }
+          }
+        ],
+        "audio": 1
+      },
+      {
+        "name": "with Voice on, a reply after the page comes back plays with no tap",
+        "speaks": true,
+        "audio": 1,
+        "steps": [
+          {
+            "do": "voice-on",
+            "writes": []
+          },
+          {
+            "do": "hide",
+            "writes": []
+          },
+          {
+            "do": "show",
+            "writes": []
+          },
+          {
+            "do": "send",
+            "text": "one more [plain] hello"
+          },
+          {
+            "do": "spoken",
+            "writes": [
+              "playback"
+            ]
+          },
+          {
+            "do": "voice-off",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "idle",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "away",
+            "writes": [
+              "playback",
+              "auto"
+            ],
+            "flushes": true
+          }
+        ]
+      }
+    ]
+  },
+  "session": {
+    "about": "AudioSession alone (lib/audio-session.ts). Steps: clip KEY on|off (a read-aloud clip goes active or not), record on|off (hands-free capture), release (page hidden, Voice off, unmount). writes: every type write, in order.",
+    "rows": [
+      {
+        "name": "writes nothing until something plays",
+        "steps": [
+          "clip a off",
+          "release"
+        ],
+        "writes": []
+      },
+      {
+        "name": "claims playback with the first clip and gives it back with the last",
+        "steps": [
+          "clip a on",
+          "clip b on",
+          "clip a off",
+          "clip b off"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "gives playback back on release, once",
+        "steps": [
+          "clip a on",
+          "release",
+          "release",
+          "clip a off"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "holds play-and-record while hands-free records, even as read-aloud stops under it",
+        "steps": [
+          "clip a on",
+          "record on",
+          "clip a off",
+          "release",
+          "record off"
+        ],
+        "writes": [
+          "playback",
+          "play-and-record",
+          "auto"
+        ]
+      },
+      {
+        "name": "gives play-and-record back on every hands-free exit and claims nothing more",
+        "steps": [
+          "record on",
+          "record off",
+          "record off"
+        ],
+        "writes": [
+          "play-and-record",
+          "auto"
+        ]
+      }
+    ]
+  },
+  "hub": {
+    "about": "VoiceHub (lib/voice-hub.ts) with Voice on, a fake voce whose players follow voce's table at once (speaking is live or draining), and a fake speech socket. Steps: speak (the socket starts a live reply and sends a chunk), end (the socket ends it), drained (the player's buffer runs out), voice-off, error (the socket reports a speech fault for the turn), disconnected (the socket drops), close (the hub closes with the page), hide/show (the page's visibility). writes: every type write, in order; state, when given, the reply player's state at the end.",
+    "rows": [
+      {
+        "name": "a live reply claims playback and Voice off gives it back",
+        "steps": [
+          "speak",
+          "voice-off"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "a live reply that ends and drains gives playback back",
+        "steps": [
+          "speak",
+          "end",
+          "drained"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "a speech fault mid-reply gives playback back",
+        "steps": [
+          "speak",
+          "error"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "the hub closing with the page gives playback back",
+        "steps": [
+          "speak",
+          "close"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "a socket drop mid-reply fails the reply and gives playback back",
+        "steps": [
+          "speak",
+          "disconnected"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ],
+        "state": "lost"
+      },
+      {
+        "name": "a socket drop after the reply was fully received lets it play out, then gives playback back",
+        "steps": [
+          "speak",
+          "end",
+          "disconnected"
+        ],
+        "writes": [
+          "playback"
+        ],
+        "state": "draining"
+      },
+      {
+        "name": "the played-out tail after a socket drop gives playback back when it drains",
+        "steps": [
+          "speak",
+          "end",
+          "disconnected",
+          "drained"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ],
+        "state": "idle"
+      },
+      {
+        "name": "a reply that starts while the page is hidden claims nothing",
+        "steps": [
+          "hide",
+          "speak"
+        ],
+        "writes": []
+      },
+      {
+        "name": "a reply after the page shows again claims playback",
+        "steps": [
+          "hide",
+          "show",
+          "speak"
+        ],
+        "writes": [
+          "playback"
+        ]
+      }
+    ]
+  }
+}

@@ -108,9 +108,11 @@
       q.chunks++;
       q.samples += samples.length;
       sources.push(src);
+      if (opts.sounding) opts.sounding(1);
       src.addEventListener('ended', function () {
         var i = sources.indexOf(src);
         if (i >= 0) sources.splice(i, 1);
+        if (opts.sounding) opts.sounding(-1);
         settle();
       });
       src.start(slot.at);
@@ -166,8 +168,23 @@
   function engine(win) {
     var e = engines.get(win);
     if (e) return e;
-    e = { ctx: null, out: null, current: null, held: false, lead: PREBUFFER };
+    e = {
+      ctx: null, out: null, current: null, held: false,
+      lead: PREBUFFER, sounding: 0, resting: false,
+    };
+    e.sound = function (d) {
+      e.sounding = Math.max(0, e.sounding + d);
+      e.settleRest();
+    };
+    e.settleRest = function () {
+      if (!e.resting || e.sounding || (e.current && e.current.busy())) return;
+      e.resting = false;
+      if (!e.ctx || e.ctx.state !== 'running' || !e.ctx.suspend) return;
+      var p = e.ctx.suspend();
+      if (p && p.catch) p.catch(function () { return null; });
+    };
     e.unlock = function () {
+      e.resting = false;
       var AC = win.AudioContext || win.webkitAudioContext;
       if (!AC) return null;
       if (!e.ctx) {
@@ -218,6 +235,7 @@
       if (e.current === player) e.current = null;
       e.drop(player);
       while (!e.current && !e.held && e.waiting.length) e.waiting.shift().resume();
+      e.settleRest();
     };
     engines.set(win, e);
     return e;
@@ -225,6 +243,13 @@
 
   function unlock(win) {
     return engine(win || self).unlock();
+  }
+
+  function rest(win) {
+    var e = engines.get(win || self);
+    if (!e) return;
+    e.resting = true;
+    e.settleRest();
   }
 
   function record(win, on) {
@@ -482,6 +507,7 @@
           jitter: opts.jitter == null && prebuffer ? LEAD : opts.jitter,
           prebuffer: prebuffer,
           starved: function () { if (eng.starved) eng.starved(); },
+          sounding: function (d) { if (eng.sound) eng.sound(d); },
           drained: function () { go('drained'); }
         });
         eng.claim(api);
@@ -550,6 +576,7 @@
     queue: queue,
     engine: engine,
     unlock: unlock,
+    rest: rest,
     record: record,
     create: create
   };

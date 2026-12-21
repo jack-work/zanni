@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import { AudioSession } from "../lib/audio-session";
+import { AudioSession, type PlatformType } from "../lib/audio-session";
 import { beginAction } from "../telemetry/trace";
 import { speech } from "../audio/speech";
 import { voce } from "../audio/voce";
@@ -8,7 +8,7 @@ import { bootAtom } from "./boot";
 import { attendedAtom } from "./route";
 import type { InputSpeech } from "../audio/types";
 
-function setPlatformSession(type: "playback"): void {
+function setPlatformSession(type: PlatformType): void {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
   if (!session) return;
   try {
@@ -18,25 +18,18 @@ function setPlatformSession(type: "playback"): void {
   }
 }
 
-export function createAudioSession(): AudioSession {
-  const session = new AudioSession({ setType: setPlatformSession });
-  session.apply();
-  return session;
-}
-
-export const audioSessionAtom = atom<AudioSession>(createAudioSession());
+export const audioSessionAtom = atom<AudioSession>(new AudioSession({ setType: setPlatformSession }));
 
 export const voiceAtom = atom(false);
 
-export function unlockAudio(session: AudioSession): void {
-  voce.unlock(window);
-  session.apply();
-}
-
-export const toggleVoiceAtom = atom(null, (get, set, handsFreeLive: boolean) => {
-  if (handsFreeLive) voce.unlock(window);
-  else unlockAudio(get(audioSessionAtom));
-  set(voiceAtom, !get(voiceAtom));
+export const toggleVoiceAtom = atom(null, (get, set) => {
+  const on = !get(voiceAtom);
+  if (on) voce.unlock(window);
+  else {
+    get(audioSessionAtom).release();
+    voce.rest(window);
+  }
+  set(voiceAtom, on);
 });
 
 export const speakingAtom = atom<{ aria: string; turn: number; node: number; chars: number | undefined } | null>(null);
@@ -53,7 +46,7 @@ export const inputSpeechReadyAtom = atom(false);
 
 export const replayAtom = atom(null, (get, _set, turn: number, input?: InputSpeech) => {
   if (input && !get(inputSpeechReadyAtom)) return;
-  unlockAudio(get(audioSessionAtom));
+  voce.unlock(window);
   const at = get(attendedAtom);
   beginAction("speak", at ? { "figaro.aria": at.aria } : {});
   get(voiceControlAtom)?.replay(turn, input);

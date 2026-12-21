@@ -305,11 +305,20 @@ starts with it off. Opening another figaro turns it off.
 
 ## Audio
 
-`packages/react/src/jotai/lib/audio-session.ts` tracks whether read-aloud is
-playing (idle or playing) and asks the platform for `playback`
-(`navigator.audioSession`), so the ringer switch does not silence it. voce does
-not touch the session. While hands-free is live it owns the type
-(play-and-record), and Voice's toggle leaves it alone.
+`packages/react/src/jotai/lib/audio-session.ts` is the one writer of
+`navigator.audioSession.type`. It writes nothing until fig makes sound, so
+opening fig, a typed send, waking it or a tap leaves his music playing. It asks
+for `playback` when the first read-aloud clip goes active (so the ringer switch
+does not silence it) and `play-and-record` while hands-free records, and puts
+`auto` back when the last clip ends, stops or fails, when the speech socket
+drops mid-reply (the reply fails), on Voice off (which stops Read aloud too),
+when the page is hidden or unloaded (read-aloud stops), on unmount, and on every
+hands-free exit. A followed reply that starts while the page is hidden is not
+played. Voice on and a send with Voice on only unlock voce's AudioContext;
+Voice off and a hidden page suspend it again (voce.rest).
+`web/test/fixtures/audio-session-ownership.json` holds the rows, run in jsdom by
+`web/test/audio-session.test.ts` and in WebKit and Chromium by
+`test/audio-session.test.py`.
 
 - Read aloud is one of a message's tap actions (`jotai/components/message-tap.tsx`):
   a single tap on a settled reply or on his own message, or Enter or Space on

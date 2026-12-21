@@ -22,6 +22,7 @@ export interface HubDeps {
   inputReady?(ready: boolean): void;
   wait(ms: number): Promise<void>;
   note(text: string): void;
+  hidden?(): boolean;
 }
 
 export function faultWords(code: SpeechFault): string {
@@ -126,7 +127,10 @@ export class VoiceHub {
         disconnected: () => {
           this.inputSupported = false;
           this.deps.inputReady?.(false);
-          for (const feed of this.feeds.values()) if (feed.input) this.discard(feed);
+          for (const feed of this.feeds.values()) {
+            if (feed.input) this.discard(feed);
+            else if (feed.player?.state() === "live") this.failTurn(feed.key);
+          }
         },
         start: (e) => this.start(e),
         chunk: (c) => this.chunk(c),
@@ -165,7 +169,7 @@ export class VoiceHub {
     if (on) return;
     for (const feed of this.feeds.values()) {
       this.hush(feed);
-      feed.player?.stop();
+      this.halt(feed.player);
     }
   }
 
@@ -181,11 +185,14 @@ export class VoiceHub {
         continue;
       }
       this.hush(feed);
-      const player = feed.player;
-      if (!player) continue;
-      if (player.speaking()) player.stop();
-      else player.pause();
+      this.halt(feed.player);
     }
+  }
+
+  private halt(player: VocePlayer | null): void {
+    if (!player) return;
+    if (player.speaking()) player.stop();
+    else player.pause();
   }
 
   close(): void {
@@ -300,7 +307,7 @@ export class VoiceHub {
     const prefix = this.aria + ":" + key + ":";
     if (e.say) for (const k of [...this.deps.played.keys()]) if (k.startsWith(prefix)) this.deps.played.delete(k);
     if (e.partial) this.partial.add(key);
-    if (!e.say && !this.voiceOn) return;
+    if (!e.say && (!this.voiceOn || this.deps.hidden?.())) return;
     const old = this.feeds.get(key);
     if (old && !old.ended && !old.cancelled) return;
     old?.player?.destroy();

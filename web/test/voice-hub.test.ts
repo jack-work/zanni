@@ -48,7 +48,7 @@ function rig(opts: { slots?: boolean; locked?: boolean; played?: Map<string, Pla
         play: () => (log.push("p" + id + " play"), set("playing")),
         pause: () => log.push("p" + id + " pause"),
         destroy: () => (log.push("p" + id + " destroy"), el.remove()),
-        speaking: () => state === "live",
+        speaking: () => state === "live" || state === "draining",
         state: () => state,
       };
     },

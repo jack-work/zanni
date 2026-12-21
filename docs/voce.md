@@ -41,6 +41,11 @@ player.fail();                                                         // speech
 Call it inside a tap handler (the voice toggle, send, the mic). A player's own
 play button does it too. Until a gesture has unlocked the context, `start`
 skips the live path and the reply is only offered as a replay.
+`zanni.voce.rest(window)` suspends that context, so an idle page does not keep
+the phone's audio hardware awake. It waits until no player is busy and every
+scheduled source has ended (a suspended context fires no `ended`), so a reply
+stopped by the same tap drains first. figaro web calls it on Voice off and when
+the page is hidden, and the next gesture's `unlock` resumes it.
 
 Only one player sounds at a time: starting one pauses or stops the other.
 
@@ -57,9 +62,11 @@ Only one player sounds at a time: starting one pauses or stops the other.
   samples are loud noise) and the stored copy is still offered after `end`.
 - The context is asked for at 24 kHz so frames are not resampled one by one;
   a browser that refuses gets its default rate and resamples.
-- voce does not touch `navigator.audioSession`. The page owns it (figaro web's
-  audio session machine sets `playback`, or `play-and-record` while hands-free or
-  the mic is on), so the ringer switch of an iPhone does not silence WebAudio.
+- voce does not touch `navigator.audioSession`, and `unlock` only makes and
+  resumes the AudioContext. The page owns the type (figaro web sets `playback`
+  while a clip plays, `play-and-record` while hands-free records, `auto` after),
+  so the ringer switch of an iPhone does not silence WebAudio and idle fig does
+  not stop other apps' audio.
 
 ## States
 

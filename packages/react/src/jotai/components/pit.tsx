@@ -205,7 +205,7 @@ function ControlList() {
     queue: () => setView("queue"),
     models: () => setView("models"),
     outfits: () => setView("outfits"),
-    voice: () => toggleVoice(handsFree),
+    voice: () => toggleVoice(),
     "hands-free": () => toggleHandsFree(),
   };
   const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" ? !attended : id === "hands-free" ? !attended || handsFreeState === "unsupported" : false);
