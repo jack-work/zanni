@@ -446,6 +446,9 @@ def prove_leak_check(pages, open_page, log=print):
     lines = []
     for what, (count, js) in LEAKS.items():
         pg = open_page()
+        pg.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
+        pg.wait_for_timeout(500)
+        log("fig at idle before %s: %s" % (what, pg.evaluate("window.__leakNow()")))
         pg.evaluate(js)
         try:
             pages.retire(pg)

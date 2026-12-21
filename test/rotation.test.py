@@ -90,6 +90,28 @@ def rows():
 failed = []
 with sync_playwright() as p:
     engines = {}
+    if fx.get("canaries_only"):
+        for engine in fx["canaries_only"]:
+            pages = Pages(getattr(p, engine).launch())
+            w, h = fx["phone"]["portrait"]
+
+            def canary_page(pages=pages, engine=engine):
+                if engine == "webkit":
+                    phone = dict(p.devices["iPhone 15"], viewport={"width": w, "height": h}, screen={"width": w, "height": h})
+                    pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
+                else:
+                    pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
+                d = Door(bundle, 12)
+                doors.append(d)
+                pg.goto(d.url + "#/gluck/" + MAIN)
+                until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+                return pg
+
+            prove_leak_check(pages, canary_page, lambda line, engine=engine: print("     %s %s" % (engine, line)))
+            pages.close()
+            pages.browser.close()
+        print("canaries: ok")
+        sys.exit(0)
     ordered = list(rows())
     if fx.get("order") == "reverse":
         ordered.reverse()
