@@ -5,6 +5,7 @@
   "late_ms": 1500,
   "quick_ms": 100,
   "near_zero": 8,
+  "draft": "a draft typed before the turn",
   "composer_reach": 40,
   "kb": { "portrait": 336, "landscape": 199 },
   "safe": {

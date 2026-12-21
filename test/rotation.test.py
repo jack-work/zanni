@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -45,6 +45,9 @@ GEO = """() => {
     scroll: [scrollX, scrollY, document.documentElement.scrollTop, document.body.scrollTop],
     keyboard: document.documentElement.hasAttribute('data-keyboard'),
     focused: document.activeElement === document.querySelector('.zr-input'),
+    active: document.activeElement ? document.activeElement.tagName.toLowerCase() + (document.activeElement.className ? '.' + String(document.activeElement.className).split(' ')[0] : '') : 'none',
+    hit: hit ? hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).split(' ')[0] : '') : 'none',
+    draft: document.querySelector('.zr-input').value,
     vvh: root.getPropertyValue('--zr-vv-h').trim() || '-', kb: root.getPropertyValue('--zr-kb').trim() || '-',
     body: Math.round(document.body.getBoundingClientRect().height) };
 }"""
@@ -66,6 +69,7 @@ def problems(row, o, g, safe, clear, typing):
         (g["input"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
         (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
         (g["tappable"], "a tap on the composer lands on it"),
+        (g["draft"] == fx["draft"], "the typed draft is kept"),
     ]
     return [why for ok, why in rules if not ok]
 
@@ -179,14 +183,16 @@ with sync_playwright() as p:
             o = state["at"]
             g = pg.evaluate(GEO)
             why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, state["typing"])
-            line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s" % (
-                at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"])
+            line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s hit %s active %s draft %s" % (
+                at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"],
+                g["hit"], g["active"], "kept" if g["draft"] == fx["draft"] else "LOST %r" % g["draft"])
             print("     " + line + ("   RED: " + "; ".join(why) if why else ""))
             if why:
                 red.append((at, why))
 
         insets("portrait")
         pg.wait_for_timeout(300)
+        pg.evaluate(DRAFT, fx["draft"])
         if state["typing"]:
             pg.evaluate("(kb) => window.__kb.follow(kb)", fx["kb"]["portrait"])
         if row.get("focus"):
