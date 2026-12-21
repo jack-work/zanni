@@ -67,6 +67,10 @@ def step(pg, d, do, item):
         for on, kind, target in ((True, "visibilitychange", "document"), (False, "visibilitychange", "document"), (True, "pagehide", "window"), (False, "pageshow", "window")):
             pg.evaluate("([on, kind, target]) => window.__away(on, kind, target)", [on, kind, target])
             pg.wait_for_timeout(100)
+    elif do == "leave":
+        pg.evaluate("window.__away(true, 'visibilitychange', 'document')")
+        pg.evaluate("window.__away(true, 'pagehide', 'window')")
+        pg.wait_for_timeout(200)
     elif do == "hide":
         pg.evaluate("window.__away(true, 'visibilitychange', 'document')")
         pg.wait_for_timeout(200)

@@ -240,7 +240,7 @@
     }
   ],
   "browser": {
-    "about": "test/audio-session.test.py: the real fig web shell on the mock door (test/figchat-server.js) with the same spy as an init script. Each row is its own page from figchat_kit's Pages (with FIGCHAT_PAGE_REUSE=1 one page per profile, reset between rows), loads fig, runs its steps, and is retired through the kit's leak check. After each step writes is the whole list of type writes since load and media the counts since load; a step without writes is not checked (a voiced send races its own speech). Steps: send (type a message and wait for its reply turn), away (hidden, visible, pagehide, pageshow), hide, show, tap-idle, voice-on, voice-off, spoken (wait until the reply's live speech has claimed playback), drained (wait until it has played out). speaks: true runs a row only where the setup speaks, false only where it does not, absent everywhere: headless WebKit here never runs the AudioContext, so live speech there is for the phone. audio: the AudioContexts the row leaves open (voce keeps one for the page's life once Voice is on); the kit checks exactly that count and that no source node, media or audio session claim is left. skip_webkit: a row that would start real audio output, skipped in WebKit with its reason logged.",
+    "about": "test/audio-session.test.py: the real fig web shell on the mock door (test/figchat-server.js) with the same spy as an init script. Each row is its own page from figchat_kit's Pages (with FIGCHAT_PAGE_REUSE=1 one page per profile, reset between rows), loads fig, runs its steps, and is retired through the kit's leak check. After each step writes is the whole list of type writes since load and media the counts since load; a step without writes is not checked (a voiced send races its own speech). Steps: send (type a message and wait for its reply turn), away (hidden, visible, pagehide, pageshow), hide, show, tap-idle, voice-on, voice-off, leave (the page goes hidden, then pagehide, as a phone session ends; fig flushes its telemetry), spoken (wait until the reply's live speech has claimed playback), drained (wait until it has played out). speaks: true runs a row only where the setup speaks, false only where it does not, absent everywhere: headless WebKit here never runs the AudioContext, so live speech there is for the phone. audio: the AudioContexts the row leaves open (voce keeps one for the page's life once Voice is on); the kit checks exactly that count and that no source node, media or audio session claim is left. skip_webkit: a row that would start real audio output, skipped in WebKit with its reason logged.",
     "setups": [
       {
         "name": "webkit phone",
@@ -369,6 +369,13 @@
           },
           {
             "do": "voice-off",
+            "writes": [
+              "playback",
+              "auto"
+            ]
+          },
+          {
+            "do": "leave",
             "writes": [
               "playback",
               "auto"
