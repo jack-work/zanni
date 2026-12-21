@@ -16,11 +16,13 @@ const atImport = { writes: [...spy.writes], contexts: spy.contexts, elements: sp
 const MAIN = "c0ffee01".repeat(4);
 const under = '.nodi-turn[data-turn="26"] ';
 
-type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
+type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; voce?: string; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
+type Table = { rows: { name: string; steps: string[]; writes: string[]; state?: string }[] };
 
 let client: AriaClient | undefined;
 let visibility: DocumentVisibilityState = "visible";
 let status = 206;
+let mediaQuiet = false;
 
 Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
 Object.defineProperty(document, "hidden", { configurable: true, get: () => visibility === "hidden" });
@@ -28,12 +30,13 @@ Object.defineProperty(document, "hidden", { configurable: true, get: () => visib
 beforeEach(() => {
   visibility = "visible";
   status = 206;
+  mediaQuiet = false;
   vi.stubGlobal("fetch", async () => new Response("", { status }));
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
     return Promise.resolve();
   });
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLMediaElement) {
-    this.dispatchEvent(new Event("pause"));
+    if (!mediaQuiet) setTimeout(() => this.dispatchEvent(new Event("pause")), 0);
   });
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
 });
@@ -137,6 +140,9 @@ async function drive(row: Row) {
         media("error");
         await waitFor(() => expect(document.querySelector(under + ".voce")!.getAttribute("data-state")).toBe("error"));
         break;
+      case "mute-events":
+        mediaQuiet = true;
+        break;
       case "unmount":
         view.unmount();
         break;
@@ -145,7 +151,8 @@ async function drive(row: Row) {
     }
   }
   await act(() => new Promise((r) => setTimeout(r, 20)));
-  return { writes: spy.writes, contexts: spy.contexts, elements: spy.elements, mics: spy.mics };
+  const voce = document.querySelector(under + ".voce")?.getAttribute("data-state") ?? undefined;
+  return { writes: spy.writes, contexts: spy.contexts, elements: spy.elements, mics: spy.mics, voce };
 }
 
 describe("audio session ownership (fixtures/audio-session-ownership.json)", () => {
@@ -157,65 +164,35 @@ describe("audio session ownership (fixtures/audio-session-ownership.json)", () =
     it(row.name, async () => {
       const got = await drive(row);
       expect(got.writes).toEqual(row.writes);
+      if (row.voce) expect(got.voce).toBe(row.voce);
       for (const [k, n] of Object.entries(row.media ?? {})) expect({ [k]: got[k as keyof typeof got] }).toEqual({ [k]: n });
     });
   }
 });
 
-function rig() {
+function sessionRig() {
   const writes: string[] = [];
   const session = new AudioSession({ setType: (t) => writes.push(t) });
   return { session, writes };
 }
 
-describe("the audio session", () => {
-  it("writes nothing until something plays", () => {
-    const { session, writes } = rig();
-    session.clip("a", false);
-    session.release();
-    expect(writes).toEqual([]);
-  });
-
-  it("claims playback when the first clip goes active and gives it back when the last ends", () => {
-    const { session, writes } = rig();
-    session.clip("a", true);
-    session.clip("b", true);
-    session.clip("a", false);
-    expect(writes).toEqual(["playback"]);
-    session.clip("b", false);
-    expect(writes).toEqual(["playback", "auto"]);
-  });
-
-  it("gives playback back on release, once", () => {
-    const { session, writes } = rig();
-    session.clip("a", true);
-    session.release();
-    session.release();
-    session.clip("a", false);
-    expect(writes).toEqual(["playback", "auto"]);
-  });
-
-  it("holds play-and-record while hands-free records, even as read-aloud clips stop under it", () => {
-    const { session, writes } = rig();
-    session.clip("a", true);
-    session.record(true);
-    session.clip("a", false);
-    session.release();
-    expect(writes).toEqual(["playback", "play-and-record"]);
-    session.record(false);
-    expect(writes).toEqual(["playback", "play-and-record", "auto"]);
-  });
-
-  it("gives play-and-record back on every hands-free exit and claims nothing more", () => {
-    const { session, writes } = rig();
-    session.record(true);
-    session.record(false);
-    session.record(false);
-    expect(writes).toEqual(["play-and-record", "auto"]);
-  });
+describe("the audio session (fixtures/audio-session-ownership.json session)", () => {
+  for (const row of (fixture as unknown as { session: Table }).session.rows) {
+    it(row.name, () => {
+      const { session, writes } = sessionRig();
+      for (const step of row.steps) {
+        const [verb, a, b] = step.split(" ");
+        if (verb === "clip") session.clip(a!, b === "on");
+        else if (verb === "record") session.record(a === "on");
+        else if (verb === "release") session.release();
+        else throw new Error("unknown step " + step);
+      }
+      expect(writes).toEqual(row.writes);
+    });
+  }
 
   it("reports playing while any clip is active", () => {
-    const { session } = rig();
+    const { session } = sessionRig();
     expect(session.phase()).toBe("idle");
     session.clip("a", true);
     session.clip("b", true);
@@ -227,7 +204,7 @@ describe("the audio session", () => {
   });
 
   it("tells its listeners when a clip starts or stops, and not after they leave", () => {
-    const { session } = rig();
+    const { session } = sessionRig();
     let n = 0;
     const off = session.subscribe(() => n++);
     session.clip("a", true);
@@ -238,71 +215,91 @@ describe("the audio session", () => {
   });
 });
 
-describe("a reply spoken live with Voice on", () => {
-  function hubRig() {
-    const { session, writes } = rig();
-    let handlers!: SpeechHandlers;
-    const transport: SpeechTransport = { open: (_c, h) => ((handlers = h), { voice() {}, say() {}, cancel() {}, close() {} }) };
-    const doc = document.implementation.createHTMLDocument("t");
-    const slot = doc.createElement("div");
-    const voce = {
-      create(_d: Document, o: VoceOptions): VocePlayer {
-        let state = "none";
-        const set = (s: string) => ((state = s), o.change?.(s, "x"));
-        return {
-          el: doc.createElement("div"),
-          start: () => (set("live"), true),
-          push: () => true,
-          end: () => set("draining"),
-          fail: () => set("error"),
-          stop: () => set("idle"),
-          play: () => set("playing"),
-          pause: () => set("paused"),
-          destroy: () => {},
-          speaking: () => state === "live",
-          state: () => state,
-          drained: () => set("idle"),
-        } as unknown as VocePlayer;
-      },
-      unlock: () => null,
-    } as unknown as VoceApi;
-    const hub = new VoiceHub(
-      { doc, voce, session, played: new Map(), audioSrc: (k) => k, audioStatus: async () => 200, speaking: () => {}, slot: () => slot, firstSlot: () => slot, wait: async () => {}, note: () => {} },
-      MAIN,
-      "home",
-      transport,
-    );
-    hub.voice(true);
-    const settle = () => new Promise((r) => setTimeout(r, 5));
-    const speak = async () => {
-      handlers.start!({ aria: MAIN, turn: 27, key: "home/" + MAIN + ":27/out", node: 1, cursor: "27.2", format: "pcm", rate: 24000, bits: 16, channels: 1 });
-      handlers.chunk!({ aria: MAIN, turn: 27, node: 1, chars: 5, cursor: "x", offset: 0, bytes: 4, pcm: new ArrayBuffer(4) });
-      await settle();
-    };
-    return { hub, writes, speak, settle, handlers: () => handlers };
+function hubRig() {
+  const { session, writes } = sessionRig();
+  let handlers!: SpeechHandlers;
+  let hidden = false;
+  const transport: SpeechTransport = { open: (_c, h) => ((handlers = h), { voice() {}, say() {}, cancel() {}, close() {} }) };
+  const doc = document.implementation.createHTMLDocument("t");
+  const slot = doc.createElement("div");
+  const players: { state(): string; drained(): void }[] = [];
+  const voce = {
+    create(_d: Document, o: VoceOptions): VocePlayer {
+      let state = "none";
+      const set = (s: string) => ((state = s), o.change?.(s, "x"));
+      const go = (table: Record<string, string>) => () => table[state] && set(table[state]!);
+      const player = {
+        el: doc.createElement("div"),
+        start: () => (set("live"), true),
+        push: () => true,
+        end: go({ live: "draining", none: "idle" }),
+        fail: go({ live: "lost", muted: "lost" }),
+        stop: go({ live: "muted", draining: "idle" }),
+        play: () => set("playing"),
+        pause: go({ playing: "paused", loading: "paused" }),
+        destroy: () => {},
+        speaking: () => state === "live",
+        state: () => state,
+        drained: go({ draining: "idle" }),
+      };
+      players.push(player);
+      return player as unknown as VocePlayer;
+    },
+    unlock: () => null,
+  } as unknown as VoceApi;
+  const hub = new VoiceHub(
+    { doc, voce, session, played: new Map(), audioSrc: (k) => k, audioStatus: async () => 200, speaking: () => {}, slot: () => slot, firstSlot: () => slot, wait: async () => {}, note: () => {}, hidden: () => hidden },
+    MAIN,
+    "home",
+    transport,
+  );
+  hub.voice(true);
+  const key = "home/" + MAIN + ":27/out";
+  const run = async (step: string) => {
+    switch (step) {
+      case "speak":
+        handlers.start!({ aria: MAIN, turn: 27, key, node: 1, cursor: "27.2", format: "pcm", rate: 24000, bits: 16, channels: 1 });
+        handlers.chunk!({ aria: MAIN, turn: 27, node: 1, chars: 5, cursor: "x", offset: 0, bytes: 4, pcm: new ArrayBuffer(4) });
+        break;
+      case "end":
+        handlers.end!({ aria: MAIN, turn: 27, key });
+        break;
+      case "drained":
+        players.forEach((p) => p.drained());
+        break;
+      case "voice-off":
+        hub.voice(false);
+        break;
+      case "error":
+        handlers.error!({ aria: MAIN, turn: 27, code: "speech" } as never);
+        break;
+      case "disconnected":
+        handlers.disconnected!();
+        break;
+      case "close":
+        hub.close();
+        break;
+      case "hide":
+        hidden = true;
+        break;
+      case "show":
+        hidden = false;
+        break;
+      default:
+        throw new Error("unknown step " + step);
+    }
+    await new Promise((r) => setTimeout(r, 5));
+  };
+  return { writes, run, state: () => players.at(-1)?.state() };
+}
+
+describe("a reply spoken live with Voice on (fixtures/audio-session-ownership.json hub)", () => {
+  for (const row of (fixture as unknown as { hub: Table }).hub.rows) {
+    it(row.name, async () => {
+      const r = hubRig();
+      for (const step of row.steps) await r.run(step);
+      expect(r.writes).toEqual(row.writes);
+      if (row.state) expect(r.state()).toBe(row.state);
+    });
   }
-
-  it("claims playback when it starts and gives it back when Voice goes off", async () => {
-    const r = hubRig();
-    expect(r.writes).toEqual([]);
-    await r.speak();
-    expect(r.writes).toEqual(["playback"]);
-    r.hub.voice(false);
-    expect(r.writes).toEqual(["playback", "auto"]);
-  });
-
-  it("gives playback back when the speech fails", async () => {
-    const r = hubRig();
-    await r.speak();
-    r.handlers().error!({ aria: MAIN, turn: 27, code: "speech" } as never);
-    await r.settle();
-    expect(r.writes).toEqual(["playback", "auto"]);
-  });
-
-  it("gives playback back when the hub closes with the page", async () => {
-    const r = hubRig();
-    await r.speak();
-    r.hub.close();
-    expect(r.writes).toEqual(["playback", "auto"]);
-  });
 });

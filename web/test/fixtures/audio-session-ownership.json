@@ -1,5 +1,5 @@
 {
-  "about": "Who owns the iOS audio session (navigator.audioSession.type) and when fig makes media. A spy installed before any app module loads records every type write and every AudioContext, audio element and getUserMedia call (test/support/audio-spy.ts). Each row renders the app on the mock door and runs steps: open (load and go live), type-send (type and send a message), hide/show (visibilitychange), pagehide/pageshow, tap-idle (a tap on the page that starts nothing), voice-on/voice-off (the Voice pill), read (Read aloud on turn 26), playing (the audio element starts), stop (the player's Pause), ended, error (the audio element fails and its status check says 500), unmount (the app unmounts). writes: every type write since the row began, in order. media: counts since the row began; a key left out is not checked; the AudioContext is one per page, so after a row has unlocked it later rows count 0. mic: deny makes getUserMedia reject.",
+  "about": "Who owns the iOS audio session (navigator.audioSession.type) and when fig makes media. A spy installed before any app module loads records every type write and every AudioContext, audio element and getUserMedia call (test/support/audio-spy.ts). Each row renders the app on the mock door and runs steps: open (load and go live), type-send (type and send a message), hide/show (visibilitychange), pagehide/pageshow, tap-idle (a tap on the page that starts nothing), voice-on/voice-off (the Voice pill), read (Read aloud on turn 26), playing (the audio element starts), stop (the player's Pause), ended, error (the audio element fails and its status check says 500), unmount (the app unmounts), mute-events (from here the audio element fires no pause, as a suspended page may not). writes: every type write since the row began, in order. media: counts since the row began; a key left out is not checked; voce, when given, is the data-state of turn 26's player at the end; the AudioContext is one per page, so after a row has unlocked it later rows count 0. mic: deny makes getUserMedia reject.",
   "rows": [
     {
       "name": "opening the page claims nothing and makes no media",
@@ -184,7 +184,21 @@
       ]
     },
     {
-      "name": "Voice turned off mid-speech gives playback back and claims nothing itself",
+      "name": "hidden mid-speech gives playback back even when the media element never reports its pause",
+      "steps": [
+        "open",
+        "read",
+        "playing",
+        "mute-events",
+        "hide"
+      ],
+      "writes": [
+        "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "Voice turned off mid-speech stops Read aloud and gives playback back",
       "steps": [
         "open",
         "voice-on",
@@ -195,7 +209,8 @@
       "writes": [
         "playback",
         "auto"
-      ]
+      ],
+      "voce": "paused"
     },
     {
       "name": "unmounting mid-speech gives playback back",
@@ -380,6 +395,153 @@
           "mics": 0
         },
         "speaks": false
+      }
+    ]
+  },
+  "session": {
+    "about": "AudioSession alone (lib/audio-session.ts). Steps: clip KEY on|off (a read-aloud clip goes active or not), record on|off (hands-free capture), release (page hidden, Voice off, unmount). writes: every type write, in order.",
+    "rows": [
+      {
+        "name": "writes nothing until something plays",
+        "steps": [
+          "clip a off",
+          "release"
+        ],
+        "writes": []
+      },
+      {
+        "name": "claims playback with the first clip and gives it back with the last",
+        "steps": [
+          "clip a on",
+          "clip b on",
+          "clip a off",
+          "clip b off"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "gives playback back on release, once",
+        "steps": [
+          "clip a on",
+          "release",
+          "release",
+          "clip a off"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "holds play-and-record while hands-free records, even as read-aloud stops under it",
+        "steps": [
+          "clip a on",
+          "record on",
+          "clip a off",
+          "release",
+          "record off"
+        ],
+        "writes": [
+          "playback",
+          "play-and-record",
+          "auto"
+        ]
+      },
+      {
+        "name": "gives play-and-record back on every hands-free exit and claims nothing more",
+        "steps": [
+          "record on",
+          "record off",
+          "record off"
+        ],
+        "writes": [
+          "play-and-record",
+          "auto"
+        ]
+      }
+    ]
+  },
+  "hub": {
+    "about": "VoiceHub (lib/voice-hub.ts) with Voice on, a fake voce whose players change state at once, and a fake speech socket. Steps: speak (the socket starts a live reply and sends a chunk), end (the socket ends it), drained (the player's buffer runs out), voice-off, error (the socket reports a speech fault for the turn), disconnected (the socket drops), close (the hub closes with the page), hide/show (the page's visibility). writes: every type write, in order; state, when given, the reply player's state at the end.",
+    "rows": [
+      {
+        "name": "a live reply claims playback and Voice off gives it back",
+        "steps": [
+          "speak",
+          "voice-off"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "a live reply that ends and drains gives playback back",
+        "steps": [
+          "speak",
+          "end",
+          "drained"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "a speech fault mid-reply gives playback back",
+        "steps": [
+          "speak",
+          "error"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "the hub closing with the page gives playback back",
+        "steps": [
+          "speak",
+          "close"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ]
+      },
+      {
+        "name": "a socket drop mid-reply fails the reply and gives playback back",
+        "steps": [
+          "speak",
+          "disconnected"
+        ],
+        "writes": [
+          "playback",
+          "auto"
+        ],
+        "state": "lost"
+      },
+      {
+        "name": "a reply that starts while the page is hidden claims nothing",
+        "steps": [
+          "hide",
+          "speak"
+        ],
+        "writes": []
+      },
+      {
+        "name": "a reply after the page shows again claims playback",
+        "steps": [
+          "hide",
+          "show",
+          "speak"
+        ],
+        "writes": [
+          "playback"
+        ]
       }
     ]
   }
