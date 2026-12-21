@@ -507,6 +507,7 @@ with sync_playwright() as p:
 
     pg = fresh()
     attend(pg, fast)
+    pg.locator(".zr-input").focus()
     pg.evaluate("window.__kb.open(%d, 0)" % KB)
     pg.wait_for_timeout(150)
     pg.locator(".zr-pit-knob").focus()

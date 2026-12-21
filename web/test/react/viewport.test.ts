@@ -20,7 +20,15 @@ function install(vv: FakeViewport | null): void {
   Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
 }
 
+function typing(): HTMLTextAreaElement {
+  const input = document.createElement("textarea");
+  document.body.appendChild(input);
+  input.focus();
+  return input;
+}
+
 afterEach(() => {
+  document.querySelectorAll("textarea").forEach((n) => n.remove());
   document.documentElement.removeAttribute("data-keyboard");
   for (const n of ["--zr-vv-h", "--zr-vv-top", "--zr-kb"]) rootVar(n, null);
 });
@@ -56,6 +64,7 @@ describe("trackViewport", () => {
     const root = document.documentElement;
     const stop = trackViewport(root);
     expect(root.hasAttribute("data-keyboard")).toBe(false);
+    typing();
     vv.move(508, 40);
     expect(varOf("--zr-vv-h")).toBe("508px");
     expect(varOf("--zr-vv-top")).toBe("40px");
@@ -75,6 +84,7 @@ describe("trackViewport", () => {
     const seen: boolean[] = [];
     const off = onKeyboard((open) => seen.push(open));
     const stop = trackViewport();
+    typing();
     vv.move(500);
     vv.move(480);
     vv.move(844);
@@ -89,6 +99,7 @@ describe("trackViewport", () => {
     const vv = new FakeViewport();
     install(vv);
     const stop = trackViewport();
+    typing();
     vv.height = 508;
     document.dispatchEvent(new Event("visibilitychange"));
     expect(varOf("--zr-vv-h")).toBe("508px");
@@ -124,6 +135,7 @@ describe("trackViewport", () => {
       Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
     });
     const stop = trackViewport();
+    typing();
     Object.defineProperty(window, "scrollY", { value: 336, configurable: true });
     vv.move(508, 0);
     expect(to).toHaveBeenCalledWith(0, 0);
@@ -139,6 +151,7 @@ describe("trackViewport", () => {
     Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
     const root = document.documentElement;
     const stop = trackViewport(root);
+    typing();
     Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
     Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
     vv.move(390);
@@ -155,6 +168,39 @@ describe("trackViewport", () => {
     expect(vi.getTimerCount()).toBe(0);
     stop();
     vi.useRealTimers();
+  });
+
+  it("opens no keyboard while nothing takes typing, whatever a stale or empty reading says", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const root = document.documentElement;
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport(root);
+    for (const height of [390, 0, 8, 1200]) {
+      vv.move(height);
+      expect(root.hasAttribute("data-keyboard")).toBe(false);
+      expect(varOf("--zr-vv-h")).toBe("");
+      expect(varOf("--zr-kb")).toBe("");
+    }
+    expect(seen).toEqual([]);
+    off();
+    stop();
+  });
+
+  it("keeps counting a keyboard that is still closing after the blur", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const root = document.documentElement;
+    const stop = trackViewport(root);
+    const input = typing();
+    vv.move(508);
+    input.blur();
+    vv.move(600);
+    expect(root.hasAttribute("data-keyboard")).toBe(true);
+    vv.move(844);
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    stop();
   });
 
   it("clears the re-read timer when it stops in the middle of a turn", () => {

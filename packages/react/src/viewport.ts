@@ -96,7 +96,10 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     if (w !== width) settleAfterTurn();
     if (Math.abs(w - width) > 80 || !typing) rest = Math.round(window.innerHeight);
     width = w;
-    return frameOf(vv, window.innerHeight, rest, typing);
+    const layout = Math.round(window.innerHeight);
+    const f = frameOf(vv, layout, rest, typing);
+    if (typing || (f.keyboard ? open : f.top + f.height <= layout + 1)) return f;
+    return { height: layout, top: 0, inset: 0, keyboard: false };
   };
   const write = () => {
     let f = read();
