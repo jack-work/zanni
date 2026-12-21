@@ -1,10 +1,10 @@
-import { spy, audios } from "./support/audio-spy";
+import { spy, audios, SpeechSocket } from "./support/audio-spy";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { AudioSession, bootAtom } from "zanni-react/jotai";
+import { AudioSession, bootAtom, speakingAtom } from "zanni-react/jotai";
 import { VoiceHub } from "../../packages/react/src/jotai/lib/voice-hub";
 import type { SpeechHandlers, SpeechTransport, VoceApi, VoceOptions, VocePlayer } from "../../packages/react/src/jotai/audio/types";
 import { mockDoor } from "./mock";
@@ -16,7 +16,7 @@ const atImport = { writes: [...spy.writes], contexts: spy.contexts, elements: sp
 const MAIN = "c0ffee01".repeat(4);
 const under = '.nodi-turn[data-turn="26"] ';
 
-type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; voce?: string; context?: string; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
+type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; voce?: string; context?: string; sounding?: number; speaking?: null; live?: boolean; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
 type Table = { rows: { name: string; steps: string[]; writes: string[]; state?: string }[] };
 
 let client: AriaClient | undefined;
@@ -143,6 +143,19 @@ async function drive(row: Row) {
         media("error");
         await waitFor(() => expect(document.querySelector(under + ".voce")!.getAttribute("data-state")).toBe("error"));
         break;
+      case "speak": {
+        await waitFor(() => expect(SpeechSocket.open.some((x) => x.readyState === 1)).toBe(true));
+        const sock = SpeechSocket.open.find((x) => x.readyState === 1)!;
+        const [turn, node] = document.querySelector(under + "[data-voice-slot]")!.getAttribute("data-voice-slot")!.split(":").map(Number);
+        await act(async () => {
+          sock.text({ type: "audio.start", turn, key: "home/" + MAIN + ":" + turn + "/out", node, cursor: turn + ".2", format: "pcm", rate: 24000, bits: 16, channels: 1 });
+          sock.text({ type: "audio.chunk", turn, node, chars: 5, cursor: "x", offset: 0, bytes: 48000 });
+          sock.pcm(48000);
+          await new Promise((r) => setTimeout(r, 30));
+        });
+        await waitFor(() => expect(document.querySelector(under + ".voce")?.getAttribute("data-state")).toBe("live"));
+        break;
+      }
       case "mute-events":
         mediaQuiet = true;
         break;
@@ -155,7 +168,10 @@ async function drive(row: Row) {
   }
   await act(() => new Promise((r) => setTimeout(r, 20)));
   const voce = document.querySelector(under + ".voce")?.getAttribute("data-state") ?? undefined;
-  return { writes: spy.writes, contexts: spy.contexts, elements: spy.elements, mics: spy.mics, voce, context: spy.made.at(-1)?.state };
+  await act(() => new Promise((r) => setTimeout(r, 30)));
+  const speaking = store.get(speakingAtom);
+  const live = [...document.querySelectorAll(".voce")].some((v) => v.getAttribute("data-state") === "live");
+  return { writes: spy.writes, contexts: spy.contexts, elements: spy.elements, mics: spy.mics, voce, context: spy.made.at(-1)?.state, sounding: spy.sounding, speaking, live };
 }
 
 describe("audio session ownership (fixtures/audio-session-ownership.json)", () => {
@@ -169,6 +185,9 @@ describe("audio session ownership (fixtures/audio-session-ownership.json)", () =
       expect(got.writes).toEqual(row.writes);
       if (row.voce) expect(got.voce).toBe(row.voce);
       if (row.context) expect(got.context).toBe(row.context);
+      if (row.sounding !== undefined) expect({ sounding: got.sounding }).toEqual({ sounding: row.sounding });
+      if (row.speaking !== undefined) expect(got.speaking).toBe(row.speaking);
+      if (row.live !== undefined) expect({ live: got.live }).toEqual({ live: row.live });
       for (const [k, n] of Object.entries(row.media ?? {})) expect({ [k]: got[k as keyof typeof got] }).toEqual({ [k]: n });
     });
   }

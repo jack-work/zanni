@@ -42,8 +42,10 @@ Call it inside a tap handler (the voice toggle, send, the mic). A player's own
 play button does it too. Until a gesture has unlocked the context, `start`
 skips the live path and the reply is only offered as a replay.
 `zanni.voce.rest(window)` suspends that context, so an idle page does not keep
-the phone's audio hardware awake; figaro web calls it on Voice off and when the
-page is hidden, and the next gesture's `unlock` resumes it.
+the phone's audio hardware awake. It waits until no player is busy and every
+scheduled source has ended (a suspended context fires no `ended`), so a reply
+stopped by the same tap drains first. figaro web calls it on Voice off and when
+the page is hidden, and the next gesture's `unlock` resumes it.
 
 Only one player sounds at a time: starting one pauses or stops the other.
 
