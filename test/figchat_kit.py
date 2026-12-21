@@ -340,6 +340,26 @@ FORGET = """async () => {
 }"""
 
 
+def once_per_page(pg):
+    """A reused page drops each row's listeners when it is parked and takes each init script once."""
+    on, add_init_script = pg.on, pg.add_init_script
+    pg.row_listeners = []
+    scripts = set()
+
+    def row_on(event, fn):
+        pg.row_listeners.append((event, fn))
+        return on(event, fn)
+
+    def init_once(script=None, path=None):
+        text = script if script is not None else open(path).read()
+        if text not in scripts:
+            scripts.add(text)
+            add_init_script(script=text)
+
+    pg.on = row_on
+    pg.add_init_script = init_once
+
+
 class LeakError(AssertionError):
     def __init__(self, message, live):
         super().__init__(message)
@@ -375,6 +395,8 @@ class Pages:
         pg = ctx.new_page()
         pg.shared = shared
         pg.key = key
+        if shared and self.reuse:
+            once_per_page(pg)
         return pg
 
     def retire(self, pg, audio=None):
@@ -388,6 +410,9 @@ class Pages:
         ctx.clear_permissions()
         if pg.shared and self.reuse:
             pg.goto("about:blank")
+            for event, fn in pg.row_listeners:
+                pg.remove_listener(event, fn)
+            pg.row_listeners = []
             self.idle[pg.key] = pg
         else:
             pg.close()
@@ -496,5 +521,5 @@ class _Profile:
 
     def __getattr__(self, name):
         if not self._open:
-            self.new_page()
+            raise AttributeError("a reused profile has no context until its first new_page; %s was asked for before it" % name)
         return getattr(self._open[-1].context, name)
