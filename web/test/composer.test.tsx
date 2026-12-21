@@ -353,7 +353,7 @@ describe("the buttons under a message", () => {
     expect(platform.type).toBe("playback");
   });
 
-  it("leave the platform audio session to hands-free while it is live when Voice is toggled", async () => {
+  it("leave the platform audio session alone when Voice is toggled, hands-free live or not", async () => {
     const platform = { type: "play-and-record" };
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
     await ready();
@@ -366,7 +366,7 @@ describe("the buttons under a message", () => {
     act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
     press(".fw-voice");
     await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("false"));
-    expect(platform.type).toBe("playback");
+    expect(platform.type).toBe("play-and-record");
   });
 
   it("stop a reply already reading aloud when hands-free goes live", async () => {

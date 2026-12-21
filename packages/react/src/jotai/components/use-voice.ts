@@ -123,6 +123,21 @@ export function useVoice({ aria, store }: Attended): void {
     if (handsFree) hub.current?.stopAll();
   }, [handsFree]);
 
+  useEffect(() => {
+    const away = () => {
+      if (document.visibilityState !== "hidden") return;
+      hub.current?.stopAll();
+      session.release();
+    };
+    window.addEventListener("pagehide", away);
+    document.addEventListener("visibilitychange", away);
+    return () => {
+      window.removeEventListener("pagehide", away);
+      document.removeEventListener("visibilitychange", away);
+      session.release();
+    };
+  }, [session]);
+
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
