@@ -580,10 +580,21 @@ AWAY = """() => {
 
 
 def away(pg):
-    """Hidden, visible, pagehide, pageshow, as a phone leaves and comes back: fig flushes its telemetry; the page ends visible."""
-    state = pg.evaluate(AWAY)
+    """Hidden, visible, pagehide, pageshow, as a phone leaves and comes back: fig flushes its telemetry; the page ends visible. Returns the telemetry requests the page made meanwhile."""
+    posts = []
+    def heard(req):
+        if "/v1/traces" in req.url or "/v1/logs" in req.url:
+            posts.append(req.url)
+    type(pg).on(pg, "request", heard)
+    try:
+        state = pg.evaluate(AWAY)
+        pg.wait_for_timeout(300)
+    finally:
+        type(pg).remove_listener(pg, "request", heard)
     assert state == "visible", "the page is visible again after away: %s" % state
-    pg.wait_for_timeout(100)
+    stray = [u for u in posts if not u.startswith("http://127.0.0.1:")]
+    assert not stray, "telemetry left the mock: %s" % stray
+    return posts
 
 
 def settle(pg, cap_ms=2500, every_ms=50):
