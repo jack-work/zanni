@@ -30,6 +30,7 @@ export interface VoceOptions {
 export interface VoceApi {
   create(doc: Document, opts: VoceOptions): VocePlayer;
   unlock(win?: Window): unknown;
+  rest(win?: Window): void;
   record(win: Window, on: boolean): void;
 }
 

@@ -1,5 +1,6 @@
 export interface AudioSpy {
   writes: string[];
+  made: { state: string }[];
   contexts: number;
   elements: number;
   mics: number;
@@ -9,6 +10,7 @@ export interface AudioSpy {
 
 export const spy: AudioSpy = {
   writes: [],
+  made: [],
   contexts: 0,
   elements: 0,
   mics: 0,
@@ -45,9 +47,14 @@ class SpyAudioContext {
   destination = {};
   constructor() {
     spy.contexts++;
+    spy.made.push(this);
   }
   resume() {
     this.state = "running";
+    return Promise.resolve();
+  }
+  suspend() {
+    this.state = "suspended";
     return Promise.resolve();
   }
   close() {

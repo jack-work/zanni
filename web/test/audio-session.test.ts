@@ -16,7 +16,7 @@ const atImport = { writes: [...spy.writes], contexts: spy.contexts, elements: sp
 const MAIN = "c0ffee01".repeat(4);
 const under = '.nodi-turn[data-turn="26"] ';
 
-type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; voce?: string; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
+type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; voce?: string; context?: string; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
 type Table = { rows: { name: string; steps: string[]; writes: string[]; state?: string }[] };
 
 let client: AriaClient | undefined;
@@ -155,7 +155,7 @@ async function drive(row: Row) {
   }
   await act(() => new Promise((r) => setTimeout(r, 20)));
   const voce = document.querySelector(under + ".voce")?.getAttribute("data-state") ?? undefined;
-  return { writes: spy.writes, contexts: spy.contexts, elements: spy.elements, mics: spy.mics, voce };
+  return { writes: spy.writes, contexts: spy.contexts, elements: spy.elements, mics: spy.mics, voce, context: spy.made.at(-1)?.state };
 }
 
 describe("audio session ownership (fixtures/audio-session-ownership.json)", () => {
@@ -168,6 +168,7 @@ describe("audio session ownership (fixtures/audio-session-ownership.json)", () =
       const got = await drive(row);
       expect(got.writes).toEqual(row.writes);
       if (row.voce) expect(got.voce).toBe(row.voce);
+      if (row.context) expect(got.context).toBe(row.context);
       for (const [k, n] of Object.entries(row.media ?? {})) expect({ [k]: got[k as keyof typeof got] }).toEqual({ [k]: n });
     });
   }

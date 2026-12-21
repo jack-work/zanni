@@ -227,6 +227,13 @@
     return engine(win || self).unlock();
   }
 
+  function rest(win) {
+    var e = engines.get(win || self);
+    if (!e || !e.ctx || e.ctx.state !== 'running' || !e.ctx.suspend) return;
+    var p = e.ctx.suspend();
+    if (p && p.catch) p.catch(function () { return null; });
+  }
+
   function record(win, on) {
     engine(win || self).hold(on);
   }
@@ -550,6 +557,7 @@
     queue: queue,
     engine: engine,
     unlock: unlock,
+    rest: rest,
     record: record,
     create: create
   };
