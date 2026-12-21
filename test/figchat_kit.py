@@ -292,7 +292,8 @@ LEAK_PROBE = """
   const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
   const rf = window.requestAnimationFrame, cf = window.cancelAnimationFrame;
   window.setTimeout = function (fn, ms, ...args) {
-    const id = st.call(window, function () { live.timeouts.delete(id); if (typeof fn === 'function') return fn.apply(this, arguments); }, ms, ...args);
+    if (typeof fn !== 'function') return st.call(window, fn, ms, ...args);
+    const id = st.call(window, function () { live.timeouts.delete(id); return fn.apply(this, arguments); }, ms, ...args);
     live.timeouts.add(id);
     return id;
   };
