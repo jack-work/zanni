@@ -115,10 +115,8 @@ AUDIO_LEAKS = (
 
 def open_fig(pages, p, setup):
     pg = pages.page(setup["engine"], options(p, setup), (SPY, FAKE_VISUAL_VIEWPORT))
-    errors = []
-    if not hasattr(pg, "errors"):
-        pg.on("pageerror", lambda x: pg.errors.append(str(x)))
-    pg.errors = errors
+    pg.errors = []
+    pg.on("pageerror", lambda x: pg.errors.append(str(x)))
     d = Door(bundle, 12)
     doors.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
