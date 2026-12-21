@@ -89,6 +89,7 @@ with sync_playwright() as p:
                 print("away: the mock received %d telemetry posts %s; the page requested %s" % (len(got), got, seen))
             quiet = settle(pg)
             print("settled after %d ms, drained %s, live %s" % (quiet["waited_ms"], quiet["drained"], quiet["live"]))
+        assert not pg.errors, "the row ends without page errors: %s" % pg.errors
         return pg
 
     def heard(pg, console=False):
@@ -475,7 +476,7 @@ with sync_playwright() as p:
 
     NO_FIELD_SIZING = "(() => { const was = CSS.supports.bind(CSS); CSS.supports = (a, b) => (a === 'field-sizing' ? false : was(a, b)); })();"
     for label, fallback in (("native field-sizing", False), ("the scrollHeight fallback", True)):
-        pg = heard(pages.page("phone, fake viewport, no field-sizing" if fallback else "phone, fake viewport", phone, (FAKE_VISUAL_VIEWPORT, NO_FIELD_SIZING) if fallback else (FAKE_VISUAL_VIEWPORT,)))
+        pg = heard(pages.page("phone, fake viewport, no field-sizing" if fallback else "phone, fake viewport", phone, (FAKE_VISUAL_VIEWPORT, NO_FIELD_SIZING) if fallback else (FAKE_VISUAL_VIEWPORT,)), console=True)
         attend(pg, fast)
         if fallback:
             pg.evaluate("document.styleSheets[0].insertRule('.zr-input { field-sizing: fixed !important; }')")
