@@ -6,7 +6,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, Door, until
+from figchat_kit import HANG_MS, MAIN, Door, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("DRAWER_FLASH_SHOTS", "")
@@ -271,7 +271,7 @@ def run_engine(engine, browser, context_args):
 
 
 with sync_playwright() as p:
-    webkit = p.webkit.launch()
+    webkit = reusing(p.webkit.launch())
     phone = dict(p.devices["iPhone 15"])
     phone["viewport"] = {"width": 390, "height": 844}
     phone["screen"] = {"width": 390, "height": 844}

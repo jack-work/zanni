@@ -340,6 +340,12 @@ FORGET = """async () => {
 }"""
 
 
+class LeakError(AssertionError):
+    def __init__(self, message, live):
+        super().__init__(message)
+        self.live = live
+
+
 class Pages:
     """One context per device profile, a fresh page per row, and nothing carried from one row to the next.
 
@@ -371,7 +377,9 @@ class Pages:
         pg.key = key
         return pg
 
-    def retire(self, pg, audio=0):
+    def retire(self, pg, audio=None):
+        if audio is None:
+            audio = getattr(pg, "audio", 0)
         ctx = pg.context
         start = pg.evaluate("window.__leakAtStart || null")
         left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
@@ -387,8 +395,10 @@ class Pages:
                 ctx.close()
             assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
-        assert live is None or live["audio"] == audio, "LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s" % (live["audio"], audio, live)
-        assert live is None or not any(v for k, v in live.items() if k != "audio"), "LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s" % live
+        if live is not None and live["audio"] != audio:
+            raise LeakError("LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s" % (live["audio"], audio, live), live)
+        if live is not None and any(v for k, v in live.items() if k != "audio"):
+            raise LeakError("LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s" % live, live)
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
@@ -398,25 +408,93 @@ class Pages:
 
 
 LEAKS = {
-    "a leaked setInterval": "() => { setInterval(() => {}, 1000); }",
-    "a playing media element": """async () => { const c = document.createElement('canvas'); c.width = c.height = 8;
-      const v = document.createElement('video'); v.muted = true; v.srcObject = c.captureStream(); document.body.appendChild(v); await v.play(); }""",
+    "a leaked setInterval": ("intervals", "() => { setInterval(() => {}, 1000); }"),
+    "a playing media element": ("media", """async () => { const c = document.createElement('canvas'); c.width = c.height = 8;
+      const v = document.createElement('video'); v.muted = true; v.srcObject = c.captureStream(); document.body.appendChild(v); await v.play(); }"""),
 }
 
 
 def prove_leak_check(pages, open_page, log=print):
     """Each injected leak must make Pages.retire fail; returns the failing lines."""
     lines = []
-    for what, js in LEAKS.items():
+    for what, (count, js) in LEAKS.items():
         pg = open_page()
         pg.evaluate(js)
         try:
             pages.retire(pg)
-        except AssertionError as e:
+        except LeakError as e:
+            assert e.live.get(count, 0) >= 1, "%s was caught, but not by its own count %r: %s" % (what, count, e.live)
             line = str(e).splitlines()[0]
-            assert line.startswith("LEAK"), "%s failed retire for another reason: %s" % (what, line)
-            log("leak check RED on %s: %s" % (what, line))
+            log("leak check RED on %s (%s %d): %s" % (what, count, e.live[count], line))
             lines.append(line)
             continue
         raise AssertionError("the leak check let %s through" % what)
     return lines
+
+
+def reusing(browser):
+    """With FIGCHAT_PAGE_REUSE=1, a WebKit browser whose contexts and pages are shared per profile.
+
+    Runners keep calling new_context, new_page and close as before; a page's close (or its
+    context's) resets it through Pages.retire and parks it for the next row of the same profile.
+    Without the variable, or for another engine, the browser is returned unchanged."""
+    if os.environ.get("FIGCHAT_PAGE_REUSE") != "1" or browser.browser_type.name != "webkit":
+        return browser
+    return _Reusing(browser)
+
+
+class _Reusing:
+    def __init__(self, browser):
+        self._browser = browser
+        self._pages = Pages(browser)
+
+    def __getattr__(self, name):
+        return getattr(self._browser, name)
+
+    def new_context(self, **options):
+        return _Profile(self._pages, options)
+
+    def new_page(self, **options):
+        return _Profile(self._pages, options).new_page()
+
+    def close(self):
+        self._pages.close()
+        self._browser.close()
+
+
+class _Profile:
+    def __init__(self, pages, options):
+        self._pages = pages
+        self._options = options
+        self._scripts = []
+        self._open = []
+
+    def add_init_script(self, script=None, path=None):
+        self._scripts.append(script if script is not None else open(path).read())
+
+    def set_default_timeout(self, ms):
+        pass
+
+    def new_page(self):
+        key = json.dumps(self._options, sort_keys=True, default=str) + "\0" + "\0".join(self._scripts)
+        pg = self._pages.page(key, self._options, tuple(self._scripts))
+        if not getattr(pg, "reused_close", False):
+            pg.reused_close = True
+            pages = self._pages
+            pg.close = lambda **_: None if pg in pages.idle.values() else pages.retire(pg)
+        self._open.append(pg)
+        return pg
+
+    @property
+    def pages(self):
+        return [p for p in self._open if p not in self._pages.idle.values()]
+
+    def close(self):
+        for pg in self.pages:
+            self._pages.retire(pg)
+        self._open = []
+
+    def __getattr__(self, name):
+        if not self._open:
+            self.new_page()
+        return getattr(self._open[-1].context, name)
