@@ -698,6 +698,7 @@
         apps.parity = {
           type = "app";
           program = toString (pkgs.writeShellScript "pager-parity" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -721,6 +722,7 @@
         apps.figchat-fuzz = {
           type = "app";
           program = toString (pkgs.writeShellScript "figchat-fuzz" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -738,6 +740,7 @@
         apps.perf = {
           type = "app";
           program = toString (pkgs.writeShellScript "zanni-perf" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -786,6 +789,7 @@
             EGL_PLATFORM = "surfaceless";
           };
           text = ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             here=''${ZANNI_ROOT:-$PWD}
             case "''${1:-}" in
               check) shift; exec python3 "$here/bench/check.py" "$@" ;;
