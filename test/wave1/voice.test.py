@@ -4,6 +4,7 @@ replies, so read-aloud mounts no player; Chromium with a fake microphone). With 
 is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
 asserts that a player takes the reply unasked, or does not)."""
 from kit import Door, Report, bundle_arg, draft, read_aloud, until, voice_on
+from figchat_kit import close_declaring, reusing
 
 from playwright.sync_api import sync_playwright
 
@@ -51,10 +52,10 @@ def main():
         with sync_playwright() as p:
             engines = {
                 "chromium": (p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]), {"viewport": {"width": 1280, "height": 800}, "permissions": ["microphone"]}),
-                "webkit": (p.webkit.launch(), {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}),
+                "webkit": (reusing(p.webkit.launch()), {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}),
             }
 
-            def session(engine, work, hands):
+            def session(engine, work, hands, audio=0):
                 browser, opts = engines[engine]
                 door = Door(bundle, 15)
                 doors.append(door)
@@ -93,7 +94,7 @@ def main():
                 events = pg.evaluate("window.__au")
                 says = door.state()["asked"]
                 mounted = pg.evaluate("[...document.querySelectorAll('.voce')].map(v => v.dataset.for).filter(Boolean)")
-                ctx.close()
+                close_declaring(ctx, audio)
                 return events, says, mounted
 
             def say(pg, text):
@@ -124,7 +125,7 @@ def main():
 
             for engine in ("chromium", "webkit"):
                 def check_one(engine=engine):
-                    events, _, mounted = session(engine, one, False)
+                    events, _, mounted = session(engine, one, False, audio=1)
                     rep.check("27" in mounted, "%s one: a player took the reply with no tap (%s)" % (engine, mounted))
                     if engine == "webkit":
                         return
@@ -132,7 +133,7 @@ def main():
                     rep.check(turn_start(events, 27) is not None, "%s one: turn 27 went live by itself" % engine)
 
                 def check_two(engine=engine):
-                    events, _, mounted = session(engine, two, False)
+                    events, _, mounted = session(engine, two, False, audio=1)
                     rep.check("27" in mounted and "28" in mounted, "%s two: both replies got a player (%s)" % (engine, mounted))
                     if engine == "webkit":
                         return

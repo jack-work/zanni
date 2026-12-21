@@ -10,6 +10,9 @@ from playwright.sync_api import sync_playwright
 
 from stack import MAIN, Stack
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from figchat_kit import reusing  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGRESS = os.path.join(HERE, "regress")
 
@@ -32,7 +35,7 @@ class Browsers:
     def __call__(self, engine="chromium"):
         if engine not in self.open:
             kind = getattr(self.playwright, engine)
-            self.open[engine] = kind.launch(args=self.args) if engine == "chromium" else kind.launch()
+            self.open[engine] = kind.launch(args=self.args) if engine == "chromium" else reusing(kind.launch())
         return self.open[engine]
 
     def context_options(self, profile, engine=None):

@@ -6,7 +6,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, draft, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, draft, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-row.json")))
@@ -169,7 +169,7 @@ def run(p, setup):
     name = setup["name"]
     w, h = setup["viewport"]
     if setup["engine"] == "webkit":
-        browser = p.webkit.launch()
+        browser = reusing(p.webkit.launch())
         args = dict(p.devices[setup["device"]])
         args["viewport"] = {"width": w, "height": h}
         args["screen"] = {"width": w, "height": h}
@@ -180,16 +180,26 @@ def run(p, setup):
     ctx = browser.new_context(**args)
     ctx.set_default_timeout(HANG_MS)
     ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
-    pg = ctx.new_page()
-    errors = []
-    pg.on("pageerror", lambda x: errors.append(str(x)))
-    d = Door(bundle, fixture["streaming"]["step_ms"])
-    doors.append(d)
-    pg.goto(d.url + "#/gluck/" + MAIN)
-    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
-    until(pg, "document.querySelectorAll('.nodi-prose[data-settled]').length >= 2 && !!document.querySelector('.nodi-said[data-from=\"you\"]')")
+
+    def open_row():
+        pg = ctx.new_page()
+        pg.errors = []
+        pg.on("pageerror", lambda x: pg.errors.append(str(x)))
+        d = Door(bundle, fixture["streaming"]["step_ms"])
+        doors.append(d)
+        pg.goto(d.url + "#/gluck/" + MAIN)
+        until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+        until(pg, "document.querySelectorAll('.nodi-prose[data-settled]').length >= 2 && !!document.querySelector('.nodi-said[data-from=\"you\"]')")
+        return pg, d
+
+    def close_row(pg, d, label):
+        check(not pg.errors, "%s: no page errors %s" % (label, pg.errors))
+        pg.close()
+        d.stop()
+
     for target in fixture["targets"]:
         label = "%s, %s" % (name, target["name"])
+        pg, d = open_row()
         pg.evaluate("document.fonts.ready.then(() => null)")
         info = pg.evaluate(PICK, target["pick"])
         pg.wait_for_timeout(300)
@@ -207,6 +217,7 @@ def run(p, setup):
         opened = pg.evaluate(REST)
         check(opened["acts"] is not None, "%s: the actions open" % label)
         if opened["acts"] is None:
+            close_row(pg, d, label)
             continue
         row = opened["n"]["top"] - opened["t"]["bottom"] if info["hasNext"] else None
         if info["hasNext"]:
@@ -244,10 +255,13 @@ def run(p, setup):
         if target["scroll_still"]:
             check(abs(closed["s"] - settled["s"]) <= e["settle_px"], "%s: the scroll position holds on close (%.1f -> %.1f)" % (label, settled["s"], closed["s"]))
         pg.wait_for_timeout(300)
+        close_row(pg, d, label)
     if setup.get("streaming"):
         for kind in ("follow", "away", "cancel"):
+            pg, d = open_row()
             streaming(pg, d, name, kind, touch)
-    check(not errors, "%s: no page errors %s" % (name, errors))
+            close_row(pg, d, "%s, streaming %s" % (name, kind))
+    ctx.close()
     browser.close()
 
 

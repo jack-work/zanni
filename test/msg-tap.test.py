@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, SHOT_SHEET, Door, admit_shots, reusing, shot, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-browser.json")))
@@ -54,7 +54,7 @@ def run(p, setup):
     name = setup["name"]
     w, h = setup["viewport"]
     if setup["engine"] == "webkit":
-        browser = p.webkit.launch()
+        browser = reusing(p.webkit.launch())
         args = dict(p.devices[setup["device"]])
         args["viewport"] = {"width": w, "height": h}
         args["screen"] = {"width": w, "height": h}
@@ -69,10 +69,11 @@ def run(p, setup):
     pg = ctx.new_page()
     errors = []
     console = []
+    pg.shots = 0
     missing_cache = set()
     pg.on("pageerror", lambda x: errors.append(str(x)))
     pg.on("response", lambda r: missing_cache.add(r.url) if r.status == 404 and "/audio/key/" in r.url and "input-0-" in r.url else None)
-    pg.on("console", lambda m: console.append((m.text, m.location.get("url", ""))) if m.type == "error" and "interactive-widget" not in m.text and "Refused to apply a stylesheet" not in m.text else None)
+    pg.on("console", lambda m: console.append((m.text, m.location.get("url", ""))) if m.type == "error" and "interactive-widget" not in m.text else None)
     d = Door(bundle, 12)
     doors.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
@@ -100,7 +101,7 @@ def run(p, setup):
     rule = pg.evaluate(RULE, "[data-msg-open]")
     check(rule["shadow"] == "none" and rule["border"].startswith("0px"), "%s: no rule is drawn on the tapped reply (%s)" % (name, rule))
     if shots:
-        pg.screenshot(path=os.path.join(shots, "%s-open.png" % name.replace(" ", "-")))
+        shot(pg, path=os.path.join(shots, "%s-open.png" % name.replace(" ", "-")))
     if setup["engine"] != "webkit":
         audio = d.state()["audio"]
         tap(pg.locator(".fw-msg-act[data-action='read']"))
@@ -141,8 +142,11 @@ def run(p, setup):
     tap(pg.locator(".fw-status-handle"))
     pg.wait_for_timeout(250)
     check(pg.evaluate(ACTS) == [], "%s: a tap elsewhere closes it" % name)
-    errors += [text + " at " + url for text, url in console if url not in missing_cache]
+    admit_shots(pg, [text for text, _ in console])
+    errors += [text + " at " + url for text, url in console if text != SHOT_SHEET and url not in missing_cache]
     check(not errors, "%s: no page errors %s" % (name, errors))
+    pg.close()
+    ctx.close()
     browser.close()
 
 

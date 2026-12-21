@@ -9,6 +9,9 @@ import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from figchat_kit import reusing  # noqa: E402
+
 site = os.path.realpath(sys.argv[1])
 fixture = json.loads(Path(sys.argv[2]).read_text())
 library = os.path.realpath(sys.argv[3]) if len(sys.argv) > 3 else None
@@ -112,7 +115,7 @@ def library_check(browser, engine):
 
 with sync_playwright() as p:
     for engine in ('chromium', 'webkit'):
-        browser = getattr(p, engine).launch()
+        browser = reusing(getattr(p, engine).launch())
         for width in (390, 1280):
             for scheme in ('dark', 'light'):
                 page = browser.new_page(viewport={'width': width, 'height': 844}, color_scheme=scheme)

@@ -13,10 +13,13 @@ STORE = "fixture"
 FAKE_VISUAL_VIEWPORT = """
 (() => {
   const target = new EventTarget();
-  const state = { kb: 0, top: 0, scale: 1, auto: null, held: null };
+  const state = { kb: 0, top: 0, scale: 1, auto: null, held: null, inner: null, hidden: false };
+  const innerOf = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+  const layout = () => innerOf.get.call(window);
+  let innerFaked = false, hiddenFaked = false;
   const vv = {
     get width() { return innerWidth; },
-    get height() { return state.held !== null ? state.held : state.scale === 1 ? innerHeight - state.kb : innerHeight / state.scale; },
+    get height() { return state.held !== null ? state.held : state.scale === 1 ? layout() - state.kb : layout() / state.scale; },
     get offsetTop() { return state.top; },
     offsetLeft: 0, pageLeft: 0,
     get pageTop() { return state.top + scrollY; },
@@ -36,7 +39,28 @@ FAKE_VISUAL_VIEWPORT = """
     pinch(scale) { state.scale = scale; emit(); },
     follow(kb, top) { state.auto = { kb, top: top || 0 }; },
     hold() { state.held = vv.height; },
+    holdAt(h) { state.held = h; },
     release() { state.held = null; },
+    holdInner() {
+      if (!innerFaked) { innerFaked = true; Object.defineProperty(window, 'innerHeight', { get() { return state.inner !== null ? state.inner : layout(); }, configurable: true }); }
+      state.inner = layout();
+    },
+    releaseInner() { state.inner = null; },
+    hide() {
+      if (!hiddenFaked) {
+        hiddenFaked = true;
+        Object.defineProperty(document, 'visibilityState', { get() { return state.hidden ? 'hidden' : 'visible'; }, configurable: true });
+        Object.defineProperty(document, 'hidden', { get() { return state.hidden; }, configurable: true });
+      }
+      state.hidden = true;
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      document.dispatchEvent(new Event('visibilitychange'));
+    },
+    show() {
+      state.hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    },
   };
   document.addEventListener('focusin', (e) => { if (state.auto && typable(e.target)) setTimeout(() => window.__kb.open(state.auto.kb, state.auto.top), 30); });
   document.addEventListener('focusout', () => { if (state.auto) setTimeout(() => { if (!typable(document.activeElement)) window.__kb.close(); }, 30); });
@@ -89,8 +113,29 @@ def png_mean(png):
     return [t / (w * h) for t in total]
 
 
+SHOT_SHEET = "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+
+
+def shot(target, **options):
+    """A screenshot of a page or locator, counted on its page: in WebKit each one injects a <style> the mock's CSP refuses (playwright screenshotter, syncAnimations)."""
+    page = target if hasattr(target, "goto") else target.page
+    page.shots = getattr(page, "shots", 0) + 1
+    return target.screenshot(**options)
+
+
+def admit_shots(pg, errors, log=print):
+    """Removes at most one refusal of SHOT_SHEET per screenshot the row took, logs the count, and returns every other error."""
+    refused = [e for e in errors if e == SHOT_SHEET]
+    shots = getattr(pg, "shots", 0)
+    pg.shots = 0
+    assert len(refused) <= shots, "%d stylesheet refusals but only %d screenshots: a refusal the screenshots do not explain: %s" % (len(refused), shots, SHOT_SHEET)
+    if shots or refused:
+        log("     admitted %d screenshot style refusals (%d shots)" % (len(refused), shots))
+    return [e for e in errors if e != SHOT_SHEET]
+
+
 def shade(pg, x, y, size=6):
-    return png_mean(pg.screenshot(clip={"x": x, "y": y, "width": size, "height": size}))
+    return png_mean(shot(pg, clip={"x": x, "y": y, "width": size, "height": size}))
 
 
 def rgb(css):
@@ -243,7 +288,7 @@ def ink_offset(png, inset=7, threshold=90):
 
 
 def assert_centred(loc, what, tol=1.0, blank_ok=False):
-    got = ink_offset(loc.screenshot(scale="css", caret="initial", animations="allow"))
+    got = ink_offset(shot(loc, scale="css", caret="initial", animations="allow"))
     if got is None and blank_ok:
         return
     assert got is not None, "%s draws no glyph" % what
@@ -258,3 +303,396 @@ def read_aloud(pg, turn):
     b = pg.locator(".fw-msg-acts .fw-msg-act[data-action='read']")
     b.wait_for()
     b.click()
+
+
+LEAK_PROBE = """
+(() => {
+  const count = (f) => { try { return f(); } catch (e) { return -1; } };
+  window.__leakAtStart = { local: count(() => localStorage.length), session: count(() => sessionStorage.length), cookie: count(() => document.cookie) };
+  const live = { timeouts: new Set(), intervals: new Set(), frames: new Set(), audio: [] };
+  const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
+  const rf = window.requestAnimationFrame, cf = window.cancelAnimationFrame;
+  const asked = new Map();
+  const site = () => (new Error().stack || '').split('\\n').slice(2, 4).map((l) => l.trim()).join(' < ');
+  window.setTimeout = function (fn, ms, ...args) {
+    if (typeof fn !== 'function') return st.call(window, fn, ms, ...args);
+    const id = st.call(window, function () { live.timeouts.delete(id); asked.delete('t' + id); return fn.apply(this, arguments); }, ms, ...args);
+    live.timeouts.add(id);
+    asked.set('t' + id, site());
+    return id;
+  };
+  window.clearTimeout = function (id) { live.timeouts.delete(id); asked.delete('t' + id); return ct.call(window, id); };
+  window.setInterval = function (...a) { const id = si.apply(window, a); live.intervals.add(id); asked.set('i' + id, site()); return id; };
+  window.clearInterval = function (id) { live.intervals.delete(id); asked.delete('i' + id); return ci.call(window, id); };
+  window.__leakSites = () => ({ timeouts: [...live.timeouts].map((id) => asked.get('t' + id) || ''), intervals: [...live.intervals].map((id) => asked.get('i' + id) || ''), frames: [...live.frames].map((id) => asked.get(id) || '') });
+  window.requestAnimationFrame = function (fn) {
+    const id = rf.call(window, (t) => { live.frames.delete(id); asked.delete(id); fn(t); });
+    live.frames.add(id);
+    asked.set(id, (new Error().stack || '').split('\\n').slice(2, 4).map((l) => l.trim()).join(' < '));
+    return id;
+  };
+  window.cancelAnimationFrame = function (id) { live.frames.delete(id); asked.delete(id); return cf.call(window, id); };
+  window.__leakFrames = () => [...live.frames].map((id) => [id, asked.get(id) || '']);
+  for (const name of ['AudioContext', 'webkitAudioContext']) {
+    const Real = window[name];
+    if (!Real) continue;
+    window[name] = class extends Real { constructor(...a) { super(...a); live.audio.push(this); } };
+  }
+  const sources = new Set();
+  const Source = window.AudioScheduledSourceNode;
+  if (Source) {
+    const start = Source.prototype.start;
+    Source.prototype.start = function (...a) {
+      sources.add(this);
+      this.addEventListener('ended', () => sources.delete(this), { once: true });
+      return start.apply(this, a);
+    };
+  }
+  window.__audioStates = () => live.audio.filter((a) => a.state !== 'closed').map((a) => a.state);
+  window.__leakNow = () => ({ timeouts: live.timeouts.size, intervals: live.intervals.size, frames: live.frames.size,
+    audio: live.audio.filter((a) => a.state !== 'closed').length,
+    sources: [...sources].filter((n) => n.context.state !== 'closed').length,
+    session: navigator.audioSession && navigator.audioSession.type !== 'auto' ? navigator.audioSession.type : '',
+    media: [...document.querySelectorAll('audio, video')].filter((m) => !m.paused).length });
+})();
+"""
+
+FORGET = """async () => {
+  localStorage.clear();
+  sessionStorage.clear();
+  const dbs = indexedDB.databases ? await indexedDB.databases() : [];
+  for (const d of dbs) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+  if (self.caches) for (const k of await caches.keys()) await caches.delete(k);
+  const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+  for (const r of regs) await r.unregister();
+  return { local: localStorage.length, session: sessionStorage.length,
+    caches: self.caches ? (await caches.keys()).length : 0,
+    workers: navigator.serviceWorker ? (await navigator.serviceWorker.getRegistrations()).length : 0,
+    databases: dbs.map((d) => d.name) };
+}"""
+
+
+def once_per_page(pg):
+    """A reused page drops each row's listeners when it is parked and takes each init script once."""
+    on, add_init_script = pg.on, pg.add_init_script
+    pg.row_listeners = []
+    scripts = set()
+
+    def row_on(event, fn):
+        pg.row_listeners.append((event, fn))
+        return on(event, fn)
+
+    def init_once(script=None, path=None):
+        text = script if script is not None else open(path).read()
+        if text not in scripts:
+            scripts.add(text)
+            add_init_script(script=text)
+
+    pg.on = row_on
+    pg.add_init_script = init_once
+
+
+class LeakError(AssertionError):
+    def __init__(self, message, live):
+        super().__init__(message)
+        self.live = live
+
+
+class Pages:
+    """One context per device profile, a fresh page per row, and nothing carried from one row to the next.
+
+    With FIGCHAT_PAGE_REUSE=1 a shared profile keeps one page, reset to about:blank between rows,
+    so WebKit's web process exits once, at the end, instead of at every row."""
+
+    def __init__(self, browser):
+        self.browser = browser
+        self.contexts = {}
+        self.reuse = os.environ.get("FIGCHAT_PAGE_REUSE") == "1"
+        self.idle = {}
+
+    def page(self, key, options, scripts=(), shared=True):
+        if shared and key in self.idle:
+            pg = self.idle.pop(key)
+            if options.get("viewport"):
+                pg.set_viewport_size(options["viewport"])
+            return pg
+        ctx = self.contexts.get(key) if shared else None
+        if ctx is None:
+            ctx = self.browser.new_context(**options)
+            ctx.set_default_timeout(HANG_MS)
+            for s in (LEAK_PROBE,) + tuple(scripts):
+                ctx.add_init_script(s)
+            if shared:
+                self.contexts[key] = ctx
+        pg = ctx.new_page()
+        pg.shared = shared
+        pg.key = key
+        if shared and self.reuse:
+            once_per_page(pg)
+        return pg
+
+    def retire(self, pg, audio=0):
+        ctx = pg.context
+        start = pg.evaluate("window.__leakAtStart || null")
+        left = pg.evaluate(FORGET) if pg.url.startswith("http") else None
+        live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+        sites = pg.evaluate("window.__leakSites ? window.__leakSites() : null") if live and any(live.values()) else None
+        states = pg.evaluate("window.__audioStates ? window.__audioStates() : []") if live is not None and live["audio"] else []
+        if live is None and pg.url.startswith("http"):
+            raise LeakError("LEAK PROBE MISSING: the page has no __leakNow, so no leak could be read", {})
+        ctx.clear_cookies()
+        ctx.clear_permissions()
+        if pg.shared and self.reuse:
+            pg.goto("about:blank")
+            heard = {event for event, _ in pg.row_listeners} & {"pageerror", "console"}
+            deaf = getattr(pg, "heard_errors", set()) - heard
+            for event, fn in pg.row_listeners:
+                pg.remove_listener(event, fn)
+            pg.row_listeners = []
+            pg.heard_errors = heard
+            self.idle[pg.key] = pg
+            assert not deaf, "DEAF: a reused page listened for %s on an earlier row but not on this one, so its 'no errors' would be vacuous" % sorted(deaf)
+        else:
+            pg.close()
+            if not pg.shared:
+                ctx.close()
+            assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
+        assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
+        if live is not None and live["audio"] != audio:
+            raise LeakError("LEAK: the row leaves %s AudioContexts open, not the %d it declares: %s; requested at %s" % (live["audio"], audio, live, sites), live)
+        if live is not None and any(v for k, v in live.items() if k != "audio"):
+            raise LeakError("LEAK: the row leaves live timers, frames, sources, media or an audio session claim behind: %s; requested at %s" % (live, sites), live)
+        assert all(state == "suspended" for state in states), "a declared AudioContext is %s at idle, not suspended: it keeps the phone's audio hardware awake" % states
+        assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
+        return {"start": start, "live": live, "left": left}
+
+    def close(self):
+        for ctx in self.contexts.values():
+            ctx.close()
+
+
+LEAKS = {
+    "a leaked setInterval": ("intervals", "() => { setInterval(() => {}, 1000); }"),
+    "a playing media element": ("media", """async () => {
+      if (!/Chrome/.test(navigator.userAgent)) {
+        const a = document.createElement('audio');
+        Object.defineProperty(a, 'paused', { get: () => false });
+        document.body.appendChild(a);
+        return 'reported playing';
+      }
+      const rate = 8000, n = rate, b = new DataView(new ArrayBuffer(44 + n));
+      const put = (o, t) => [...t].forEach((ch, k) => b.setUint8(o + k, ch.charCodeAt(0)));
+      put(0, 'RIFF'); b.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+      b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); put(36, 'data'); b.setUint32(40, n, true);
+      for (let k = 0; k < n; k++) b.setUint8(44 + k, 128);
+      const a = document.createElement('audio'); a.muted = true; a.loop = true; a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+      document.body.appendChild(a);
+      await Promise.race([a.play().catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
+      return !a.paused; }"""),
+}
+
+
+def prove_leak_check(pages, open_page, log=print):
+    """Each injected leak must make Pages.retire fail; returns the failing lines."""
+    lines = []
+    for what, (count, js) in LEAKS.items():
+        pg = open_page()
+        pg.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
+        pg.wait_for_timeout(500)
+        log("fig at idle before %s: %s" % (what, pg.evaluate("window.__leakNow()")))
+        pg.evaluate(js)
+        try:
+            pages.retire(pg)
+        except LeakError as e:
+            assert e.live.get(count, 0) >= 1, "%s was caught, but not by its own count %r: %s" % (what, count, e.live)
+            line = str(e).splitlines()[0]
+            log("leak check RED on %s (%s %d): %s" % (what, count, e.live[count], line))
+            lines.append(line)
+            continue
+        raise AssertionError("the leak check let %s through" % what)
+    return lines
+
+
+def prove_shot_admission(pages, open_page, log=print):
+    """The screenshot allowance admits exactly the refusals its screenshots cause: one shot admits its own, none admits none, an extra inline style fails."""
+    webkit = pages.browser.browser_type.name == "webkit"
+    def row(shots, inline):
+        pg = open_page()
+        heard = []
+        pg.on("console", lambda m: heard.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
+        pg.on("pageerror", lambda e: heard.append(str(e)))
+        pg.shots = 0
+        for _ in range(shots):
+            shot(pg, clip={"x": 0, "y": 0, "width": 4, "height": 4})
+        if inline:
+            pg.evaluate("(() => { const s = document.createElement('style'); s.textContent = 'body {}'; document.head.appendChild(s); })()")
+        pg.wait_for_timeout(300)
+        try:
+            rest = admit_shots(pg, heard, log)
+            ok = not rest
+        except AssertionError as e:
+            rest, ok = [str(e).splitlines()[0]], False
+        pages.retire(pg)
+        return ok, rest, heard
+    ok, rest, heard = row(1, False)
+    assert ok and heard.count(SHOT_SHEET) == (1 if webkit else 0), "one screenshot gives exactly its own refusal in WebKit and none in Chromium: %s" % heard
+    log("shot check ok: 1 shot, %d refusal admitted" % heard.count(SHOT_SHEET))
+    ok, rest, heard = row(0, False)
+    assert ok and not heard, "no screenshot, no refusal: %s" % heard
+    log("shot check ok: 0 shots, 0 refusals")
+    ok, rest, heard = row(0, True)
+    assert not ok, "an inline style with no screenshot must fail the row: %s" % heard
+    log("shot check RED on an inline style with no screenshot: %s" % rest)
+    ok, rest, heard = row(1, True)
+    assert not ok, "an inline style beside one screenshot must fail the row: %s" % heard
+    log("shot check RED on one refusal more than the screenshots: %s" % rest)
+
+
+def reusing(browser):
+    """With FIGCHAT_PAGE_REUSE=1, a WebKit browser whose contexts and pages are shared per profile.
+
+    Runners keep calling new_context, new_page and close as before; a page's close (or its
+    context's) ends the row through end_row and parks the page for the next row of the same
+    profile. A row that leaves AudioContexts open declares them: page.close(audio=1).
+    Without the variable, or for another engine, the browser is returned unchanged."""
+    if os.environ.get("FIGCHAT_PAGE_REUSE") != "1" or browser.browser_type.name != "webkit":
+        return browser
+    return _Reusing(browser)
+
+
+def end_row(pages, pg, audio=0):
+    """A runner's close on a reused page: the page leaves and comes back (fig's real flush), settles, then retires strictly with the AudioContexts the row declares."""
+    if pg.url.startswith("http"):
+        posts = away(pg)
+        quiet = settle(pg)
+        print("     end of row: away requested %s; settled after %d ms, drained %s" % (posts, quiet["waited_ms"], quiet["drained"]), flush=True)
+    try:
+        return pages.retire(pg, audio=audio)
+    finally:
+        print("     retired %s %s" % (pg.context.browser.browser_type.name, time.strftime("%H:%M:%S")), flush=True)
+
+
+def close_declaring(target, audio=0):
+    """Closes a runner's page or context, declaring the AudioContexts its row leaves open where the reuse proxy checks them."""
+    if isinstance(target, _Profile) or getattr(target, "reused_close", False):
+        return target.close(audio=audio)
+    return target.close()
+
+
+class _Reusing:
+    def __init__(self, browser):
+        self._browser = browser
+        self._pages = Pages(browser)
+
+    def __getattr__(self, name):
+        return getattr(self._browser, name)
+
+    def new_context(self, **options):
+        return _Profile(self._pages, options)
+
+    def new_page(self, **options):
+        return _Profile(self._pages, options).new_page()
+
+    def close(self):
+        self._pages.close()
+        self._browser.close()
+
+
+class _Profile:
+    def __init__(self, pages, options):
+        self._pages = pages
+        self._options = options
+        self._scripts = []
+        self._open = []
+
+    def add_init_script(self, script=None, path=None):
+        self._scripts.append(script if script is not None else open(path).read())
+
+    def set_default_timeout(self, ms):
+        pass
+
+    def new_page(self):
+        key = json.dumps(self._options, sort_keys=True, default=str) + "\0" + "\0".join(self._scripts)
+        pg = self._pages.page(key, self._options, tuple(self._scripts))
+        if not getattr(pg, "reused_close", False):
+            pg.reused_close = True
+            pages = self._pages
+            pg.close = lambda audio=0, **_: None if pg in pages.idle.values() else end_row(pages, pg, audio)
+        self._open.append(pg)
+        return pg
+
+    @property
+    def pages(self):
+        return [p for p in self._open if p not in self._pages.idle.values()]
+
+    def close(self, audio=0, **_):
+        for pg in self.pages:
+            end_row(self._pages, pg, audio)
+        self._open = []
+
+    def __getattr__(self, name):
+        if not self._open:
+            raise AttributeError("a reused profile has no context until its first new_page; %s was asked for before it" % name)
+        return getattr(self._open[-1].context, name)
+
+
+SETTLES = ("timeouts", "intervals", "frames")
+
+
+AWAY = """() => {
+  const set = (hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+  };
+  set(true); document.dispatchEvent(new Event('visibilitychange'));
+  set(false); document.dispatchEvent(new Event('visibilitychange'));
+  set(true); window.dispatchEvent(new Event('pagehide'));
+  set(false); window.dispatchEvent(new Event('pageshow'));
+  delete document.hidden; delete document.visibilityState;
+  return document.visibilityState;
+}"""
+
+
+def away(pg):
+    """Hidden, visible, pagehide, pageshow, as a phone leaves and comes back: fig flushes its telemetry; the page ends visible. Returns the telemetry requests the page made meanwhile."""
+    posts = []
+    def heard(req):
+        if "/v1/" in req.url or not req.url.startswith("http://127.0.0.1:"):
+            posts.append(req.url)
+    type(pg).on(pg, "request", heard)
+    try:
+        state = pg.evaluate(AWAY)
+        pg.wait_for_timeout(300)
+    finally:
+        type(pg).remove_listener(pg, "request", heard)
+    assert state == "visible", "the page is visible again after away: %s" % state
+    stray = [u for u in posts if not u.startswith(("http://127.0.0.1:", "about:", "data:", "blob:"))]
+    assert not stray, "a request left the mock during away: %s" % stray
+    return posts
+
+
+def settle(pg, cap_ms=2500, every_ms=50):
+    """Waits until fig has no timer or frame live, up to cap_ms; audio and media are left to the row and retire to judge."""
+    first = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+    if first is None:
+        return {"waited_ms": 0, "drained": {}, "live": None}
+    now, waited = first, 0
+    while any(now[k] for k in SETTLES) and waited < cap_ms:
+        pg.wait_for_timeout(every_ms)
+        waited += every_ms
+        now = pg.evaluate("window.__leakNow()")
+    return {"waited_ms": waited, "drained": {k: first[k] - now[k] for k in first if isinstance(first[k], int) and first[k] > now[k]}, "live": now}
+
+
+def sample_idle_frames(pg, idle_ms=3000, every_ms=100, for_ms=2000):
+    """Lets fig idle, then samples pending animation frames: a loop shows as ever-new ids."""
+    pg.wait_for_timeout(idle_ms)
+    seen, counts, stacks = set(), [], {}
+    for _ in range(for_ms // every_ms):
+        frames = pg.evaluate("window.__leakFrames()")
+        counts.append(len(frames))
+        for fid, stack in frames:
+            seen.add(fid)
+            stacks[stack] = stacks.get(stack, 0) + 1
+        pg.wait_for_timeout(every_ms)
+    return {"pending per sample": counts, "distinct frame ids": len(seen), "requested from": stacks}

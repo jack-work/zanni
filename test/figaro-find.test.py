@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, admit_shots, reusing, shot, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "figaro-find-touch.json")))
@@ -34,7 +34,7 @@ def run(p, setup):
     name = setup["name"]
     w, h = setup["viewport"]
     if setup["engine"] == "webkit":
-        browser = p.webkit.launch()
+        browser = reusing(p.webkit.launch())
         args = dict(p.devices[setup["device"]])
         args["viewport"] = {"width": w, "height": h}
         args["screen"] = {"width": w, "height": h}
@@ -46,8 +46,9 @@ def run(p, setup):
     ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
     pg = ctx.new_page()
     errors = []
+    pg.shots = 0
     pg.on("pageerror", lambda x: errors.append(str(x)))
-    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text and "Refused to apply a stylesheet" not in m.text else None)
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
     d = Door(bundle, 12)
     doors.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
@@ -79,13 +80,14 @@ def run(p, setup):
     check(len(clear) == 1 and clear[0]["w"] >= e["minTarget"] and clear[0]["h"] >= e["minTarget"], "%s: the clear button is at least %d px square (%s)" % (name, e["minTarget"], clear))
     if shots:
         os.makedirs(shots, exist_ok=True)
-        pg.screenshot(path=os.path.join(shots, "find-%s-results.png" % setup["engine"]))
+        shot(pg, path=os.path.join(shots, "find-%s-results.png" % setup["engine"]))
     first = pg.locator(".fw-find-list .zr-pit-row[data-id]").first
     target = first.get_attribute("data-id")
     first.tap()
     until(pg, SNAP + " === '%s'" % e["snapAfterTap"])
     until(pg, "new RegExp('/' + %s + '([?]|$)').test(location.hash)" % json.dumps(target))
     check(True, "%s: tapping a result goes to that figaro and closes the drawer" % name)
+    errors = admit_shots(pg, errors)
     check(not errors, "%s: no page errors %s" % (name, errors))
     ctx.close()
     browser.close()

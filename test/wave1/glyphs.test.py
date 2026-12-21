@@ -13,6 +13,7 @@ WebKit, at 390x844 and 1280x800.
 import json
 
 from kit import Door, Report, bundle_arg, until
+from figchat_kit import reusing
 
 from playwright.sync_api import sync_playwright
 
@@ -101,7 +102,7 @@ def main():
         with sync_playwright() as p:
             for engine_name in ("chromium", "webkit"):
                 engine = getattr(p, engine_name)
-                browser = engine.launch()
+                browser = reusing(engine.launch())
                 for width, height in ((390, 844), (1280, 800)):
                     ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
                     pg = ctx.new_page()

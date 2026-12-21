@@ -18,7 +18,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
-from engine import drag
+from engine import drag, reusing
 from stack import MAIN, Stack
 
 SAMPLER = """
@@ -501,7 +501,7 @@ FAKE_VV = """
 
 
 def composer_focus(pw, engine, st, aria, outdir):
-    browser = getattr(pw, engine).launch()
+    browser = reusing(getattr(pw, engine).launch())
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
     ctx.add_init_script(FAKE_VV)
     page = ctx.new_page()
@@ -584,7 +584,7 @@ def main():
                 opts = dict(viewport={"width": width, "height": height})
                 if w in ("390", "844"):
                     opts.update(is_mobile=True, has_touch=True, device_scale_factor=2)
-                browser = getattr(pw, engine).launch()
+                browser = reusing(getattr(pw, engine).launch())
                 ctx = browser.new_context(**opts)
                 ctx.add_init_script(SAMPLER)
                 page = ctx.new_page()

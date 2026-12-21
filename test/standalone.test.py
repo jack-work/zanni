@@ -8,7 +8,7 @@ from urllib.parse import urljoin, urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, STORE, Door, until
+from figchat_kit import HANG_MS, MAIN, STORE, Door, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 
@@ -330,7 +330,7 @@ def diagnostics(engine, ctx, pg):
 
 
 with sync_playwright() as p:
-    webkit = p.webkit.launch()
+    webkit = reusing(p.webkit.launch())
     phone = dict(p.devices["iPhone 15"])
     phone["viewport"] = {"width": 390, "height": 844}
     phone["screen"] = {"width": 390, "height": 844}

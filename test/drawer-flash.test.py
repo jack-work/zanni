@@ -6,7 +6,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, Door, until
+from figchat_kit import HANG_MS, MAIN, Door, admit_shots, reusing, shot, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("DRAWER_FLASH_SHOTS", "")
@@ -123,7 +123,7 @@ def png_mean(png):
 
 
 def shade(pg):
-    return png_mean(pg.screenshot(clip={"x": 0, "y": 0, "width": 8, "height": 8}))
+    return png_mean(shot(pg, clip={"x": 0, "y": 0, "width": 8, "height": 8}))
 
 
 def steady(pg):
@@ -241,7 +241,7 @@ def check_pixels(pg, engine):
     assert worst <= 8, "%s: the screen does not flash on a short pull that falls back: rest %s, first move %s, held %s, after release %s, settled %s" % (engine, quiet, start, held, after, shut)
     assert pg.evaluate("document.querySelector('.zr-pit').dataset.snap") == "closed", "a 24 px pull falls back"
     if shots:
-        pg.screenshot(path=os.path.join(shots, "drawer-flash-%s-rest.png" % engine))
+        shot(pg, path=os.path.join(shots, "drawer-flash-%s-rest.png" % engine))
 
 
 def run_engine(engine, browser, context_args):
@@ -251,6 +251,7 @@ def run_engine(engine, browser, context_args):
     ctx.set_default_timeout(HANG_MS)
     pg = ctx.new_page()
     pg.errors = []
+    pg.shots = 0
     pg.on("pageerror", lambda e: pg.errors.append(str(e)))
     pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
     pg.goto(d.url + "#/gluck/" + MAIN)
@@ -265,13 +266,13 @@ def run_engine(engine, browser, context_args):
     assert pg.evaluate("document.querySelectorAll('.zr-pit-scrim').length") == 1
     left = pg.evaluate("[...document.querySelectorAll('#app [style]')].filter((n) => n.getAttribute('style') !== '').map((n) => n.className + ' => ' + n.getAttribute('style'))")
     assert not left, "%s: a drag leaves no inline style behind under the CSP: %s" % (engine, left)
-    pg.errors = [e for e in pg.errors if "Refused to apply a stylesheet" not in e and "The object can not be found here" not in e and "No active pointer with the given id" not in e]
+    pg.errors = [e for e in admit_shots(pg, pg.errors) if "The object can not be found here" not in e and "No active pointer with the given id" not in e]
     assert not pg.errors, pg.errors
     return ctx, pg, d
 
 
 with sync_playwright() as p:
-    webkit = p.webkit.launch()
+    webkit = reusing(p.webkit.launch())
     phone = dict(p.devices["iPhone 15"])
     phone["viewport"] = {"width": 390, "height": 844}
     phone["screen"] = {"width": 390, "height": 844}

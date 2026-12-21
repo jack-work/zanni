@@ -12,6 +12,7 @@ import os
 import tempfile
 
 from kit import Door, Report, bundle_arg, until
+from figchat_kit import reusing
 
 from playwright.sync_api import sync_playwright
 
@@ -33,7 +34,7 @@ def main():
                 ("webkit iphone", p.webkit, dict(p.devices["iPhone 13"]), True),
             ]
             for name, engine, opts, touch in setups:
-                browser = engine.launch()
+                browser = reusing(engine.launch())
                 ctx = browser.new_context(**opts)
                 pg = ctx.new_page()
 
