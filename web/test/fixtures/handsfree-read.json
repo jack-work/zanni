@@ -5953,6 +5953,32 @@
         ],
         "asks": 2
       }
+    },
+    {
+      "name": "a Mute before the first grant reaches the gateway only after its ready, so a gateway that retires the first speech stream on mute still says ready",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "clientFrames": [],
+        "frames": 0
+      }
     }
   ]
 }

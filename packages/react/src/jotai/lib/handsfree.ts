@@ -263,6 +263,7 @@ class Session {
   muted = false;
   released = false;
   gatewayMuted = false;
+  muteSent = false;
   asking = false;
   claimed = false;
   gen = 0;
@@ -395,8 +396,14 @@ export class HandsFree {
   private muteGateway(s: Session): void {
     if (s.gatewayMuted) return;
     s.gatewayMuted = true;
+    this.sendMute(s);
+  }
+
+  private sendMute(s: Session): void {
     const sock = s.socket;
-    if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: "mute" }));
+    if (!s.gatewayMuted || s.muteSent || !s.ready || !sock || sock.readyState !== 1) return;
+    s.muteSent = true;
+    sock.send(JSON.stringify({ type: "mute" }));
   }
 
   private release(s: Session): void {
@@ -460,7 +467,8 @@ export class HandsFree {
           if (s.gatewayMuted) {
             s.gatewayMuted = false;
             const sock = s.socket;
-            if (sock && sock.readyState === 1) sock.send(JSON.stringify({ type: "unmute" }));
+            if (s.muteSent && sock && sock.readyState === 1) sock.send(JSON.stringify({ type: "unmute" }));
+            s.muteSent = false;
           }
           this.patch({ state: s.reader?.reading ? "speaking" : "listening" });
         }
@@ -660,7 +668,6 @@ export class HandsFree {
     socket.onopen = () => {
       if (s.ended) return;
       s.probe.socketOpen();
-      if (s.gatewayMuted) socket.send(JSON.stringify({ type: "mute" }));
       this.flush(s);
     };
     socket.onmessage = (ev) => {
@@ -724,6 +731,7 @@ export class HandsFree {
         s.probe.ready(rule.source === "form" ? "form" : "default");
         this.deps.clearTimeout(s.waiting);
         this.patch({ stop: stopRule(rule.text, rule.source) });
+        this.sendMute(s);
         this.listening(s);
         return;
       }
