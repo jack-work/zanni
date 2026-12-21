@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Door, Pages, draft, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, draft, prove_leak_check, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2]))["browser"]
@@ -107,6 +107,40 @@ def options(p, setup):
     return {"viewport": {"width": w, "height": h}, "device_scale_factor": setup.get("scale", 1), "is_mobile": setup["touch"], "has_touch": setup["touch"]}
 
 
+AUDIO_LEAKS = (
+    ("an audio session claim", "session", 0, "() => { navigator.audioSession.type = 'playback'; }"),
+    ("a source node still playing", "sources", 1, "() => { const c = new AudioContext(); const o = c.createOscillator(); o.connect(c.destination); o.start(); }"),
+)
+
+
+def open_fig(pages, p, setup):
+    pg = pages.page(setup["engine"], options(p, setup), (SPY, FAKE_VISUAL_VIEWPORT))
+    errors = []
+    if not hasattr(pg, "errors"):
+        pg.on("pageerror", lambda x: pg.errors.append(str(x)))
+    pg.errors = errors
+    d = Door(bundle, 12)
+    doors.append(d)
+    pg.goto(d.url + "#/gluck/" + MAIN)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    return pg, d
+
+
+def prove_canaries(pages, p, setup):
+    name = setup["name"]
+    for line in prove_leak_check(pages, lambda: open_fig(pages, p, setup)[0], lambda line: print("     %s %s" % (name, line))):
+        check(True, "%s: canary red: %s" % (name, line))
+    for what, count, audio, js in AUDIO_LEAKS:
+        pg, _ = open_fig(pages, p, setup)
+        pg.evaluate(js)
+        try:
+            pages.retire(pg, audio=audio)
+        except LeakError as e:
+            check(bool(e.live.get(count)), "%s: canary red on %s by its own count %s: %s" % (name, what, count, e.live))
+            continue
+        check(False, "%s: the leak check let %s through" % (name, what))
+
+
 def run(p, setup):
     name = setup["name"]
     if setup["engine"] == "webkit":
@@ -114,17 +148,12 @@ def run(p, setup):
     else:
         browser = p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
     pages = Pages(browser)
+    prove_canaries(pages, p, setup)
     for row in fixture["rows"]:
         if row.get("speaks", setup["speaks"]) != setup["speaks"]:
             continue
         label = "%s: %s" % (name, row["name"])
-        pg = pages.page(setup["engine"], options(p, setup), (SPY, FAKE_VISUAL_VIEWPORT))
-        errors = []
-        pg.on("pageerror", lambda x: errors.append(str(x)))
-        d = Door(bundle, 12)
-        doors.append(d)
-        pg.goto(d.url + "#/gluck/" + MAIN)
-        until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+        pg, d = open_fig(pages, p, setup)
         until(pg, "!!document.querySelector('.nodi-prose[data-settled]')")
         pg.wait_for_timeout(300)
         for item in row["steps"]:
@@ -143,7 +172,7 @@ def run(p, setup):
             check(True, "%s: retired clean %s" % (label, got["live"]))
         except AssertionError as e:
             check(False, "%s: %s (open AudioContexts %d)" % (label, e, audio))
-        check(not errors, "%s: no page errors %s" % (label, errors))
+        check(not pg.errors, "%s: no page errors %s" % (label, pg.errors))
         d.stop()
         doors.remove(d)
     pages.close()
