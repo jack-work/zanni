@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
 import timing
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, assert_centred, keystrokes, quantile, rgb, shade, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, assert_centred, keystrokes, quantile, rgb, settle, shade, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -79,7 +79,8 @@ with sync_playwright() as p:
             until(pg, "!" + open_pit, 5000)
         if pg.url.startswith("http"):
             pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
-            pg.wait_for_timeout(300)
+            quiet = settle(pg)
+            print("settled after %d ms, drained %s, live %s" % (quiet["waited_ms"], quiet["drained"], quiet["live"]))
         return pg
 
     def heard(pg, console=False):
