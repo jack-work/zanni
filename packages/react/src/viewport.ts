@@ -81,6 +81,9 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   let settling: ReturnType<typeof setInterval> | undefined;
   let settleEnd = 0;
   let closingAt = -1;
+  let valid = true;
+  let unread = false;
+  let dismissed = false;
   const stopSettling = () => {
     if (settling !== undefined) clearInterval(settling);
     settling = undefined;
@@ -106,7 +109,9 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     const f = frameOf(vv, layout, rest, typing);
     const closing = open && settling !== undefined && closingAt === w;
     const believed = typing ? f.top + f.height <= room + 1 : f.keyboard ? closing : f.top + f.height <= layout + 1;
-    if (f.height > READING_MIN && believed) return f;
+    valid = f.height > READING_MIN && believed;
+    unread = !valid && typing && settling === undefined;
+    if (valid) return f;
     return { height: Math.min(layout, room), top: 0, inset: 0, keyboard: typing && open && settling !== undefined };
   };
   const write = () => {
@@ -117,17 +122,24 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
       f = read();
     }
     const key = f.height + ":" + f.top + ":" + f.inset + ":" + f.keyboard;
-    if (key === last) return;
-    last = key;
-    const full = !f.keyboard && f.height === Math.round(window.innerHeight) && f.top === 0;
-    rootVar("--zr-vv-h", full ? null : f.height + "px");
-    rootVar("--zr-vv-top", full ? null : f.top + "px");
-    rootVar("--zr-kb", f.inset ? f.inset + "px" : null);
-    if (f.keyboard) root.setAttribute("data-keyboard", "");
-    else root.removeAttribute("data-keyboard");
-    if (f.keyboard !== open && Math.abs(vv.scale - 1) <= 0.01) {
+    if (key !== last) {
+      last = key;
+      const full = !f.keyboard && f.height === Math.round(window.innerHeight) && f.top === 0;
+      rootVar("--zr-vv-h", full ? null : f.height + "px");
+      rootVar("--zr-vv-top", full ? null : f.top + "px");
+      rootVar("--zr-kb", f.inset ? f.inset + "px" : null);
+      if (f.keyboard) root.setAttribute("data-keyboard", "");
+      else root.removeAttribute("data-keyboard");
+    }
+    const changed = f.keyboard !== open && Math.abs(vv.scale - 1) <= 0.01;
+    if (changed) {
       open = f.keyboard;
       keyboardListeners.forEach((fn) => fn(open));
+    }
+    if (valid) dismissed = false;
+    else if (unread && !open && !dismissed) {
+      dismissed = true;
+      if (!changed) keyboardListeners.forEach((fn) => fn(false));
     }
   };
   const turned = () => {
@@ -135,7 +147,7 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
     write();
   };
   const letGo = () => {
-    if (!editing()) {
+    if (!editing() && open) {
       closingAt = width;
       settle();
     }

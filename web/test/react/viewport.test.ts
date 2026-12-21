@@ -208,6 +208,74 @@ describe("trackViewport", () => {
     stop();
   });
 
+  it("dismisses once when readings are invalid from the first focus, though no keyboard was ever counted", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const root = document.documentElement;
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport(root);
+    vv.height = 0;
+    typing();
+    expect(seen).toEqual([false]);
+    vv.move(8);
+    vv.move(0);
+    expect(seen).toEqual([false]);
+    expect(root.hasAttribute("data-keyboard")).toBe(false);
+    expect(varOf("--zr-vv-h")).toBe("");
+    expect(varOf("--zr-kb")).toBe("");
+    off();
+    stop();
+  });
+
+  it("dismisses once per invalid episode: a re-focus while the reading stays invalid keeps the keyboard, a valid reading re-arms", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport();
+    vv.height = 0;
+    const input = typing();
+    input.blur();
+    input.focus();
+    vv.move(0);
+    expect(seen).toEqual([false]);
+    vv.move(508);
+    expect(seen).toEqual([false, true]);
+    vv.move(0);
+    expect(seen).toEqual([false, true, false]);
+    input.blur();
+    input.focus();
+    vv.move(8);
+    expect(seen).toEqual([false, true, false]);
+    off();
+    stop();
+  });
+
+  it("never reports the keyboard closed while valid readings settle through a turn", () => {
+    vi.useFakeTimers();
+    const vv = new FakeViewport();
+    install(vv);
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport();
+    typing();
+    vv.move(508);
+    Object.defineProperty(window, "innerWidth", { value: 844, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 390, configurable: true });
+    for (const height of [250, 220, 191]) {
+      vv.move(height);
+      vi.advanceTimersByTime(100);
+    }
+    vi.advanceTimersByTime(TURN_SETTLE_MS + 100);
+    expect(seen).toEqual([true]);
+    expect(varOf("--zr-vv-h")).toBe("191px");
+    off();
+    stop();
+    vi.useRealTimers();
+  });
+
   it("waits out an empty reading in a turn with the keyboard kept, and lets it go when the reading never comes", () => {
     vi.useFakeTimers();
     const vv = new FakeViewport();
@@ -284,6 +352,7 @@ describe("trackViewport", () => {
     const root = document.documentElement;
     const seen: boolean[] = [];
     const off = onKeyboard((open) => seen.push(open));
+    vv.height = 390;
     const stop = trackViewport(root);
     const input = typing();
     vv.move(191);
