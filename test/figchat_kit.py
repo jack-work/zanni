@@ -375,6 +375,7 @@ class Pages:
                 ctx.close()
             assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
+        assert live is None or not any(live.values()), "the row leaves no live timers, frames, audio or media behind: %s" % live
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
