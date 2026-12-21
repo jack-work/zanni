@@ -559,6 +559,22 @@ class _Profile:
         return getattr(self._open[-1].context, name)
 
 
+SETTLES = ("timeouts", "intervals", "frames")
+
+
+def settle(pg, cap_ms=2500, every_ms=50):
+    """Waits until fig has no timer or frame live, up to cap_ms; audio and media are left to the row and retire to judge."""
+    first = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
+    if first is None:
+        return {"waited_ms": 0, "drained": {}, "live": None}
+    now, waited = first, 0
+    while any(now[k] for k in SETTLES) and waited < cap_ms:
+        pg.wait_for_timeout(every_ms)
+        waited += every_ms
+        now = pg.evaluate("window.__leakNow()")
+    return {"waited_ms": waited, "drained": {k: first[k] - now[k] for k in first if first[k] > now[k]}, "live": now}
+
+
 def sample_idle_frames(pg, idle_ms=3000, every_ms=100, for_ms=2000):
     """Lets fig idle, then samples pending animation frames: a loop shows as ever-new ids."""
     pg.wait_for_timeout(idle_ms)
