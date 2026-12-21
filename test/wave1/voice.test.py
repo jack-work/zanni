@@ -4,6 +4,7 @@ replies, so read-aloud mounts no player; Chromium with a fake microphone). With 
 is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
 asserts that a player takes the reply unasked, or does not)."""
 from kit import Door, Report, bundle_arg, draft, read_aloud, until, voice_on
+from figchat_kit import reusing
 
 from playwright.sync_api import sync_playwright
 

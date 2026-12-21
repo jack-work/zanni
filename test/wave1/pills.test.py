@@ -12,6 +12,7 @@ import os
 import tempfile
 
 from kit import Door, Report, bundle_arg, until
+from figchat_kit import reusing
 
 from playwright.sync_api import sync_playwright
 
