@@ -307,8 +307,20 @@ LEAK_PROBE = """
     if (!Real) continue;
     window[name] = class extends Real { constructor(...a) { super(...a); live.audio.push(this); } };
   }
+  const sources = new Set();
+  const Source = window.AudioScheduledSourceNode;
+  if (Source) {
+    const start = Source.prototype.start;
+    Source.prototype.start = function (...a) {
+      sources.add(this);
+      this.addEventListener('ended', () => sources.delete(this), { once: true });
+      return start.apply(this, a);
+    };
+  }
   window.__leakNow = () => ({ timeouts: live.timeouts.size, intervals: live.intervals.size, frames: live.frames.size,
     audio: live.audio.filter((a) => a.state !== 'closed').length,
+    sources: [...sources].filter((n) => n.context.state !== 'closed').length,
+    session: navigator.audioSession && navigator.audioSession.type !== 'auto' ? navigator.audioSession.type : '',
     media: [...document.querySelectorAll('audio, video')].filter((m) => !m.paused).length });
 })();
 """
@@ -359,7 +371,7 @@ class Pages:
         pg.key = key
         return pg
 
-    def retire(self, pg):
+    def retire(self, pg, audio=0):
         ctx = pg.context
         start = pg.evaluate("window.__leakAtStart || null")
         live = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
@@ -375,7 +387,8 @@ class Pages:
                 ctx.close()
             assert not ctx.pages or not pg.shared, "no page outlives its row: %s" % ctx.pages
         assert start is None or (start["local"] in (0, -1) and start["session"] in (0, -1) and start["cookie"] in ("", -1)), "the row began with state from an earlier one: %s" % start
-        assert live is None or not any(live.values()), "the row leaves no live timers, frames, audio or media behind: %s" % live
+        assert live is None or live["audio"] == audio, "the row leaves exactly the %d AudioContext it declares open: %s" % (audio, live)
+        assert live is None or not any(v for k, v in live.items() if k != "audio"), "the row leaves no live timers, frames, sources, media or audio session claim behind: %s" % live
         assert left is None or (left["local"] == 0 and left["session"] == 0 and left["caches"] == 0 and left["workers"] == 0), "the row's storage is gone after it: %s" % left
         return {"start": start, "live": live, "left": left}
 
