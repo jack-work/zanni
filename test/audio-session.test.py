@@ -166,6 +166,15 @@ def run(p, setup):
             do = item["do"]
             posts = len(d.state()["otel"])
             check(step(pg, d, do, item), "%s: %s finished" % (label, do))
+            if item.get("settles"):
+                want = item["settles"]
+                got = None
+                for _ in range(50):
+                    got = pg.evaluate("({ sources: window.__leakNow().sources, context: (window.__audioStates() || [])[0] || '' })")
+                    if got["sources"] == want["sources"] and got["context"] == want["context"]:
+                        break
+                    pg.wait_for_timeout(50)
+                check(got == want, "%s: after %s the reply drains and the AudioContext rests (%s)" % (label, do, got))
             if item.get("flushes"):
                 for _ in range(30):
                     if len(d.state()["otel"]) > posts:
