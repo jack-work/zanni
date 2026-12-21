@@ -88,6 +88,9 @@ def step(pg, d, do, item):
         pg.keyboard.press("Escape")
         pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
         pg.wait_for_timeout(300)
+    elif do == "idle":
+        until(pg, "!document.querySelector('.fw[data-running]')", timeout=120000)
+        pg.wait_for_timeout(300)
     elif do == "spoken":
         until(pg, "window.__audioSpy.writes.length >= %d" % len(item["writes"]), timeout=20000)
     elif do == "drained":
