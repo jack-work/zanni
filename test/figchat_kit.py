@@ -410,10 +410,14 @@ class Pages:
         ctx.clear_permissions()
         if pg.shared and self.reuse:
             pg.goto("about:blank")
+            heard = {event for event, _ in pg.row_listeners} & {"pageerror", "console"}
+            deaf = getattr(pg, "heard_errors", set()) - heard
             for event, fn in pg.row_listeners:
                 pg.remove_listener(event, fn)
             pg.row_listeners = []
+            pg.heard_errors = heard
             self.idle[pg.key] = pg
+            assert not deaf, "DEAF: a reused page listened for %s on an earlier row but not on this one, so its 'no errors' would be vacuous" % sorted(deaf)
         else:
             pg.close()
             if not pg.shared:
@@ -434,8 +438,16 @@ class Pages:
 
 LEAKS = {
     "a leaked setInterval": ("intervals", "() => { setInterval(() => {}, 1000); }"),
-    "a playing media element": ("media", """async () => { const c = document.createElement('canvas'); c.width = c.height = 8;
-      const v = document.createElement('video'); v.muted = true; v.srcObject = c.captureStream(); document.body.appendChild(v); await v.play(); }"""),
+    "a playing media element": ("media", """async () => {
+      const rate = 8000, n = rate, b = new DataView(new ArrayBuffer(44 + n));
+      const put = (o, t) => [...t].forEach((ch, k) => b.setUint8(o + k, ch.charCodeAt(0)));
+      put(0, 'RIFF'); b.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+      b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); put(36, 'data'); b.setUint32(40, n, true);
+      for (let k = 0; k < n; k++) b.setUint8(44 + k, 128);
+      const a = document.createElement('audio'); a.muted = true; a.loop = true; a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+      document.body.appendChild(a);
+      await Promise.race([a.play().catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
+      return !a.paused; }"""),
 }
 
 
