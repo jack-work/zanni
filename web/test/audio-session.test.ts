@@ -73,7 +73,7 @@ async function drive(row: Row) {
   spy.denyMic = row.mic === "deny";
   spy.failCapture = row.mic === "fails";
   ProbeSocket.made = [];
-  if (row.steps.includes("offer")) vi.stubGlobal("WebSocket", ProbeSocket);
+  if (row.steps.includes("offer") || row.steps.includes("offer-miss")) vi.stubGlobal("WebSocket", ProbeSocket);
   let core: ReturnType<typeof mockDoor>["core"];
   ({ core, client } = mockDoor(1));
   window.location.hash = "#/home/" + MAIN;
@@ -184,13 +184,33 @@ async function drive(row: Row) {
       case "unmount":
         view.unmount();
         break;
+      case "offer-miss": {
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("follow=say") && !w.closed)).toBe(true));
+        const say = ProbeSocket.made.find((w) => w.url.includes("follow=say") && !w.closed)!;
+        act(() => say.onclose?.());
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("reply_stream=probe") && !w.closed)).toBe(true));
+        const up = ProbeSocket.made.find((w) => w.url.includes("reply_stream=probe") && !w.closed)!;
+        act(() => up.onclose?.());
+        await act(() => new Promise((r) => setTimeout(r, 20)));
+        break;
+      }
+      case "after-30s": {
+        const now = performance.now();
+        vi.spyOn(performance, "now").mockImplementation(() => now + 31000);
+        break;
+      }
+      case "pit":
+        press(document.querySelector(".zr-pit-knob"));
+        await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
+        expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(true);
+        break;
       case "offer": {
-        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("follow=say"))).toBe(true));
-        const probe = ProbeSocket.made.find((w) => w.url.includes("follow=say"))!;
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("follow=say") && !w.closed)).toBe(true));
+        const probe = ProbeSocket.made.find((w) => w.url.includes("follow=say") && !w.closed)!;
         act(() => probe.onmessage?.({ data: JSON.stringify({ type: "ready", aria: MAIN, store: "home", input: true }) }));
         await waitFor(() => expect(probe.closed).toBe(true));
-        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("reply_stream=probe"))).toBe(true));
-        const upgrade = ProbeSocket.made.find((w) => w.url.includes("reply_stream=probe"))!;
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("reply_stream=probe") && !w.closed)).toBe(true));
+        const upgrade = ProbeSocket.made.find((w) => w.url.includes("reply_stream=probe") && !w.closed)!;
         act(() => upgrade.onmessage?.({ data: JSON.stringify({ type: "error", code: "bad-request", text: "the reply_stream query field must be fill or retire, given once" }) }));
         await waitFor(() => expect(upgrade.closed).toBe(true));
         break;

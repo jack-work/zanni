@@ -3348,7 +3348,7 @@
       }
     },
     {
-      "name": "no handsfree field: a gateway that ignores reply_stream and starts a session offers hands-free, and the probe cancels it at once",
+      "name": "no handsfree field: a gateway that ignores reply_stream and starts a session (older than 6387aee, it would hold a slot for the probe) is not offered, and the probe cancels the session at once",
       "say": [
         {
           "type": "ready",
@@ -3367,7 +3367,7 @@
         }
       ],
       "expect": {
-        "offered": true,
+        "offered": false,
         "upgraded": true,
         "cancel": true
       }

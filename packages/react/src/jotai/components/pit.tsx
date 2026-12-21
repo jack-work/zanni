@@ -113,10 +113,14 @@ export function Pit({ head }: { head?: ReactNode }) {
   const attended = useAtomValue(attendedAtom);
   const own = useAtomValue(attendedFactsAtom);
   const closed = snap === "closed";
+  const askOffer = useSetAtom(askHandsFreeOfferAtom);
   useEffect(() => {
     if (closed) setView("list");
     else loadViews().catch(() => {});
   }, [closed, setView]);
+  useEffect(() => {
+    if (!closed && attended) askOffer(keyOf(attended.store, attended.aria));
+  }, [closed, attended, askOffer]);
   const coarse = useCoarsePointer();
   useEffect(() => {
     if (closed || (document.activeElement && document.activeElement !== document.body)) return;
@@ -174,10 +178,6 @@ function ControlList() {
   const handsFreeState = useAtomValue(handsFreeAtom).state;
   const handsFree = handsFreeLive(handsFreeState);
   const handsFreeOffered = useAtomValue(handsFreeOfferedAtom);
-  const askOffer = useSetAtom(askHandsFreeOfferAtom);
-  useEffect(() => {
-    if (attended) askOffer(keyOf(attended.store, attended.aria));
-  }, [askOffer, attended]);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);

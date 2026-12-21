@@ -165,7 +165,7 @@ export function askUpgrade(socket: SocketLike, wait: (fn: () => void, ms: number
   return settleOn(socket, wait, unwait, false, (f, done) => {
     if (f.type === "ready") {
       socket.send(JSON.stringify({ type: "cancel" }));
-      done(true);
+      done(false);
     } else if (f.type === "error") done(f.code === "bad-request" && typeof f.text === "string" && f.text.includes("reply_stream"));
   });
 }

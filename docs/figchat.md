@@ -346,9 +346,10 @@ signal. The page opens `/audio/<aria>?follow=say` and reads its `ready`: a
 `handsfree` field decides. Without one (`input: true` alone says nothing about
 hands-free), it opens `/stt/handsfree?...&reply_stream=probe`: a `bad-request`
 naming `reply_stream` (a gateway that validates the field before taking a slot)
-or a `ready` (an older gateway that ignores it; the probe cancels that session
-at once) offers hands-free; `disabled`, a refused upgrade (404 with hands-free
-off) or no answer in 5 s does not. A page that is not offered probes again on
+offers hands-free; a `ready` (a gateway older than 6387aee, which ignores the
+field and would hold a session slot for the probe) is cancelled at once and is
+not an offer, nor are `disabled`, a refused upgrade (404 with hands-free off) or
+no answer in 5 s. A page that is not offered probes again on
 the next attend or pit open after 30 s. A refusal with code or close reason
 `disabled` disables it for the rest of the page's life.
 
