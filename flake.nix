@@ -229,6 +229,7 @@
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
             FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
           } ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             set -o pipefail
             export HOME=$TMPDIR
             node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} ${./test/fixtures/tree-templates.json} 2>&1 | tee $TMPDIR/node.log
@@ -422,6 +423,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir tree && cd tree
@@ -439,6 +441,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -452,6 +455,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -465,6 +469,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -479,6 +484,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -492,6 +498,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir -p tree/test
@@ -507,6 +514,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -520,6 +528,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir -p site/test/fixtures
@@ -535,6 +544,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir site
@@ -549,6 +559,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir site
@@ -563,6 +574,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -576,6 +588,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -589,6 +602,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -602,6 +616,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -615,6 +630,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -631,6 +647,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -665,6 +682,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -681,6 +699,7 @@
         apps.parity = {
           type = "app";
           program = toString (pkgs.writeShellScript "pager-parity" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -704,6 +723,7 @@
         apps.figchat-fuzz = {
           type = "app";
           program = toString (pkgs.writeShellScript "figchat-fuzz" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -721,6 +741,7 @@
         apps.perf = {
           type = "app";
           program = toString (pkgs.writeShellScript "zanni-perf" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -769,6 +790,7 @@
             EGL_PLATFORM = "surfaceless";
           };
           text = ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             here=''${ZANNI_ROOT:-$PWD}
             case "''${1:-}" in
               check) shift; exec python3 "$here/bench/check.py" "$@" ;;
@@ -784,6 +806,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -797,11 +820,26 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
           cp -r ${./examples} examples
           python3 ${./test/rotolo.test.py} examples/rotolo.html 2>&1 | tee $out
+        '';
+
+        checks.webkit-core-limit = pkgs.runCommand "zanni-webkit-core-limit" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
+          set -o pipefail
+          export HOME=$TMPDIR
+          echo "builder: $(grep 'Max core file size' /proc/$$/limits)" | tee $out
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+            timeout 300 python3 ${./test/webkit-core-limit.py} 2>&1 | tee -a $out
         '';
 
         checks.quick = tier "quick" { inherit (everyCheck) unit web-unit fontpack-stylesheet example line-length; };

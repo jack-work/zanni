@@ -107,3 +107,18 @@ reads `var(--fontpack-display)` itself, so searching the whole document made the
 guard a tautology: it passed for a component nothing else referenced. The
 question is whether the **page** uses it, so only CSS outside the component's
 own block counts.
+
+# Browser checks and core dumps
+
+Every flake check and local app that starts a browser sets the soft and hard
+core limit to 0 as its first line, and fails before any browser launches if it
+cannot. Playwright WebKit can crash at teardown; with core dumps on, each crash
+writes a core through systemd-coredump, and hundreds an hour saturated the
+host's disk.
+
+`checks.webkit-core-limit` is the regression check for that guard. It launches
+WebKit once on a `data:` page, finds the `WPEWebProcess` workers under its own
+process tree, and fails if none is seen or if any shows a core limit other than
+soft 0, hard 0. It is part of `checks.release` (every check but `quick` and
+`release` is), so it runs once per release run. It is not a requirement on
+every launch.
