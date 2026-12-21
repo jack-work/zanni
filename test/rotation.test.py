@@ -212,11 +212,12 @@ with sync_playwright() as p:
             red.append(("page", errors))
             print("     RED: page errors %s" % errors)
         if row.get("known"):
-            print("     known break: %s" % row["known"])
-            if red and not errors:
-                red = []
-            elif not red:
+            known = row["known"]
+            print("     known break at %s: %s" % (known["at"], known["why"]))
+            if not red:
                 red = [("all", ["a known break no longer breaks; drop 'known' from the row"])]
+            elif [(at, sorted(why)) for at, why in red] == [(known["at"], sorted(known["rules"]))]:
+                red = []
         failed += [(row["name"], at, why) for at, why in red]
         ctx.close()
     for b in engines.values():

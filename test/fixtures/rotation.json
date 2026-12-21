@@ -51,7 +51,7 @@
       { "name": "turned while hidden, stale until resume", "vv": "stale", "hidden": true },
       { "name": "lvh lags one turn behind", "lvh": "lag" },
       { "name": "lvh one bar too tall after the turn, status bar outside the page", "lvh": "tall", "bar": "outside" },
-      { "name": "lvh one bar too tall after the turn, page under the status bar", "lvh": "tall", "known": "app.css cannot tell this lvh from the short launch of WebKit 301108, which it corrects; no source reports it, the phone's ?diag would" },
+      { "name": "lvh one bar too tall after the turn, page under the status bar", "lvh": "tall", "known": { "at": "portrait again", "rules": ["the shell reaches the keyboard or the bottom of the window", "the composer is whole, clear of the home indicator or the keyboard"], "why": "app.css cannot tell this lvh from the short launch of WebKit 301108, which it corrects; no source reports it, the phone's ?diag would" } },
       { "name": "pinched through a stale turn", "vv": "stale", "pinch": 1.5 }
     ]
   }
