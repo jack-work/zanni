@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
 import timing
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, assert_centred, keystrokes, quantile, rgb, settle, shade, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, assert_centred, away, keystrokes, quantile, rgb, settle, shade, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -72,13 +72,15 @@ with sync_playwright() as p:
 
     pages = Pages(browser)
 
-    def idle(pg):
+    def idle(pg, leave=False):
         open_pit = "(() => { const p = document.querySelector('.zr-pit'); return !!p && p.dataset.snap !== 'closed'; })()"
         if pg.url.startswith("http") and pg.evaluate(open_pit):
             assert pg.evaluate("(() => { const b = document.querySelector('.zr-pit-close') || document.querySelector('.zr-pit-scrim'); if (b) b.click(); return !!b; })()"), "an open pit has a close button or a scrim to close it by"
             until(pg, "!" + open_pit, 5000)
         if pg.url.startswith("http"):
             pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+            if leave:
+                away(pg)
             quiet = settle(pg)
             print("settled after %d ms, drained %s, live %s" % (quiet["waited_ms"], quiet["drained"], quiet["live"]))
         return pg
@@ -295,7 +297,7 @@ with sync_playwright() as p:
     assert sent(sender) == ["keep the keyboard", "second"], sent(sender)
     assert geometry(pg)["active"] != "zr-input", "a send with the keyboard already down does not raise it"
     assert not pg.errors, pg.errors
-    pages.retire(idle(pg))
+    pages.retire(idle(pg, leave=True))
 
     pg = fresh()
     attend(pg, sender)
@@ -307,7 +309,7 @@ with sync_playwright() as p:
     pg.locator(".zr-send").tap()
     until(pg, "document.querySelector(\".nodi-turn[data-turn='29']\")", 10000)
     assert sent(sender)[-1] == "dictated into the box\n".strip() or sent(sender)[-1].startswith("dictated into the box"), sent(sender)
-    pages.retire(idle(pg))
+    pages.retire(idle(pg, leave=True))
 
     pg = heard(pages.page("desktop", {"viewport": {"width": 390, "height": 844}}))
     desk = door(12)
@@ -326,7 +328,7 @@ with sync_playwright() as p:
     until(pg, "document.querySelector(\".nodi-turn[data-turn='27']\")", 10000)
     assert sent(desk) == ["ime text"], sent(desk)
     assert pg.evaluate("document.activeElement.className") == "zr-input"
-    pages.retire(idle(pg))
+    pages.retire(idle(pg, leave=True))
 
     pg = fresh()
     attend(pg, fast)
@@ -409,7 +411,7 @@ with sync_playwright() as p:
     limit = max(TARGET_P95_MS, RELEASE_P95_MS * RELEASE_SLACK)
     timing.record("ios.streaming_typing.p95", round(quantile(busy, 0.95), 1), round(limit, 1))
     timing.record("ios.streaming_typing.over_idle_p50", round(ratio, 2), 2, "ratio")
-    pages.retire(idle(pg))
+    pages.retire(idle(pg, leave=True))
 
     pg = fresh()
     steady = door(40)
@@ -429,7 +431,7 @@ with sync_playwright() as p:
         assert state[3], "and it keeps focus"
         assert state[1] == 3 + i and state[2] == "ab" + "X" * (i + 1) + "cdef", "the caret stays where the typing is: %s" % state
     assert pg.evaluate("document.querySelector('.fw').hasAttribute('data-running')") or True
-    pages.retire(idle(pg))
+    pages.retire(idle(pg, leave=True))
 
     pg = fresh()
     attend(pg, fast)
@@ -566,7 +568,7 @@ with sync_playwright() as p:
     shot_sheet = "Refused to apply a stylesheet"
     pg.errors = [e for e in pg.errors if shot_sheet not in e]
     assert not pg.errors, pg.errors
-    pages.retire(idle(pg))
+    pages.retire(idle(pg, leave=True))
 
     PNG = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(40))
     PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
@@ -604,7 +606,7 @@ with sync_playwright() as p:
     assert pg.locator(".zr-tray-item").count() == 0
     pg.errors = [e for e in pg.errors if "415" not in e]
     assert not pg.errors, pg.errors
-    pages.retire(idle(pg))
+    pages.retire(idle(pg, leave=True))
 
     pages.close()
     browser.close()
