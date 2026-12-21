@@ -130,6 +130,9 @@ def prove_canaries(pages, p, setup):
         check(True, "%s: canary red: %s" % (name, line))
     for what, count, audio, js in AUDIO_LEAKS:
         pg, _ = open_fig(pages, p, setup)
+        pg.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
+        pg.wait_for_timeout(500)
+        print("     %s fig at idle before %s: %s" % (name, what, pg.evaluate("window.__leakNow()")))
         pg.evaluate(js)
         try:
             pages.retire(pg, audio=audio)
