@@ -5758,6 +5758,199 @@
         "state": "off",
         "refused": []
       }
+    },
+    {
+      "name": "release: Mute while the microphone is asked for again is honoured: the late grant's track ends at once, no frame leaves, no unmute is sent, the session stays muted",
+      "again": "slow",
+      "steps": [
+        {
+          "do": "on",
+          "plan": {
+            "capture": "release",
+            "gap": "mute"
+          }
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready",
+            "speaking": true
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1000
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "sent",
+            "msg": 1,
+            "text": "read it"
+          }
+        },
+        {
+          "do": "speak",
+          "turn": 7
+        },
+        {
+          "do": "sayopen"
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.start",
+            "turn": 7,
+            "rate": 24000
+          }
+        },
+        {
+          "do": "chunk",
+          "n": 1000
+        },
+        {
+          "do": "saytext",
+          "frame": {
+            "type": "audio.end",
+            "turn": 7
+          }
+        },
+        {
+          "do": "advance",
+          "n": 1030
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "regrant"
+        },
+        {
+          "do": "advance",
+          "n": 310
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "frames": 0,
+        "clientFrames": [
+          {
+            "type": "speaking",
+            "turn": 7
+          },
+          {
+            "type": "mute"
+          },
+          {
+            "type": "quiet",
+            "clipped_ms": 0
+          }
+        ],
+        "micTracks": [
+          "ended",
+          "ended",
+          "ended"
+        ],
+        "asks": 2
+      }
+    },
+    {
+      "name": "Mute before the first grant is honoured: the grant's tracks end, nothing is claimed, the session connects muted and tells the gateway, no frame leaves",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "muted",
+        "frames": 0,
+        "clientFrames": [
+          {
+            "type": "mute"
+          }
+        ],
+        "tracks": [
+          "ended",
+          "ended"
+        ],
+        "types": [],
+        "made": 0
+      }
+    },
+    {
+      "name": "Unmute after a Mute before the first grant asks again, claims at that grant, sends unmute and listens",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "mute"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "ready"
+          }
+        },
+        {
+          "do": "unmute"
+        },
+        {
+          "do": "frames",
+          "n": 2
+        }
+      ],
+      "expect": {
+        "state": "listening",
+        "frames": 2,
+        "clientFrames": [
+          {
+            "type": "mute"
+          },
+          {
+            "type": "unmute"
+          }
+        ],
+        "types": [
+          "play-and-record"
+        ],
+        "asks": 2
+      }
     }
   ]
 }

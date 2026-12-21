@@ -292,7 +292,7 @@ export class HandsFree {
 
   mute(): void {
     const s = this.session;
-    if (!s || s.ended || s.muted || (!s.capturing && !s.released)) return;
+    if (!s || s.ended || s.muted) return;
     s.muted = true;
     this.stopMic(s);
     const audio = s.audio;
@@ -311,6 +311,7 @@ export class HandsFree {
       return;
     }
     if (s.asking) return;
+    s.muted = false;
     this.startMic(s, false);
   }
 
@@ -404,13 +405,14 @@ export class HandsFree {
     s.asking = true;
     devices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then((stream) => {
       s.asking = false;
-      if (s.ended || s.gen !== gen) {
+      if (s.ended || s.gen !== gen || s.muted) {
         stream.getTracks().forEach((t) => t.stop());
+        if (first && !s.ended && s.muted) this.connect(s);
         return;
       }
       this.claim(s, "play-and-record");
       if (!s.audio) this.openCapture(s);
-      if (first) this.openReader(s);
+      if (!s.reader) this.openReader(s);
       this.watchSuspended(s);
       const audio = s.audio;
       const stale = () => s.ended || s.audio !== audio || s.gen !== gen;
@@ -640,6 +642,7 @@ export class HandsFree {
     socket.onopen = () => {
       if (s.ended) return;
       s.probe.socketOpen();
+      if (s.gatewayMuted) socket.send(JSON.stringify({ type: "mute" }));
       this.flush(s);
     };
     socket.onmessage = (ev) => {
