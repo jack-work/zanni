@@ -400,8 +400,8 @@ with sync_playwright() as p:
     attend(pg, lagdoor)
     pg.locator(".zr-input").tap()
     keystrokes(pg, 12, 10)
-    idle = keystrokes(pg, 40, 10)
-    print("idle p50 %.1f p95 %.1f max %.1f" % (statistics.median(idle), quantile(idle, 0.95), max(idle)))
+    calm = keystrokes(pg, 40, 10)
+    print("idle p50 %.1f p95 %.1f max %.1f" % (statistics.median(calm), quantile(calm, 0.95), max(calm)))
     busy = []
     for n in range(27, 35):
         if len(busy) >= 80:
@@ -413,7 +413,7 @@ with sync_playwright() as p:
             busy += keystrokes(pg, 3, 0)
     print("streaming n %d p50 %.1f p95 %.1f max %.1f" % (len(busy), statistics.median(busy), quantile(busy, 0.95), max(busy)))
     assert len(busy) >= 40, "enough keystrokes landed while a turn streamed: %d" % len(busy)
-    ratio = statistics.median(busy) / statistics.median(idle)
+    ratio = statistics.median(busy) / statistics.median(calm)
     print("streaming over idle p50 ratio %.2f (report only)" % ratio)
     limit = max(TARGET_P95_MS, RELEASE_P95_MS * RELEASE_SLACK)
     timing.record("ios.streaming_typing.p95", round(quantile(busy, 0.95), 1), round(limit, 1))
@@ -443,9 +443,9 @@ with sync_playwright() as p:
     pg = fresh()
     attend(pg, fast)
     rects = lambda: pg.evaluate("""() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, b: b.bottom }; }; return { bar: r('.zr-composer'), input: r('.zr-input'), send: r('.zr-send'), attach: r('.zr-attach') }; }""")
-    idle = rects()
-    assert idle["attach"]["x"] + idle["attach"]["w"] <= idle["input"]["x"] + 1 and idle["input"]["x"] + idle["input"]["w"] <= idle["send"]["x"] + 1, "attach, input and the pair share one row: %s" % idle
-    assert abs(idle["send"]["b"] - idle["input"]["b"]) <= 1 and abs(idle["attach"]["b"] - idle["input"]["b"]) <= 1, "on one baseline: %s" % idle
+    rest = rects()
+    assert rest["attach"]["x"] + rest["attach"]["w"] <= rest["input"]["x"] + 1 and rest["input"]["x"] + rest["input"]["w"] <= rest["send"]["x"] + 1, "attach, input and the pair share one row: %s" % rest
+    assert abs(rest["send"]["b"] - rest["input"]["b"]) <= 1 and abs(rest["attach"]["b"] - rest["input"]["b"]) <= 1, "on one baseline: %s" % rest
     pg.evaluate("window.__node = document.querySelector('.zr-input')")
     pg.locator(".zr-input").tap()
     pg.keyboard.insert_text("fits on a line")
@@ -464,13 +464,13 @@ with sync_playwright() as p:
     assert over["input"]["w"] >= over["bar"]["w"] - 36, "on overflow the input takes the full bar width: %s" % over
     assert over["send"]["y"] >= over["input"]["b"] - 1 and over["attach"]["y"] >= over["input"]["b"] - 1, "on overflow the pills sit below the input: %s" % over
     assert abs(over["send"]["x"] + over["send"]["w"] - (over["input"]["x"] + over["input"]["w"])) < 2 and abs(over["attach"]["x"] - over["input"]["x"]) < 2, "the pair is right-justified and the attachments button left: %s" % over
-    assert over["input"]["h"] > idle["input"]["h"] + 20, "and the input grows taller: %s" % over
+    assert over["input"]["h"] > rest["input"]["h"] + 20, "and the input grows taller: %s" % over
     assert pg.evaluate("document.activeElement === window.__node"), "the same node keeps focus, so the keyboard stays up through the stack"
     pg.locator(".zr-input").fill("")
     pg.wait_for_timeout(30)
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
     back = rects()
-    assert back["send"]["y"] < back["input"]["b"] - 1 and abs(back["input"]["w"] - idle["input"]["w"]) <= 2, "an empty input puts the row back: %s" % back
+    assert back["send"]["y"] < back["input"]["b"] - 1 and abs(back["input"]["w"] - rest["input"]["w"]) <= 2, "an empty input puts the row back: %s" % back
     pages.retire(idle(pg))
 
     NO_FIELD_SIZING = "(() => { const was = CSS.supports.bind(CSS); CSS.supports = (a, b) => (a === 'field-sizing' ? false : was(a, b)); })();"
