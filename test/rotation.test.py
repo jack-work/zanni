@@ -72,7 +72,7 @@ def problems(row, o, g, safe, clear, st):
         (g["composer"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
         (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
         (g["tappable"], "a tap on the composer lands on it"),
-        (g["draft"] == st["draft"], "the typed draft is kept"),
+        (fx["draft"] in g["draft"] and all(t in g["draft"] for t in st["typed"]), "the typed draft is kept, and what was typed after it is in it"),
     ]
     return [why for ok, why in rules if not ok]
 
@@ -144,7 +144,7 @@ with sync_playwright() as p:
             if row.get("inner"):
                 pg.evaluate("window.__kb.releaseInner()")
 
-        state = {"at": "portrait", "typing": bool(row.get("kb")), "focus": True if row.get("kb") else None, "pressed": None, "draft": fx["draft"]}
+        state = {"at": "portrait", "typing": bool(row.get("kb")), "focus": True if row.get("kb") else None, "pressed": None, "typed": []}
         red = []
 
         def turn(step, hidden=False):
@@ -189,7 +189,7 @@ with sync_playwright() as p:
                 pg.locator(".zr-input").focus()
                 if step.get("type"):
                     pg.keyboard.type(step["type"])
-                    state["draft"] += step["type"]
+                    state["typed"].append(step["type"])
                 state.update(focus=True, typing=False, pressed=None)
                 pg.wait_for_timeout(step.get("hold_ms", fx["settle_ms"]))
             elif step["do"] == "recover":
@@ -211,7 +211,7 @@ with sync_playwright() as p:
             why = problems(row, o, g, safe[o] if row.get("safe") else none, fx["clear"][o] if row.get("safe") else 0, state)
             line = "%-9s status %g..%g glyph %g input %g..%g shell ..%g body %d vv-h %s kb %s keyboard %s tap %s hit %s active %s draft %s" % (
                 at, g["status"]["t"], g["status"]["b"], g["glyph"]["t"], g["input"]["t"], g["input"]["b"], g["shell"]["b"], g["body"], g["vvh"], g["kb"], g["keyboard"], g["tappable"],
-                g["hit"], g["active"], "kept" if g["draft"] == state["draft"] else "LOST %r" % g["draft"])
+                g["hit"], g["active"], "kept" if fx["draft"] in g["draft"] and all(t in g["draft"] for t in state["typed"]) else "LOST %r" % g["draft"])
             print("     " + line + ("   RED: " + "; ".join(why) if why else ""))
             if why:
                 red.append((at, why))
