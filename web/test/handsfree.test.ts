@@ -69,7 +69,7 @@ function telemetry() {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01", openMode?: Row["open"], probeMode?: Row["probe"]) {
-  const recording: boolean[] = [];
+  const recording: (boolean | string)[] = [];
   const live = [0, 1].map(() => {
     const on: Record<string, (() => void)[]> = {};
     const t = {
@@ -139,7 +139,11 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
       if (captureMode === "slow") return new Promise<Capture>((resolve) => (captured = () => resolve(cap)));
       return Promise.resolve(cap);
     },
-    recording: (on) => (order.push("recording " + on), recording.push(on)),
+    audioSession: (type) => {
+      const on = type === "play-and-record" ? true : type === "auto" ? false : type;
+      order.push("recording " + on);
+      recording.push(on);
+    },
     now: () => clock,
     setTimeout: (fn, ms) => {
       timers.push({ fn, ms });

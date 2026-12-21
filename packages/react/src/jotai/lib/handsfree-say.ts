@@ -13,6 +13,8 @@ export interface Playback {
   tick(at: number): () => void;
   stop(): void;
   close(): void;
+  readonly state?: string;
+  resume?(): Promise<void> | void;
 }
 
 export interface ReaderDeps {
@@ -87,6 +89,14 @@ export class Reader {
       const inTick = t >= this.tailMs - TICK_MS;
       if (!inTick && level > Math.max(envelope * 1.5, this.floor * 2 + 0.02)) this.clipped += 40;
     }
+  }
+
+  get suspended(): boolean {
+    return this.deps.playback.state === "suspended";
+  }
+
+  resume(): Promise<void> {
+    return Promise.resolve(this.deps.playback.resume?.()).catch(() => {});
   }
 
   get reading(): boolean {
