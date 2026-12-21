@@ -41,7 +41,7 @@ GEO = """() => {
   const input = document.querySelector('.zr-input').getBoundingClientRect();
   const hit = document.elementFromPoint(input.left + input.width / 2, input.top + input.height / 2);
   const root = getComputedStyle(document.documentElement);
-  return { shell: r('.zr-shell'), status: r('.fw-status'), glyph: r('.fw-status-glyph'), input: r('.zr-input'),
+  return { shell: r('.zr-shell'), status: r('.fw-status'), glyph: r('.fw-status-glyph'), input: r('.zr-input'), composer: r('.zr-composer'),
     tappable: !!hit && (hit === document.querySelector('.zr-input') || document.querySelector('.zr-input').contains(hit)),
     scroll: [scrollX, scrollY, document.documentElement.scrollTop, document.body.scrollTop],
     keyboard: document.documentElement.hasAttribute('data-keyboard'),
@@ -69,7 +69,7 @@ def problems(row, o, g, safe, clear, st):
         (g["glyph"]["t"] >= safe["top"], "the top bar's row starts below the status bar"),
         (g["input"]["t"] >= g["status"]["b"], "the composer sits below the top bar"),
         (g["input"]["b"] <= floor, "the composer is whole, clear of the home indicator or the keyboard"),
-        (g["input"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
+        (g["composer"]["b"] >= floor - fx["composer_reach"], "the composer sits at the bottom, not mid-screen"),
         (g["input"]["l"] >= safe["left"] and g["input"]["r"] <= w - safe["right"], "the composer is clear of the notch"),
         (g["tappable"], "a tap on the composer lands on it"),
         (g["draft"] == st["draft"], "the typed draft is kept"),
