@@ -128,36 +128,52 @@ export function handsFreeSayUrl(sttUrl: string, target: string, base: string = d
 }
 
 export const OFFER_WAIT_MS = 5000;
+export const PROBE_STREAM = "probe";
 
-export function offersHandsFree(ready: { readonly input?: unknown; readonly handsfree?: unknown }): boolean {
-  return typeof ready.handsfree === "boolean" ? ready.handsfree : ready.input === true;
-}
-
-export function askOffer(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean> {
+function settleOn<T>(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void, otherwise: T, read: (f: { type?: unknown; code?: unknown; text?: unknown; handsfree?: unknown }, done: (v: T) => void) => void): Promise<T> {
   return new Promise((resolve) => {
-    let done = false;
-    const finish = (offered: boolean) => {
-      if (done) return;
-      done = true;
+    let finished = false;
+    const done = (v: T) => {
+      if (finished) return;
+      finished = true;
       unwait(timer);
       socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
       socket.close(1000);
-      resolve(offered);
+      resolve(v);
     };
-    const timer = wait(() => finish(false), OFFER_WAIT_MS);
+    const timer = wait(() => done(otherwise), OFFER_WAIT_MS);
     socket.onmessage = (ev) => {
       if (typeof ev.data !== "string") return;
-      let f: { type?: unknown; input?: unknown; handsfree?: unknown };
       try {
-        f = JSON.parse(ev.data) as typeof f;
+        read(JSON.parse(ev.data) as { type?: unknown; code?: unknown; text?: unknown; handsfree?: unknown }, done);
       } catch {
         return;
       }
-      if (f.type === "ready") finish(offersHandsFree(f));
     };
-    socket.onclose = () => finish(false);
+    socket.onclose = () => done(otherwise);
     socket.onerror = () => {};
   });
+}
+
+export function askSaid(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean | undefined> {
+  return settleOn<boolean | undefined>(socket, wait, unwait, undefined, (f, done) => {
+    if (f.type === "ready") done(typeof f.handsfree === "boolean" ? f.handsfree : undefined);
+  });
+}
+
+export function askUpgrade(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean> {
+  return settleOn(socket, wait, unwait, false, (f, done) => {
+    if (f.type === "ready") {
+      socket.send(JSON.stringify({ type: "cancel" }));
+      done(true);
+    } else if (f.type === "error") done(f.code === "bad-request" && typeof f.text === "string" && f.text.includes("reply_stream"));
+  });
+}
+
+export async function probeHandsFree(openSay: () => SocketLike, openUpgrade: () => SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean> {
+  const said = await askSaid(openSay(), wait, unwait);
+  if (said !== undefined) return said;
+  return askUpgrade(openUpgrade(), wait, unwait);
 }
 
 export function handsFreeFault(code: string, text: string): string {

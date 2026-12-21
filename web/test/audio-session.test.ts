@@ -189,6 +189,10 @@ async function drive(row: Row) {
         const probe = ProbeSocket.made.find((w) => w.url.includes("follow=say"))!;
         act(() => probe.onmessage?.({ data: JSON.stringify({ type: "ready", aria: MAIN, store: "home", input: true }) }));
         await waitFor(() => expect(probe.closed).toBe(true));
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("reply_stream=probe"))).toBe(true));
+        const upgrade = ProbeSocket.made.find((w) => w.url.includes("reply_stream=probe"))!;
+        act(() => upgrade.onmessage?.({ data: JSON.stringify({ type: "error", code: "bad-request", text: "the reply_stream query field must be fill or retire, given once" }) }));
+        await waitFor(() => expect(upgrade.closed).toBe(true));
         break;
       }
       case "hands-free-on": {
@@ -197,7 +201,7 @@ async function drive(row: Row) {
           press(document.querySelector(".zr-pit-knob"));
           await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
         }
-        await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(false));
+        await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
         press(document.querySelector(".fw-hands"));
         await waitFor(() => expect(spy.mics).toBe(asked + 1));
         await act(() => new Promise((r) => setTimeout(r, 20)));

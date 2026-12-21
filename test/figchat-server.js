@@ -317,7 +317,8 @@ function handsFree(req, socket, url) {
     if (!script.idleMs || muted || filling()) return;
     idle = setTimeout(() => fail('idle', 1011), script.idleMs);
   };
-  seen.handsfree.push(run);
+  if (url.searchParams.get('reply_stream') === 'probe') seen.handsfreeProbes = (seen.handsfreeProbes || 0) + 1;
+  else seen.handsfree.push(run);
   handshake(req, socket);
   sockets.add(socket);
   const send = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
@@ -335,12 +336,12 @@ function handsFree(req, socket, url) {
     send(f);
   };
   handsfreeLive = emit;
+  if (script.refuse) { send({ type: 'error', code: script.refuse, text: 'hands-free is turned off on this gateway' }); socket.end(frame(8, Buffer.concat([Buffer.from([3, 240]), Buffer.from(script.refuse)]))); return; }
   const badStream = (text) => { run.ended = 'bad-request'; send({ type: 'error', code: 'bad-request', text }); socket.end(frame(8, Buffer.concat([Buffer.from([3, 240]), Buffer.from('bad-request')]))); };
   if (asked.length && !script.ask) { badStream('the reply_stream query field is taken only by a gateway started with --handsfree-reply-stream ask'); return; }
   if (asked.length > 1 || (asked.length === 1 && asked[0] !== 'fill' && asked[0] !== 'retire')) { badStream('the reply_stream query field must be fill or retire, given once'); return; }
   if (asked.length) mode = asked[0];
   run.mode = mode;
-  if (script.refuse) { send({ type: 'error', code: script.refuse, text: 'hands-free is turned off on this gateway' }); socket.end(frame(8, Buffer.concat([Buffer.from([3, 240]), Buffer.from(script.refuse)]))); return; }
   send(script.ready);
   arm();
   reader(socket, (text) => {
@@ -444,6 +445,7 @@ server.on('upgrade', (req, socket) => {
   const say = /^\/audio\/([0-9a-f]{32})$/.exec(url.pathname);
   if (same && say && url.searchParams.get('follow') === 'say') { noteSession('say-ws', req, url); sayAudio(req, socket, url); return; }
   if (same && say) { noteSession('audio-ws', req, url); audioSocket(req, socket, say[1]); return; }
+  if (same && url.pathname === '/stt/handsfree' && handsfreeScript.off) { socket.end('HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'); return; }
   if (same && url.pathname === '/stt/handsfree' && /^[a-z0-9-]+\/[0-9a-f]{32}$/.test(url.searchParams.get('aria') || '')) { noteSession('handsfree-ws', req, url); handsFree(req, socket, url); return; }
   if (url.pathname !== '/rpc' || !same) { seen.refused++; socket.destroy(); return; }
   if (signedOut) { seen.redirected++; socket.end('HTTP/1.1 302 Found\r\nLocation: /auth/\r\nContent-Length: 0\r\n\r\n'); return; }

@@ -150,6 +150,10 @@ export class SpeechSocket {
   static open: SpeechSocket[] = [];
   readyState = 0;
   binaryType = "blob";
+  onopen: ((ev: unknown) => void) | null = null;
+  onmessage: ((ev: unknown) => void) | null = null;
+  onclose: ((ev: unknown) => void) | null = null;
+  onerror: ((ev: unknown) => void) | null = null;
   private on: Record<string, ((ev: unknown) => void)[]> = {};
   constructor(readonly url: string) {
     SpeechSocket.open.push(this);
@@ -175,6 +179,8 @@ export class SpeechSocket {
   }
   fire(type: string, ev: unknown) {
     for (const fn of this.on[type] ?? []) fn(ev);
+    const prop = { open: this.onopen, message: this.onmessage, close: this.onclose, error: this.onerror }[type];
+    prop?.call(this, ev);
   }
   text(o: unknown) {
     this.fire("message", { data: JSON.stringify(o) });

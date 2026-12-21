@@ -26,7 +26,7 @@
   const Socket = window.WebSocket;
   window.WebSocket = function (url, p) {
     const ws = p === undefined ? new Socket(url) : new Socket(url, p);
-    if (/stt\/handsfree/.test(String(url))) window.__hfs.push(ws);
+    if (/stt\/handsfree/.test(String(url)) && !/reply_stream=probe/.test(String(url))) window.__hfs.push(ws);
     return ws;
   };
   window.WebSocket.prototype = Socket.prototype;

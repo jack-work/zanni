@@ -7,7 +7,7 @@ import { ControlStatus } from "./control-status";
 import { FigaroSearch } from "./figaro-search";
 import { linkAtom } from "../state/aria";
 import { toggleVoiceAtom, voiceAtom } from "../state/audio";
-import { handsFreeAtom, handsFreeLive, handsFreeOfferedAtom, toggleHandsFreeAtom } from "../state/hands-free";
+import { askHandsFreeOfferAtom, handsFreeAtom, handsFreeLive, handsFreeOfferedAtom, toggleHandsFreeAtom } from "../state/hands-free";
 import { bootAtom } from "../state/boot";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
@@ -174,6 +174,10 @@ function ControlList() {
   const handsFreeState = useAtomValue(handsFreeAtom).state;
   const handsFree = handsFreeLive(handsFreeState);
   const handsFreeOffered = useAtomValue(handsFreeOfferedAtom);
+  const askOffer = useSetAtom(askHandsFreeOfferAtom);
+  useEffect(() => {
+    if (attended) askOffer(keyOf(attended.store, attended.aria));
+  }, [askOffer, attended]);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);
