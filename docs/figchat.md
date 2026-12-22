@@ -341,6 +341,18 @@ down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
 text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
 client; `state/hands-free.ts` holds its snapshot.
 
+The row is enabled only where the gateway offers hands-free, on a positive
+signal. The page opens `/audio/<aria>?follow=say` and reads its `ready`: a
+`handsfree` field decides. Without one (`input: true` alone says nothing about
+hands-free), it opens `/stt/handsfree?...&reply_stream=probe`: a `bad-request`
+naming `reply_stream` (a gateway that validates the field before taking a slot)
+offers hands-free; a `ready` (a gateway older than 6387aee, which ignores the
+field and would hold a session slot for the probe) is cancelled at once and is
+not an offer, nor are `disabled`, a refused upgrade (404 with hands-free off) or
+no answer in 5 s. A page that is not offered probes again on
+the next attend or pit open after 30 s. A refusal with code or close reason
+`disabled` disables it for the rest of the page's life.
+
 While it runs the composer is a read-only preview of the pending words that
 grows over several lines, with no Send: Clear drops the pending words and keeps
 listening, Stop (the pressed microphone) ends the session and puts the unsent
@@ -351,12 +363,24 @@ the turn arrives through the transcript like any other.
 
 Each hands-free session is one object in `lib/handsfree.ts`, the only code in
 fig web that asks for the microphone (a row in `web/test/fixtures/mic-owner.json`
-fails on any other caller). It holds the tracks, the AudioContext made in the
-Hands-free tap, the worklet and the socket, and it ends only through its one
+fails on any other caller). It holds the tracks, its capture and playback
+AudioContexts, the worklet and the socket, and it ends only through its one
 idempotent `dispose(reason)`: Stop, opening another figaro, leaving the view,
 signing out, `pagehide`, the page going hidden, and every server-side end all
 call it. Dispose ends every track and closes the context at once; the socket
 gets `end` and at most one more second to say `sent` or `done`.
+
+Nothing is claimed before the microphone is granted: the Hands-free tap asks
+for it first, and only a grant sets the audio session to `play-and-record` and
+makes the two AudioContexts. A refusal, a dismissed prompt, or Stop, cancel,
+navigation, unmount or the page going hidden while the prompt is open writes no
+session type and makes no context, and a grant that lands after any of those
+has its tracks stopped at once. A context made after the grant may start
+suspended (iOS outside a tap); if either is still suspended 700 ms later the
+composer shows Start audio, and one tap resumes both. Rows: the `handsfree`
+section of `web/test/fixtures/audio-session-ownership.json` and the context
+rows of `web/test/fixtures/handsfree-read.json` (simulated, not device
+evidence).
 
 Mute stops every microphone track and closes the capture context; nothing is
 recorded and no frame leaves until Unmute, a tap that asks for the microphone
@@ -365,7 +389,7 @@ again in a new context. The socket and the pending words stay.
 When the gateway's `ready` says `speaking`, the session reads aloud the reply
 to each message it sent (never a reply to a typed message): it asks
 `/audio/<aria>?follow=say` for that turn and plays the PCM through its own
-playback context, made in the Hands-free tap. Half-duplex: while a reply
+playback context, made at the grant. Half-duplex: while a reply
 plays the session sends zeros instead of the microphone and tells the gateway
 `speaking`; after playback drains it keeps sending zeros for the room tail
 (measured once per session from the go-ahead tick and the microphone level),
@@ -376,13 +400,45 @@ failed decision or a lost connection turns hands-free off with the words in the
 box and the reason in the status line. Hands-free lives in memory only; a reload
 starts with it off. Opening another figaro turns it off.
 
+Capture during a reply has two modes, chosen per page load by the query
+(`?hf-capture=zero|release`, `&hf-gap=mute|fill|retire`; `state/hands-free.ts`
+`handsFreeCaptureAtom`). `zero`, the default, is the above: the microphone stays
+live and sends zeros while the reply plays. `release` ends every microphone
+track when the first reply audio arrives and sets the platform session to
+`playback`, so iOS can leave the two-way Bluetooth route while fig speaks; when
+playback drains it sets `play-and-record` and asks for the microphone again in
+the same capture context, and the tail's frames are zeros until `quiet` as in
+`zero`. With `gap=mute` the release is bracketed by `mute` and `unmute` (the
+gateway retires its speech stream and opens a new one). With `gap=fill` or
+`gap=retire` it sends neither, and asks the gateway on the upgrade URL for
+`reply_stream=fill` (it fills the gap between `speaking` and `quiet` with zeros)
+or `reply_stream=retire` (it retires the stream for the reply); only a dev
+gateway started with `--handsfree-reply-stream ask` takes the field. A gateway built
+before the field (figaro-forms before 6387aee) ignores it and does not echo it:
+the session then runs with no gap handling, and a microphone released for more
+than the gateway's 10 s idle ends it. Any other
+gateway refuses it before `ready` with an error `bad-request` whose text names
+`reply_stream`, then close 1008; only that refusal makes the mode unavailable,
+once: the session reconnects without the field on the same microphone and runs
+zero-PCM, and the mode is not tried again on that page. A bare close, an auth
+failure, `disabled`, any other `bad-request`, or anything after `ready` ends the
+session as before. The shell's `data-hands-capture` names
+the mode a live session actually runs.
+The frame watchdog sleeps while the microphone is released. A refused or failed
+request for the microphone ends the session like any other exit. Rows: the release
+rows of `web/test/fixtures/handsfree-read.json`, and
+`test/fixtures/handsfree-capture.json`, which measures turn gap, slow and failed
+re-acquisition, tap to interrupt and the speaking window per mode in Chromium
+and WebKit against the mock gateway.
+
 ## Audio
 
 `packages/react/src/jotai/lib/audio-session.ts` is the one writer of
 `navigator.audioSession.type`. It writes nothing until fig makes sound, so
 opening fig, a typed send, waking it or a tap leaves his music playing. It asks
 for `playback` when the first read-aloud clip goes active (so the ringer switch
-does not silence it) and `play-and-record` while hands-free records, and puts
+does not silence it) and `play-and-record` while hands-free records (`playback`
+while a released hands-free reply plays), and puts
 `auto` back when the last clip ends, stops or fails, when the speech socket
 drops mid-reply (the reply fails), on Voice off (which stops Read aloud too),
 when the page is hidden or unloaded (read-aloud stops), on unmount, and on every

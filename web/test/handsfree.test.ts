@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OtlpHandsFreeProbe, uaToken, type HandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
 import { configureTraces, flushTraces } from "../../packages/react/src/jotai/telemetry/trace";
 import fixture from "./fixtures/handsfree-wire.json";
-import { HandsFree, STALL_MS, handsFreeSocketUrl, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
+import { HandsFree, STALL_MS, handsFreeSocketUrl, probeHandsFree, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
 
 class FakeSocket implements SocketLike {
   binaryType = "blob";
@@ -69,7 +69,7 @@ function telemetry() {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function rig(media: Row["media"], captureMode: Row["capture"], context = "running", target = "home/c0ffee01c0ffee01c0ffee01c0ffee01", openMode?: Row["open"], probeMode?: Row["probe"]) {
-  const recording: boolean[] = [];
+  const recording: (boolean | string)[] = [];
   const live = [0, 1].map(() => {
     const on: Record<string, (() => void)[]> = {};
     const t = {
@@ -139,7 +139,11 @@ function rig(media: Row["media"], captureMode: Row["capture"], context = "runnin
       if (captureMode === "slow") return new Promise<Capture>((resolve) => (captured = () => resolve(cap)));
       return Promise.resolve(cap);
     },
-    recording: (on) => (order.push("recording " + on), recording.push(on)),
+    audioSession: (type) => {
+      const on = type === "play-and-record" ? true : type === "auto" ? false : type;
+      order.push("recording " + on);
+      recording.push(on);
+    },
     now: () => clock,
     setTimeout: (fn, ms) => {
       timers.push({ fn, ms });
@@ -320,9 +324,32 @@ describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
       expect(uaToken(u.ua)).toBe(u.token);
     });
   }
-  for (const u of fixture.urls) {
-    it("socket url for " + u.stt + " at " + u.base, () => {
-      expect(handsFreeSocketUrl(u.stt, u.aria, u.lang, u.base).href).toBe(u.url);
+  for (const o of (fixture as unknown as { offers: { name: string; say: unknown[] | "close"; upgrade?: unknown[] | "close" | "timeout"; expect: Record<string, unknown> }[] }).offers) {
+    it("capability probe: " + o.name, async () => {
+      const timers: (() => void)[] = [];
+      let upgraded: FakeSocket | null = null;
+      const feed = (s: FakeSocket, script: unknown[] | "close" | "timeout" | undefined) => {
+        queueMicrotask(() => {
+          if (script === "close") s.onclose?.({ code: 1006, reason: "", wasClean: false });
+          else if (script === "timeout") timers.forEach((fn) => fn());
+          else for (const f of script ?? []) s.onmessage?.({ data: JSON.stringify(f) });
+        });
+        return s;
+      };
+      const offered = await probeHandsFree(
+        () => feed(new FakeSocket(), o.say),
+        () => (upgraded = feed(new FakeSocket(), o.upgrade)),
+        (fn) => (timers.push(fn), timers.length),
+        () => {},
+      );
+      const got: Record<string, unknown> = { offered, upgraded: upgraded !== null };
+      if ("cancel" in o.expect) got.cancel = (upgraded as FakeSocket | null)?.sent.some((x) => typeof x === "string" && x.includes('"cancel"')) ?? false;
+      expect(got).toEqual(o.expect);
+    });
+  }
+  for (const u of fixture.urls as { stt: string; aria: string; lang: string; base: string; url: string; reply_stream?: "fill" | "retire" }[]) {
+    it("socket url for " + u.stt + " at " + u.base + (u.reply_stream ? " with reply_stream " + u.reply_stream : ""), () => {
+      expect(handsFreeSocketUrl(u.stt, u.aria, u.lang, u.base, u.reply_stream).href).toBe(u.url);
     });
   }
 });

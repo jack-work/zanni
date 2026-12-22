@@ -4,7 +4,8 @@ import { createElement } from "react";
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { AudioSession, bootAtom, speakingAtom } from "zanni-react/jotai";
+import { AudioSession, bootAtom, handsFreeSessionOwner, speakingAtom } from "zanni-react/jotai";
+import { rig as handsFreeRig, type Row as HandsFreeRow } from "./support/handsfree-rig";
 import { VoiceHub } from "../../packages/react/src/jotai/lib/voice-hub";
 import type { SpeechHandlers, SpeechTransport, VoceApi, VoceOptions, VocePlayer } from "../../packages/react/src/jotai/audio/types";
 import { mockDoor } from "./mock";
@@ -16,7 +17,7 @@ const atImport = { writes: [...spy.writes], contexts: spy.contexts, elements: sp
 const MAIN = "c0ffee01".repeat(4);
 const under = '.nodi-turn[data-turn="26"] ';
 
-type Row = { name: string; mic?: "deny"; steps: string[]; writes: string[]; voce?: string; context?: string; sounding?: number; speaking?: null; live?: boolean; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
+type Row = { name: string; mic?: "deny" | "fails"; steps: string[]; writes: string[]; voce?: string; context?: string; sounding?: number; speaking?: null; live?: boolean; media?: Partial<Record<"contexts" | "elements" | "mics", number>> };
 type Table = { rows: { name: string; steps: string[]; writes: string[]; state?: string }[] };
 
 let client: AriaClient | undefined;
@@ -50,8 +51,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+class ProbeSocket {
+  static made: ProbeSocket[] = [];
+  readyState = 0;
+  binaryType = "blob";
+  closed = false;
+  onopen: (() => void) | null = null;
+  onmessage: ((ev: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(readonly url: string) {
+    ProbeSocket.made.push(this);
+  }
+  send() {}
+  close() {
+    this.closed = true;
+  }
+}
+
 async function drive(row: Row) {
   spy.denyMic = row.mic === "deny";
+  spy.failCapture = row.mic === "fails";
+  ProbeSocket.made = [];
+  if (row.steps.includes("offer") || row.steps.includes("offer-miss")) vi.stubGlobal("WebSocket", ProbeSocket);
   let core: ReturnType<typeof mockDoor>["core"];
   ({ core, client } = mockDoor(1));
   window.location.hash = "#/home/" + MAIN;
@@ -161,6 +183,53 @@ async function drive(row: Row) {
         break;
       case "unmount":
         view.unmount();
+        break;
+      case "offer-miss": {
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("follow=say") && !w.closed)).toBe(true));
+        const say = ProbeSocket.made.find((w) => w.url.includes("follow=say") && !w.closed)!;
+        act(() => say.onclose?.());
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("reply_stream=probe") && !w.closed)).toBe(true));
+        const up = ProbeSocket.made.find((w) => w.url.includes("reply_stream=probe") && !w.closed)!;
+        act(() => up.onclose?.());
+        await act(() => new Promise((r) => setTimeout(r, 20)));
+        break;
+      }
+      case "after-30s": {
+        const now = performance.now();
+        vi.spyOn(performance, "now").mockImplementation(() => now + 31000);
+        break;
+      }
+      case "pit":
+        press(document.querySelector(".zr-pit-knob"));
+        await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
+        expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(true);
+        break;
+      case "offer": {
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("follow=say") && !w.closed)).toBe(true));
+        const probe = ProbeSocket.made.find((w) => w.url.includes("follow=say") && !w.closed)!;
+        act(() => probe.onmessage?.({ data: JSON.stringify({ type: "ready", aria: MAIN, store: "home", input: true }) }));
+        await waitFor(() => expect(probe.closed).toBe(true));
+        await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("reply_stream=probe") && !w.closed)).toBe(true));
+        const upgrade = ProbeSocket.made.find((w) => w.url.includes("reply_stream=probe") && !w.closed)!;
+        act(() => upgrade.onmessage?.({ data: JSON.stringify({ type: "error", code: "bad-request", text: "the reply_stream query field must be fill or retire, given once" }) }));
+        await waitFor(() => expect(upgrade.closed).toBe(true));
+        break;
+      }
+      case "hands-free-on": {
+        const asked = spy.mics;
+        if (!document.querySelector(".fw-hands")) {
+          press(document.querySelector(".zr-pit-knob"));
+          await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
+        }
+        await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+        press(document.querySelector(".fw-hands"));
+        await waitFor(() => expect(spy.mics).toBe(asked + 1));
+        await act(() => new Promise((r) => setTimeout(r, 20)));
+        break;
+      }
+      case "hands-free-off":
+        press(document.querySelector('[aria-label="Stop hands-free"]'));
+        await waitFor(() => expect(document.querySelector('[aria-label="Stop hands-free"]')).toBeNull());
         break;
       default:
         throw new Error("unknown step " + step);
@@ -323,6 +392,22 @@ describe("a reply spoken live with Voice on (fixtures/audio-session-ownership.js
       for (const step of row.steps) await r.run(step);
       expect(r.writes).toEqual(row.writes);
       if (row.state) expect(r.state()).toBe(row.state);
+    });
+  }
+});
+
+type OwnedRow = HandsFreeRow & { writes: string[]; tracks?: string[]; made?: number };
+
+describe("hands-free ownership of the audio session (fixtures/audio-session-ownership.json handsfree)", () => {
+  for (const row of (fixture as unknown as { handsfree: { rows: OwnedRow[] } }).handsfree.rows) {
+    it(row.name, async () => {
+      const writes: string[] = [];
+      const session = new AudioSession({ setType: (t) => writes.push(t) });
+      const r = handsFreeRig(row, handsFreeSessionOwner(session));
+      for (const step of row.steps) await r.run(step);
+      expect(writes).toEqual(row.writes);
+      if (row.tracks) expect(r.seen().micTracks).toEqual(row.tracks);
+      if (row.made !== undefined) expect({ made: r.seen().made }).toEqual({ made: row.made });
     });
   }
 });

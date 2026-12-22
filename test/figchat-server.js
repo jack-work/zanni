@@ -57,7 +57,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, inputAsked: seen.inputAsked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, inputAsked: seen.inputAsked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), quaParams: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {
@@ -233,7 +233,7 @@ function audioSocket(req, socket, aria) {
   sockets.add(socket);
   const send = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
   const turns = {};
-  send({ type: 'ready', aria, store: 'gluck', input: true });
+  send(Object.assign({ type: 'ready', aria, store: 'gluck', input: true }, handsfreeScript.audio || {}));
   const tap = (e) => {
     if (e.aria !== aria || socket.destroyed) return;
     const key = 'gluck/' + aria + ':' + e.turn + '/out';
@@ -303,8 +303,22 @@ function handsFree(req, socket, url) {
   const script = handsfreeScript;
   const target = url.searchParams.get('aria') || '';
   const aria = target.slice(target.indexOf('/') + 1);
-  const run = { aria: target, lang: url.searchParams.get('lang'), frames: 0, zeros: 0, client: [], sent: [], closedAt: 0 };
-  seen.handsfree.push(run);
+  const run = { aria: target, lang: url.searchParams.get('lang'), frames: 0, zeros: 0, client: [], sent: [], closedAt: 0, at: [], replies: [], leaked: 0, mutedFrames: 0, ended: '' };
+  let reply = null;
+  let muted = false;
+  let idle = null;
+  const fail = (code, close) => { if (run.ended) return; run.ended = code; send({ type: 'error', code, text: code }); socket.end(frame(8, Buffer.from([close >> 8, close & 255]))); };
+  const asked = url.searchParams.getAll('reply_stream');
+  run.replyStream = asked.join(',');
+  const filling = () => (mode === 'fill' || mode === 'retire') && !!reply && !reply.quiet;
+  let mode = 'pass';
+  const arm = () => {
+    clearTimeout(idle);
+    if (!script.idleMs || muted || filling()) return;
+    idle = setTimeout(() => fail('idle', 1011), script.idleMs);
+  };
+  if (url.searchParams.get('reply_stream') === 'probe') seen.handsfreeProbes = (seen.handsfreeProbes || 0) + 1;
+  else seen.handsfree.push(run);
   handshake(req, socket);
   sockets.add(socket);
   const send = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
@@ -322,21 +336,39 @@ function handsFree(req, socket, url) {
     send(f);
   };
   handsfreeLive = emit;
+  if (script.refuse) { send({ type: 'error', code: script.refuse, text: 'hands-free is turned off on this gateway' }); socket.end(frame(8, Buffer.concat([Buffer.from([3, 240]), Buffer.from(script.refuse)]))); return; }
+  const badStream = (text) => { run.ended = 'bad-request'; send({ type: 'error', code: 'bad-request', text }); socket.end(frame(8, Buffer.concat([Buffer.from([3, 240]), Buffer.from('bad-request')]))); };
+  if (asked.length && !script.ask) { badStream('the reply_stream query field is taken only by a gateway started with --handsfree-reply-stream ask'); return; }
+  if (asked.length > 1 || (asked.length === 1 && asked[0] !== 'fill' && asked[0] !== 'retire')) { badStream('the reply_stream query field must be fill or retire, given once'); return; }
+  if (asked.length) mode = asked[0];
+  run.mode = mode;
   send(script.ready);
+  arm();
   reader(socket, (text) => {
     let m;
     try { m = JSON.parse(text); } catch (e) { send({ type: 'error', code: 'bad-request', text: 'not json' }); socket.end(frame(8, Buffer.alloc(0))); return; }
     run.client.push(m.type === 'quiet' ? 'quiet:' + (m.clipped_ms || 0) : m.type);
+    run.at.push([m.type, Date.now()]);
+    if (m.type === 'speaking') { reply = { speaking: Date.now(), quiet: 0, mic: 0 }; run.replies.push(reply); if (mode === 'retire') run.retired = (run.retired || 0) + 1; }
+    if (m.type === 'quiet' && reply) reply.quiet = Date.now();
+    if (m.type === 'mute') muted = true;
+    if (m.type === 'unmute') { muted = false; if (script.unmute === 'refuse') { fail('speech', 1011); return; } }
+    arm();
     if (m.type === 'end') { send({ type: 'done', msg, text: pending }); socket.end(frame(8, Buffer.alloc(0))); }
     else if (m.type === 'cancel') socket.end(frame(8, Buffer.alloc(0)));
     else if (m.type === 'clear') { msg++; pending = ''; }
   }, (buf) => {
     if (buf.length % 2 || buf.length > 6400) { send({ type: 'error', code: 'bad-request', text: 'bad pcm frame' }); socket.end(frame(8, Buffer.alloc(0))); return; }
     run.frames++;
-    if (buf.every((b) => b === 0)) run.zeros++;
+    const zero = buf.every((b) => b === 0);
+    if (zero) run.zeros++;
+    if (muted) run.mutedFrames++;
+    if (!zero && reply && !reply.quiet) run.leaked++;
+    if (!zero && reply && reply.quiet && !reply.mic) reply.mic = Date.now();
+    arm();
     for (const e of script.events) if (e.at === run.frames) emit(e.frame);
   });
-  socket.on('close', () => { run.closedAt = Date.now(); sockets.delete(socket); if (handsfreeLive === emit) handsfreeLive = null; });
+  socket.on('close', () => { clearTimeout(idle); run.closedAt = Date.now(); sockets.delete(socket); if (handsfreeLive === emit) handsfreeLive = null; });
   socket.on('error', () => sockets.delete(socket));
 }
 
@@ -362,7 +394,7 @@ function inputSay(aria, socket, m, send) {
 }
 
 function sayAudio(req, socket, url) {
-  seen.audio++;
+  let counted = false;
   const run = { follow: url.searchParams.get('follow') || '', say: [], cancels: 0 };
   seen.says.push(run);
   handshake(req, socket);
@@ -370,10 +402,11 @@ function sayAudio(req, socket, url) {
   const text = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
   const bin = (b) => { if (!socket.destroyed) socket.write(frame(2, b)); };
   const aria = url.pathname.split('/').pop();
-  text({ type: 'ready', aria, store: 'gluck', input: true });
+  text(Object.assign({ type: 'ready', aria, store: 'gluck', input: true }, handsfreeScript.audio || {}));
   reader(socket, (t) => {
     let m;
     try { m = JSON.parse(t); } catch (e) { return; }
+    if (!counted) { counted = true; seen.audio++; }
     if (m.type === 'cancel') { run.cancels++; return; }
     if (m.type !== 'say') return;
     if (m.source === 'input') { inputSay(aria, socket, m, text); return; }
@@ -412,6 +445,7 @@ server.on('upgrade', (req, socket) => {
   const say = /^\/audio\/([0-9a-f]{32})$/.exec(url.pathname);
   if (same && say && url.searchParams.get('follow') === 'say') { noteSession('say-ws', req, url); sayAudio(req, socket, url); return; }
   if (same && say) { noteSession('audio-ws', req, url); audioSocket(req, socket, say[1]); return; }
+  if (same && url.pathname === '/stt/handsfree' && handsfreeScript.off) { socket.end('HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'); return; }
   if (same && url.pathname === '/stt/handsfree' && /^[a-z0-9-]+\/[0-9a-f]{32}$/.test(url.searchParams.get('aria') || '')) { noteSession('handsfree-ws', req, url); handsFree(req, socket, url); return; }
   if (url.pathname !== '/rpc' || !same) { seen.refused++; socket.destroy(); return; }
   if (signedOut) { seen.redirected++; socket.end('HTTP/1.1 302 Found\r\nLocation: /auth/\r\nContent-Length: 0\r\n\r\n'); return; }

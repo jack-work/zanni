@@ -8,7 +8,7 @@ import { linkAtom, runningAtom, turnsAtom } from "../state/aria";
 import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
-import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, muteHandsFreeAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
+import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, muteHandsFreeAtom, resumeHandsFreeAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
@@ -93,6 +93,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const clearHands = useSetAtom(clearHandsFreeAtom);
   const stopReading = useSetAtom(stopReadingAtom);
   const toggleMute = useSetAtom(muteHandsFreeAtom);
+  const resumeHands = useSetAtom(resumeHandsFreeAtom);
   const sentTick = useAtomValue(handsFreeSentAtom);
   const handsLive = handsFreeLive(hf.state);
   const hands = handsLive;
@@ -199,6 +200,11 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
         hints={
           <div className="fw-hands-bar">
             <Pill glyph={voiceGlyph || glyphs.send} label={hf.state === "muted" ? "Unmute" : "Mute"} title={hf.state === "muted" ? "Listen again" : "Stop listening; nothing is recorded"} pressed={hf.state === "muted"} disabled={hf.state === "asking"} onClick={() => toggleMute()} className="fw-hands-mute" />
+            {hf.needsTap && (
+              <Pill glyph={glyphs.send} label="Start audio" title="The browser is holding the microphone and the reply until you tap" onClick={() => resumeHands()} className="fw-hands-resume">
+                Tap to start audio
+              </Pill>
+            )}
             {hf.sending ? (
               <p className="fw-hands-rule" data-sending="">Sending</p>
             ) : hf.stop ? (
@@ -209,7 +215,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
             ) : null}
           </div>
         }
-        placeholder={hf.state === "asking" ? "Starting hands-free" : hf.state === "speaking" ? "Paused while reading" : hf.state === "muted" ? "Muted" : "Listening"}
+        placeholder={hf.needsTap ? "Tap Start audio to begin" : hf.state === "asking" ? "Starting hands-free" : hf.state === "speaking" ? "Paused while reading" : hf.state === "muted" ? "Muted" : "Listening"}
         sendLabel="Send"
         sendGlyph={glyphs.send}
         command={{ glyph: voiceGlyph || glyphs.send, label: "Stop hands-free", title: "Stop hands-free", pressed: true, onClick: () => endHands("stop") }}

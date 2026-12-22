@@ -5,6 +5,7 @@ export const TAIL_MIN_MS = 150;
 export const TAIL_MAX_MS = 800;
 export const TAIL_DEFAULT_MS = 300;
 export const CALIBRATE_MS = 1000;
+export const DRAIN_GRACE_MS = 1500;
 
 export interface Playback {
   readonly outputLatencyMs: number;
@@ -13,6 +14,8 @@ export interface Playback {
   tick(at: number): () => void;
   stop(): void;
   close(): void;
+  readonly state?: string;
+  resume?(): Promise<void> | void;
 }
 
 export interface ReaderDeps {
@@ -20,10 +23,13 @@ export interface ReaderDeps {
   openSay(): SocketLike;
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
+  now(): number;
 }
 
 export interface ReaderEvents {
   speaking(turn: number): void;
+  draining(): void;
+  resumed(): void;
   quiet(clippedMs: number): void;
 }
 
@@ -34,6 +40,7 @@ export class Reader {
   private turn = -1;
   private rate = 24000;
   private playEnd = 0;
+  private drainBy = 0;
   private sayDone = true;
   private speaking = false;
   private inTail = false;
@@ -87,6 +94,14 @@ export class Reader {
       const inTick = t >= this.tailMs - TICK_MS;
       if (!inTick && level > Math.max(envelope * 1.5, this.floor * 2 + 0.02)) this.clipped += 40;
     }
+  }
+
+  get suspended(): boolean {
+    return this.deps.playback.state === "suspended";
+  }
+
+  resume(): Promise<void> {
+    return Promise.resolve(this.deps.playback.resume?.()).catch(() => {});
   }
 
   get reading(): boolean {
@@ -184,19 +199,34 @@ export class Reader {
   private chunk(pcm: ArrayBuffer): void {
     if (this.sayDone) return;
     const now = this.deps.playback.now();
-    if (this.inTail) this.abortTail();
+    if (this.inTail) {
+      this.abortTail();
+      this.on.resumed();
+    }
     if (!this.speaking) {
       this.speaking = true;
       this.on.speaking(this.turn);
     }
     this.playEnd = this.deps.playback.schedule(pcm, this.rate, Math.max(now, this.playEnd));
+    this.drainBy = this.deps.now() + Math.max(0, this.playEnd - now) + DRAIN_GRACE_MS;
     this.later(() => this.checkDrain(), Math.max(0, this.playEnd - now) + 20);
   }
 
   private checkDrain(): void {
     if (!this.speaking || this.inTail) return;
     const now = this.deps.playback.now();
-    if (now + 1 >= this.playEnd) this.beginTail();
+    if (now + 1 >= this.playEnd) {
+      this.beginTail();
+      return;
+    }
+    const wall = this.deps.now();
+    if (wall >= this.drainBy) {
+      this.deps.playback.stop();
+      this.playEnd = now;
+      this.beginTail();
+      return;
+    }
+    this.later(() => this.checkDrain(), Math.min(this.playEnd - now, this.drainBy - wall) + 20);
   }
 
   private beginTail(): void {
@@ -206,6 +236,7 @@ export class Reader {
     this.clipped = 0;
     this.cancelTick = this.deps.playback.tick(this.tailStart + this.tailMs - TICK_MS);
     this.later(() => this.endTail(), this.tailMs);
+    this.on.draining();
   }
 
   private abortTail(): void {

@@ -1,0 +1,797 @@
+{
+  "about": "Capture modes measured in the browser against the mock /stt/handsfree in test/figchat-server.js (pocket-handsfree, 12-20). Every row runs once per mode in modes (zero: zero-PCM, today's default; release: the microphone track ends while a reply plays, bracketed by mute and unmute; fill and retire: released with no mute, asking the dev gateway's ask mode for reply_stream=fill or retire on the upgrade URL) and per setup (chromium runs its real audio engine with a synthetic tone microphone; webkit runs a fake audio engine from test/handsfree-capture-rig.js, because headless WebKit cannot start an audio device). The rig is installed before any app module: a fake navigator.audioSession that records every type written, a microphone whose requests follow mic (one entry per request, the last repeats: delay ms, deny, endAfter ms, label), and the end time of every reply buffer played. The synthetic user talks without pause, so the first non-zero frame the mock receives after quiet is the first accepted microphone frame. Measures per run: gapMs (last reply buffer ended to first accepted microphone frame, both wall clock on one host), quietMs (to quiet), tapSilentMs (tap on Stop reading to the first reply buffer ending), tapMicMs (tap to first accepted microphone frame). Keys: leaked counts non-zero frames the mock received between speaking and quiet (words the speaking window would drop); mutedFrames counts frames received while muted; gatewayEnded is the code the mock gateway ended with (idle after idleMs with no audio frame, outside mute, and outside speaking..quiet in fill and retire; the mock refuses reply_stream with error bad-request and close 1008 bad-request unless script ask is set, and any value but fill or retire, or the field twice, as the dev gateway does); typeNow is the audio session type now; quaHandsFree is whether any figaro.qua the mock received carries hands_free; rowDisabled is the pit's Hands-free row. script is merged over the default script, then script_by_mode; audio overrides fields of the mock's /audio ready. capture is the shell's data-hands-capture, the mode the session actually runs; a run whose capture differs from its mode (a fallback) is not counted in that mode's numbers. replyStreams lists each hands-free socket's reply_stream; retired counts replies the mock retired a stream for. bracket is the mute and unmute frames the mock received, in order. The page probes hands-free once per 30 s while it is not offered: the /audio ready's handsfree field, else /stt/handsfree?reply_stream=probe, which the mock refuses with bad-request naming reply_stream (a capability), with disabled under refuse, or with 404 under off; probe sockets are not counted in hfSockets or the mock's runs.",
+  "setups": [
+    {
+      "name": "chromium",
+      "engine": "chromium",
+      "audio": "real"
+    },
+    {
+      "name": "webkit",
+      "engine": "webkit",
+      "audio": "fake"
+    }
+  ],
+  "modes": [
+    "zero",
+    "release",
+    "fill",
+    "retire"
+  ],
+  "plans": {
+    "zero": {
+      "capture": "zero",
+      "gap": "mute"
+    },
+    "release": {
+      "capture": "release",
+      "gap": "mute"
+    },
+    "fill": {
+      "capture": "release",
+      "gap": "fill"
+    },
+    "retire": {
+      "capture": "release",
+      "gap": "retire"
+    }
+  },
+  "script": {
+    "ready": {
+      "type": "ready",
+      "speaking": true,
+      "stop": {
+        "text": "over and out",
+        "source": "default"
+      }
+    },
+    "replyMs": 1500,
+    "events": [
+      {
+        "at": 4,
+        "frame": {
+          "type": "partial",
+          "msg": 1,
+          "text": "read it back over and out"
+        }
+      },
+      {
+        "at": 10,
+        "frame": {
+          "type": "sent",
+          "msg": 1,
+          "text": "read it back over and out"
+        }
+      }
+    ],
+    "ask": true
+  },
+  "rows": [
+    {
+      "name": "turn gap: a 1.5 s reply, the user talks the moment it ends",
+      "reps": 5,
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "replies",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "leaked": 0,
+        "mutedFrames": 0,
+        "liveTracks": 1,
+        "typeNow": "play-and-record",
+        "gatewayEnded": "",
+        "sayTurns": [
+          27
+        ]
+      },
+      "expect_by_mode": {
+        "zero": {
+          "types": [
+            "play-and-record"
+          ],
+          "asks": 1,
+          "replyStreams": [
+            ""
+          ]
+        },
+        "release": {
+          "types": [
+            "play-and-record",
+            "playback",
+            "auto",
+            "play-and-record"
+          ],
+          "asks": 2,
+          "replyStreams": [
+            ""
+          ],
+          "bracket": [
+            "mute",
+            "unmute"
+          ]
+        },
+        "fill": {
+          "types": [
+            "play-and-record",
+            "playback",
+            "auto",
+            "play-and-record"
+          ],
+          "asks": 2,
+          "replyStreams": [
+            "fill"
+          ],
+          "bracket": []
+        },
+        "retire": {
+          "types": [
+            "play-and-record",
+            "playback",
+            "auto",
+            "play-and-record"
+          ],
+          "asks": 2,
+          "replyStreams": [
+            "retire"
+          ],
+          "retired": 1,
+          "bracket": []
+        }
+      }
+    },
+    {
+      "name": "turn gap with a microphone that takes 300 ms to come back",
+      "reps": 3,
+      "modes": [
+        "release",
+        "fill",
+        "retire"
+      ],
+      "mic": [
+        {},
+        {
+          "delay": 300
+        }
+      ],
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "replies",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "leaked": 0,
+        "liveTracks": 1,
+        "typeNow": "play-and-record"
+      }
+    },
+    {
+      "name": "turn gap with a microphone that takes 800 ms to come back",
+      "reps": 3,
+      "modes": [
+        "release",
+        "fill",
+        "retire"
+      ],
+      "mic": [
+        {},
+        {
+          "delay": 800
+        }
+      ],
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "replies",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "leaked": 0,
+        "liveTracks": 1,
+        "typeNow": "play-and-record"
+      }
+    },
+    {
+      "name": "turn gap with a microphone that takes 3 s to come back",
+      "reps": 2,
+      "modes": [
+        "release",
+        "fill",
+        "retire"
+      ],
+      "mic": [
+        {},
+        {
+          "delay": 3000
+        }
+      ],
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "replies",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "leaked": 0,
+        "liveTracks": 1,
+        "typeNow": "play-and-record",
+        "gatewayEnded": ""
+      }
+    },
+    {
+      "name": "tap to interrupt: Stop reading 1 s into an 8 s reply",
+      "reps": 5,
+      "script": {
+        "replyMs": 8000,
+        "paced": true
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "tap",
+          "label": "Stop reading"
+        },
+        {
+          "do": "replies",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "leaked": 0,
+        "liveTracks": 1,
+        "typeNow": "play-and-record"
+      }
+    },
+    {
+      "name": "the microphone refused when it is asked for again",
+      "modes": [
+        "release",
+        "fill",
+        "retire"
+      ],
+      "mic": [
+        {},
+        {
+          "deny": true
+        }
+      ],
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "end",
+          "is": "mic"
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "typeNow": "auto",
+        "openSockets": 0,
+        "handsState": "off",
+        "note": "Microphone blocked. Allow it for this site in the browser settings, then try again.",
+        "tracksMade": 1
+      }
+    },
+    {
+      "name": "the microphone that came back ends on its own",
+      "modes": [
+        "release",
+        "fill",
+        "retire"
+      ],
+      "mic": [
+        {},
+        {
+          "endAfter": 600
+        }
+      ],
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "end",
+          "is": "interrupted"
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "typeNow": "auto",
+        "openSockets": 0,
+        "handsState": "off",
+        "tracksMade": 2
+      }
+    },
+    {
+      "name": "a route change during the reply ends the microphone track",
+      "mic": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "end-tracks"
+        },
+        {
+          "do": "wait",
+          "ms": 3500
+        }
+      ],
+      "expect_by_mode": {
+        "zero": {
+          "liveTracks": 0,
+          "typeNow": "auto",
+          "openSockets": 0,
+          "handsState": "off",
+          "end": "interrupted"
+        },
+        "release": {
+          "handsState": "listening",
+          "labels": [
+            "B"
+          ],
+          "liveTracks": 1
+        },
+        "fill": {
+          "handsState": "listening",
+          "labels": [
+            "B"
+          ],
+          "liveTracks": 1
+        },
+        "retire": {
+          "handsState": "listening",
+          "labels": [
+            "B"
+          ],
+          "liveTracks": 1
+        }
+      }
+    },
+    {
+      "name": "a 12 s reply against a gateway idle of 10 s",
+      "script": {
+        "replyMs": 12000,
+        "idleMs": 10000
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "listening"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "expect_by_mode": {},
+      "expect": {
+        "gatewayEnded": "",
+        "handsState": "listening",
+        "leaked": 0
+      }
+    },
+    {
+      "name": "a gateway not started with the ask mode refuses reply_stream: the session falls back to zero-PCM on the same microphone and reads the reply",
+      "modes": [
+        "fill",
+        "retire"
+      ],
+      "script": {
+        "ask": false
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "replies",
+          "n": 1
+        }
+      ],
+      "expect": {
+        "capture": "zero",
+        "handsState": "listening",
+        "liveTracks": 1,
+        "asks": 1,
+        "types": [
+          "play-and-record"
+        ],
+        "leaked": 0,
+        "sayTurns": [
+          27
+        ],
+        "bracket": []
+      },
+      "expect_by_mode": {
+        "fill": {
+          "replyStreams": [
+            "fill",
+            ""
+          ]
+        },
+        "retire": {
+          "replyStreams": [
+            "retire",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "unmute into a full speech pool ends the session",
+      "modes": [
+        "release"
+      ],
+      "script": {
+        "unmute": "refuse"
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "off"
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "typeNow": "auto",
+        "openSockets": 0,
+        "handsState": "off",
+        "end": "server",
+        "gatewayEnded": "speech",
+        "note": "Hands-free is not available right now."
+      }
+    },
+    {
+      "name": "Stop while the reply plays",
+      "script": {
+        "replyMs": 6000
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "tap",
+          "label": "Stop hands-free"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "off"
+        },
+        {
+          "do": "wait",
+          "ms": 1200
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "typeNow": "auto",
+        "openSockets": 0,
+        "handsState": "off",
+        "end": "stop"
+      }
+    },
+    {
+      "name": "the page going hidden while the reply plays",
+      "script": {
+        "replyMs": 6000
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "event",
+          "what": "hidden"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "off"
+        },
+        {
+          "do": "wait",
+          "ms": 1200
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "typeNow": "auto",
+        "openSockets": 0,
+        "handsState": "off",
+        "end": "hidden"
+      }
+    },
+    {
+      "name": "pagehide while the reply plays",
+      "script": {
+        "replyMs": 6000
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "speaking"
+        },
+        {
+          "do": "event",
+          "what": "pagehide"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "off"
+        },
+        {
+          "do": "wait",
+          "ms": 1200
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "typeNow": "auto",
+        "openSockets": 0,
+        "handsState": "off",
+        "end": "pagehide"
+      }
+    },
+    {
+      "name": "a typed send from another browser (its own profile, not a tab of this one) while hands-free listens is not voice: no hands_free, nothing read, the microphone stays",
+      "script": {
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "half a thought"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "listening"
+        },
+        {
+          "do": "typed",
+          "text": "typed words"
+        },
+        {
+          "do": "wait",
+          "ms": 3000
+        }
+      ],
+      "expect": {
+        "quas": 1,
+        "quaHandsFree": false,
+        "sayTurns": [],
+        "client": [],
+        "handsState": "listening",
+        "liveTracks": 1,
+        "types": [
+          "play-and-record"
+        ]
+      }
+    },
+    {
+      "name": "a dropped hands-free socket before its send: nothing is read afterwards and nothing stays live",
+      "script": {
+        "events": [
+          {
+            "at": 4,
+            "frame": {
+              "type": "partial",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          },
+          {
+            "at": 75,
+            "frame": {
+              "type": "sent",
+              "msg": 1,
+              "text": "read it back over and out"
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "listening"
+        },
+        {
+          "do": "drop"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "off"
+        },
+        {
+          "do": "wait",
+          "ms": 3000
+        }
+      ],
+      "expect": {
+        "liveTracks": 0,
+        "typeNow": "auto",
+        "openSockets": 0,
+        "handsState": "off",
+        "sayTurns": [],
+        "end": "drop"
+      }
+    },
+    {
+      "name": "prod v0.28.0's shape (no input in ready, every upgrade refused with disabled): the row is disabled and no hands-free session opens",
+      "modes": [
+        "zero"
+      ],
+      "script": {
+        "audio": {
+          "input": null
+        },
+        "refuse": "disabled"
+      },
+      "steps": [
+        {
+          "do": "try"
+        }
+      ],
+      "expect": {
+        "rowDisabled": true,
+        "hfSockets": 0,
+        "hands": false,
+        "asks": 0,
+        "types": []
+      }
+    },
+    {
+      "name": "a gateway that says handsfree false: the row is disabled",
+      "modes": [
+        "zero"
+      ],
+      "script": {
+        "audio": {
+          "handsfree": false
+        }
+      },
+      "steps": [
+        {
+          "do": "try"
+        }
+      ],
+      "expect": {
+        "rowDisabled": true,
+        "hfSockets": 0,
+        "hands": false
+      }
+    },
+    {
+      "name": "a gateway with hands-free off (the upgrade answers 404) is not offered, though its ready says input true",
+      "modes": [
+        "zero"
+      ],
+      "script": {
+        "off": true
+      },
+      "steps": [
+        {
+          "do": "try"
+        }
+      ],
+      "expect": {
+        "rowDisabled": true,
+        "hfSockets": 0,
+        "hands": false
+      }
+    },
+    {
+      "name": "a gateway that refuses hands-free with disabled: the probe sees it, the row is disabled, and a tap opens nothing",
+      "modes": [
+        "zero"
+      ],
+      "script": {
+        "refuse": "disabled"
+      },
+      "steps": [
+        {
+          "do": "try"
+        },
+        {
+          "do": "until",
+          "key": "handsState",
+          "is": "off"
+        },
+        {
+          "do": "try"
+        }
+      ],
+      "expect": {
+        "rowDisabled": true,
+        "hfSockets": 0,
+        "hands": false,
+        "liveTracks": 0,
+        "typeNow": "auto"
+      }
+    }
+  ]
+}
