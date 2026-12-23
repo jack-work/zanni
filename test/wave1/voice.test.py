@@ -71,6 +71,7 @@ def main():
                     pg.locator(".zr-pit-knob").focus()
                     pg.keyboard.press("Enter")
                     pg.wait_for_selector(".zr-pit[data-snap='half']")
+                    pg.wait_for_selector(".fw-hands", timeout=5000)
                     for _ in range(4):
                         pg.evaluate("document.querySelector('.fw-hands').scrollIntoView({ block: 'center' })")
                         pg.wait_for_timeout(1500)

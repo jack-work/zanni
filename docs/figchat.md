@@ -258,7 +258,7 @@ not in atoms.
 
 ## Hands-free
 
-The pit's Hands-free row streams the microphone to the gateway, which listens,
+The pit's Hands-free tile streams the microphone to the gateway, which listens,
 decides when a message is complete and sends it to the figaro itself; the page
 never sends a hands-free message. The wire is `/stt/handsfree` (at the edge
 `/chat/stt/handsfree`), contract in the captains-log
@@ -268,9 +268,11 @@ down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
 text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
 client; `state/hands-free.ts` holds its snapshot.
 
-The row is enabled only where the gateway offers hands-free, on a positive
-signal. The page opens `/audio/<aria>?follow=say` and reads its `ready`: a
-`handsfree` field decides. Without one (`input: true` alone says nothing about
+The drawer has a Hands-free tile only for an open figaro whose gateway offers
+hands-free, on a positive signal. Otherwise the tile is absent, not greyed. A
+running session keeps its tile, so it can always be stopped there. The page
+opens `/audio/<aria>?follow=say` and reads its `ready`: a `handsfree` field
+decides. Without one (`input: true` alone says nothing about
 hands-free), it opens `/stt/handsfree?...&reply_stream=probe`: a `bad-request`
 naming `reply_stream` (a gateway that validates the field before taking a slot)
 offers hands-free; a `ready` (a gateway older than 6387aee, which ignores the
@@ -278,7 +280,7 @@ field and would hold a session slot for the probe) is cancelled at once and is
 not an offer, nor are `disabled`, a refused upgrade (404 with hands-free off) or
 no answer in 5 s. A page that is not offered probes again on
 the next attend or pit open after 30 s. A refusal with code or close reason
-`disabled` disables it for the rest of the page's life.
+`disabled` takes the tile away for the rest of the page's life.
 
 While it runs the composer is a read-only preview of the pending words that
 grows over several lines, with no Send: Clear drops the pending words and keeps

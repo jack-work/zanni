@@ -453,7 +453,7 @@
       ]
     },
     {
-      "name": "a probe that misses (both probe sockets close before an answer) leaves the row disabled; 30 s later a pit open probes again, offers, and hands-free runs",
+      "name": "a probe that misses (both probe sockets close before an answer) leaves hands-free out of the drawer; 30 s later a pit open probes again, offers, and hands-free runs",
       "mic": "grant",
       "steps": [
         "open",

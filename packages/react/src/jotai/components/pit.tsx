@@ -176,7 +176,8 @@ function ControlList() {
   const toggleVoice = useSetAtom(toggleVoiceAtom);
   const handsFreeState = useAtomValue(handsFreeAtom).state;
   const handsFree = handsFreeLive(handsFreeState);
-  const handsFreeOffered = useAtomValue(handsFreeOfferedAtom);
+  const handsFreeOffered = useAtomValue(handsFreeOfferedAtom) && attended && handsFreeState !== "unsupported";
+  const rows = PIT_ROWS.filter((r) => r.id !== "hands-free" || handsFree || handsFreeOffered);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);
@@ -213,9 +214,9 @@ function ControlList() {
     voice: () => toggleVoice(),
     "hands-free": () => toggleHandsFree(),
   };
-  const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" ? !attended : id === "hands-free" ? !handsFree && (!attended || handsFreeState === "unsupported" || !handsFreeOffered) : false);
+  const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" ? !attended : false);
 
-  const sorted = byLastUsed(PIT_ROWS, used);
+  const sorted = byLastUsed(rows, used);
   const draw = (r: (typeof PIT_ROWS)[number]) => (
     <PitRow
       key={r.id}

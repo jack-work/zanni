@@ -47,7 +47,7 @@ PAGE = """() => {
     played: window.__played.slice(),
     contexts: window.__ac.map((c) => c.state + '@' + Math.round(c.currentTime * 1000)),
     note: (document.querySelector('.fw-status-line[data-kind=note]') || {}).textContent || null,
-    rowDisabled: window.__rowDisabled === undefined ? null : window.__rowDisabled,
+    tiles: window.__tiles || null,
     capture: fw ? fw.dataset.handsCapture || '' : '',
     hands: !!document.querySelector('.fw-hands-free'),
     realMedia: window.__realMedia,
@@ -187,10 +187,14 @@ def screen(pg, door):
     return got
 
 
-def open_pit(pg):
+def open_drawer(pg):
     pg.locator(".zr-pit-knob").focus()
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".zr-pit[data-snap='half']")
+
+
+def open_pit(pg):
+    open_drawer(pg)
     row = pg.locator(".fw-hands")
     row.scroll_into_view_if_needed()
     pg.wait_for_timeout(400)
@@ -205,9 +209,12 @@ def step(pg, door, s, marks, pages):
         pg.wait_for_selector(".fw-hands-free", timeout=STEP_MS)
         return True
     if d == "try":
-        row = open_pit(pg)
-        pg.evaluate("window.__rowDisabled = document.querySelector('.fw-hands').disabled")
-        row.click(force=True, timeout=2000)
+        open_drawer(pg)
+        pg.wait_for_timeout(1200)
+        pg.evaluate("window.__tiles = [...document.querySelectorAll('.fw-controls .zr-pit-row')].map((r) => r.dataset.action)")
+        row = pg.locator(".fw-hands")
+        if row.count():
+            row.click(force=True, timeout=2000)
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(800)
         return True
