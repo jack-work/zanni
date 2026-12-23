@@ -5,6 +5,7 @@ OUT=<file> writes every measured run as JSON."""
 import json
 import os
 import resource
+import shutil
 import statistics
 import subprocess
 import sys
@@ -87,9 +88,14 @@ class Crashes:
         self.events = []
         self.seen = set()
         self.launches = {}
+        self.journal = shutil.which("journalctl")
+        if not self.journal:
+            print("     no journal here: crashes are not counted by this run", flush=True)
 
     def poll(self, launch):
-        out = subprocess.run(["journalctl", "--since", "@%d" % int(self.since), "-t", "systemd-coredump", "-o", "json", "--no-pager"], capture_output=True, text=True).stdout
+        if not self.journal:
+            return
+        out = subprocess.run([self.journal, "--since", "@%d" % int(self.since), "-t", "systemd-coredump", "-o", "json", "--no-pager"], capture_output=True, text=True).stdout
         for line in out.splitlines():
             try:
                 e = json.loads(line)
@@ -411,6 +417,7 @@ with sync_playwright() as p:
                             except AssertionError as e:
                                 check(False, "%s: retire: %s" % (name, str(e).splitlines()[0]))
                         span["closed"] = time.time()
+                        print("     retired %s %s" % (setup["engine"], time.strftime("%H:%M:%S")), flush=True)
                         door.stop()
                     crashes.poll(launch)
                 fell = [m for m in metrics if m["capture"] and m["capture"] != mode]
