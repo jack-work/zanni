@@ -353,7 +353,10 @@ session as before. The shell's `data-hands-capture` names
 the mode a live session actually runs.
 The frame watchdog sleeps while the microphone is released. A refused or failed
 request for the microphone ends the session like any other exit. Rows: the release
-rows of `web/test/fixtures/handsfree-read.json`.
+rows of `web/test/fixtures/handsfree-read.json`, and
+`test/fixtures/handsfree-capture.json`, which measures turn gap, slow and failed
+re-acquisition, tap to interrupt and the speaking window per mode in Chromium
+and WebKit against the mock gateway.
 
 ## Audio
 
