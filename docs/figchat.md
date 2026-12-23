@@ -269,9 +269,16 @@ text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
 client; `state/hands-free.ts` holds its snapshot.
 
 The drawer has a Hands-free tile only for an open figaro whose gateway offers
-hands-free, on a positive signal. Otherwise the tile is absent, not greyed. A
-running session keeps its tile, so it can always be stopped there. The page
-opens `/audio/<aria>?follow=say` and reads its `ready`: a `handsfree` field
+hands-free, on a positive signal. Otherwise the tile is absent, not greyed.
+
+The drawer takes its rows and their order (last used first) once, when it
+opens, and keeps them through its views until it has closed, so a second tap in
+one spot always meets the same row. An offer that arrives while it is open shows
+at the next opening; an offer that ends while it is open leaves the tile in its
+place, disabled. A running session always has its tile: if it was not there at
+the opening it comes in last, where it moves nothing.
+
+The page opens `/audio/<aria>?follow=say` and reads its `ready`: a `handsfree` field
 decides. Without one (`input: true` alone says nothing about
 hands-free), it opens `/stt/handsfree?...&reply_stream=probe`: a `bad-request`
 naming `reply_stream` (a gateway that validates the field before taking a slot)

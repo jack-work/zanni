@@ -70,6 +70,24 @@ SIZE = """(sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClient
 
 SCROLL = """() => { const b = document.querySelector('.zr-pit-body'); return { top: Math.round(b.scrollTop), end: Math.round(b.scrollHeight - b.clientHeight) }; }"""
 
+LOOK = """() => {
+  const pressed = (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('aria-pressed'); };
+  const title = document.querySelector('.fw-pit-title');
+  return {
+    tiles: [...document.querySelectorAll('.fw-controls .zr-pit-row')].map((r) => r.dataset.action),
+    voice: pressed('.fw-voice'), hands: pressed('.fw-hands'), mics: window.__mics,
+    view: title && title.lastChild ? title.lastChild.textContent.trim() : null,
+  };
+}"""
+
+MICS = """() => {
+  window.__mics = 0;
+  const m = navigator.mediaDevices;
+  if (!m || !m.getUserMedia) return;
+  const ask = m.getUserMedia.bind(m);
+  m.getUserMedia = (c) => { window.__mics++; return ask(c); };
+}"""
+
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
   return { snap: p ? p.dataset.snap : null, title: t ? t.textContent.trim() : null }; }"""
 
@@ -118,7 +136,7 @@ def centre(pg, js):
     return r
 
 
-def step(pg, finger, setup, s):
+def step(pg, finger, setup, s, name):
     if "knob" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-pit-knob')"))
     elif "tap" in s:
@@ -133,6 +151,18 @@ def step(pg, finger, setup, s):
         pg.evaluate("(px) => window.__kb.open(px)", s["keyboard"])
     elif "drag" in s:
         finger.drag(centre(pg, "document.querySelector('.zr-pit-knob')"), s["drag"])
+    elif "spot" in s:
+        finger.spot = centre(pg, "[...document.querySelectorAll('.zr-pit-body .zr-pit-row')].find((r) => (r.querySelector('.zr-pit-row-label') || r).textContent.trim() === %s)" % json.dumps(s["spot"]))
+        finger.tap(finger.spot)
+    elif "again" in s:
+        finger.tap(finger.spot)
+    elif "press" in s:
+        pg.keyboard.press(s["press"])
+    elif "wait" in s:
+        pg.wait_for_timeout(s["wait"])
+    elif "look" in s:
+        got = pg.evaluate(LOOK)
+        check(all(got[k] == v for k, v in s["look"].items()), "%s: %s (%s)" % (name, json.dumps(s["look"]), json.dumps(got)))
     elif "scroll" in s:
         pg.evaluate("document.querySelector('.zr-pit-body').scrollTop = 1e6")
     else:
@@ -141,7 +171,7 @@ def step(pg, finger, setup, s):
 
 
 def run(p, setup, door):
-    browser = getattr(p, setup["engine"]).launch()
+    browser = getattr(p, setup["engine"]).launch(args=setup.get("args", []))
     for row in FIXTURE["rows"]:
         name = "%s: %s" % (setup["name"], row["name"])
         w, h = setup["viewport"]
@@ -154,6 +184,10 @@ def run(p, setup, door):
         ctx = browser.new_context(**opts)
         ctx.set_default_timeout(HANG_MS)
         ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
+        ctx.add_init_script("(%s)()" % MICS)
+        used = row.get("used", [])
+        ctx.add_init_script("localStorage.setItem('fw.pit.used', %s)" % json.dumps(json.dumps({a: len(used) - i for i, a in enumerate(used)})))
+        door.hands_free(row.get("gateway", {}))
         pg = ctx.new_page()
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -165,8 +199,8 @@ def run(p, setup, door):
         finger.insets(setup.get("insets"))
         settle(pg)
         for s in row["steps"]:
-            step(pg, finger, setup, s)
-        want = row["expect"]
+            step(pg, finger, setup, s, name)
+        want = row.get("expect", {})
         got = pg.evaluate(STATE)
         f = pg.evaluate(FRAME)
         if "snap" in want:

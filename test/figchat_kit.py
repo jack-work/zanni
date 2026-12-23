@@ -221,6 +221,11 @@ class Door:
         req = urllib.request.Request(self.base + "/__orders", data=json.dumps(root).encode(), method="POST")
         urllib.request.urlopen(req).read()
 
+    def hands_free(self, script):
+        ready = {"type": "ready", "stop": {"text": "over and out", "source": "default"}}
+        req = urllib.request.Request(self.base + "/__handsfree", data=json.dumps({"ready": ready, "events": [], **script}).encode(), method="POST")
+        urllib.request.urlopen(req).read()
+
     def stop(self):
         self.proc.terminate()
         self.proc.wait()
@@ -571,6 +576,11 @@ def end_row(pages, pg, audio=0):
         return pages.retire(pg, audio=audio)
     finally:
         print("     retired %s %s" % (pg.context.browser.browser_type.name, time.strftime("%H:%M:%S")), flush=True)
+
+
+def hands_usable(pg, ms=5000):
+    """The drawer takes its tiles when it opens, so a row that wants the Hands-free tile waits for the offer first."""
+    until(pg, "document.querySelector('.fw').dataset.handsUsable === ''", ms)
 
 
 def close_declaring(target, audio=0):

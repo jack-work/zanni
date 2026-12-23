@@ -4,7 +4,7 @@ replies, so read-aloud mounts no player; Chromium with a fake microphone). With 
 is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
 asserts that a player takes the reply unasked, or does not)."""
 from kit import Door, Report, bundle_arg, draft, read_aloud, until, voice_on
-from figchat_kit import close_declaring, reusing
+from figchat_kit import close_declaring, hands_usable, reusing
 
 from playwright.sync_api import sync_playwright
 
@@ -68,10 +68,10 @@ def main():
                 pg.wait_for_selector(".zr-composer .zr-input")
                 pg.wait_for_timeout(800)
                 if hands:
+                    hands_usable(pg)
                     pg.locator(".zr-pit-knob").focus()
                     pg.keyboard.press("Enter")
                     pg.wait_for_selector(".zr-pit[data-snap='half']")
-                    pg.wait_for_selector(".fw-hands", timeout=5000)
                     for _ in range(4):
                         pg.evaluate("document.querySelector('.fw-hands').scrollIntoView({ block: 'center' })")
                         pg.wait_for_timeout(1500)

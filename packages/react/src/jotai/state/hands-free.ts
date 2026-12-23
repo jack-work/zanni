@@ -18,6 +18,7 @@ export const handsFreeSentAtom = atom(0);
 export const handsFreeAdvertisedAtom = atom(false);
 export const handsFreeRefusedAtom = atom(false);
 export const handsFreeOfferedAtom = atom((get) => get(handsFreeAdvertisedAtom) && !get(handsFreeRefusedAtom));
+export const handsFreeUsableAtom = atom((get) => get(handsFreeOfferedAtom) && !!get(attendedAtom) && get(handsFreeAtom).state !== "unsupported");
 const controller = atom<HandsFree | null>(null);
 
 function gapOf(v: string | null): ReleaseGap {
@@ -93,7 +94,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
     hf.dispose("stop");
     return;
   }
-  if (!at || get(handsFreeAtom).state === "unsupported" || !get(handsFreeOfferedAtom)) return;
+  if (!at || !get(handsFreeUsableAtom)) return;
   if (!hf) {
     const stt = get(bootAtom).sttUrl;
     const session = get(audioSessionAtom);

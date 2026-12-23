@@ -10,7 +10,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import MAIN, Door, reusing, until
+from figchat_kit import MAIN, Door, hands_usable, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "handsfree-browser.json")))
@@ -135,6 +135,7 @@ def screen(pg, door):
 
 
 def open_pit_row(pg, touch):
+    hands_usable(pg)
     pg.locator(".zr-pit-knob").focus()
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".zr-pit[data-snap='half']")

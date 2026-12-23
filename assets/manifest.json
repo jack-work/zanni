@@ -774,6 +774,7 @@
             "handsFreeRefusedAtom",
             "handsFreeSentAtom",
             "handsFreeSessionOwner",
+            "handsFreeUsableAtom",
             "helpOpenAtom",
             "holdSpoken",
             "imagesIn",

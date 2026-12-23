@@ -17,7 +17,7 @@ resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import MAIN, Door, LeakError, close_declaring, draft, prove_leak_check, reusing, settle, until
+from figchat_kit import MAIN, Door, LeakError, close_declaring, draft, hands_usable, prove_leak_check, reusing, settle, until
 
 here = os.path.dirname(os.path.abspath(__file__))
 bundle = os.path.abspath(sys.argv[1])
@@ -194,6 +194,7 @@ def open_drawer(pg):
 
 
 def open_pit(pg):
+    hands_usable(pg)
     open_drawer(pg)
     row = pg.locator(".fw-hands")
     row.scroll_into_view_if_needed()

@@ -402,7 +402,9 @@ function sayAudio(req, socket, url) {
   const text = (o) => { if (!socket.destroyed) socket.write(frame(1, Buffer.from(JSON.stringify(o)))); };
   const bin = (b) => { if (!socket.destroyed) socket.write(frame(2, b)); };
   const aria = url.pathname.split('/').pop();
-  text(Object.assign({ type: 'ready', aria, store: 'gluck', input: true }, handsfreeScript.audio || {}));
+  const ready = Object.assign({ type: 'ready', aria, store: 'gluck', input: true }, handsfreeScript.audio || {});
+  if (handsfreeScript.sayReadyMs) setTimeout(() => text(ready), handsfreeScript.sayReadyMs);
+  else text(ready);
   reader(socket, (t) => {
     let m;
     try { m = JSON.parse(t); } catch (e) { return; }

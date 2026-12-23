@@ -9,7 +9,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from figchat_kit import HANG_MS, assert_centred, draft, read_aloud, until
+from figchat_kit import HANG_MS, assert_centred, draft, hands_usable, read_aloud, until
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -62,6 +62,7 @@ def close_pit(pg):
 
 
 def hands_pressed(pg):
+    hands_usable(pg)
     open_pit(pg)
     got = pg.locator(".fw-hands").get_attribute("aria-pressed")
     close_pit(pg)
@@ -69,6 +70,7 @@ def hands_pressed(pg):
 
 
 def toggle_hands(pg):
+    hands_usable(pg)
     open_pit(pg)
     pg.locator(".fw-hands").click()
     close_pit(pg)
@@ -1158,8 +1160,8 @@ try:
             pg.on("pageerror", lambda e: pg.errors.append(str(e)))
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
             attend(pg, ctl_door, MAIN)
+            hands_usable(pg)
             open_pit(pg)
-            pg.wait_for_selector(".fw-hands")
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
             assert first == ["new", "tail-fork", "tree", "recent", "asks", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()

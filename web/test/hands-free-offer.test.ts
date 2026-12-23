@@ -4,14 +4,14 @@ import { createElement } from "react";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { bootAtom, handsFreeAdvertisedAtom } from "zanni-react/jotai";
+import { bootAtom, handsFreeAdvertisedAtom, toggleHandsFreeAtom } from "zanni-react/jotai";
 import { mockDoor } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 import fixture from "./fixtures/hands-free-offer.json";
 
 type Frame = Record<string, unknown>;
 type Answers = { say?: Frame; probe?: Frame | "404"; session?: Frame };
-type Step = { do: "open" | "shut" | "tap" | "later" | "withdraw" } | { do: "drawer"; tile: "absent" | "off" | "on" } | { do: "state"; is: string } | ({ do: "gateway" } & Answers);
+type Step = { do: "open" | "shut" | "tap" | "later" | "withdraw" | "start" } | { do: "drawer"; tile: "absent" | "off" | "on" | "greyed"; last?: boolean } | { do: "state"; is: string } | ({ do: "gateway" } & Answers);
 type Row = { name: string; gateway: Answers; steps: Step[]; sessions: number; mics: number };
 
 const MAIN = "c0ffee01".repeat(4);
@@ -88,6 +88,7 @@ async function drive(row: Row) {
         const tile = document.querySelector<HTMLButtonElement>(".fw-hands");
         expect({ tile: !tile ? "absent" : tile.disabled ? "greyed" : tile.getAttribute("aria-pressed") === "true" ? "on" : "off" }).toEqual({ tile: step.tile });
         expect(tiles().filter((t) => t !== "hands-free")).toEqual(fixture.others);
+        if (step.last) expect(tiles().at(-1)).toBe("hands-free");
         break;
       }
       case "shut":
@@ -115,6 +116,9 @@ async function drive(row: Row) {
       }
       case "withdraw":
         act(() => store.set(handsFreeAdvertisedAtom, false));
+        break;
+      case "start":
+        act(() => store.set(toggleHandsFreeAtom));
         break;
     }
   }
