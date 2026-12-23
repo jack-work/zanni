@@ -1159,6 +1159,7 @@ try:
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
             attend(pg, ctl_door, MAIN)
             open_pit(pg)
+            pg.wait_for_selector(".fw-hands")
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
             assert first == ["new", "tail-fork", "tree", "recent", "asks", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()

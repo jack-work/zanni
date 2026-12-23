@@ -1,5 +1,5 @@
 {
-  "about": "Capture modes measured in the browser against the mock /stt/handsfree in test/figchat-server.js (pocket-handsfree, 12-20). Every row runs once per mode in modes (zero: zero-PCM, today's default; release: the microphone track ends while a reply plays, bracketed by mute and unmute; fill and retire: released with no mute, asking the dev gateway's ask mode for reply_stream=fill or retire on the upgrade URL) and per setup (chromium runs its real audio engine with a synthetic tone microphone; webkit runs a fake audio engine from test/handsfree-capture-rig.js, because headless WebKit cannot start an audio device). The rig is installed before any app module: a fake navigator.audioSession that records every type written, a microphone whose requests follow mic (one entry per request, the last repeats: delay ms, deny, endAfter ms, label), and the end time of every reply buffer played. The synthetic user talks without pause, so the first non-zero frame the mock receives after quiet is the first accepted microphone frame. Measures per run: gapMs (last reply buffer ended to first accepted microphone frame, both wall clock on one host), quietMs (to quiet), tapSilentMs (tap on Stop reading to the first reply buffer ending), tapMicMs (tap to first accepted microphone frame). Keys: leaked counts non-zero frames the mock received between speaking and quiet (words the speaking window would drop); mutedFrames counts frames received while muted; gatewayEnded is the code the mock gateway ended with (idle after idleMs with no audio frame, outside mute, and outside speaking..quiet in fill and retire; the mock refuses reply_stream with error bad-request and close 1008 bad-request unless script ask is set, and any value but fill or retire, or the field twice, as the dev gateway does); typeNow is the audio session type now; quaHandsFree is whether any figaro.qua the mock received carries hands_free; rowDisabled is the pit's Hands-free row. script is merged over the default script, then script_by_mode; audio overrides fields of the mock's /audio ready. capture is the shell's data-hands-capture, the mode the session actually runs; a run whose capture differs from its mode (a fallback) is not counted in that mode's numbers. replyStreams lists each hands-free socket's reply_stream; retired counts replies the mock retired a stream for. bracket is the mute and unmute frames the mock received, in order. The page probes hands-free once per 30 s while it is not offered: the /audio ready's handsfree field, else /stt/handsfree?reply_stream=probe, which the mock refuses with bad-request naming reply_stream (a capability), with disabled under refuse, or with 404 under off; probe sockets are not counted in hfSockets or the mock's runs.",
+  "about": "Capture modes measured in the browser against the mock /stt/handsfree in test/figchat-server.js (pocket-handsfree, 12-20). Every row runs once per mode in modes (zero: zero-PCM, today's default; release: the microphone track ends while a reply plays, bracketed by mute and unmute; fill and retire: released with no mute, asking the dev gateway's ask mode for reply_stream=fill or retire on the upgrade URL) and per setup (chromium runs its real audio engine with a synthetic tone microphone; webkit runs a fake audio engine from test/handsfree-capture-rig.js, because headless WebKit cannot start an audio device). The rig is installed before any app module: a fake navigator.audioSession that records every type written, a microphone whose requests follow mic (one entry per request, the last repeats: delay ms, deny, endAfter ms, label), and the end time of every reply buffer played. The synthetic user talks without pause, so the first non-zero frame the mock receives after quiet is the first accepted microphone frame. Measures per run: gapMs (last reply buffer ended to first accepted microphone frame, both wall clock on one host), quietMs (to quiet), tapSilentMs (tap on Stop reading to the first reply buffer ending), tapMicMs (tap to first accepted microphone frame). Keys: leaked counts non-zero frames the mock received between speaking and quiet (words the speaking window would drop); mutedFrames counts frames received while muted; gatewayEnded is the code the mock gateway ended with (idle after idleMs with no audio frame, outside mute, and outside speaking..quiet in fill and retire; the mock refuses reply_stream with error bad-request and close 1008 bad-request unless script ask is set, and any value but fill or retire, or the field twice, as the dev gateway does); typeNow is the audio session type now; quaHandsFree is whether any figaro.qua the mock received carries hands_free; tiles is the drawer's tiles in order at the last try, which taps the Hands-free tile if there is one. script is merged over the default script, then script_by_mode; audio overrides fields of the mock's /audio ready. capture is the shell's data-hands-capture, the mode the session actually runs; a run whose capture differs from its mode (a fallback) is not counted in that mode's numbers. replyStreams lists each hands-free socket's reply_stream; retired counts replies the mock retired a stream for. bracket is the mute and unmute frames the mock received, in order. The page probes hands-free once per 30 s while it is not offered: the /audio ready's handsfree field, else /stt/handsfree?reply_stream=probe, which the mock refuses with bad-request naming reply_stream (a capability), with disabled under refuse, or with 404 under off; probe sockets are not counted in hfSockets or the mock's runs.",
   "setups": [
     {
       "name": "chromium",
@@ -701,7 +701,7 @@
       }
     },
     {
-      "name": "prod v0.28.0's shape (no input in ready, every upgrade refused with disabled): the row is disabled and no hands-free session opens",
+      "name": "prod v0.28.0's shape (no input in ready, every upgrade refused with disabled): the drawer has no Hands-free tile and no hands-free session opens",
       "modes": [
         "zero"
       ],
@@ -717,15 +717,23 @@
         }
       ],
       "expect": {
-        "rowDisabled": true,
+        "tiles": [
+          "new",
+          "tail-fork",
+          "tree",
+          "recent",
+          "asks",
+          "queue",
+          "voice"
+        ],
+        "asks": 0,
         "hfSockets": 0,
         "hands": false,
-        "asks": 0,
         "types": []
       }
     },
     {
-      "name": "a gateway that says handsfree false: the row is disabled",
+      "name": "a gateway that says handsfree false: the drawer has no Hands-free tile",
       "modes": [
         "zero"
       ],
@@ -740,7 +748,16 @@
         }
       ],
       "expect": {
-        "rowDisabled": true,
+        "tiles": [
+          "new",
+          "tail-fork",
+          "tree",
+          "recent",
+          "asks",
+          "queue",
+          "voice"
+        ],
+        "asks": 0,
         "hfSockets": 0,
         "hands": false
       }
@@ -759,13 +776,22 @@
         }
       ],
       "expect": {
-        "rowDisabled": true,
+        "tiles": [
+          "new",
+          "tail-fork",
+          "tree",
+          "recent",
+          "asks",
+          "queue",
+          "voice"
+        ],
+        "asks": 0,
         "hfSockets": 0,
         "hands": false
       }
     },
     {
-      "name": "a gateway that refuses hands-free with disabled: the probe sees it, the row is disabled, and a tap opens nothing",
+      "name": "a gateway that refuses hands-free with disabled: the probe sees it, and the drawer has no Hands-free tile, then or when it opens again",
       "modes": [
         "zero"
       ],
@@ -786,7 +812,16 @@
         }
       ],
       "expect": {
-        "rowDisabled": true,
+        "tiles": [
+          "new",
+          "tail-fork",
+          "tree",
+          "recent",
+          "asks",
+          "queue",
+          "voice"
+        ],
+        "asks": 0,
         "hfSockets": 0,
         "hands": false,
         "liveTracks": 0,

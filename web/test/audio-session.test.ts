@@ -201,8 +201,8 @@ async function drive(row: Row) {
       }
       case "pit":
         press(document.querySelector(".zr-pit-knob"));
-        await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
-        expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(true);
+        await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
+        expect(document.querySelector(".fw-hands")).toBeNull();
         break;
       case "offer": {
         await waitFor(() => expect(ProbeSocket.made.some((w) => w.url.includes("follow=say") && !w.closed)).toBe(true));
@@ -217,11 +217,8 @@ async function drive(row: Row) {
       }
       case "hands-free-on": {
         const asked = spy.mics;
-        if (!document.querySelector(".fw-hands")) {
-          press(document.querySelector(".zr-pit-knob"));
-          await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
-        }
-        await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+        if (!document.querySelector(".fw-voice")) press(document.querySelector(".zr-pit-knob"));
+        await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement | null)?.disabled).toBe(false), { timeout: 3000 });
         press(document.querySelector(".fw-hands"));
         await waitFor(() => expect(spy.mics).toBe(asked + 1));
         await act(() => new Promise((r) => setTimeout(r, 20)));
