@@ -646,6 +646,7 @@
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FIGCHAT_PAGE_REUSE = "1";
+          PYTHONUNBUFFERED = "1";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
           ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
@@ -684,6 +685,7 @@
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FIGCHAT_PAGE_REUSE = "1";
+          PYTHONUNBUFFERED = "1";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; };
         } ''
           ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }

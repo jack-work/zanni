@@ -9,6 +9,7 @@ optional third argument's directory."""
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -146,6 +147,7 @@ def run(p, setup, door):
         w, h = setup["viewport"]
         if setup["name"] not in row.get("setups", [x["name"] for x in FIXTURE["setups"] if not x.get("mouse")]):
             continue
+        print("row  %s %s %s" % (time.strftime("%H:%M:%S"), setup["engine"], row["name"]), flush=True)
         opts = dict(p.devices[setup["device"]]) if "device" in setup else {"device_scale_factor": 3, "is_mobile": not setup.get("mouse"), "has_touch": not setup.get("mouse")}
         opts["viewport"] = {"width": w, "height": h}
         opts["screen"] = {"width": w, "height": h}
@@ -193,6 +195,7 @@ def run(p, setup, door):
             slug = "".join(ch if ch.isalnum() else "-" for ch in name.lower())[:60].strip("-")
             pg.screenshot(path=os.path.join(SHOTS, slug + ".png"))
         ctx.close()
+        print("     retired %s %s" % (setup["engine"], time.strftime("%H:%M:%S")), flush=True)
     browser.close()
 
 

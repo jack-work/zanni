@@ -469,6 +469,7 @@ class Pages:
     def close(self):
         for ctx in self.contexts.values():
             ctx.close()
+        print("     closed %s %s" % (self.browser.browser_type.name, time.strftime("%H:%M:%S")), flush=True)
 
 
 LEAKS = {
