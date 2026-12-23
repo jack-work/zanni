@@ -184,6 +184,11 @@ def step(pg, finger, setup, s, name):
     elif "over" in s:
         finger.spot = pg.evaluate("(a) => { const b = document.querySelector('.fw-controls [data-action=\"' + a + '\"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }", s["over"])
         finger.tap(finger.spot)
+    elif "back" in s:
+        y = centre(pg, "document.querySelector('.fw-pit-back')")[1]
+        left = pg.evaluate("document.querySelector('.fw-pit-back').getBoundingClientRect().left")
+        finger.spot = [left + 60, y]
+        finger.tap(finger.spot)
     elif "clear" in s:
         finger.spot = centre(pg, "document.querySelector('.fw-find-clear')")
         finger.tap(finger.spot)

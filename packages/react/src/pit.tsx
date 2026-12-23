@@ -148,14 +148,20 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
   const shown = snap !== "closed";
   const headed = !!head;
   const hung = useRef(false);
+  const opened = useRef(false);
   useLayoutEffect(() => {
+    const again = opened.current;
+    opened.current = shown;
     const el = drawer.current;
     if (!shown || !still || !el) return;
     const hang = () => {
       hung.current = true;
       rootVar("--zr-pit-hang", el.getBoundingClientRect().height + "px");
     };
-    if (headed || !hung.current) hang();
+    if (headed || !hung.current) {
+      body.current?.toggleAttribute("data-again", again);
+      hang();
+    }
     const rehang = () => {
       if (headed) hang();
     };
