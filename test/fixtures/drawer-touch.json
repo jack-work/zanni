@@ -1,5 +1,5 @@
 {
-  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every setup. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), press (a key), wait (ms), look (what must be true at that moment: tiles, the tiles in order; voice and hands, whether each tile is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph). A row may set used, the rows used before, last one first, and gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
+  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every setup. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the tile of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), press (a key), wait (ms), look (what must be true at that moment: tiles, the tiles in order; voice and hands, whether each tile is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set used, the rows used before, last one first, and gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
   "setups": [
     {
       "name": "chromium phone",
@@ -334,7 +334,8 @@
               "queue"
             ],
             "voice": "true",
-            "mics": 0
+            "mics": 0,
+            "under": "voice"
           }
         },
         {
@@ -354,7 +355,8 @@
             ],
             "voice": "false",
             "hands": "false",
-            "mics": 0
+            "mics": 0,
+            "under": "voice"
           }
         }
       ]
@@ -390,7 +392,8 @@
               "queue",
               "hands-free"
             ],
-            "voice": "true"
+            "voice": "true",
+            "under": "voice"
           }
         },
         {
@@ -408,7 +411,8 @@
               "queue",
               "hands-free"
             ],
-            "voice": "false"
+            "voice": "false",
+            "under": "voice"
           }
         }
       ]
@@ -585,7 +589,8 @@
     {
       "name": "a session started from the drawer moves no tile, and a second tap in the same spot stops it",
       "setups": [
-        "chromium phone"
+        "chromium phone",
+        "chromium desktop"
       ],
       "used": [
         "recent"
@@ -628,7 +633,8 @@
               "hands-free"
             ],
             "hands": "true",
-            "mics": 1
+            "mics": 1,
+            "under": "hands-free"
           }
         },
         {
@@ -647,10 +653,529 @@
               "hands-free"
             ],
             "hands": "false",
-            "mics": 1
+            "mics": 1,
+            "under": "hands-free"
           }
         }
       ]
+    },
+    {
+      "name": "at full height, where the list has room to spare: a session starts and stops in one spot",
+      "setups": [
+        "chromium phone",
+        "chromium desktop"
+      ],
+      "used": [
+        "recent"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "tiles": [
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "hands": "true",
+            "under": "hands-free"
+          }
+        },
+        {
+          "again": "tap"
+        },
+        {
+          "look": {
+            "tiles": [
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "hands": "false",
+            "under": "hands-free"
+          }
+        }
+      ],
+      "expect": {
+        "snap": "full"
+      }
+    },
+    {
+      "name": "a drawer opened on a running session: its tile stops it and is still under the finger",
+      "setups": [
+        "chromium phone"
+      ],
+      "used": [
+        "recent"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "tiles": [
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "hands": "true",
+            "under": "hands-free"
+          }
+        },
+        {
+          "press": "Escape"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "look": {
+            "tiles": [
+              "hands-free",
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice"
+            ],
+            "hands": "true"
+          }
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "tiles": [
+              "hands-free",
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice"
+            ],
+            "hands": "false",
+            "mics": 1,
+            "under": "hands-free"
+          }
+        },
+        {
+          "again": "tap"
+        },
+        {
+          "look": {
+            "tiles": [
+              "hands-free",
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice"
+            ],
+            "hands": "true",
+            "mics": 2,
+            "under": "hands-free"
+          }
+        }
+      ]
+    },
+    {
+      "name": "no row moves when a session starts, nor when it stops with the list scrolled to its end",
+      "setups": [
+        "chromium phone",
+        "chromium desktop"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "mark": "rows"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "still": "rows"
+        },
+        {
+          "look": {
+            "hands": "true",
+            "under": "hands-free"
+          }
+        },
+        {
+          "scroll": "end"
+        },
+        {
+          "mark": "rows"
+        },
+        {
+          "stop": "tap"
+        },
+        {
+          "look": {
+            "hands": "false"
+          }
+        },
+        {
+          "still": "rows"
+        }
+      ]
+    },
+    {
+      "name": "guard: a tap on a tile the words cover opens nothing and leaves the session running",
+      "setups": [
+        "chromium phone"
+      ],
+      "used": [
+        "recent"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "hands": "true"
+          }
+        },
+        {
+          "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
+        },
+        {
+          "over": "new"
+        },
+        {
+          "look": {
+            "tiles": [
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "under": null,
+            "hands": "true",
+            "mics": 1,
+            "open": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "while the drawer closes, the composer's Stop is on top",
+      "setups": [
+        "chromium phone",
+        "chromium desktop"
+      ],
+      "used": [
+        "recent"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "hands": "true"
+          }
+        },
+        {
+          "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
+        },
+        {
+          "closing": "Stop hands-free"
+        }
+      ]
+    },
+    {
+      "name": "opened under a tall composer, the list has room when the composer shrinks",
+      "setups": [
+        "chromium phone"
+      ],
+      "used": [
+        "recent"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "hands": "true"
+          }
+        },
+        {
+          "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
+        },
+        {
+          "press": "Escape"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "say": "done"
+        },
+        {
+          "room": 160
+        }
+      ]
+    },
+    {
+      "name": "while searching in a session the find field stays below the composer",
+      "setups": [
+        "chromium phone"
+      ],
+      "used": [
+        "recent"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "hands": "true"
+          }
+        },
+        {
+          "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
+        },
+        {
+          "find": "ship"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": {
+        "seen": [
+          ".fw-find-input"
+        ]
+      }
+    },
+    {
+      "name": "a search ends in a session: a second tap where its x was opens no tile",
+      "setups": [
+        "chromium phone"
+      ],
+      "used": [
+        "recent"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "look": {
+            "hands": "true"
+          }
+        },
+        {
+          "say": "one more line of words, long enough to wrap into a second one here"
+        },
+        {
+          "find": "ship"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "clear": "tap"
+        },
+        {
+          "look": {
+            "tiles": [
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ]
+          }
+        },
+        {
+          "again": "tap"
+        },
+        {
+          "look": {
+            "tiles": [
+              "recent",
+              "new",
+              "tail-fork",
+              "tree",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "hands": "true",
+            "mics": 1,
+            "open": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "the keyboard goes when a tile is tapped: a second tap in the same spot meets that tile",
+      "setups": [
+        "chromium phone"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "follow": 336
+        },
+        {
+          "knob": "tap"
+        },
+        {
+          "look": {
+            "tiles": [
+              "new",
+              "tail-fork",
+              "tree",
+              "recent",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "voice": "false",
+            "open": true
+          }
+        },
+        {
+          "spot": "Voice"
+        },
+        {
+          "look": {
+            "tiles": [
+              "new",
+              "tail-fork",
+              "tree",
+              "recent",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "voice": "true",
+            "under": "voice"
+          }
+        },
+        {
+          "again": "tap"
+        },
+        {
+          "look": {
+            "tiles": [
+              "new",
+              "tail-fork",
+              "tree",
+              "recent",
+              "asks",
+              "queue",
+              "voice",
+              "hands-free"
+            ],
+            "voice": "false",
+            "mics": 0,
+            "open": true
+          }
+        }
+      ],
+      "expect": {
+        "snap": "full"
+      }
     }
   ]
 }

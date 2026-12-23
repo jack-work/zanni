@@ -1,9 +1,9 @@
 import { PitList, PitRow, glyphs, useCoarsePointer } from "../../index";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AriaRow } from "figaro-forms/aria";
 import { FIND_DEBOUNCE_MS, FIND_METHOD, findParams, morePage, findQuery, findSummary, foundLabel, foundMeta, rankFound, readFindReply } from "../lib/find";
-import { pitSnapAtom } from "../state/pit";
+import { pitSearchingAtom, pitSnapAtom } from "../state/pit";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
 
 interface Found {
@@ -23,6 +23,7 @@ export function FigaroSearch({ children }: { children?: ReactNode }) {
   const attended = useAtomValue(attendedAtom);
   const go = useSetAtom(goAtom);
   const setSnap = useSetAtom(pitSnapAtom);
+  const setSearching = useSetAtom(pitSearchingAtom);
   const coarse = useCoarsePointer();
   const [text, setText] = useState("");
   const [found, setFound] = useState<Found>(none);
@@ -53,6 +54,10 @@ export function FigaroSearch({ children }: { children?: ReactNode }) {
   }, [query, client]);
 
   const searching = query !== "";
+  useLayoutEffect(() => {
+    setSearching(searching);
+    return () => setSearching(false);
+  }, [searching, setSearching]);
   return (
     <>
       <form
