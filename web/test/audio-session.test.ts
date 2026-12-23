@@ -217,6 +217,11 @@ async function drive(row: Row) {
       }
       case "hands-free-on": {
         const asked = spy.mics;
+        await waitFor(() => expect(document.querySelector<HTMLElement>(".fw")!.dataset.handsUsable).toBe(""), { timeout: 3000 });
+        if (document.querySelector(".fw-voice") && !document.querySelector(".fw-hands")) {
+          act(() => void fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+          await waitFor(() => expect(document.querySelector(".fw-voice")).toBeNull());
+        }
         if (!document.querySelector(".fw-voice")) press(document.querySelector(".zr-pit-knob"));
         await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement | null)?.disabled).toBe(false), { timeout: 3000 });
         press(document.querySelector(".fw-hands"));

@@ -4,7 +4,8 @@ import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  handsFreeAtom, landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
+  handsFreeAtom, handsFreeUsableAtom, landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
+  SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
@@ -39,6 +40,7 @@ export function App() {
   const voice = useAtomValue(voiceAtom);
   const session = useAtomValue(audioSessionAtom);
   const hands = useAtomValue(handsFreeAtom);
+  const usable = useAtomValue(handsFreeUsableAtom);
   const landing = useAtomValue(bootAtom).landing;
   const land = useSetAtom(landAtom);
   useEffect(() => {
@@ -59,6 +61,7 @@ export function App() {
       data-voice={voice ? "" : undefined}
       data-audio={phase}
       data-hands={hands.state}
+      data-hands-usable={usable ? "" : undefined}
       data-hands-end={hands.end || undefined}
       data-hands-ends={hands.ends || undefined}
       data-hands-capture={
