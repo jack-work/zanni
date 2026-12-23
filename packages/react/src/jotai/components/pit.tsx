@@ -11,7 +11,7 @@ import { askHandsFreeOfferAtom, handsFreeAtom, handsFreeLive, handsFreeUsableAto
 import { bootAtom } from "../state/boot";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
-import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom } from "../state/pit";
+import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSearchingAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom } from "../state/pit";
 import { attendedRowAtom } from "../state/roster";
 import { attendedAtom } from "../state/route";
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useState, type ReactNode } from "react";
@@ -122,6 +122,7 @@ function withLiveSession(rows: readonly PitRowSpec[], live: boolean): readonly P
 export function Pit({ head }: { head?: ReactNode }) {
   const [snap, setSnap] = useAtom(pitSnapAtom);
   const [view, setView] = useAtom(pitViewAtom);
+  const searching = useAtomValue(pitSearchingAtom);
   const { mark } = useAtomValue(bootAtom);
   const attended = useAtomValue(attendedAtom);
   const own = useAtomValue(attendedFactsAtom);
@@ -141,7 +142,7 @@ export function Pit({ head }: { head?: ReactNode }) {
   }, [view, closed, coarse]);
   const name = attended ? own?.mantra || shortId(attended.aria) : "figaro web";
   return (
-    <ZPit className="fw-pit" label={view === "list" ? "Controls" : TITLES[view]} snap={snap} onSnapChange={setSnap} head={head}>
+    <ZPit className="fw-pit" label={view === "list" ? "Controls" : TITLES[view]} snap={snap} onSnapChange={setSnap} head={head} still={view === "list" && !searching}>
       <OneOpening>
         <h2 className="fw-pit-title">
           {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}

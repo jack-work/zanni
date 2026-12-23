@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import time
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -70,12 +71,15 @@ SIZE = """(sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClient
 
 SCROLL = """() => { const b = document.querySelector('.zr-pit-body'); return { top: Math.round(b.scrollTop), end: Math.round(b.scrollHeight - b.clientHeight) }; }"""
 
-LOOK = """() => {
+LOOK = """(spot) => {
+  const hit = spot && document.elementFromPoint(spot[0], spot[1]);
+  const row = hit && hit.closest('.zr-pit-row');
   const pressed = (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('aria-pressed'); };
   const title = document.querySelector('.fw-pit-title');
   return {
     tiles: [...document.querySelectorAll('.fw-controls .zr-pit-row')].map((r) => r.dataset.action),
     voice: pressed('.fw-voice'), hands: pressed('.fw-hands'), mics: window.__mics,
+    under: row ? row.dataset.action : null, open: !!document.querySelector('.zr-pit[role=dialog]'),
     view: title && title.lastChild ? title.lastChild.textContent.trim() : null,
   };
 }"""
@@ -87,6 +91,23 @@ MICS = """() => {
   const ask = m.getUserMedia.bind(m);
   m.getUserMedia = (c) => { window.__mics++; return ask(c); };
 }"""
+
+ROOM = """() => { const b = document.querySelector('.zr-pit-body').getBoundingClientRect(), h = document.querySelector('.zr-pit-head').getBoundingClientRect(); return Math.round(Math.min(b.bottom, innerHeight) - Math.max(b.top, h.bottom)); }"""
+
+CLOSING = """async (sel) => {
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const seen = [];
+  const from = performance.now();
+  while (performance.now() - from < 700) {
+    await new Promise(requestAnimationFrame);
+    const e = document.querySelector(sel), r = e.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    seen.push(!!at && (at === e || e.contains(at)) ? 'ok' : at ? String(at.className || at.tagName) : 'nothing');
+  }
+  return { frames: seen.length, open: !!document.querySelector('.zr-pit[role=dialog]'), wrong: [...new Set(seen.filter((s) => s !== 'ok'))] };
+}"""
+
+ROWS = """() => Object.fromEntries([...document.querySelectorAll('.zr-pit-body .zr-pit-row')].map((r) => { const b = r.getBoundingClientRect(); return [r.dataset.action, [Math.round(b.left), Math.round(b.top)]]; }))"""
 
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
   return { snap: p ? p.dataset.snap : null, title: t ? t.textContent.trim() : null }; }"""
@@ -107,6 +128,7 @@ class Finger:
     def __init__(self, ctx, pg, setup):
         self.pg = pg
         self.mouse = setup.get("mouse", False)
+        self.spot = None
         self.cdp = ctx.new_cdp_session(pg) if setup["engine"] == "chromium" else None
 
     def tap(self, at):
@@ -149,6 +171,9 @@ def step(pg, finger, setup, s, name):
     elif "keyboard" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
         pg.evaluate("(px) => window.__kb.open(px)", s["keyboard"])
+    elif "follow" in s:
+        pg.evaluate("(px) => window.__kb.follow(px)", s["follow"])
+        finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
     elif "drag" in s:
         finger.drag(centre(pg, "document.querySelector('.zr-pit-knob')"), s["drag"])
     elif "spot" in s:
@@ -156,12 +181,38 @@ def step(pg, finger, setup, s, name):
         finger.tap(finger.spot)
     elif "again" in s:
         finger.tap(finger.spot)
+    elif "over" in s:
+        finger.spot = pg.evaluate("(a) => { const b = document.querySelector('.fw-controls [data-action=\"' + a + '\"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }", s["over"])
+        finger.tap(finger.spot)
+    elif "clear" in s:
+        finger.spot = centre(pg, "document.querySelector('.fw-find-clear')")
+        finger.tap(finger.spot)
+    elif "stop" in s:
+        finger.tap(centre(pg, "document.querySelector('.zr-composer [aria-label=\"Stop hands-free\"]')"))
+    elif "closing" in s:
+        got = pg.evaluate(CLOSING, '.zr-composer [aria-label="%s"]' % s["closing"])
+        check(got["frames"] > 5 and not got["open"] and not got["wrong"], "%s: the composer's %s is on top in every frame of the close (%s)" % (name, s["closing"], got))
+    elif "say" in s:
+        req = urllib.request.Request(finger.door.base + "/__handsfree/emit", data=json.dumps({"type": "partial", "msg": 1, "text": s["say"]}).encode(), method="POST")
+        urllib.request.urlopen(req).read()
+    elif "find" in s:
+        pg.evaluate("document.querySelector('.fw-find-input').focus()")
+        pg.keyboard.type(s["find"])
+    elif "room" in s:
+        room = pg.evaluate(ROOM)
+        check(room >= s["room"], "%s: at least %d px of the list show (%d)" % (name, s["room"], room))
+    elif "mark" in s:
+        finger.marks = pg.evaluate(ROWS)
+    elif "still" in s:
+        now = pg.evaluate(ROWS)
+        moved = {a: [at, now.get(a)] for a, at in finger.marks.items() if not now.get(a) or max(abs(at[0] - now[a][0]), abs(at[1] - now[a][1])) > 1}
+        check(finger.marks and not moved, "%s: %d rows are where they were (%s)" % (name, len(finger.marks), moved or "all"))
     elif "press" in s:
         pg.keyboard.press(s["press"])
     elif "wait" in s:
         pg.wait_for_timeout(s["wait"])
     elif "look" in s:
-        got = pg.evaluate(LOOK)
+        got = pg.evaluate(LOOK, finger.spot)
         check(all(got[k] == v for k, v in s["look"].items()), "%s: %s (%s)" % (name, json.dumps(s["look"]), json.dumps(got)))
     elif "scroll" in s:
         pg.evaluate("document.querySelector('.zr-pit-body').scrollTop = 1e6")
@@ -196,6 +247,7 @@ def run(p, setup, door):
         pg.wait_for_selector(".zr-pit .zr-pit-head .zr-input")
         pg.evaluate(LIFT)
         finger = Finger(ctx, pg, setup)
+        finger.door = door
         finger.insets(setup.get("insets"))
         settle(pg)
         for s in row["steps"]:

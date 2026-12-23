@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { onTopDialog, useDialog } from "./dialog";
 import { useLinger } from "./motion";
-import { viewportHeight } from "./viewport";
+import { rootVar } from "./rootvars";
+import { onKeyboard, viewportHeight } from "./viewport";
 
 export type PitSnap = "closed" | "half" | "full";
 
@@ -123,12 +124,13 @@ export interface PitProps {
   closeLabel?: string;
   expandLabel?: string;
   docked?: boolean;
+  still?: boolean;
   className?: string;
   data?: Record<`data-${string}`, string | undefined>;
   children: ReactNode;
 }
 
-export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, knobLabel = "Open controls", closeLabel = "Close controls", expandLabel = "Expand controls", docked, className, data, children }: PitProps) {
+export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, knobLabel = "Open controls", closeLabel = "Close controls", expandLabel = "Expand controls", docked, still, className, data, children }: PitProps) {
   const wide = useWide();
   const side = docked ?? wide;
   const drawer = useRef<HTMLDivElement | null>(null);
@@ -143,6 +145,36 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
   const snap: PitSnap = snaps.includes(asked) ? asked : asked === "closed" ? "closed" : snaps[snaps.length - 1]!;
   const open = snap !== "closed" || dragging;
   const { mounted, leaving } = useLinger(open, PIT_SETTLE_MS);
+  const shown = snap !== "closed";
+  const headed = !!head;
+  const hung = useRef(false);
+  useLayoutEffect(() => {
+    const el = drawer.current;
+    if (!shown || !still || !el) return;
+    const hang = () => {
+      hung.current = true;
+      rootVar("--zr-pit-hang", el.getBoundingClientRect().height + "px");
+    };
+    if (headed || !hung.current) hang();
+    const rehang = () => {
+      if (headed) hang();
+    };
+    window.addEventListener("resize", rehang);
+    const off = onKeyboard((up) => {
+      if (up) rehang();
+    });
+    return () => {
+      window.removeEventListener("resize", rehang);
+      off();
+    };
+  }, [shown, still, headed]);
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    return () => {
+      if (hung.current) rootVar("--zr-pit-hang", null);
+      hung.current = false;
+    };
+  }, [mounted]);
   const last = useRef<ReactNode>(null);
   if (open) last.current = children;
   const live = useRef({ snap, onSnapChange, snaps, detents });
@@ -419,7 +451,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
         </button>
         {head && <div className="zr-pit-head">{head}</div>}
         {mounted && (
-          <div ref={body} className="zr-pit-body" {...leave}>
+          <div ref={body} className="zr-pit-body" data-still={still ? "" : undefined} {...leave}>
             {open ? children : last.current}
             {open && (
               <button type="button" className="zr-pit-close" onClick={close}>

@@ -278,6 +278,20 @@ at the next opening; an offer that ends while it is open leaves the tile in its
 place, disabled. A running session always has its tile: if it was not there at
 the opening it comes in last, where it moves nothing.
 
+The composer above the list changes height when a session starts or ends, with
+the words heard, and with attachments. The list hangs where it was when the
+drawer opened, so a second tap in one spot never opens another tile. A taller
+composer covers the top of the list and takes the taps there; what it covers
+comes back when the composer shrinks, or when the drawer opens again. Opened
+under a very tall composer, the list hangs no lower than 55% of the drawer, so
+it has room when the composer shrinks; what is covered from the start comes back
+at full height. The place is measured again when the window changes size and
+when the keyboard comes. When the keyboard goes the list stays, since a tap on a
+tile is what sends it away, and the composer covers the title. Going into a view
+and Back does the same, so after a session's start the tiles come back lower.
+The views and the search results follow the composer, and the place is measured
+again when a search ends.
+
 The page opens `/audio/<aria>?follow=say` and reads its `ready`: a `handsfree` field
 decides. Without one (`input: true` alone says nothing about
 hands-free), it opens `/stt/handsfree?...&reply_stream=probe`: a `bad-request`

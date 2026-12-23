@@ -34,6 +34,8 @@ export function forkAtDraftAtom(key: string): PrimitiveAtom<string> {
 
 export const pitSnapAtom = atom<PitSnap>("closed");
 
+export const pitSearchingAtom = atom(false);
+
 export const treeTakesFocusAtom = atom(true);
 
 const usedBase = atom<Record<string, number>>(readUsed());
