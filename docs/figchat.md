@@ -287,10 +287,12 @@ under a very tall composer, the list hangs no lower than 55% of the drawer, so
 it has room when the composer shrinks; what is covered from the start comes back
 at full height. The place is measured again when the window changes size and
 when the keyboard comes. When the keyboard goes the list stays, since a tap on a
-tile is what sends it away, and the composer covers the title. Going into a view
-and Back does the same, so after a session's start the tiles come back lower.
-The views and the search results follow the composer, and the place is measured
-again when a search ends.
+tile is what sends it away, and the composer covers the title. The views and the
+search results follow the composer. Going Back from a view, and the end of a
+search, measure the place again, this time at the composer's full height, so the
+list does not jump under the finger; after a session's start the tiles come back
+lower. If a very tall composer shrinks after that, little of the list shows
+until the drawer is pulled to full height or opens again.
 
 The page opens `/audio/<aria>?follow=say` and reads its `ready`: a `handsfree` field
 decides. Without one (`input: true` alone says nothing about

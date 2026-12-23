@@ -149,8 +149,9 @@
 }
 .zr-pit-close { align-self: flex-end; min-height: var(--z-control-hit, 36px); padding: 0 var(--z-space-3, 8px); border: 0; color: var(--z-muted); font: 400 1.125rem / 1 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace); letter-spacing: 0.04em; cursor: pointer; }
 .zr-pit-close:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
-.zr-pit-body[data-still] { --zr-pit-body-top: min(var(--zr-pit-hang), var(--zr-vv-h, var(--zr-full, 100dvh)) * 0.55); }
-.zr-pit[data-snap="half"] .zr-pit-body[data-still] { --zr-pit-body-top: min(var(--zr-pit-hang), var(--zr-vv-h, var(--zr-full, 100dvh)) * 0.275); }
+.zr-pit-body[data-still] { --zr-pit-body-top: var(--zr-pit-hang); }
+.zr-pit-body[data-still]:not([data-again]) { --zr-pit-body-top: min(var(--zr-pit-hang), var(--zr-vv-h, var(--zr-full, 100dvh)) * 0.55); }
+.zr-pit[data-snap="half"] .zr-pit-body[data-still]:not([data-again]) { --zr-pit-body-top: min(var(--zr-pit-hang), var(--zr-vv-h, var(--zr-full, 100dvh)) * 0.275); }
 .zr-pit[data-snap="half"] .zr-pit-body { height: calc(var(--zr-vv-h, var(--zr-full, 100dvh)) / 2 - var(--zr-pit-body-top, 100%)); }
 .zr-pit-body > * { flex-shrink: 0; }
 .zr-pit-scrim { display: none; opacity: 0; pointer-events: none; will-change: opacity; transition: opacity var(--zr-d-sheet) var(--zr-sheet-curve), display var(--zr-d-sheet) allow-discrete; }
