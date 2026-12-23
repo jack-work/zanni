@@ -1,5 +1,5 @@
 {
-  "about": "Who owns the iOS audio session (navigator.audioSession.type) and when fig makes media. A spy installed before any app module loads records every type write and every AudioContext, audio element and getUserMedia call (test/support/audio-spy.ts). Each row renders the app on the mock door and runs steps: open (load and go live), type-send (type and send a message), hide/show (visibilitychange), pagehide/pageshow, pagehide-visible (pagehide with visibilityState still visible, as iOS can fire it on an app switch), tap-idle (a tap on the page that starts nothing), voice-on/voice-off (the Voice pill), read (Read aloud on turn 26), playing (the audio element starts), stop (the player's Pause), ended, error (the audio element fails and its status check says 500), unmount (the app unmounts), speak (the fake speech socket starts a live reply on turn 26 and sends one chunk), mute-events (from here the audio element fires no pause, as a suspended page may not). writes: every type write since the row began, in order. media: counts since the row began; a key left out is not checked; context, when given, is the state of voce's one AudioContext at the end; sounding the scheduled sources not yet ended; speaking the speaking atom; live whether any player is still live; voce, when given, is the data-state of turn 26's player at the end; the AudioContext is one per page, so after a row has unlocked it later rows count 0. mic: deny makes getUserMedia reject.",
+  "about": "Who owns the iOS audio session (navigator.audioSession.type) and when fig makes media. A spy installed before any app module loads records every type write and every AudioContext, audio element and getUserMedia call (test/support/audio-spy.ts). Each row renders the app on the mock door and runs steps: open (load and go live), type-send (type and send a message), hide/show (visibilitychange), pagehide/pageshow, pagehide-visible (pagehide with visibilityState still visible, as iOS can fire it on an app switch), tap-idle (a tap on the page that starts nothing), voice-on/voice-off (the Voice pill), read (Read aloud on turn 26), playing (the audio element starts), stop (the player's Pause), ended, error (the audio element fails and its status check says 500), unmount (the app unmounts), speak (the fake speech socket starts a live reply on turn 26 and sends one chunk), mute-events (from here the audio element fires no pause, as a suspended page may not). writes: every type write since the row began, in order. media: counts since the row began; a key left out is not checked; context, when given, is the state of voce's one AudioContext at the end; sounding the scheduled sources not yet ended; speaking the speaking atom; live whether any player is still live; voce, when given, is the data-state of turn 26's player at the end; the AudioContext is one per page, so after a row has unlocked it later rows count 0. mic: deny makes getUserMedia reject. offer waits for the page's hands-free capability probe: answers the /audio?follow=say socket's ready (no handsfree field), then the /stt/handsfree?reply_stream=probe upgrade with the bad-request naming reply_stream, and waits for both to close. hands-free-on opens the pit and taps the Hands-free row once the probe has offered it (the spy grants the microphone unless mic is deny; fails makes the worklet fail after the grant); hands-free-off taps the composer's Stop hands-free. offer-miss closes the page's pending probe sockets before they answer; after-30s moves performance.now 31 s on; pit opens the pit (which asks the probe again) and checks the Hands-free row is still disabled before the answer.",
   "rows": [
     {
       "name": "opening the page claims nothing and makes no media",
@@ -341,6 +341,131 @@
       ],
       "writes": [
         "playback",
+        "auto"
+      ]
+    },
+    {
+      "name": "the hands-free capability probe (the /audio?follow=say ready, then the /stt/handsfree upgrade probe, both closed) claims nothing and makes no media",
+      "steps": [
+        "open",
+        "offer"
+      ],
+      "writes": [],
+      "media": {
+        "contexts": 0,
+        "elements": 0,
+        "mics": 0
+      }
+    },
+    {
+      "name": "Hands-free through the app: on then Stop claims play-and-record after the grant and gives auto back",
+      "mic": "grant",
+      "steps": [
+        "open",
+        "offer",
+        "hands-free-on",
+        "hands-free-off"
+      ],
+      "writes": [
+        "play-and-record",
+        "auto"
+      ],
+      "media": {
+        "mics": 1,
+        "contexts": 2,
+        "elements": 0
+      }
+    },
+    {
+      "name": "Hands-free through the app: capture denied claims nothing and makes no context",
+      "mic": "deny",
+      "steps": [
+        "open",
+        "offer",
+        "hands-free-on"
+      ],
+      "writes": [],
+      "media": {
+        "mics": 1,
+        "contexts": 0,
+        "elements": 0
+      }
+    },
+    {
+      "name": "Hands-free through the app: a capture that fails after the grant gives the session back",
+      "mic": "fails",
+      "steps": [
+        "open",
+        "offer",
+        "hands-free-on"
+      ],
+      "writes": [
+        "play-and-record",
+        "auto"
+      ],
+      "media": {
+        "mics": 1
+      }
+    },
+    {
+      "name": "Hands-free through the app: unmount while live gives the session back",
+      "mic": "grant",
+      "steps": [
+        "open",
+        "offer",
+        "hands-free-on",
+        "unmount"
+      ],
+      "writes": [
+        "play-and-record",
+        "auto"
+      ]
+    },
+    {
+      "name": "Hands-free through the app: the page going hidden while live gives the session back",
+      "mic": "grant",
+      "steps": [
+        "open",
+        "offer",
+        "hands-free-on",
+        "hide"
+      ],
+      "writes": [
+        "play-and-record",
+        "auto"
+      ]
+    },
+    {
+      "name": "Read aloud, then hands-free on and off: play-and-record at the grant (the reading stops under it), auto back at Stop",
+      "mic": "grant",
+      "steps": [
+        "open",
+        "offer",
+        "read",
+        "playing",
+        "hands-free-on",
+        "hands-free-off"
+      ],
+      "writes": [
+        "playback",
+        "play-and-record",
+        "auto"
+      ]
+    },
+    {
+      "name": "a probe that misses (both probe sockets close before an answer) leaves the row disabled; 30 s later a pit open probes again, offers, and hands-free runs",
+      "mic": "grant",
+      "steps": [
+        "open",
+        "offer-miss",
+        "after-30s",
+        "pit",
+        "offer",
+        "hands-free-on",
+        "hands-free-off"
+      ],
+      "writes": [
+        "play-and-record",
         "auto"
       ]
     }

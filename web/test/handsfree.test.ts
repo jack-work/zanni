@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OtlpHandsFreeProbe, uaToken, type HandsFreeProbe } from "../../packages/react/src/jotai/telemetry/handsfree";
 import { configureTraces, flushTraces } from "../../packages/react/src/jotai/telemetry/trace";
 import fixture from "./fixtures/handsfree-wire.json";
-import { HandsFree, STALL_MS, handsFreeSocketUrl, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
+import { HandsFree, STALL_MS, handsFreeSocketUrl, probeHandsFree, type Capture, type EndReason, type HandsFreeDeps, type HandsFreeSnapshot, type SocketLike } from "../../packages/react/src/jotai/lib/handsfree";
 
 class FakeSocket implements SocketLike {
   binaryType = "blob";
@@ -322,6 +322,29 @@ describe("hands-free wire (fixtures/handsfree-wire.json)", () => {
   for (const u of (fixture as unknown as { uas: { ua: string; token: string }[] }).uas) {
     it("user agent token " + (u.token || "(empty)"), () => {
       expect(uaToken(u.ua)).toBe(u.token);
+    });
+  }
+  for (const o of (fixture as unknown as { offers: { name: string; say: unknown[] | "close"; upgrade?: unknown[] | "close" | "timeout"; expect: Record<string, unknown> }[] }).offers) {
+    it("capability probe: " + o.name, async () => {
+      const timers: (() => void)[] = [];
+      let upgraded: FakeSocket | null = null;
+      const feed = (s: FakeSocket, script: unknown[] | "close" | "timeout" | undefined) => {
+        queueMicrotask(() => {
+          if (script === "close") s.onclose?.({ code: 1006, reason: "", wasClean: false });
+          else if (script === "timeout") timers.forEach((fn) => fn());
+          else for (const f of script ?? []) s.onmessage?.({ data: JSON.stringify(f) });
+        });
+        return s;
+      };
+      const offered = await probeHandsFree(
+        () => feed(new FakeSocket(), o.say),
+        () => (upgraded = feed(new FakeSocket(), o.upgrade)),
+        (fn) => (timers.push(fn), timers.length),
+        () => {},
+      );
+      const got: Record<string, unknown> = { offered, upgraded: upgraded !== null };
+      if ("cancel" in o.expect) got.cancel = (upgraded as FakeSocket | null)?.sent.some((x) => typeof x === "string" && x.includes('"cancel"')) ?? false;
+      expect(got).toEqual(o.expect);
     });
   }
   for (const u of fixture.urls as { stt: string; aria: string; lang: string; base: string; url: string; reply_stream?: "fill" | "retire" }[]) {

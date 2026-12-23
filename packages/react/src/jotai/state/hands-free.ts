@@ -4,7 +4,7 @@ import { OtlpHandsFreeProbe } from "../telemetry/handsfree";
 import { browserMedia, captureFrames, openAudio } from "../lib/capture";
 import { openPlayback } from "../lib/playback";
 import { canRecord } from "../lib/mic";
-import { HandsFree, ZERO_PCM, handsFreeSayUrl, handsFreeSocketUrl, type CapturePlan, type EndReason, type ReleaseGap, type HandsFreeSnapshot, type SessionType, type SocketLike } from "../lib/handsfree";
+import { HandsFree, PROBE_STREAM, ZERO_PCM, handsFreeSayUrl, handsFreeSocketUrl, probeHandsFree, type CapturePlan, type EndReason, type ReleaseGap, type HandsFreeSnapshot, type SessionType, type SocketLike } from "../lib/handsfree";
 import type { AudioSession } from "../lib/audio-session";
 import { audioSessionAtom } from "./audio";
 import { bootAtom } from "./boot";
@@ -15,6 +15,9 @@ import { turnsAtom } from "./aria";
 export const handsFreeAtom = atom<HandsFreeSnapshot>({ state: canRecord(browserMedia()) ? "off" : "unsupported", msg: 0, preview: "", note: "", stop: null, end: "", ends: 0, sending: false, tailMs: 0, awaiting: "", replyAfter: -1, capture: ZERO_PCM, needsTap: false });
 export const handsFreeKeyAtom = atom("");
 export const handsFreeSentAtom = atom(0);
+export const handsFreeAdvertisedAtom = atom(false);
+export const handsFreeRefusedAtom = atom(false);
+export const handsFreeOfferedAtom = atom((get) => get(handsFreeAdvertisedAtom) && !get(handsFreeRefusedAtom));
 const controller = atom<HandsFree | null>(null);
 
 function gapOf(v: string | null): ReleaseGap {
@@ -30,6 +33,27 @@ export function capturePlanOf(search: string): CapturePlan {
 }
 
 export const handsFreeCaptureAtom = atom<CapturePlan>(typeof location === "undefined" ? ZERO_PCM : capturePlanOf(location.search));
+
+export const REPROBE_MS = 30000;
+const offerProbe = atom({ at: Number.NEGATIVE_INFINITY, busy: false });
+
+export const askHandsFreeOfferAtom = atom(null, (get, set, target: string) => {
+  const last = get(offerProbe);
+  if (last.busy || get(handsFreeAdvertisedAtom) || performance.now() - last.at < REPROBE_MS) return;
+  set(offerProbe, { at: performance.now(), busy: true });
+  const stt = get(bootAtom).sttUrl;
+  const open = (url: URL) => new WebSocket(sessionUrl(url).href) as unknown as SocketLike;
+  const upgrade = () => {
+    const url = handsFreeSocketUrl(stt, target, navigator.language || "en-US");
+    url.searchParams.set("reply_stream", PROBE_STREAM);
+    return open(url);
+  };
+  const done = (offered: boolean) => {
+    set(handsFreeAdvertisedAtom, offered);
+    set(offerProbe, { at: performance.now(), busy: false });
+  };
+  probeHandsFree(() => open(handsFreeSayUrl(stt, target)), upgrade, (fn, ms) => window.setTimeout(fn, ms), (id) => window.clearTimeout(id as number)).then(done, () => done(false));
+});
 
 export function handsFreeLive(state: HandsFreeSnapshot["state"]): boolean {
   return state === "asking" || state === "listening" || state === "speaking" || state === "muted";
@@ -69,7 +93,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
     hf.dispose("stop");
     return;
   }
-  if (!at || get(handsFreeAtom).state === "unsupported") return;
+  if (!at || get(handsFreeAtom).state === "unsupported" || !get(handsFreeOfferedAtom)) return;
   if (!hf) {
     const stt = get(bootAtom).sttUrl;
     const session = get(audioSessionAtom);
@@ -82,6 +106,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       capture: (stream, onFrame, audio) => captureFrames(stream, onFrame, audio as AudioContext),
       watch: watchPage,
       audioSession: handsFreeSessionOwner(session),
+      refused: () => set(handsFreeRefusedAtom, true),
       unavailable: () => set(handsFreeCaptureAtom, ZERO_PCM),
       setTimeout: (fn, ms) => window.setTimeout(fn, ms),
       clearTimeout: (id) => window.clearTimeout(id as number),

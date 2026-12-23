@@ -75,6 +75,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
   const later: FakeTrack[][] = [];
   const live2 = () => later[0] ?? [];
   const types: string[] = [];
+  const refused: string[] = [];
   let regrant: () => void = () => {};
   let asks = 0;
   const askAgain = (): Promise<MediaStream> => {
@@ -172,6 +173,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
       if (captureMode === "first-fails-late" && captures++ === 0) return new Promise<Capture>((_resolve, reject) => (failCapture = () => reject(Object.assign(new Error("worklet"), { name: "AbortError" }))));
       return Promise.resolve(cap);
     },
+    refused: (code) => refused.push(code),
     audioSession: (type) => {
       types.push(type);
       const on = type === "play-and-record" ? true : type === "auto" ? false : type;
@@ -374,6 +376,7 @@ export function rig({ media, capture: captureMode, again, contexts, playClock }:
       micTracks: [...live, ...later.flat()].map((t) => t.readyState),
       asks,
       types,
+      refused,
       watchdogs: timers.filter((t) => t.ms === STALL_MS && !t.gone).length,
       watching,
       end: snap.end,

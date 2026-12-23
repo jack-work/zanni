@@ -1,5 +1,5 @@
 {
-  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one. Rows may set again: every later microphone request granted (default), denied or slow (regrant answers it); track2 fires an event on the newest re-asked track. Keys: types is every platform audio session type written, in order; micTracks is the readyState of every microphone track ever handed out, in order; asks counts microphone requests. contexts makes every AudioContext start suspended: suspended resumes when asked, stuck resumes only inside tap-to-start (a tap on Start audio). needsTap is the snapshot's ask for that tap; contexts lists the capture contexts' states, then the player's; made counts contexts created. These rows are simulations of iOS, not device evidence. Capture modes (pocket-handsfree, 12-20): on may carry plan {capture: zero|release, gap: mute|fill|retire}; open and say take sock to address a later socket. Keys: streams is each socket's reply_stream (empty when left out); capture is the snapshot's capture plan, the mode the session runs. playClock makes the player's clock run 5% slow (lags) or stop (frozen) against the rig's wall clock.",
+  "about": "Hands-free features after R1 against the session (lib/handsfree.ts, lib/handsfree-say.ts): reading replies half-duplex (design 2a, 6.3), Mute, Sending, dropped words, the drain's maybe-sent notes and a late refusal from an ended session (review lone-warden). Steps and keys as in handsfree-wire.json, plus: speak, sayopen, saytext, chunk n (n ms of 24 kHz reply audio), advance n (the clock moves n ms and due timers fire), level, stopreading, mute, unmute; keys says, sayClient, sayClosed, play, clientFrames, zeroFrames, sending, tailMs, audios, tracks2. The fake playback's clock is the rig's clock. awaiting is the words of the last message hands-free sent whose reply it still waits to read (empty once it asks to read one, and when the session ends); tickCancels counts go-ahead ticks taken back. on may name the latest turn when the session starts (turn); replyAfter is the turn a reply must come after (the latest at the start, then the last reply asked for). watchdogs counts frame watchdogs still armed; stall fires only an armed one. Rows may set again: every later microphone request granted (default), denied or slow (regrant answers it); track2 fires an event on the newest re-asked track. Keys: types is every platform audio session type written, in order; micTracks is the readyState of every microphone track ever handed out, in order; asks counts microphone requests. contexts makes every AudioContext start suspended: suspended resumes when asked, stuck resumes only inside tap-to-start (a tap on Start audio). needsTap is the snapshot's ask for that tap; contexts lists the capture contexts' states, then the player's; made counts contexts created. These rows are simulations of iOS, not device evidence. Capture modes (pocket-handsfree, 12-20): on may carry plan {capture: zero|release, gap: mute|fill|retire}; open and say take sock to address a later socket. Keys: streams is each socket's reply_stream (empty when left out); capture is the snapshot's capture plan, the mode the session runs. playClock makes the player's clock run 5% slow (lags) or stop (frozen) against the rig's wall clock. refused lists the codes handed to the page as not offered.",
   "rows": [
     {
       "name": "without ready.speaking the client never asks to read a reply",
@@ -5516,7 +5516,7 @@
       }
     },
     {
-      "name": "hands-free disabled does not fall back: the session ends",
+      "name": "hands-free disabled does not fall back: the session ends and the offer goes off",
       "steps": [
         {
           "do": "on",
@@ -5545,6 +5545,9 @@
         "end": "server",
         "streams": [
           "fill"
+        ],
+        "refused": [
+          "disabled"
         ]
       }
     },
@@ -5677,6 +5680,85 @@
           ""
         ],
         "sockets": 2
+      }
+    },
+    {
+      "name": "a refusal with code disabled tells the page hands-free is not offered here",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "disabled",
+            "text": "hands-free is turned off on this gateway"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "refused": [
+          "disabled"
+        ]
+      }
+    },
+    {
+      "name": "a close with reason disabled says the same",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "drop",
+          "code": 1008,
+          "reason": "disabled"
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "refused": [
+          "disabled"
+        ]
+      }
+    },
+    {
+      "name": "any other refusal leaves the offer alone",
+      "steps": [
+        {
+          "do": "on"
+        },
+        {
+          "do": "grant"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "say",
+          "frame": {
+            "type": "error",
+            "code": "busy",
+            "text": "busy"
+          }
+        }
+      ],
+      "expect": {
+        "state": "off",
+        "refused": []
       }
     },
     {

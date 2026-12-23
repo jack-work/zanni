@@ -96,6 +96,7 @@ export interface HandsFreeDeps {
   capture(stream: MediaStream, onFrame: (pcm: ArrayBuffer, level: number) => void, audio: AudioLike | null): Promise<Capture>;
   watch(exit: (reason: EndReason) => void): () => void;
   audioSession(type: SessionType): void;
+  refused?(code: string): void;
   unavailable?(plan: CapturePlan): void;
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
@@ -124,6 +125,55 @@ export function handsFreeSayUrl(sttUrl: string, target: string, base: string = d
   u.protocol = u.protocol === "https:" ? "wss:" : u.protocol === "http:" ? "ws:" : u.protocol;
   u.searchParams.set("follow", "say");
   return u;
+}
+
+export const OFFER_WAIT_MS = 5000;
+export const PROBE_STREAM = "probe";
+
+function settleOn<T>(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void, otherwise: T, read: (f: { type?: unknown; code?: unknown; text?: unknown; handsfree?: unknown }, done: (v: T) => void) => void): Promise<T> {
+  return new Promise((resolve) => {
+    let finished = false;
+    const done = (v: T) => {
+      if (finished) return;
+      finished = true;
+      unwait(timer);
+      socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+      socket.close(1000);
+      resolve(v);
+    };
+    const timer = wait(() => done(otherwise), OFFER_WAIT_MS);
+    socket.onmessage = (ev) => {
+      if (typeof ev.data !== "string") return;
+      try {
+        read(JSON.parse(ev.data) as { type?: unknown; code?: unknown; text?: unknown; handsfree?: unknown }, done);
+      } catch {
+        return;
+      }
+    };
+    socket.onclose = () => done(otherwise);
+    socket.onerror = () => {};
+  });
+}
+
+export function askSaid(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean | undefined> {
+  return settleOn<boolean | undefined>(socket, wait, unwait, undefined, (f, done) => {
+    if (f.type === "ready") done(typeof f.handsfree === "boolean" ? f.handsfree : undefined);
+  });
+}
+
+export function askUpgrade(socket: SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean> {
+  return settleOn(socket, wait, unwait, false, (f, done) => {
+    if (f.type === "ready") {
+      socket.send(JSON.stringify({ type: "cancel" }));
+      done(false);
+    } else if (f.type === "error") done(f.code === "bad-request" && typeof f.text === "string" && f.text.includes("reply_stream"));
+  });
+}
+
+export async function probeHandsFree(openSay: () => SocketLike, openUpgrade: () => SocketLike, wait: (fn: () => void, ms: number) => unknown, unwait: (id: unknown) => void): Promise<boolean> {
+  const said = await askSaid(openSay(), wait, unwait);
+  if (said !== undefined) return said;
+  return askUpgrade(openUpgrade(), wait, unwait);
 }
 
 export function handsFreeFault(code: string, text: string): string {
@@ -627,6 +677,7 @@ export class HandsFree {
       if (s.ended) return;
       const reason = ev?.reason ?? "";
       s.probe.socketClose({ code: ev?.code ?? 1006, reason, wasClean: ev?.wasClean ?? false });
+      if (reason === "disabled") this.deps.refused?.(reason);
       const lost = this.current.preview.trim() ? "Hands-free lost its connection. Your last words may or may not have been sent; check the transcript before sending them again." : "Hands-free lost its connection.";
       this.dispose("drop", /^[a-z][a-z0-9-]{0,31}$/.test(reason) && reason !== "client" ? handsFreeFault(reason, "") : lost);
     };
@@ -724,6 +775,7 @@ export class HandsFree {
         if (code === "bad-request" && this.fallBack(s, text)) return;
         s.code = code || "unknown";
         s.probe.failed(code, msg);
+        if (code === "disabled") this.deps.refused?.(code);
         const kept = typeof f.kept === "string" ? f.kept : undefined;
         this.dispose("server", f.maybe_sent === true ? handsFreeFault("send-unknown", "") : kept && s.unsent ? s.unsent : handsFreeFault(code, text), kept);
         return;

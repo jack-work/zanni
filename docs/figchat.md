@@ -268,6 +268,18 @@ down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
 text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
 client; `state/hands-free.ts` holds its snapshot.
 
+The row is enabled only where the gateway offers hands-free, on a positive
+signal. The page opens `/audio/<aria>?follow=say` and reads its `ready`: a
+`handsfree` field decides. Without one (`input: true` alone says nothing about
+hands-free), it opens `/stt/handsfree?...&reply_stream=probe`: a `bad-request`
+naming `reply_stream` (a gateway that validates the field before taking a slot)
+offers hands-free; a `ready` (a gateway older than 6387aee, which ignores the
+field and would hold a session slot for the probe) is cancelled at once and is
+not an offer, nor are `disabled`, a refused upgrade (404 with hands-free off) or
+no answer in 5 s. A page that is not offered probes again on
+the next attend or pit open after 30 s. A refusal with code or close reason
+`disabled` disables it for the rest of the page's life.
+
 While it runs the composer is a read-only preview of the pending words that
 grows over several lines, with no Send: Clear drops the pending words and keeps
 listening, Stop (the pressed microphone) ends the session and puts the unsent
@@ -328,7 +340,10 @@ gateway retires its speech stream and opens a new one). With `gap=fill` or
 `gap=retire` it sends neither, and asks the gateway on the upgrade URL for
 `reply_stream=fill` (it fills the gap between `speaking` and `quiet` with zeros)
 or `reply_stream=retire` (it retires the stream for the reply); only a dev
-gateway started with `--handsfree-reply-stream ask` takes the field. Any other
+gateway started with `--handsfree-reply-stream ask` takes the field. A gateway built
+before the field (figaro-forms before 6387aee) ignores it and does not echo it:
+the session then runs with no gap handling, and a microphone released for more
+than the gateway's 10 s idle ends it. Any other
 gateway refuses it before `ready` with an error `bad-request` whose text names
 `reply_stream`, then close 1008; only that refusal makes the mode unavailable,
 once: the session reconnects without the field on the same microphone and runs
