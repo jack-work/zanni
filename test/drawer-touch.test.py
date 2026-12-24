@@ -3,7 +3,8 @@ Every row of test/fixtures/drawer-touch.json runs at the phone setups, or at
 the setups it names: a fresh page attended on the mock door, the page's home
 screen rules applied as an installed app applies them, the steps, then what
 the screen must show. Chromium carries the notch's safe areas; WebKit has none
-to emulate. A drag is a mouse on the knob, which WebKit's phone does not
+to emulate, and no audio device: a row with mic takes the kit's synthetic
+microphone there. A drag is a mouse on the knob, which WebKit's phone does not
 deliver, so drag rows name Chromium. Shots of each row's last screen go to the
 optional third argument's directory."""
 import json
@@ -15,7 +16,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, synthetic_mic, until
 
 bundle = os.path.abspath(sys.argv[1])
 FIXTURE = json.load(open(sys.argv[2]))
@@ -86,7 +87,7 @@ LOOK = """(spot) => {
 
 MICS = """() => {
   window.__mics = 0;
-  const m = navigator.mediaDevices;
+  const m = window.__devices = navigator.mediaDevices;
   if (!m || !m.getUserMedia) return;
   const ask = m.getUserMedia.bind(m);
   m.getUserMedia = (c) => { window.__mics++; return ask(c); };
@@ -240,6 +241,7 @@ def run(p, setup, door):
         ctx = browser.new_context(**opts)
         ctx.set_default_timeout(HANG_MS)
         ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
+        rig = "?" + synthetic_mic(ctx, setup["audio"]) if row.get("mic") and "audio" in setup else ""
         ctx.add_init_script("(%s)()" % MICS)
         used = row.get("used", [])
         ctx.add_init_script("localStorage.setItem('fw.pit.used', %s)" % json.dumps(json.dumps({a: len(used) - i for i, a in enumerate(used)})))
@@ -247,7 +249,7 @@ def run(p, setup, door):
         pg = ctx.new_page()
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        pg.goto(door.url + "#/gluck/" + MAIN)
+        pg.goto(door.url + rig + "#/gluck/" + MAIN)
         until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
         pg.wait_for_selector(".zr-pit .zr-pit-head .zr-input")
         pg.evaluate(LIFT)

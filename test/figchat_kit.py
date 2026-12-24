@@ -3,6 +3,7 @@ import os
 import struct
 import subprocess
 import time
+import urllib.parse
 import urllib.request
 import zlib
 
@@ -576,6 +577,14 @@ def end_row(pages, pg, audio=0):
         return pages.retire(pg, audio=audio)
     finally:
         print("     retired %s %s" % (pg.context.browser.browser_type.name, time.strftime("%H:%M:%S")), flush=True)
+
+
+def synthetic_mic(ctx, audio, mic=None):
+    """Gives a context's pages the microphone of test/handsfree-capture-rig.js, and with audio "fake" its audio engine:
+    headless WebKit cannot start an audio device. Returns the query the page must be opened with; mic follows the rig's plan."""
+    with open(os.path.join(root, "test", "handsfree-capture-rig.js")) as f:
+        ctx.add_init_script(f.read())
+    return "rig=" + urllib.parse.quote(json.dumps({"audio": audio} if mic is None else {"audio": audio, "mic": mic}))
 
 
 def hands_usable(pg, ms=5000):
