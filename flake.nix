@@ -846,7 +846,7 @@
             timeout 300 python3 ${./test/webkit-core-limit.py} 2>&1 | tee -a $out
         '';
 
-        checks.quick = tier "quick" { inherit (everyCheck) unit web-unit fontpack-stylesheet example line-length; };
+        checks.quick = tier "quick" { inherit (everyCheck) unit web-unit fontpack-stylesheet example line-length zanni-react; };
         checks.release = tier "release" everyCheck;
 
         apps.inline = flake-utils.lib.mkApp {

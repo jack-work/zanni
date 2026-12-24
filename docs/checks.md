@@ -122,3 +122,12 @@ process tree, and fails if none is seen or if any shows a core limit other than
 soft 0, hard 0. It is part of `checks.release` (every check but `quick` and
 `release` is), so it runs once per release run. It is not a requirement on
 every launch.
+
+## The export lists
+
+`assets/manifest.json` lists the names that zanni-react and zanni-react/jotai
+export. Only the build of zanni-react compares the lists with the built bundles,
+and it fails on one name too few. `checks.quick` builds it for that reason: an
+export added without its name in the list shows there in a minute, and not in the
+middle of a release check. `bin/zanni-react-exports BUNDLE --write` brings the
+lists up to date.
