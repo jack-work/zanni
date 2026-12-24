@@ -1,5 +1,5 @@
 {
-  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every setup. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the tile of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), back (a tap on a view's Back, 60 px from its left end so that a tile and no gap lies under it in the list, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), press (a key), wait (ms), look (what must be true at that moment: tiles, the tiles in order; voice and hands, whether each tile is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set used, the rows used before, last one first, and gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
+  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every phone setup, or at the setups it names. mic marks a row that starts a session: at a setup with audio it gets the synthetic microphone with that engine (test/handsfree-capture-rig.js), since headless WebKit has no audio device of its own; every other row keeps the page as it is. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the tile of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), back (a tap on a view's Back, 60 px from its left end so that a tile and no gap lies under it in the list, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), press (a key), wait (ms), look (what must be true at that moment: tiles, the tiles in order; voice and hands, whether each tile is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set used, the rows used before, last one first, and gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
   "setups": [
     {
       "name": "chromium phone",
@@ -29,6 +29,7 @@
       "name": "webkit phone",
       "engine": "webkit",
       "device": "iPhone 15",
+      "audio": "fake",
       "viewport": [
         390,
         844
@@ -588,8 +589,10 @@
     },
     {
       "name": "a session started from the drawer moves no tile, and a second tap in the same spot stops it",
+      "mic": true,
       "setups": [
         "chromium phone",
+        "webkit phone",
         "chromium desktop"
       ],
       "used": [
@@ -661,8 +664,10 @@
     },
     {
       "name": "at full height, where the list has room to spare: a session starts and stops in one spot",
+      "mic": true,
       "setups": [
         "chromium phone",
+        "webkit phone",
         "chromium desktop"
       ],
       "used": [
@@ -723,8 +728,10 @@
     },
     {
       "name": "a drawer opened on a running session: its tile stops it and is still under the finger",
+      "mic": true,
       "setups": [
-        "chromium phone"
+        "chromium phone",
+        "webkit phone"
       ],
       "used": [
         "recent"
@@ -823,8 +830,10 @@
     },
     {
       "name": "no row moves when a session starts, nor when it stops with the list scrolled to its end",
+      "mic": true,
       "setups": [
         "chromium phone",
+        "webkit phone",
         "chromium desktop"
       ],
       "steps": [
@@ -870,8 +879,10 @@
     },
     {
       "name": "guard: a tap on a tile the words cover opens nothing and leaves the session running",
+      "mic": true,
       "setups": [
-        "chromium phone"
+        "chromium phone",
+        "webkit phone"
       ],
       "used": [
         "recent"
@@ -919,8 +930,10 @@
     },
     {
       "name": "while the drawer closes, the composer's Stop is on top",
+      "mic": true,
       "setups": [
         "chromium phone",
+        "webkit phone",
         "chromium desktop"
       ],
       "used": [

@@ -10,14 +10,13 @@ import statistics
 import subprocess
 import sys
 import time
-import urllib.parse
 import urllib.request
 
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import MAIN, Door, LeakError, close_declaring, draft, hands_usable, prove_leak_check, reusing, settle, until
+from figchat_kit import MAIN, Door, LeakError, close_declaring, draft, hands_usable, prove_leak_check, reusing, settle, synthetic_mic, until
 
 here = os.path.dirname(os.path.abspath(__file__))
 bundle = os.path.abspath(sys.argv[1])
@@ -26,7 +25,6 @@ only = os.environ.get("ROWS")
 only_setup = os.environ.get("SETUPS")
 only_mode = os.environ.get("MODES")
 reps_cap = int(os.environ.get("REPS", "0"))
-RIG = open(os.path.join(here, "handsfree-capture-rig.js")).read()
 OUT = os.environ.get("OUT")
 CRASHES = os.environ.get("CRASHES")
 STEP_MS = 30000
@@ -302,9 +300,9 @@ with sync_playwright() as p:
             try:
                 def idle_fig():
                     ctx = browser.new_context(viewport={"width": 390, "height": 844})
-                    ctx.add_init_script(RIG)
+                    rig = synthetic_mic(ctx, setup["audio"])
                     pg = ctx.new_page()
-                    pg.goto(proof.url + "?rig=" + urllib.parse.quote(json.dumps({"audio": setup["audio"]})) + "#/gluck/" + MAIN)
+                    pg.goto(proof.url + "?" + rig + "#/gluck/" + MAIN)
                     until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", STEP_MS)
                     return pg
                 for line in prove_leak_check(pages, idle_fig, lambda line: print("     %s %s" % (launch, line), flush=True)):
@@ -343,14 +341,13 @@ with sync_playwright() as p:
                         script.update(row.get("script", {}))
                         script.update(row.get("script_by_mode", {}).get(mode, {}))
                         post(door, "/__handsfree", script)
-                        rig = {"audio": setup["audio"], "mic": row.get("mic", [{}])}
 
                         def page(viewport=None):
                             ctx = browser.new_context(viewport=viewport or {"width": 390, "height": 844})
                             ctxs.append(ctx)
-                            ctx.add_init_script(RIG)
+                            rig = synthetic_mic(ctx, setup["audio"], row.get("mic", [{}]))
                             pg = ctx.new_page()
-                            pg.goto(door.url + "?hf-capture=%s&hf-gap=%s&rig=%s#/gluck/%s" % (plan["capture"], plan["gap"], urllib.parse.quote(json.dumps(rig)), MAIN))
+                            pg.goto(door.url + "?hf-capture=%s&hf-gap=%s&%s#/gluck/%s" % (plan["capture"], plan["gap"], rig, MAIN))
                             until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", STEP_MS)
                             pg.wait_for_selector(".zr-composer .zr-input")
                             pg.wait_for_timeout(500)
