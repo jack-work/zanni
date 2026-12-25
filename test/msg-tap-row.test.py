@@ -48,13 +48,16 @@ ROW = "[data-probe], .fw-msg-acts, .fw-msg-act"
 SAMPLE = """([ms, on]) => {
   window.__rows = [];
   window.__sampled = false;
+  window.__longest = 0;
   const moving = %s;
+  const longest = () => Math.max(0, ...document.getAnimations().filter((a) => a.effect?.target?.matches(on)).map((a) => a.effect.getComputedTiming().endTime));
   const scroller = document.querySelector('[data-zr-scroll]');
   const top = (sel) => { const n = document.querySelector(sel); return n ? n.getBoundingClientRect().top : null; };
   const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
   let start = 0;
   const tick = () => {
     start ||= performance.now();
+    window.__longest = Math.max(window.__longest, longest());
     window.__rows.push({
       t: top('[data-probe=t]'), n: top('[data-probe=n]'), s: scroller.scrollTop,
       glyphs: [...document.querySelectorAll('.fw-msg-acts .fw-msg-glyph')].map(box),
@@ -102,7 +105,7 @@ def sampled(pg):
     """The frames of a tap, read when its animations are over: a page whose frames come late has not moved yet, however long the clock on the wall has run."""
     until(pg, "window.__sampled", HANG_MS)
     still(pg, 150, ROW)
-    return pg.evaluate("window.__rows")
+    return pg.evaluate("[window.__rows, window.__longest]")
 
 
 GAP = "(() => { const s = document.querySelector('[data-zr-scroll]'); return s.scrollHeight - s.scrollTop - s.clientHeight; })()"
@@ -227,12 +230,13 @@ def run(p, setup):
             pg.touchscreen.tap(x, y)
         else:
             pg.mouse.click(x, y)
-        frames = sampled(pg)
+        frames, longest = sampled(pg)
         opened = pg.evaluate(REST)
         check(opened["acts"] is not None, "%s: the actions open" % label)
         if opened["acts"] is None:
             close_row(pg, d, label)
             continue
+        check(0 < longest <= e["move_ms_max"], "%s: the row and its actions are there at most %d ms after their first frame, by their own durations (%s ms)" % (label, e["move_ms_max"], longest))
         row = opened["n"]["top"] - opened["t"]["bottom"] if info["hasNext"] else None
         if info["hasNext"]:
             gained = row - (before["n"]["top"] - before["t"]["bottom"])
@@ -257,9 +261,10 @@ def run(p, setup):
             pg.touchscreen.tap(x, y)
         else:
             pg.mouse.click(x, y)
-        frames = sampled(pg)
+        frames, longest = sampled(pg)
         closed = pg.evaluate(REST)
         check(closed["acts"] is None, "%s: a second tap closes them" % label)
+        check(longest <= e["move_ms_max"], "%s: and the row is gone at most %d ms after its first frame (%s ms)" % (label, e["move_ms_max"], longest))
         for key, what, way in (("n", "the next message", -1 if target["scroll_still"] else 0), ("t", "the tapped message", 0)):
             ok, bad = monotone([f[key] for f in frames], way)
             check(ok, "%s: %s keeps one direction on close (%d reversals)" % (label, what, bad))
