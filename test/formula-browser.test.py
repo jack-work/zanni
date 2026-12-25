@@ -1,3 +1,4 @@
+import atexit
 import base64
 import functools
 import hashlib
@@ -10,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from figchat_kit import reusing  # noqa: E402
+from figchat_kit import Door, reusing, settle  # noqa: E402
 
 site = os.path.realpath(sys.argv[1])
 fixture = json.loads(Path(sys.argv[2]).read_text())
@@ -30,11 +31,6 @@ library_policy = policy.replace("script-src 'self'", f"script-src 'self' 'sha256
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
-
-    def translate_path(self, value):
-        if value.startswith('/assets/'):
-            value = value[len('/assets'):]
-        return super().translate_path(value)
 
     def do_GET(self):
         path = self.path.split('?')[0]
@@ -83,11 +79,26 @@ def library_script():
 
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=site))
 threading.Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?formula-demo=1'
+door = Door(site, 12)
+atexit.register(door.stop)
+url = door.url + '?formula-demo=1'
 expected = sum(row['math'] for row in fixture)
 boxed = sum(row['source'].count('\\boxed') for row in fixture if row['math'])
 results = []
 assert 'math-katex' not in Path(site, 'index.html').read_text(), 'the first page does not preload the math chunk'
+
+
+def rests(page):
+    """The page comes to rest and stays there: with no gateway fig dials again and again, and its row ends clean only when read between two dials."""
+    if page.evaluate('!window.__leakNow'):
+        return
+    settle(page)
+    seen = []
+    for _ in range(20):
+        live = page.evaluate('window.__leakNow()')
+        seen.append(live['timeouts'] + live['intervals'] + live['frames'])
+        page.wait_for_timeout(50)
+    assert not any(seen), ('the page does not stay at rest, live timers and frames per sample', seen, page.evaluate('window.__leakSites()'))
 
 
 def library_check(browser, engine):
@@ -162,6 +173,7 @@ with sync_playwright() as p:
                     out.mkdir(parents=True, exist_ok=True)
                     page.screenshot(path=str(out / f'{engine}-{width}-{scheme}.png'), full_page=True)
                 results.append({'engine': engine, 'width': width, 'scheme': scheme, 'math': got['math']})
+                rests(page)
                 page.close()
         if library:
             results.append(library_check(browser, engine))
