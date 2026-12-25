@@ -6,7 +6,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, draft, reusing, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, MOVING, draft, reusing, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-row.json")))
@@ -43,10 +43,12 @@ PICK = """(pick) => {
   return { hasNext: !!next };
 }"""
 
-SAMPLE = """(ms) => {
+ROW = "[data-probe], .fw-msg-acts, .fw-msg-act"
+
+SAMPLE = """([ms, on]) => {
   window.__rows = [];
   window.__sampled = false;
-  const moving = () => document.getAnimations().some((a) => a.playState !== 'finished' && a.effect?.target?.matches('[data-probe], .fw-msg-acts, .fw-msg-act'));
+  const moving = %s;
   const scroller = document.querySelector('[data-zr-scroll]');
   const top = (sel) => { const n = document.querySelector(sel); return n ? n.getBoundingClientRect().top : null; };
   const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
@@ -57,11 +59,11 @@ SAMPLE = """(ms) => {
       t: top('[data-probe=t]'), n: top('[data-probe=n]'), s: scroller.scrollTop,
       glyphs: [...document.querySelectorAll('.fw-msg-acts .fw-msg-glyph')].map(box),
     });
-    if (performance.now() - start < ms || moving()) requestAnimationFrame(tick);
+    if (performance.now() - start < ms || moving(on).length) requestAnimationFrame(tick);
     else window.__sampled = true;
   };
   requestAnimationFrame(tick);
-}"""
+}""" % MOVING
 
 REST = """() => {
   const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
@@ -99,11 +101,13 @@ def monotone(series, direction):
 def sampled(pg):
     """The frames of a tap, read when its animations are over: a page whose frames come late has not moved yet, however long the clock on the wall has run."""
     until(pg, "window.__sampled", HANG_MS)
-    pg.wait_for_timeout(150)
+    still(pg, 150, ROW)
     return pg.evaluate("window.__rows")
 
 
 GAP = "(() => { const s = document.querySelector('[data-zr-scroll]'); return s.scrollHeight - s.scrollTop - s.clientHeight; })()"
+SENT = "[data-sent], .fw-msg-acts, .fw-msg-act"
+BELOW = "(() => { const s = document.querySelector('[data-zr-scroll]'), m = document.querySelector('.nodi-said[data-sent]'); return s.scrollHeight - s.scrollTop - m.getBoundingClientRect().bottom > s.clientHeight + 60; })()"
 TOP = "document.querySelector('[data-zr-scroll]').scrollTop"
 
 
@@ -132,26 +136,26 @@ def streaming(pg, d, name, kind, touch):
         pg.wait_for_timeout(200)
         pg.evaluate("document.querySelector('.nodi-said[data-sent]').focus({ preventScroll: true })")
         pg.keyboard.press("Enter")
-        pg.wait_for_timeout(150)
+        still(pg, 150, SENT)
         check(pg.locator(".fw-msg-acts .fw-msg-act").count() > 0, "%s: the actions open on his message while the reply streams" % label)
         until(pg, "(() => { const m = document.querySelector('.nodi-said[data-sent]').getBoundingClientRect(); return m.bottom < document.querySelector('.fw-status').getBoundingClientRect().bottom + 40; })()", 30000)
         until(pg, sealed, 30000)
-        pg.wait_for_timeout(300)
+        still(pg, 300, SENT)
         gap = pg.evaluate(GAP)
         check(gap <= sx["end_px"], "%s: the transcript still follows the bottom with the actions open (%.1f px from the end)" % (label, gap))
         pg.keyboard.press("Escape")
-        pg.wait_for_timeout(400)
+        still(pg, 400, SENT)
         gap = pg.evaluate(GAP)
         check(pg.locator(".fw-msg-acts").count() == 0 and gap <= sx["end_px"], "%s: and after closing them (%.1f px from the end)" % (label, gap))
         return
-    pg.wait_for_timeout(1200)
+    until(pg, BELOW, 30000)
     pg.evaluate("""() => {
       const s = document.querySelector('[data-zr-scroll]');
       const m = document.querySelector('.nodi-said[data-sent]');
       const floor = document.querySelector('.zr-pit').getBoundingClientRect().top;
       s.scrollTop += m.getBoundingClientRect().bottom - (floor - 12);
     }""")
-    pg.wait_for_timeout(150)
+    still(pg, 150, SENT)
     if pg.evaluate(GAP) <= 60:
         check(False, "%s: setup: the reader is away from the end before the tap" % label)
         return
@@ -159,17 +163,17 @@ def streaming(pg, d, name, kind, touch):
     if kind == "cancel":
         pg.wait_for_timeout(sx["cancel_ms"])
     else:
-        pg.wait_for_timeout(600)
+        still(pg, 600, SENT)
     before = pg.evaluate(TOP)
     if touch:
         pg.evaluate("(px) => { const s = document.querySelector('[data-zr-scroll]'); s.dispatchEvent(new TouchEvent('touchstart', { bubbles: true })); s.scrollTop -= px; }", sx["wheel_px"])
     else:
         pg.mouse.move(200, 300)
         pg.mouse.wheel(0, -sx["wheel_px"])
-    pg.wait_for_timeout(250)
+    still(pg, 250, SENT)
     after = pg.evaluate(TOP)
     until(pg, sealed, 30000)
-    pg.wait_for_timeout(300)
+    still(pg, 300, SENT)
     end = pg.evaluate(TOP)
     check(after < before - sx["wheel_px"] / 2, "%s: the reader's scroll is taken (%.1f -> %.1f)" % (label, before, after))
     check(abs(end - after) <= sx["hold_px"], "%s: the view never moves again while the reply streams (%.1f -> %.1f)" % (label, after, end))
@@ -213,12 +217,12 @@ def run(p, setup):
         pg, d = open_row()
         pg.evaluate("document.fonts.ready.then(() => null)")
         info = pg.evaluate(PICK, target["pick"])
-        pg.wait_for_timeout(300)
+        still(pg, 300, ROW)
         before = pg.evaluate(REST)
         point = pg.locator("[data-probe=t]")
         box = point.bounding_box()
         x, y = box["x"] + min(24, box["width"] / 2), box["y"] + min(14, box["height"] / 2)
-        pg.evaluate(SAMPLE, e["sample_ms"])
+        pg.evaluate(SAMPLE, [e["sample_ms"], ROW])
         if touch:
             pg.touchscreen.tap(x, y)
         else:
@@ -246,9 +250,9 @@ def run(p, setup):
             check(abs(opened["t"]["top"] - before["t"]["top"]) <= e["settle_px"], "%s: the tapped message stays put on open" % label)
         if shots:
             pg.screenshot(path=os.path.join(shots, "%s-%s-open.png" % (name.replace(" ", "-"), target["pick"])))
-        pg.wait_for_timeout(450)
+        still(pg, 450, ROW)
         settled = pg.evaluate(REST)
-        pg.evaluate(SAMPLE, e["sample_ms"])
+        pg.evaluate(SAMPLE, [e["sample_ms"], ROW])
         if touch:
             pg.touchscreen.tap(x, y)
         else:

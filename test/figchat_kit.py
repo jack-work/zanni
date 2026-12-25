@@ -161,6 +161,29 @@ DRAFT = """(t) => {
 }"""
 
 
+MOVING = """(on) => document.getAnimations().filter((a) => a.playState !== 'finished' && a.effect?.getComputedTiming().endTime !== Infinity && (!on || a.effect.target?.matches(on)))"""
+
+STILL = """([ms, on]) => {
+  const moving = %s;
+  const still = window.__still = { over: false };
+  let first = 0, calm = 0;
+  const tick = () => {
+    first ||= performance.now();
+    calm = performance.now() - first >= ms && !moving(on).length ? calm + 1 : 0;
+    if (calm < 2) requestAnimationFrame(tick);
+    else still.over = true;
+  };
+  requestAnimationFrame(tick);
+}""" % MOVING
+
+
+def still(pg, ms=0, on=None):
+    """Waits until the page has drawn for ms and no animation that ends (of the elements on, or any) is left. The time counts from the first frame:
+    a page whose frames come late has not moved yet, however long the clock on the wall has run."""
+    pg.evaluate(STILL, [ms, on])
+    until(pg, "window.__still.over", HANG_MS)
+
+
 def draft(pg, text):
     box = pg.locator(".zr-input")
     if box.is_visible():
