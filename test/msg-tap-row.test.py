@@ -45,16 +45,20 @@ PICK = """(pick) => {
 
 SAMPLE = """(ms) => {
   window.__rows = [];
+  window.__sampled = false;
+  const moving = () => document.getAnimations().some((a) => a.playState !== 'finished' && a.effect?.target?.matches('[data-probe], .fw-msg-acts, .fw-msg-act'));
   const scroller = document.querySelector('[data-zr-scroll]');
   const top = (sel) => { const n = document.querySelector(sel); return n ? n.getBoundingClientRect().top : null; };
   const box = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
-  const start = performance.now();
+  let start = 0;
   const tick = () => {
+    start ||= performance.now();
     window.__rows.push({
       t: top('[data-probe=t]'), n: top('[data-probe=n]'), s: scroller.scrollTop,
       glyphs: [...document.querySelectorAll('.fw-msg-acts .fw-msg-glyph')].map(box),
     });
-    if (performance.now() - start < ms) requestAnimationFrame(tick);
+    if (performance.now() - start < ms || moving()) requestAnimationFrame(tick);
+    else window.__sampled = true;
   };
   requestAnimationFrame(tick);
 }"""
@@ -90,6 +94,13 @@ def monotone(series, direction):
         downs = any(b < a - tol for a, b in zip(vals, vals[1:]))
         bad = [(0, 0)] if ups and downs else []
     return not bad, len(bad)
+
+
+def sampled(pg):
+    """The frames of a tap, read when its animations are over: a page whose frames come late has not moved yet, however long the clock on the wall has run."""
+    until(pg, "window.__sampled", HANG_MS)
+    pg.wait_for_timeout(150)
+    return pg.evaluate("window.__rows")
 
 
 GAP = "(() => { const s = document.querySelector('[data-zr-scroll]'); return s.scrollHeight - s.scrollTop - s.clientHeight; })()"
@@ -212,8 +223,7 @@ def run(p, setup):
             pg.touchscreen.tap(x, y)
         else:
             pg.mouse.click(x, y)
-        pg.wait_for_timeout(e["sample_ms"] + 150)
-        frames = pg.evaluate("window.__rows")
+        frames = sampled(pg)
         opened = pg.evaluate(REST)
         check(opened["acts"] is not None, "%s: the actions open" % label)
         if opened["acts"] is None:
@@ -243,8 +253,7 @@ def run(p, setup):
             pg.touchscreen.tap(x, y)
         else:
             pg.mouse.click(x, y)
-        pg.wait_for_timeout(e["sample_ms"] + 150)
-        frames = pg.evaluate("window.__rows")
+        frames = sampled(pg)
         closed = pg.evaluate(REST)
         check(closed["acts"] is None, "%s: a second tap closes them" % label)
         for key, what, way in (("n", "the next message", -1 if target["scroll_still"] else 0), ("t", "the tapped message", 0)):
