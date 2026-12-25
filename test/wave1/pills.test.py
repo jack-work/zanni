@@ -12,7 +12,7 @@ import os
 import tempfile
 
 from kit import Door, Report, bundle_arg, until
-from figchat_kit import reusing
+from figchat_kit import reusing, still
 
 from playwright.sync_api import sync_playwright
 
@@ -73,12 +73,12 @@ def main():
                     rep.check(pill.count() == 1, "%s: the command pill is rendered" % name)
                     rep.check(pill.is_enabled(), "%s: the command pill is enabled (a rendered pill must act)" % name)
                     press(".zr-command")
-                    pg.wait_for_timeout(200)
+                    still(pg, 200)
                     rep.check(pg.locator(".zr-composer[data-mode='command']").count() == 1, "%s: the command pill puts the composer in command mode (data-mode=command)" % name)
                     rep.check(pill.get_attribute("aria-pressed") == "true", "%s: the command pill reads pressed in command mode" % name)
                     rep.check(pg.evaluate("document.activeElement && document.activeElement.classList.contains('zr-input')"), "%s: command mode focuses the input" % name)
                     press(".zr-command")
-                    pg.wait_for_timeout(200)
+                    still(pg, 200)
                     rep.check(pg.locator(".zr-composer[data-mode='command']").count() == 0, "%s: a second press leaves command mode" % name)
                     rep.check(pill.get_attribute("aria-pressed") == "false", "%s: the command pill reads unpressed after the second press" % name)
 

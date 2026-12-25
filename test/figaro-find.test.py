@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, admit_shots, reusing, shot, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, admit_shots, reusing, shot, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "figaro-find-touch.json")))
@@ -58,15 +58,14 @@ def run(p, setup):
     until(pg, SNAP + " === 'half'")
     field = pg.locator(".fw-pit .fw-find-input")
     check(field.count() == 1 and field.is_visible(), "%s: the drawer opens with a visible find field, no shortcut needed" % name)
-    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
-    pg.wait_for_timeout(300)
+    still(pg, 300)
     box = pg.evaluate(BOX, ".fw-pit .fw-find-input")[0]
     check(box["h"] >= e["minTarget"], "%s: the find field is at least %d px tall (%s)" % (name, e["minTarget"], box))
     check(box["top"] >= 0 and box["bottom"] <= h, "%s: at half the field is on screen without scrolling (%s, screen %d)" % (name, box, h))
     field.tap()
     until(pg, SNAP + " === '%s'" % e["snapOnFocus"])
     check(True, "%s: tapping the field opens the drawer %s" % (name, e["snapOnFocus"]))
-    pg.wait_for_timeout(400)
+    still(pg, 400)
     box = pg.evaluate(BOX, ".fw-pit .fw-find-input")[0]
     view = pg.evaluate(VIEW)
     check(box["top"] >= view["top"] and box["bottom"] <= view["bottom"], "%s: with the keyboard up the field stays above it (field %s, visible %s)" % (name, box, view))

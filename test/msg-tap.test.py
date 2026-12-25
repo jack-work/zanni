@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, SHOT_SHEET, Door, admit_shots, reusing, shot, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, SHOT_SHEET, Door, admit_shots, reusing, shot, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-browser.json")))
@@ -95,7 +95,7 @@ def run(p, setup):
     check(0 < size <= e["glyph_max_px"], "%s: the glyph is small, at most %d px (%s)" % (name, e["glyph_max_px"], size))
     contrast = pg.evaluate(LUM, ".fw-msg-acts .fw-msg-act")
     check(e["contrast_min"] <= contrast <= e["contrast_max"], "%s: the glyph is quiet but legible, contrast %.2f in %.1f..%.1f" % (name, contrast, e["contrast_min"], e["contrast_max"]))
-    pg.wait_for_timeout(300)
+    still(pg, 300)
     hits = pg.evaluate(HIT)
     check(hits and all(hits), "%s: nothing covers the actions on the last reply, the drawer included (%s)" % (name, hits))
     rule = pg.evaluate(RULE, "[data-msg-open]")
@@ -117,7 +117,7 @@ def run(p, setup):
     check(len(copied) == 1 and len(copied[0]) > 0 and "<" not in copied[0], "%s: copy writes the reply's text to the clipboard (%r)" % (name, (copied[0][:40] if copied else None)))
     pg.wait_for_timeout(600)
     tap(reply)
-    pg.wait_for_timeout(250)
+    still(pg, 250)
     check(pg.evaluate(ACTS) == [], "%s: a second tap on the same reply closes it" % name)
     said = pg.locator(".nodi-said .nodi-said-text").last
     said.scroll_into_view_if_needed()
@@ -140,7 +140,7 @@ def run(p, setup):
         tap(said)
         until(pg, "document.querySelectorAll('.fw-msg-acts .fw-msg-act').length > 0")
     tap(pg.locator(".fw-status-handle"))
-    pg.wait_for_timeout(250)
+    still(pg, 250)
     check(pg.evaluate(ACTS) == [], "%s: a tap elsewhere closes it" % name)
     admit_shots(pg, [text for text, _ in console])
     errors += [text + " at " + url for text, url in console if text != SHOT_SHEET and url not in missing_cache]
