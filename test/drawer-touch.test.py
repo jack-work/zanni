@@ -16,7 +16,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, synthetic_mic, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, still, synthetic_mic, until
 
 bundle = os.path.abspath(sys.argv[1])
 FIXTURE = json.load(open(sys.argv[2]))
@@ -98,9 +98,10 @@ ROOM = """() => { const b = document.querySelector('.zr-pit-body').getBoundingCl
 CLOSING = """async (sel) => {
   document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   const seen = [];
-  const from = performance.now();
-  while (performance.now() - from < 700) {
+  let from = 0;
+  while (seen.length < 6 || performance.now() - from < 700) {
     await new Promise(requestAnimationFrame);
+    from ||= performance.now();
     const e = document.querySelector(sel), r = e.getBoundingClientRect();
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     seen.push(!!at && (at === e || e.contains(at)) ? 'ok' : at ? String(at.className || at.tagName) : 'nothing');
@@ -121,8 +122,7 @@ def check(cond, what):
 
 
 def settle(pg):
-    pg.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
-    pg.wait_for_timeout(300)
+    still(pg, 300)
 
 
 class Finger:
@@ -197,7 +197,7 @@ def step(pg, finger, setup, s, name):
         finger.tap(centre(pg, "document.querySelector('.zr-composer [aria-label=\"Stop hands-free\"]')"))
     elif "closing" in s:
         got = pg.evaluate(CLOSING, '.zr-composer [aria-label="%s"]' % s["closing"])
-        check(got["frames"] > 5 and not got["open"] and not got["wrong"], "%s: the composer's %s is on top in every frame of the close (%s)" % (name, s["closing"], got))
+        check(not got["open"] and not got["wrong"], "%s: the composer's %s is on top in every frame of the close (%s)" % (name, s["closing"], got))
     elif "say" in s:
         req = urllib.request.Request(finger.door.base + "/__handsfree/emit", data=json.dumps({"type": "partial", "msg": 1, "text": s["say"]}).encode(), method="POST")
         urllib.request.urlopen(req).read()
