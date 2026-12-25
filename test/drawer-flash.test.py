@@ -6,7 +6,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, Door, admit_shots, reusing, shot, until
+from figchat_kit import HANG_MS, MAIN, Door, admit_shots, reusing, shot, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("DRAWER_FLASH_SHOTS", "")
@@ -130,8 +130,7 @@ def steady(pg):
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     until(pg, "document.querySelectorAll('.nodi-turn').length > 3 && document.querySelector('[data-zr-scroll]').scrollTop > 0")
     pg.wait_for_selector(".zr-pit .zr-pit-head .zr-input")
-    pg.wait_for_timeout(500)
-    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+    still(pg, 500)
 
 
 def grab(pg):
@@ -151,8 +150,7 @@ def pointer(pg, kind, x, y):
 
 
 def settle(pg):
-    pg.wait_for_timeout(120)
-    pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+    still(pg, 120)
     until(pg, "!document.querySelector('.zr-pit').hasAttribute('data-dragging')")
 
 
