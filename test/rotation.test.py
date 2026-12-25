@@ -7,7 +7,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, prove_leak_check, prove_shot_admission, sample_idle_frames, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, prove_leak_check, prove_shot_admission, sample_idle_frames, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -224,8 +224,7 @@ with sync_playwright() as p:
             elif release == "late":
                 pg.wait_for_timeout(fx["late_ms"] - fx["soon_ms"])
                 let_go(model)
-            pg.wait_for_timeout(fx["settle_ms"])
-            pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+            still(pg, fx["settle_ms"])
 
         def act(step):
             if step["do"] == "refocus":
@@ -234,16 +233,16 @@ with sync_playwright() as p:
                     pg.keyboard.type(step["type"])
                     state["typed"].append(step["type"])
                 state.update(focus=True, typing=False, pressed=None)
-                pg.wait_for_timeout(step.get("hold_ms", fx["settle_ms"]))
+                still(pg, step.get("hold_ms", fx["settle_ms"]))
             elif step["do"] == "recover":
                 pg.evaluate("window.__kb.release()")
                 pg.evaluate("(kb) => window.__kb.open(kb)", fx["kb"][state["at"]])
                 state.update(focus=True, typing=True)
-                pg.wait_for_timeout(fx["settle_ms"])
+                still(pg, fx["settle_ms"])
             elif step["do"] == "press":
                 pg.locator(step["target"]).first.focus()
                 state.update(focus=False, typing=False, pressed=step["target"])
-                pg.wait_for_timeout(fx["settle_ms"])
+                still(pg, fx["settle_ms"])
             else:
                 raise AssertionError("unknown step %s" % step)
 
@@ -260,7 +259,7 @@ with sync_playwright() as p:
                 red.append((at, why))
 
         insets("portrait")
-        pg.wait_for_timeout(300)
+        still(pg, 300)
         pg.evaluate(DRAFT, fx["draft"])
         if state["typing"]:
             pg.evaluate("(kb) => window.__kb.follow(kb)", fx["kb"]["portrait"])
@@ -271,10 +270,10 @@ with sync_playwright() as p:
             if row.get("press_first"):
                 pg.locator(row["press_first"]).first.focus()
                 state["pressed"] = row["press_first"]
-            pg.wait_for_timeout(300)
+            still(pg, 300)
         if row.get("first"):
             state.update(typing=False, focus=False)
-            pg.wait_for_timeout(fx["settle_ms"])
+            still(pg, fx["settle_ms"])
         if row.get("pinch"):
             pg.evaluate("(s) => window.__kb.pinch(s)", row["pinch"])
         print("row  %s %s %s" % (time.strftime("%H:%M:%S"), row["engine"], row["name"]))
@@ -293,7 +292,7 @@ with sync_playwright() as p:
                 check(step["to"] + (" again" if i else ""))
         if row.get("pinch"):
             pg.evaluate("window.__kb.pinch(1)")
-            pg.wait_for_timeout(fx["settle_ms"])
+            still(pg, fx["settle_ms"])
             check("unpinched")
         if errors:
             red.append(("page", errors))
