@@ -35,6 +35,7 @@ interface Made {
   socket: SocketLike | null;
   held: ArrayBuffer[];
   audioId: string;
+  readonly tap: number;
 }
 
 type Source = "none" | "live" | "stored";
@@ -49,6 +50,8 @@ export class Reader {
   private made = new Map<number, Made>();
   private source: Source = "none";
   private resumeAt = 0;
+  private tap = 0;
+  private renewed = false;
   private sound: LiveSound | null = null;
   private readonly stored: StoredSound;
   private readonly listeners = new Set<() => void>();
@@ -56,10 +59,14 @@ export class Reader {
   constructor(private readonly deps: ReaderDeps) {
     this.stored = deps.stored({
       ended: () => {
-        if (this.source === "stored") this.next();
+        if (this.source !== "stored") return;
+        this.renewed = false;
+        this.next();
       },
       failed: () => {
-        if (this.source === "stored") this.halt(UNPLAYED, true);
+        if (this.source !== "stored") return;
+        if (this.renewed) this.halt(UNPLAYED, true);
+        else this.renew();
       },
     });
   }
@@ -81,6 +88,8 @@ export class Reader {
   play(part = this.current.part): void {
     if (part < 0 || part >= this.current.parts.length) return;
     const at = part === this.current.part && this.current.state === "idle" ? this.resumeAt : 0;
+    this.tap++;
+    this.renewed = false;
     this.deps.sounding(true);
     this.begin(part, at);
   }
@@ -117,6 +126,17 @@ export class Reader {
     this.set({ part, state: "waiting", note: "" });
     this.ask(part);
     this.sounded(at);
+  }
+
+  private renew(): void {
+    const { part } = this.current;
+    this.renewed = true;
+    this.silence();
+    for (const [n, made] of [...this.made]) {
+      if (n === part || made.tap !== this.tap) this.made.delete(n);
+    }
+    this.set({ state: "waiting", note: "" });
+    this.ask(part);
   }
 
   private sounded(at = 0): void {
@@ -214,7 +234,7 @@ export class Reader {
     if (this.made.has(part)) return;
     const text = this.current.parts[part]!.trim();
     const socket = this.deps.open(this.current.voice);
-    const made: Made = { socket, held: [], audioId: "" };
+    const made: Made = { socket, held: [], audioId: "", tap: this.tap };
     this.made.set(part, made);
     socket.binaryType = "arraybuffer";
     socket.onopen = () => {

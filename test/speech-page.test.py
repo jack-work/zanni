@@ -142,6 +142,7 @@ class Wire:
         self.voices = []
         self.posts = []
         self.clips = []
+        self.gone = set()
         answer = lambda body: lambda r: r.fulfill(json=body) if connected else r.fulfill(status=404, body="404 page not found")
         page.route(re.compile(r"/audio/speech/limits"), answer(fixture["limits"]))
         page.route(re.compile(r"/audio/speech/voices"), answer(fixture["voices"]))
@@ -151,7 +152,10 @@ class Wire:
 
     def clip(self, route):
         self.clips.append(urlsplit(route.request.url).path.rsplit("/", 1)[1])
-        route.fulfill(content_type="audio/wav", body=wav(8, 24000))
+        if self.clips[-1] in self.gone:
+            route.fulfill(status=404, body="no such clip")
+        else:
+            route.fulfill(content_type="audio/wav", body=wav(8, 24000))
 
     def post(self, route):
         self.posts.append(route.request.headers.get("content-type"))
@@ -357,6 +361,23 @@ def speak(page, wire, setup):
     fits(page)
 
 
+def speak_gone(page, wire, setup):
+    tap(page, "Speak")
+    eventually(page, "the voices", lambda: page.locator(".sp-pick select option").count() > 3)
+    page.locator(".sp-text").fill(TEXT)
+    wire.gone.add("202612-b")
+    tap(page, "Play")
+    eventually(page, "the first part asked", lambda: len(wire.voices) == 1 and wire.voices[0]["said"] == ["text", "end"])
+    wire.make(wire.voices[0], "202612-a")
+    eventually(page, "the second part asked", lambda: len(wire.voices) == 2 and wire.voices[1]["said"] == ["text", "end"])
+    wire.stored(wire.voices[1], "202612-b")
+    eventually(page, "the gone sound tried, its part and the third one asked", lambda: wire.clips == ["202612-b"] and len(wire.voices) == 4 and all(v["said"] == ["text", "end"] for v in wire.voices))
+    again = next(v for v in wire.voices[2:] if v["text"] == wire.voices[1]["text"])
+    wire.make(again, None)
+    eventually(page, "it reads on without a tap", lambda: page.evaluate(STATE)["part"] == 1 and page.evaluate(STATE)["note"] == "")
+    tap(page, "Stop")
+
+
 def own_host(page, wire, setup):
     """Playwright's socket mock takes a line before the browser asks its policy, so the other rows say nothing about connect-src: these two lines are real."""
     dial = """(url) => new Promise((done) => {
@@ -390,6 +411,7 @@ ROWS = [
     ("a lost connection", listen_lost, True, "speech"),
     ("an M4A goes whole", listen_m4a, True, "speech"),
     ("three parts, a jump, a speed, stop", speak, True, "speech="),
+    ("a stored sound that is gone", speak_gone, True, "speech"),
     ("fig without the word", fig_untouched, True, "x=1"),
     ("a WAV is read here and streamed", listen_wav, True, "speech"),
     ("a recording only the browser can decode", listen_decoded, True, "speech"),
@@ -397,6 +419,7 @@ ROWS = [
 if SITE:
     ROWS = [(name, row, connected, "") for name, row, connected, _ in ROWS if row is not fig_untouched]
     ROWS.append(("a line to its own host and none to another", own_host, True, ""))
+REAL_MEDIA = (listen_decoded, speak_gone)
 OTHER_LINES = (fig_untouched, own_host)
 ROW_SECONDS = 30
 
@@ -471,7 +494,7 @@ def run_row(browser, setup, name, row, connected, query):
 def rows_from(browser, setup, first, tell):
     for n in range(first, len(ROWS)):
         tell("begin %d" % n)
-        if ROWS[n][1] is listen_decoded and setup["audio"] == "fake":
+        if ROWS[n][1] in REAL_MEDIA and setup["audio"] == "fake":
             print("skip %s: %s: NOT SEEN, real media ends headless WebKit" % (setup["engine"], ROWS[n][0]), flush=True)
             green = True
         else:

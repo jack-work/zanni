@@ -25,7 +25,13 @@
     {"name": "a lost connection in the next part is not heard now", "steps": ["play", "sound 0", "stored 0", "drop 1"], "want": {"state": "reading", "part": 0, "heard": "live 0", "note": ""}},
     {"name": "and that part is asked again when its turn comes", "steps": ["play", "sound 0", "stored 0", "drop 1", "drained"], "want": {"state": "waiting", "part": 1, "asked": [0, 1, 1]}},
     {"name": "the day is used up", "steps": ["play", "refused 0"], "want": {"state": "idle", "note": "Today's limit is reached: 300,000 of 300,000 characters used. It starts again tomorrow."}},
-    {"name": "stored sound that does not play is made anew", "steps": ["play", "stored 0", "failed", "play"], "want": {"state": "waiting", "asked": [0, 1, 0], "open": [0]}},
+    {"name": "a stored sound that is gone is made anew without a tap", "steps": ["play", "stored 0", "failed"], "want": {"state": "waiting", "part": 0, "asked": [0, 1, 0], "open": [1, 0], "heard": "", "note": ""}},
+    {"name": "and is read on", "steps": ["play", "stored 0", "failed", "sound 0"], "want": {"state": "reading", "part": 0, "asked": [0, 1, 0], "heard": "live 0", "note": ""}},
+    {"name": "one that stays broken stops after one new try", "steps": ["play", "stored 0", "failed", "stored 0", "failed"], "want": {"state": "idle", "part": 0, "asked": [0, 1, 0], "open": [], "heard": "", "note": "The stored sound could not be played. Play tries this part again."}},
+    {"name": "and waits for a tap, which has a new try of its own", "steps": ["play", "stored 0", "failed", "stored 0", "failed", "play", "stored 0", "failed"], "want": {"state": "waiting", "part": 0, "asked": [0, 1, 0, 0, 1, 0]}},
+    {"name": "a store that plays nothing does not double every part", "steps": ["play", "sound 0", "stored 0", "stored 1", "drained", "failed", "sound 1", "stored 1", "stored 2", "drained", "failed"], "want": {"state": "idle", "part": 2, "asked": [0, 1, 2, 1], "open": [], "note": "The stored sound could not be played. Play tries this part again."}},
+    {"name": "a stored sound heard to its end gives the next one its new try", "steps": ["play", "stored 0", "stored 1", "failed", "stored 0", "ended", "failed"], "want": {"state": "waiting", "part": 1, "asked": [0, 1, 0, 2, 1]}},
+    {"name": "a text heard yesterday: the first gone sound forgets the others, and it reads on without a stop", "steps": ["play", "stored 0", "stored 1", "ended", "stored 2", "ended", "ended", "play", "failed", "sound 0", "stored 0", "sound 1", "drained"], "want": {"state": "reading", "part": 1, "asked": [0, 1, 2, 0, 1], "heard": "live 1", "note": ""}},
     {"name": "locked sound", "steps": ["locked", "play", "sound 0"], "want": {"state": "idle", "open": [], "note": "The sound is locked. Tap Play once more."}}
   ]
 }
