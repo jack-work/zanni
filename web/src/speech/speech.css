@@ -1,0 +1,150 @@
+html.sp-html:not([data-scheme]) { color-scheme: light dark; }
+
+.sp {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 44rem;
+  height: 100dvh;
+  margin-inline: auto;
+  padding: max(var(--z-space-4), env(safe-area-inset-top))
+    max(var(--z-space-5), env(safe-area-inset-right))
+    max(var(--z-space-4), env(safe-area-inset-bottom))
+    max(var(--z-space-5), env(safe-area-inset-left));
+  gap: var(--z-space-4);
+  color: var(--z-ink);
+  background: var(--z-ground);
+  font: 1.125rem / 1.5 "Source Serif 4", Georgia, serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.sp *, .sp *::before, .sp *::after { box-sizing: border-box; }
+.sp [hidden] { display: none; }
+.sp-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sp :is(button, select, textarea) {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--z-radius-2);
+}
+.sp button { touch-action: manipulation; cursor: pointer; }
+.sp :is(button, select, textarea):focus-visible {
+  outline: 2px solid var(--z-focus);
+  outline-offset: 2px;
+}
+.sp :is(button, select):disabled { opacity: 0.5; cursor: default; }
+
+.sp-sides {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--z-line);
+  border-radius: var(--z-radius-2);
+}
+.sp-sides button { flex: 1; min-height: 44px; border: 0; background: transparent; }
+.sp-sides button[aria-pressed="true"] { background: var(--z-accent); color: var(--z-on-accent); }
+
+.sp-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: var(--z-space-4); }
+.sp-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sp-text {
+  flex: 1;
+  width: 100%;
+  min-height: 6rem;
+  padding: var(--z-space-4);
+  border: 1px solid var(--z-line);
+  background: var(--z-ground-2);
+  resize: none;
+}
+.sp-text::placeholder, .sp-hint { color: var(--z-muted); opacity: 1; }
+.sp-text:focus-visible { outline-offset: -2px; }
+.sp button.sp-part {
+  display: block;
+  width: 100%;
+  padding: var(--z-space-3) var(--z-space-4);
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sp button.sp-part[aria-current] {
+  border-inline-start-color: var(--z-accent);
+  background: var(--z-ground-2);
+}
+.sp-words {
+  padding: var(--z-space-3) 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.sp-pale { color: var(--z-muted); }
+
+.sp-controls { display: flex; flex: none; flex-direction: column; gap: var(--z-space-4); }
+.sp-row { display: flex; align-items: stretch; gap: var(--z-space-4); }
+.sp-note { min-height: 1.5em; margin: 0; color: var(--z-muted); font-size: 1rem; }
+.sp-main, .sp-side {
+  flex: 1;
+  min-height: 52px;
+  padding: var(--z-space-3) var(--z-space-4);
+  border: 1px solid var(--z-line);
+  background: var(--z-ground-2);
+}
+.sp button.sp-main {
+  flex: 2;
+  border-color: var(--z-accent);
+  background: var(--z-accent);
+  color: var(--z-on-accent);
+}
+.sp-pick {
+  display: flex;
+  flex: 2;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 1rem;
+  color: var(--z-muted);
+}
+.sp-pick-speed { flex: 1; }
+.sp-pick select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: var(--z-space-4) 32px;
+  border: 1px solid var(--z-line);
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--z-ground-2);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--z-muted) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--z-muted) 50%);
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  color: var(--z-ink);
+  text-overflow: ellipsis;
+}
+.sp-meter { align-items: center; }
+.sp-time { flex: none; font-variant-numeric: tabular-nums; }
+.sp-level { flex: 1; height: 6px; overflow: hidden; border-radius: 3px; background: var(--z-rule); }
+.sp-level::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--z-accent);
+  transform: scaleX(var(--sp-level, 0));
+  transform-origin: left;
+}

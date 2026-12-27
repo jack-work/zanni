@@ -3,6 +3,7 @@
   "pairs": [["--z-accent", "--accent-ink"]],
   "rows": [
     {"name": "ordine under registro and tree", "css": "../assets/ordine/ordine.css", "themes": ["registro", "tree"], "optional": ["--z-card", "--z-radius-2"], "missing": []},
+    {"name": "the speech page", "css": "src/speech/speech.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
     {"name": "the family tree page", "css": "src/tree/tree.css", "themes": ["tree"], "optional": [], "missing": []},
     {"name": "stilo under every theme", "css": "../assets/stilo/stilo.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},
     {"name": "scriba under every theme", "css": "../assets/scriba/scriba.css", "themes": ["band", "figaro", "registro", "tree"], "optional": [], "missing": []},

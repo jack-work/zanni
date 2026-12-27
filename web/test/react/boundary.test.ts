@@ -34,4 +34,10 @@ describe("the package boundary", () => {
     const foreign = [...seen].flatMap(([file, names]) => names.map((n) => (n.startsWith(".") ? relative(assets, resolve(file, "..", n)) : n))).filter((n) => /^[^.]/.test(n));
     expect(foreign.sort()).toEqual(["figchat/pcm-worklet.js?url", "voce/voce.js"]);
   });
+
+  it("the speech page takes its parts from zanni-react/speech and knows no figaro", () => {
+    const page = resolve(src, "../../../web/src/speech");
+    const names = files(page).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bfrom "([^."][^"]*)"/g)].map((m) => m[1]!));
+    expect([...new Set(names)].sort()).toEqual(["react", "react-dom/client", "zanni-react/speech"]);
+  });
 });

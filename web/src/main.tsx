@@ -32,8 +32,11 @@ jotai.set(bootAtom, {
   landing: window.location.hash === "",
 });
 host.replaceChildren();
-if (new URLSearchParams(location.search).has("formula-demo")) {
+const query = new URLSearchParams(location.search);
+if (query.has("formula-demo")) {
   void import("./formula-demo").then(({ formulaDemo }) => formulaDemo(host));
+} else if (query.has("speech")) {
+  void import("./speech/main").then(({ speechPage }) => speechPage(host, sessionUrl));
 } else createRoot(host).render(
   <Provider store={jotai}>
     <App />
