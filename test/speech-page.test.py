@@ -10,6 +10,7 @@ import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 import wave
@@ -19,13 +20,15 @@ resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import Door, synthetic_mic, until
+from figchat_kit import Door, reusing, synthetic_mic, until
 
 here = os.path.dirname(os.path.abspath(__file__))
 bundle = os.path.abspath(sys.argv[1])
-fixture = json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "fixtures", "speech-page.json")))
+rows_file = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "fixtures", "speech-page.json")
+fixture = json.load(open(rows_file))
 SHOTS = os.environ.get("SHOTS")
 SAID = fixture["said"]
+HINT = "The words appear here while you talk."
 TEXT = "".join(t["of"] * t["times"] + t["end"] for t in fixture["text"])
 
 PROBE = """() => {
@@ -114,7 +117,7 @@ class Wire:
         route.fulfill(json={"text": SAID["last"], "duration_ms": 3000, "audio_id": "202612-0"})
 
     def socket(self, ws):
-        line = {"ws": ws, "url": urlsplit(ws.url), "query": parse_qs(urlsplit(ws.url).query), "sizes": [], "sound": 0, "text": "", "said": []}
+        line = {"open": True, "ws": ws, "url": urlsplit(ws.url), "query": parse_qs(urlsplit(ws.url).query), "sizes": [], "sound": 0, "text": "", "said": []}
         (self.voices if line["url"].path.endswith("/tts") else self.words).append(line)
 
         def hear(message):
@@ -126,7 +129,19 @@ class Wire:
             line["text"] += frame.get("text", "")
             line["said"].append(frame.get("type") or ("end" if frame.get("end") else "text"))
 
+        def end(code, reason):
+            line["open"] = False
+            ws.close(code=code or 1000)
+
         ws.on_message(hear)
+        ws.on_close(end)
+
+    def open_lines(self):
+        return [line["url"].path for line in self.words + self.voices if line["open"]]
+
+    def hang_up(self, line, code):
+        line["open"] = False
+        line["ws"].close(code=code)
 
     def tell(self, line, **frame):
         line["ws"].send(json.dumps(frame))
@@ -140,7 +155,7 @@ class Wire:
 
     def stored(self, line, audio_id):
         self.tell(line, audio_id=audio_id)
-        line["ws"].close(code=1000)
+        self.hang_up(line, 1000)
 
 
 def eventually(page, what, test, seconds=8):
@@ -177,6 +192,7 @@ def shoot(page, setup, name):
         page.emulate_media(color_scheme=scheme)
         page.wait_for_timeout(150)
         page.screenshot(path=os.path.join(SHOTS, "%s-%s-%s.png" % (setup["engine"], name, scheme)))
+    page.emulate_media(color_scheme="light")
 
 
 def fits(page):
@@ -233,7 +249,7 @@ def listen_lost(page, wire, setup):
     line = recording(page, wire)
     wire.tell(line, type="partial", text=SAID["pale"], offset_ms=0)
     eventually(page, "pale words", lambda: page.evaluate(STATE)["pale"])
-    line["ws"].close(code=1011)
+    wire.hang_up(line, 1011)
     eventually(page, "the loss is told", lambda: "connection was lost" in page.evaluate(STATE)["note"])
     assert page.evaluate(STATE)["words"] == SAID["pale"]
     closed(page, wire)
@@ -336,82 +352,121 @@ def clock():
     return time.strftime("%H:%M:%S", time.gmtime())
 
 
-def run_row(p, setup, name, row, connected, query):
+def nothing_left(page):
+    """The first thing a row checks: the page it loaded carries nothing of the row before it."""
+    s = page.evaluate(STATE)
+    left = {"microphone tracks": s["made"], "sound": s["element"], "audio session": s["session"] != "auto", "words": s.get("words") not in (None, HINT)}
+    assert not any(left.values()), ("left over from an earlier row", left)
+
+
+def run_row(browser, setup, name, row, connected, query):
+    """Whether the row is green."""
     print("row    %s %s %s" % (clock(), setup["engine"], name), flush=True)
-    browser = getattr(p, setup["engine"]).launch()
+    t0 = time.time()
     context = browser.new_context(viewport={"width": setup["width"], "height": setup["height"]}, has_touch=True, device_scale_factor=2)
     rig = synthetic_mic(context, setup["audio"])
     context.add_init_script("(%s)()" % PROBE)
     page = context.new_page()
-    errors = []
+    errors, crashed = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("crash", lambda _: errors.append("the page crashed"))
+    page.on("crash", lambda _: crashed.append(True))
     wire = Wire(page, connected)
-    t0 = time.time()
     try:
         page.goto(URL + "?" + query + "&" + rig)
         page.wait_for_selector(".fw" if row is fig_untouched else ".sp")
+        nothing_left(page)
         page.wait_for_timeout(200)
         row(page, wire, setup)
+        eventually(page, "every line closed", lambda: not wire.open_lines())
+        assert page.evaluate(STATE)["live"] == 0, "the row leaves a live microphone track"
         csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and x.startswith("style-src"))]
-        assert not errors and not csp, (errors, csp)
+        assert not errors and not csp and not crashed, (errors, csp, crashed)
+        print("ok   %s: %s (%.1f s)" % (setup["engine"], name, time.time() - t0), flush=True)
+        page.close()
+        if page.is_closed():
+            context.close()
+            print("     closed %s %s" % (setup["engine"], clock()), flush=True)
+        else:
+            page.unroute_all()
+        return True
     except Exception as e:
         print("FAIL %s: %s: %s" % (setup["engine"], name, str(e)[:900]), flush=True)
         traceback.print_exc(limit=-2)
-        if SHOTS:
+        if SHOTS and not crashed and "crashed" not in str(e):
             try:
                 page.screenshot(path=os.path.join(SHOTS, "FAIL-%s-%s.png" % (setup["engine"], re.sub(r"\W+", "-", name))), timeout=5000)
             except Exception as gone:
                 print("     no picture: %s" % str(gone).splitlines()[0], flush=True)
-        return 1
-    else:
-        print("ok   %s: %s (%.1f s)" % (setup["engine"], name, time.time() - t0), flush=True)
-        return 0
-    finally:
-        page.close()
-        context.close()
-        browser.close()
-        print("closed %s %s" % (setup["engine"], clock()), flush=True)
+        return False
 
 
-def alone(url, what, *which):
-    """Each row has a process group and a browser of its own, so a crash or a hang ends that row and nothing else."""
-    child = subprocess.Popen([sys.executable, __file__, bundle, sys.argv[2], url, *map(str, which)], start_new_session=True)
-    try:
-        code = child.wait(ROW_SECONDS)
-    except subprocess.TimeoutExpired:
-        code = "over %d s" % ROW_SECONDS
-    try:
-        os.killpg(child.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    child.wait()
-    if code not in (0, 1):
-        print("FAIL %s: %s" % (what, code), flush=True)
-    return code != 0
+def run_from(at, first, progress):
+    """Rows of one engine in one browser, WebKit's in one page by the kit's reuse, until a row is red: its page is not used again."""
+    setup = fixture["setups"][at]
+    p = sync_playwright().start()
+    browser = reusing(getattr(p, setup["engine"]).launch())
+    for n in range(first, len(ROWS)):
+        with open(progress, "a") as f:
+            f.write("begin %d\n" % n)
+        if ROWS[n][1] is listen_decoded and setup["audio"] == "fake":
+            print("skip %s: %s: NOT SEEN, real media ends headless WebKit" % (setup["engine"], ROWS[n][0]), flush=True)
+            green = True
+        else:
+            green = run_row(browser, setup, *ROWS[n])
+        with open(progress, "a") as f:
+            f.write("green %d\n" % n if green else "red %d\nleft\n" % n)
+        if not green:
+            os._exit(0)
+    browser.close()
+    p.stop()
+    with open(progress, "a") as f:
+        f.write("closed\n")
+
+
+def engine_rows(url, at):
+    """A red, crashed or hanging row ends its process group; the next row gets a fresh browser. Returns the number of red rows."""
+    engine, first, red = fixture["setups"][at]["engine"], 0, 0
+    while first < len(ROWS):
+        with tempfile.NamedTemporaryFile("r") as progress:
+            child = subprocess.Popen([sys.executable, __file__, bundle, rows_file, url, str(at), str(first), progress.name], start_new_session=True)
+            told, since, why = [], time.time(), None
+            while child.poll() is None and not why:
+                time.sleep(0.1)
+                progress.seek(0)
+                now = progress.read().splitlines()
+                if now != told:
+                    told, since = now, time.time()
+                elif time.time() - since > ROW_SECONDS:
+                    why = "over %d s" % ROW_SECONDS
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            child.wait()
+            progress.seek(0)
+            told = progress.read().splitlines()
+        begun = [int(x.split()[1]) for x in told if x.startswith("begin ")]
+        red += sum(x.startswith("red ") for x in told)
+        last = begun[-1] if begun else first
+        if not told or told[-1].startswith("begin "):
+            print("FAIL %s: %s: %s" % (engine, ROWS[last][0], why or "its process ended with %s" % child.returncode), flush=True)
+            red += 1
+        elif told[-1] not in ("closed", "left"):
+            print("FAIL %s: the browser's close after %s: %s" % (engine, ROWS[last][0], why or child.returncode), flush=True)
+            red += 1
+        first = last + 1
+    return red
 
 
 if len(sys.argv) > 3:
-    URL, at, n = sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
-    p = sync_playwright().start()
-    code = 1
-    try:
-        code = run_row(p, fixture["setups"][at], *ROWS[n])
-    except Exception as e:
-        print("%s %s: %s" % ("FAIL", ROWS[n][0], str(e).splitlines()[0]), flush=True)
-    p.stop()
-    sys.exit(code)
+    URL = sys.argv[3]
+    run_from(int(sys.argv[4]), int(sys.argv[5]), sys.argv[6])
+    sys.exit(0)
 
 if SHOTS:
     os.makedirs(SHOTS, exist_ok=True)
 door = Door(bundle, 12)
 atexit.register(door.stop)
-failed = 0
-for at, setup in enumerate(fixture["setups"]):
-    for n, row in enumerate(ROWS):
-        if row[1] is listen_decoded and setup["audio"] == "fake":
-            print("skip %s: %s: NOT SEEN, real media ends headless WebKit" % (setup["engine"], row[0]), flush=True)
-            continue
-        failed += alone(door.url, "%s: %s" % (setup["engine"], row[0]), at, n)
+failed = sum(engine_rows(door.url, at) for at in range(len(fixture["setups"])))
 print("speech page: %s" % ("ok" if not failed else "%d failed" % failed), flush=True)
 sys.exit(1 if failed else 0)
