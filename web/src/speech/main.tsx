@@ -3,7 +3,9 @@ import { createSpeech } from "./machines";
 import { SpeechPage } from "./page";
 import "./speech.css";
 
-export function speechPage(host: HTMLElement, stamp: (url: URL) => URL): void {
+type Stamp = (url: URL) => URL;
+
+export function speechPage(host: HTMLElement, stamp: Stamp = (url) => url): void {
   document.documentElement.classList.add("sp-html");
   document.title = "Speech";
   document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", "light dark");

@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const root = process.argv[2];
-if (!root) throw new Error("usage: asks-built.mjs <built asks page>");
+const [rows, name, root, compared] = process.argv.slice(2);
+if (!root) throw new Error("usage: built-page.mjs <built-pages.json> <page> <its build> [a build that holds the absent marks]");
+const page = JSON.parse(readFileSync(rows, "utf8")).pages[name];
+if (!page) throw new Error(`${rows} knows no page ${name}`);
 
-const files = [];
-const walk = (d) => readdirSync(d).forEach((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : files.push(join(d, n))));
-walk(root);
+const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+const files = walk(root);
 
 const ABSOLUTE = [
   [/(?:href|src|action|content)\s*=\s*["']?\/(?!\/)/gi, "an attribute pointing at the site root"],
@@ -30,24 +31,22 @@ for (const f of files) {
 }
 
 const html = readFileSync(join(root, "index.html"), "utf8");
-if (!/data-endpoint="rpc"/.test(html)) bad.push("index.html: the endpoint is not rpc, so it does not dial /asks/rpc behind the edge");
+for (const { text, why } of page.html) if (!html.includes(text)) bad.push(`index.html: ${why}`);
 if (!files.some((f) => f.endsWith(".js"))) bad.push("no script was built");
 
-const POLICY = {
-  "default-src": "'none'",
-  "script-src": "'self'",
-  "style-src": "'self'",
-  "img-src": "'self' data:",
-  "font-src": "'self'",
-  "connect-src": "'self'",
-  "base-uri": "'none'",
-  "form-action": "'none'",
-};
+const scripts = (build) => walk(build).filter((f) => f.endsWith(".js")).map((f) => readFileSync(f, "utf8"));
+if (page.absent.length && !compared) bad.push("no build to compare the absent marks with");
+else for (const { what, marks } of page.absent)
+  for (const mark of marks) {
+    if (scripts(root).some((js) => js.includes(mark))) bad.push(`the page holds ${what}: ${mark}`);
+    if (!scripts(compared).some((js) => js.includes(mark))) bad.push(`${mark} is no mark of ${what} any more: ${compared} does not hold it either`);
+  }
+
 const meta = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"\s*\/?>/i.exec(html);
 if (!meta) bad.push("index.html: no Content-Security-Policy meta, so the page is unguarded wherever the edge forgets the header");
 else {
   const got = Object.fromEntries(meta[1].split(";").map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).map(([k, ...v]) => [k, v.join(" ")]));
-  if (JSON.stringify(got) !== JSON.stringify(POLICY)) bad.push(`index.html: the policy is ${meta[1]}, not the strict one`);
+  if (JSON.stringify(got) !== JSON.stringify(page.policy)) bad.push(`index.html: the policy is ${meta[1]}, not the strict one`);
   const first = html.search(/<script|<link|<style/i);
   if (first >= 0 && first < meta.index) bad.push("index.html: the policy comes after a script or stylesheet, which it then does not govern");
 }
@@ -56,4 +55,4 @@ if (bad.length) {
   console.error(bad.join("\n"));
   process.exit(1);
 }
-console.log(`asks page: ${files.length} files, every URL relative`);
+console.log(`${name} page: ${files.length} files, every URL relative, the policy as written${page.absent.map((a) => `, no ${a.what}`).join("")}`);

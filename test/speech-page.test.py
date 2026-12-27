@@ -1,16 +1,23 @@
 """The speech page (?speech) in Chromium and WebKit at phone size, against the wire of its plan.
-Setups, words and texts: test/fixtures/speech-page.json. SHOTS=<dir> keeps pictures of both sides, light and dark."""
+Setups, words and texts: test/fixtures/speech-page.json. SHOTS=<dir> keeps pictures of both sides, light and dark.
+SITE_CERT and SITE_KEY: the bundle is the page's own build, served at the root with no policy but its own meta tag."""
 import atexit
+import base64
+import functools
+import hashlib
+import http.server
 import io
 import json
 import os
 import re
 import resource
 import signal
+import ssl
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import traceback
 import wave
@@ -27,6 +34,8 @@ bundle = os.path.abspath(sys.argv[1])
 rows_file = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "fixtures", "speech-page.json")
 fixture = json.load(open(rows_file))
 SHOTS = os.environ.get("SHOTS")
+SITE = "SITE_CERT" in os.environ
+BASE = "/" if SITE else "/chat/"
 SAID = fixture["said"]
 HINT = "The words appear here while you talk."
 TEXT = "".join(t["of"] * t["times"] + t["end"] for t in fixture["text"])
@@ -92,6 +101,38 @@ def wav(seconds, rate):
     return out.getvalue()
 
 
+class Site(http.server.SimpleHTTPRequestHandler):
+    """The page's own build at the root, and one socket that opens."""
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        key = self.headers.get("Sec-WebSocket-Key")
+        if not key:
+            return super().do_GET()
+        self.send_response(101)
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode())
+        self.end_headers()
+        self.close_connection = True
+        self.rfile.read(2)
+
+    protocol_version = "HTTP/1.1"
+
+
+def serve_site(tls):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=bundle))
+    server.daemon_threads = True
+    if tls:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(os.environ["SITE_CERT"], os.environ["SITE_KEY"])
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return "http%s://127.0.0.1:%d/" % ("s" if tls else "", server.server_port)
+
+
 class Wire:
     """The service of the plan: sockets are kept in order, and a row makes each one speak."""
 
@@ -106,7 +147,7 @@ class Wire:
         page.route(re.compile(r"/audio/speech/voices"), answer(fixture["voices"]))
         page.route(re.compile(r"/audio/speech/clip/"), self.clip)
         page.route(re.compile(r"/stt/speech/file"), self.post)
-        page.route_web_socket(re.compile(r"/chat/(stt|audio)/.*(stream|tts)\?"), self.socket)
+        page.route_web_socket(re.compile(r"^wss?://[^/]+%s(stt|audio)/.*(stream|tts)\?" % BASE), self.socket)
 
     def clip(self, route):
         self.clips.append(urlsplit(route.request.url).path.rsplit("/", 1)[1])
@@ -190,7 +231,7 @@ def fits(page):
 
 def listen_live(page, wire, setup):
     line = recording(page, wire)
-    assert line["url"].path == "/chat/stt/speech/stream" and "aria" not in line["query"], line["url"]
+    assert line["url"].path == BASE + "stt/speech/stream" and "aria" not in line["query"], line["url"]
     assert page.evaluate(STATE)["session"] == "play-and-record"
     wire.tell(line, type="final", text=SAID["firm"], offset_ms=0, duration_ms=900)
     wire.tell(line, type="partial", text=SAID["pale"], offset_ms=900)
@@ -316,6 +357,26 @@ def speak(page, wire, setup):
     fits(page)
 
 
+def own_host(page, wire, setup):
+    """Playwright's socket mock takes a line before the browser asks its policy, so the other rows say nothing about connect-src: these two lines are real."""
+    dial = """(url) => new Promise((done) => {
+      const line = new WebSocket(url);
+      line.onopen = () => { line.close(); done('open'); };
+      line.onerror = () => done('error');
+      setTimeout(() => done('silent'), 5000);
+    })"""
+    host = urlsplit(page.url).netloc
+    assert page.url.startswith("https://"), page.url
+    got = page.evaluate(dial, "wss://%s/line" % host)
+    page.wait_for_timeout(300)
+    refused = page.evaluate("window.__csp")
+    assert got == "open" and refused == [], ("a line to the page's own host", got, refused)
+    foreign = page.evaluate(dial, "wss://localhost:%s/line" % host.split(":")[1])
+    eventually(page, "the policy refuses a line to another host", lambda: page.evaluate("window.__csp").count("connect-src"))
+    refused = page.evaluate("window.__csp.splice(0)")
+    assert foreign == "error" and refused == ["connect-src"], ("a line to another host", foreign, refused)
+
+
 def fig_untouched(page, wire, setup):
     assert page.locator(".sp").count() == 0 and page.locator(".fw").count() == 1
     assert "sp-html" not in page.evaluate("document.documentElement.className")
@@ -333,6 +394,10 @@ ROWS = [
     ("a WAV is read here and streamed", listen_wav, True, "speech"),
     ("a recording only the browser can decode", listen_decoded, True, "speech"),
 ]
+if SITE:
+    ROWS = [(name, row, connected, "") for name, row, connected, _ in ROWS if row is not fig_untouched]
+    ROWS.append(("a line to its own host and none to another", own_host, True, ""))
+OTHER_LINES = (fig_untouched, own_host)
 ROW_SECONDS = 30
 
 
@@ -364,7 +429,7 @@ def run_row(browser, setup, name, row, connected, query):
     """Whether the row is green."""
     print("row    %s %s %s" % (clock(), setup["engine"], name), flush=True)
     t0 = time.time()
-    context = browser.new_context(viewport={"width": setup["width"], "height": setup["height"]}, has_touch=True, device_scale_factor=2)
+    context = browser.new_context(viewport={"width": setup["width"], "height": setup["height"]}, has_touch=True, device_scale_factor=2, ignore_https_errors=SITE)
     rig = synthetic_mic(context, setup["audio"])
     context.add_init_script("(%s)()" % PROBE)
     page = context.new_page()
@@ -373,16 +438,16 @@ def run_row(browser, setup, name, row, connected, query):
     page.on("crash", lambda _: crashed.append(True))
     wire = Wire(page, connected)
     try:
-        page.goto(URL + "?" + query + "&" + rig)
+        page.goto((os.environ["SITE_TLS"] if row is own_host else URL) + "?" + query + "&" + rig)
         page.wait_for_selector(".fw" if row is fig_untouched else ".sp")
         nothing_left(page)
         page.evaluate(LINES)
         page.wait_for_timeout(200)
         row(page, wire, setup)
-        if row is not fig_untouched:
+        if row not in OTHER_LINES:
             eventually(page, "every line closed", lambda: lines_closed(page, wire))
         assert page.evaluate(STATE)["live"] == 0, "the row leaves a live microphone track"
-        csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and x.startswith("style-src"))]
+        csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and row in (listen_live, speak) and x.startswith("style-src"))]
         assert not errors and not csp and not crashed, (errors, csp, crashed)
         print("ok   %s: %s (%.1f s)" % (setup["engine"], name, time.time() - t0), flush=True)
         page.close()
@@ -473,8 +538,13 @@ if len(sys.argv) > 3:
 
 if SHOTS:
     os.makedirs(SHOTS, exist_ok=True)
-door = Door(bundle, 12)
-atexit.register(door.stop)
-failed = sum(engine_rows(door.url, at) for at in range(len(fixture["setups"])))
+if SITE:
+    url = serve_site(tls=False)
+    os.environ["SITE_TLS"] = serve_site(tls=True)
+else:
+    door = Door(bundle, 12)
+    atexit.register(door.stop)
+    url = door.url
+failed = sum(engine_rows(url, at) for at in range(len(fixture["setups"])))
 print("speech page: %s" % ("ok" if not failed else "%d failed" % failed), flush=True)
 sys.exit(1 if failed else 0)

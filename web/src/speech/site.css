@@ -1,0 +1,16 @@
+@import "../styles/fonts.css";
+@import "../../../assets/v2/z2-theme-registro.css";
+
+html.sp-site {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--z-ground);
+}
+html.sp-site body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}

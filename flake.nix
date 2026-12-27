@@ -206,6 +206,16 @@
           '';
         });
 
+        packages.speech-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
+          pname = "zanni-speech-page";
+          npmBuildScript = "build:speech";
+          installPhase = ''
+            runHook preInstall
+            cp -r dist-speech $out
+            runHook postInstall
+          '';
+        });
+
         packages.tree-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-tree-page";
           npmBuildScript = "build:tree";
@@ -247,8 +257,31 @@
         checks.asks-page = pkgs.runCommand "zanni-asks-page-check" {
           nativeBuildInputs = [ pkgs.nodejs ];
         } ''
-          node ${./test/asks-built.mjs} ${self.packages.${system}.asks-page}
+          node ${./test/built-page.mjs} ${./test/fixtures/built-pages.json} asks ${self.packages.${system}.asks-page}
           touch $out
+        '';
+
+        checks.speech-page = pkgs.runCommand "zanni-speech-page-check" {
+          nativeBuildInputs = [ pkgs.nodejs pkgs.openssl (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FIGCHAT_PAGE_REUSE = "1";
+          PYTHONUNBUFFERED = "1";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir -p $out
+          node ${./test/built-page.mjs} ${./test/fixtures/built-pages.json} speech ${self.packages.${system}.speech-page} ${self.packages.${system}.figchat-shell} | tee $out/log.txt
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout $TMPDIR/key.pem -out $TMPDIR/cert.pem
+          export LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib
+          export __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json
+          export LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless
+          cp -r ${./assets} assets
+          cp -r ${./examples} examples
+          cp -r ${./test} test
+          SITE_CERT=$TMPDIR/cert.pem SITE_KEY=$TMPDIR/key.pem python3 test/speech-page.test.py ${self.packages.${system}.speech-page} test/fixtures/speech-page.json 2>&1 | tee -a $out/log.txt
         '';
 
         packages.zanni-react = pkgs.buildNpmPackage {
