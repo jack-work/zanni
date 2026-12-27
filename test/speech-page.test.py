@@ -20,6 +20,7 @@ import tempfile
 import threading
 import time
 import traceback
+import urllib.request
 import wave
 from urllib.parse import parse_qs, urlsplit
 
@@ -102,15 +103,24 @@ def wav(seconds, rate):
 
 
 class Site(http.server.SimpleHTTPRequestHandler):
-    """The page's own build at the root, and one socket that opens."""
+    """The page's own build at the root, and a socket that opens; it counts the sockets that reach it."""
+    lines = 0
 
     def log_message(self, *args):
         pass
 
     def do_GET(self):
+        if self.path == "/lines":
+            count = str(Site.lines).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(count)))
+            self.end_headers()
+            self.wfile.write(count)
+            return None
         key = self.headers.get("Sec-WebSocket-Key")
         if not key:
             return super().do_GET()
+        Site.lines += 1
         self.send_response(101)
         self.send_header("Upgrade", "websocket")
         self.send_header("Connection", "Upgrade")
@@ -386,16 +396,20 @@ def own_host(page, wire, setup):
       line.onerror = () => done('error');
       setTimeout(() => done('silent'), 5000);
     })"""
+    lines = lambda: int(urllib.request.urlopen(URL + "lines").read())
     host = urlsplit(page.url).netloc
     assert page.url.startswith("https://"), page.url
+    before = lines()
     got = page.evaluate(dial, "wss://%s/line" % host)
     page.wait_for_timeout(300)
     refused = page.evaluate("window.__csp")
-    assert got == "open" and refused == [], ("a line to the page's own host", got, refused)
+    assert got == "open" and refused == [] and lines() == before + 1, ("a line to the page's own host", got, refused, lines() - before)
     foreign = page.evaluate(dial, "wss://localhost:%s/line" % host.split(":")[1])
-    eventually(page, "the policy refuses a line to another host", lambda: page.evaluate("window.__csp").count("connect-src"))
+    eventually(page, "the policy refuses a line to another host", lambda: page.evaluate("window.__csp"))
     refused = page.evaluate("window.__csp.splice(0)")
-    assert foreign == "error" and refused == ["connect-src"], ("a line to another host", foreign, refused)
+    print("     %s: a line to another host answers the page with: %s" % (setup["engine"], foreign), flush=True)
+    answers = ("error", "silent") if setup["engine"] == "webkit" else ("error",)
+    assert foreign in answers and refused == ["connect-src"] and lines() == before + 1, ("a line to another host", foreign, refused, lines() - before)
 
 
 def fig_untouched(page, wire, setup):
