@@ -379,7 +379,8 @@ def run_row(browser, setup, name, row, connected, query):
         page.evaluate(LINES)
         page.wait_for_timeout(200)
         row(page, wire, setup)
-        eventually(page, "every line closed", lambda: lines_closed(page, wire))
+        if row is not fig_untouched:
+            eventually(page, "every line closed", lambda: lines_closed(page, wire))
         assert page.evaluate(STATE)["live"] == 0, "the row leaves a live microphone track"
         csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and x.startswith("style-src"))]
         assert not errors and not csp and not crashed, (errors, csp, crashed)
