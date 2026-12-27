@@ -2,7 +2,7 @@ import { atom, type PrimitiveAtom } from "jotai";
 import { flushSync } from "react-dom";
 import { transition, shortId } from "../../index";
 import { cancelSpeechAtom, voiceAtom } from "./audio";
-import { voce } from "../audio/voce";
+import { voce } from "../../speech";
 import { goAtom, attendedAtom } from "./route";
 import { rosterActionAtom } from "./roster";
 import { linkAtom } from "./aria";

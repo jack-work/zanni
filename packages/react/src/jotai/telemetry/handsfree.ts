@@ -1,16 +1,9 @@
 import { childOf, logEvent, nanos, newTrace, recordSpan, type AttrValue, type SpanIds } from "./trace";
+import type { CaptureInfo } from "../../speech";
 
 export type StopReason = "user" | "silence" | "hidden" | "error" | "timeout" | "drop";
 export type TurnOutcome = "sent" | "cleared" | "error";
 export type CloseClass = "normal" | "server" | "network" | "auth";
-
-export interface CaptureInfo {
-  readonly kind: "worklet" | "script" | "recorder";
-  readonly mime: string;
-  readonly sampleRate: number;
-  readonly contextState: string;
-  readonly recorderState: string;
-}
 
 export interface CloseInfo {
   readonly code: number;

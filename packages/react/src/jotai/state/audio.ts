@@ -1,22 +1,11 @@
 import { atom } from "jotai";
-import { AudioSession, type PlatformType } from "../lib/audio-session";
+import { AudioSession, setPlatformSession, voce } from "../../speech";
 import { beginAction } from "../telemetry/trace";
 import { speech } from "../audio/speech";
-import { voce } from "../audio/voce";
 import { sessionId } from "../telemetry/session";
 import { bootAtom } from "./boot";
 import { attendedAtom } from "./route";
 import type { InputSpeech } from "../audio/types";
-
-function setPlatformSession(type: PlatformType): void {
-  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-  if (!session) return;
-  try {
-    session.type = type;
-  } catch {
-    return;
-  }
-}
 
 export const audioSessionAtom = atom<AudioSession>(new AudioSession({ setType: setPlatformSession }));
 

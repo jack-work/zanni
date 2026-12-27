@@ -1,11 +1,9 @@
 import { atom } from "jotai";
 import { sessionUrl } from "../telemetry/session";
 import { OtlpHandsFreeProbe } from "../telemetry/handsfree";
-import { browserMedia, captureFrames, openAudio } from "../lib/capture";
+import { browserMedia, canRecord, captureFrames, openAudio, type AudioSession } from "../../speech";
 import { openPlayback } from "../lib/playback";
-import { canRecord } from "../lib/mic";
 import { HandsFree, PROBE_STREAM, ZERO_PCM, handsFreeSayUrl, handsFreeSocketUrl, probeHandsFree, type CapturePlan, type EndReason, type ReleaseGap, type HandsFreeSnapshot, type SessionType, type SocketLike } from "../lib/handsfree";
-import type { AudioSession } from "../lib/audio-session";
 import { audioSessionAtom } from "./audio";
 import { bootAtom } from "./boot";
 import { draftAtom, holdSpoken, keyOf } from "./composer";

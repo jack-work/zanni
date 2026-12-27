@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRecord, micFault } from "zanni-react/jotai";
+import { canRecord, micFault } from "zanni-react/speech";
 
 describe("mic helpers", () => {
   it("can record only with getUserMedia and a streaming path", () => {

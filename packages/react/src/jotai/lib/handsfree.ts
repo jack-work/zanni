@@ -1,6 +1,6 @@
-import { canRecord, micFault, type Media } from "./mic";
+import { canRecord, micFault, type CaptureInfo, type Media } from "../../speech";
 import { Reader, type Playback } from "./handsfree-say";
-import { NO_PROBE, guardProbe, type CaptureInfo, type HandsFreeProbe, type StopReason, type UnsentReason } from "../telemetry/handsfree";
+import { NO_PROBE, guardProbe, type HandsFreeProbe, type StopReason, type UnsentReason } from "../telemetry/handsfree";
 
 export const QUEUE_FRAMES = 50;
 export const READY_WAIT_MS = 10000;

@@ -125,8 +125,8 @@ every launch.
 
 ## The export lists
 
-`assets/manifest.json` lists the names that zanni-react and zanni-react/jotai
-export. Only the build of zanni-react compares the lists with the built bundles,
+`assets/manifest.json` lists the names that zanni-react, zanni-react/speech
+and zanni-react/jotai export. Only the build of zanni-react compares the lists with the built bundles,
 and it fails on one name too few. `checks.quick` builds it for that reason: an
 export added without its name in the list shows there in a minute, and not in the
 middle of a release check. `bin/zanni-react-exports BUNDLE --write` brings the

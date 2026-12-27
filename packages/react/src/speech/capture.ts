@@ -1,6 +1,13 @@
-import workletUrl from "../../../../../assets/figchat/pcm-worklet.js?url";
-import type { CaptureInfo } from "../telemetry/handsfree";
+import workletUrl from "../../../../assets/figchat/pcm-worklet.js?url";
 import type { Media } from "./mic";
+
+export interface CaptureInfo {
+  readonly kind: "worklet" | "script" | "recorder";
+  readonly mime: string;
+  readonly sampleRate: number;
+  readonly contextState: string;
+  readonly recorderState: string;
+}
 
 export interface Capture {
   stop(): void;

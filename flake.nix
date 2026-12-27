@@ -263,7 +263,7 @@
                 top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
                 base = baseNameOf path;
               in
-              rel == "" || (builtins.elem top [ "web" "packages" "assets" "bin" ] && !(builtins.elem base [ "node_modules" "dist" "dist-react" "dist-react-jotai" "dist-runtime" "dist-types" ]));
+              rel == "" || (builtins.elem top [ "web" "packages" "assets" "bin" ] && !(builtins.elem base [ "node_modules" "dist" "dist-react" "dist-react-speech" "dist-react-jotai" "dist-runtime" "dist-types" ]));
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;

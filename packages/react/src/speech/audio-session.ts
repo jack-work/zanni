@@ -6,6 +6,16 @@ export interface SessionDeps {
   setType(type: PlatformType): void;
 }
 
+export function setPlatformSession(type: PlatformType): void {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = type;
+  } catch {
+    return;
+  }
+}
+
 export class AudioSession {
   private playing = new Set<string>();
   private recording = false;

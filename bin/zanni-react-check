@@ -6,7 +6,7 @@ const crypto = require('crypto');
 
 const dir = process.argv[2];
 if (!dir || dir === '-h' || dir === '--help') {
-  process.stdout.write('usage: zanni-react-check BUNDLE_DIR\n\nChecks the output of zanni-react-bundle: each of react and react-jotai holds exactly the manifest version (react with its parla.css beside index.css), whose\nSHA256SUMS matches its files; no file carries inline script or style, a data: or blob: module, eval or Function;\nreact, react-dom, jotai and figaro-forms are imports and not copies; the runtime holds exactly the five ESM files and their SHA256SUMS, with react.js, jsx-runtime.js and the glyphs standing alone and react-dom-client.js importing react only; react-jotai imports zanni-react only for names\nthe react bundle exports; index.d.ts declares its module; the react bundle exports listed in the manifest are the bundles exports.\n');
+  process.stdout.write('usage: zanni-react-check BUNDLE_DIR\n\nChecks the output of zanni-react-bundle: each of react, react-speech and react-jotai holds exactly the manifest version (react with its parla.css beside index.css), whose\nSHA256SUMS matches its files; no file carries inline script or style, a data: or blob: module, eval or Function;\nreact, react-dom, jotai and figaro-forms are imports and not copies; the runtime holds exactly the five ESM files and their SHA256SUMS, with react.js, jsx-runtime.js and the glyphs standing alone and react-dom-client.js importing react only; react-speech imports nothing at all; react-jotai imports zanni-react and zanni-react/speech only for names\nthose bundles export; index.d.ts declares its module; the react bundle exports listed in the manifest are the bundles exports.\n');
   process.exit(dir ? 0 : 2);
 }
 const root = path.join(__dirname, '..');
@@ -34,7 +34,8 @@ const reactCopies = [
   [/hydrateRoot|createRoot\s*[:(]/, 'react-dom client'],
 ];
 
-const expect = { react: ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'parla.css'], 'react-jotai': ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'pcm-worklet.js'] };
+const expect = { react: ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'parla.css'], 'react-speech': ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js', 'pcm-worklet.js'], 'react-jotai': ['SHA256SUMS', 'index.css', 'index.d.ts', 'index.js'] };
+const modules = { react: 'zanni-react', 'react-speech': 'zanni-react/speech', 'react-jotai': 'zanni-react/jotai' };
 expect.react.push(...fs.readdirSync(path.join(root, 'assets', 'katex', 'fonts')).sort());
 for (const files of Object.values(expect)) { files.push('KaTeX-LICENSE.txt'); files.sort(); }
 const bundles = {};
@@ -85,14 +86,15 @@ for (const name of Object.keys(expect)) {
   const js = src['index.js'];
   for (const [re, what] of reactCopies) if (re.test(js)) fail(name + '/index.js bundles ' + what);
   const imported = new Set([...js.matchAll(/(?:^|[;\n}])\s*(?:import|export)\b[^"';]*?\bfrom\s*"([^"]+)"/g)].map((m) => m[1]));
-  if (!imported.has('react/jsx-runtime')) fail(name + '/index.js does not import react/jsx-runtime');
-  if (!imported.has('react')) fail(name + '/index.js does not import react');
+  if (name === 'react-speech') {
+    if (imported.size) fail('react-speech/index.js imports ' + [...imported].join(', ') + ' and must stand alone');
+  } else for (const need of ['react/jsx-runtime', 'react']) if (!imported.has(need)) fail(name + '/index.js does not import ' + need);
   if (name === 'react' && !imported.has('figaro-forms/glyphs')) fail('react/index.js does not import figaro-forms/glyphs');
   if (name === 'react-jotai') {
-    for (const need of ['jotai', 'figaro-forms/aria/jotai', 'zanni-react']) if (!imported.has(need)) fail(name + '/index.js does not import ' + need);
+    for (const need of ['jotai', 'figaro-forms/aria/jotai', 'zanni-react', 'zanni-react/speech']) if (!imported.has(need)) fail(name + '/index.js does not import ' + need);
   }
   const decl = src['index.d.ts'];
-  const expectModule = name === 'react' ? 'declare module "zanni-react" {' : 'declare module "zanni-react/jotai" {';
+  const expectModule = 'declare module "' + modules[name] + '" {';
   if (!decl.includes(expectModule)) fail(name + '/index.d.ts does not declare ' + expectModule);
   if (/\bfrom\s+"\.{1,2}\//.test(decl)) fail(name + '/index.d.ts carries a relative import');
   bundles[name] = js;
@@ -139,21 +141,22 @@ else {
   }
 }
 
-if (bundles.react && bundles['react-jotai']) {
+for (const core of ['react', 'react-speech']) {
+  if (!bundles[core] || !bundles['react-jotai']) continue;
   const exported = new Set();
-  const e = /export\s*\{([^}]*)\}/.exec(bundles.react);
-  if (!e) fail('react/index.js has no export list');
+  const e = /export\s*\{([^}]*)\}/.exec(bundles[core]);
+  if (!e) fail(core + '/index.js has no export list');
   else for (const n of names(e[1])) exported.add(n.split(/\s+as\s+/).pop());
-  const wanted = [...bundles['react-jotai'].matchAll(/import\s*\{([^}]*)\}\s*from\s*"zanni-react"/g)].flatMap((m) => names(m[1]).map((n) => n.split(/\s+as\s+/)[0]));
-  if (!wanted.length) fail('react-jotai/index.js imports nothing from zanni-react, so it carries its own copy of the core');
-  for (const n of wanted) if (!exported.has(n)) fail('react-jotai imports ' + n + ' from zanni-react, which the react bundle does not export');
+  const wanted = [...bundles['react-jotai'].matchAll(/import\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g)].filter((m) => m[2] === modules[core]).flatMap((m) => names(m[1]).map((n) => n.split(/\s+as\s+/)[0]));
+  if (!wanted.length) fail('react-jotai/index.js imports nothing from ' + modules[core] + ', so it carries its own copy of it');
+  for (const n of wanted) if (!exported.has(n)) fail('react-jotai imports ' + n + ' from ' + modules[core] + ', which the ' + core + ' bundle does not export');
 }
 
 const listed = manifest.components.react && manifest.components.react.bundle && manifest.components.react.bundle.exports;
 if (!listed) fail('assets/manifest.json lists no bundle exports for react');
 else {
   const sorted = (a) => JSON.stringify([...a].sort());
-  for (const [name, mod] of [['react', 'zanni-react'], ['react-jotai', 'zanni-react/jotai']]) {
+  for (const [name, mod] of Object.entries(modules)) {
     if (!bundles[name]) continue;
     const e = /export\s*\{([^}]*)\}/.exec(bundles[name]);
     const have = e ? names(e[1]).map((n) => n.split(/\s+as\s+/).pop()) : [];

@@ -762,7 +762,7 @@
     ]
   },
   "session": {
-    "about": "AudioSession alone (lib/audio-session.ts). Steps: clip KEY on|off (a read-aloud clip goes active or not), record on|off (hands-free capture), release (page hidden, Voice off, unmount). writes: every type write, in order.",
+    "about": "AudioSession alone (zanni-react/speech, audio-session.ts). Steps: clip KEY on|off (a read-aloud clip goes active or not), record on|off (hands-free capture), release (page hidden, Voice off, unmount). writes: every type write, in order.",
     "rows": [
       {
         "name": "writes nothing until something plays",

@@ -12,6 +12,7 @@ export default defineConfig({
     alias: [
       { find: /^zanni-react\/jotai$/, replacement: resolve(pkg, "jotai.ts") },
       { find: /^zanni-react\/jotai\/(.+)$/, replacement: resolve(pkg, "jotai") + "/$1" },
+      { find: /^zanni-react\/speech$/, replacement: resolve(pkg, "speech.ts") },
       { find: /^zanni-react$/, replacement: resolve(pkg, "index.ts") },
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],

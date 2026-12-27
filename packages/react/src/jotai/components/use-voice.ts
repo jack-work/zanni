@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef } from "react";
 import type { Played, VoiceHub } from "../lib/voice-hub";
-import { voce } from "../audio/voce";
+import { voce } from "../../speech";
 import { audioKeyUrl, withSession } from "../telemetry/session";
 import { traceHeaders } from "../telemetry/trace";
 import { audioSessionAtom, cancelSpeechAtom, speakingAtom, speechTransportAtom, voiceAtom, voiceControlAtom, inputSpeechReadyAtom } from "../state/audio";

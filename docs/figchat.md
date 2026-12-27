@@ -336,7 +336,7 @@ decides when a message is complete and sends it to the figaro itself; the page
 never sends a hands-free message. The wire is `/stt/handsfree` (at the edge
 `/chat/stt/handsfree`), contract in the captains-log
 `2026/12/12/handsfree-wire-contract.md`: 40 ms frames of 16 kHz mono s16le
-up (`lib/capture.ts`, the AudioWorklet `assets/figchat/pcm-worklet.js`), and
+up (`speech/capture.ts`, the AudioWorklet `assets/figchat/pcm-worklet.js`), and
 down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
 text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
 client; `state/hands-free.ts` holds its snapshot.
@@ -458,7 +458,7 @@ and WebKit against the mock gateway.
 
 ## Audio
 
-`packages/react/src/jotai/lib/audio-session.ts` is the one writer of
+`packages/react/src/speech/audio-session.ts` is the one writer of
 `navigator.audioSession.type`. It writes nothing until fig makes sound, so
 opening fig, a typed send, waking it or a tap leaves his music playing. It asks
 for `playback` when the first read-aloud clip goes active (so the ringer switch
@@ -510,9 +510,9 @@ Voice off and a hidden page suspend it again (voce.rest).
   Read aloud is disabled, its title saying why.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
-- Capture for hands-free: `lib/capture.ts` turns the microphone into 40 ms
+- Capture for hands-free: `speech/capture.ts` turns the microphone into 40 ms
   frames of 16 kHz mono s16le (1280 bytes) through an AudioWorklet
-  (`assets/figchat/pcm-worklet.js`); `lib/mic.ts` has `canRecord` and
+  (`assets/figchat/pcm-worklet.js`); `speech/mic.ts` has `canRecord` and
   `micFault`. Nothing in the composer records.
 
 The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,

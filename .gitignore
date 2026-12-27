@@ -4,6 +4,7 @@ web/node_modules
 web/dist
 __pycache__/
 web/dist-react
+web/dist-react-speech
 web/dist-react-jotai
 web/dist-types
 web/dist-runtime

@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { VoiceHub } from "../../packages/react/src/jotai/lib/voice-hub";
-import { AudioSession } from "../../packages/react/src/jotai/lib/audio-session";
+import { AudioSession, type VoceApi, type VocePlayer } from "zanni-react/speech";
 import voce from "../../assets/voce/voce.js";
-import type { SpeechHandlers, VoceApi, VocePlayer } from "../../packages/react/src/jotai/audio/types";
+import type { SpeechHandlers } from "../../packages/react/src/jotai/audio/types";
 import fixture from "./fixtures/voice-input-lifecycle.json";
 
 const ARIA = "c0ffee01".repeat(4);

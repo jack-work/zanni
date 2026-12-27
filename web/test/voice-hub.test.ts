@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import inputFixture from "./fixtures/voice-input.json";
-import { AudioSession } from "zanni-react/jotai";
+import { AudioSession, type VoceApi, type VoceOptions, type VocePlayer } from "zanni-react/speech";
 import { VoiceHub, type Played, type SpokenNode } from "../../packages/react/src/jotai/lib/voice-hub";
-import type { SpeechHandlers, SpeechTransport, VoceApi, VoceOptions, VocePlayer } from "../../packages/react/src/jotai/audio/types";
+import type { SpeechHandlers, SpeechTransport } from "../../packages/react/src/jotai/audio/types";
 
 const ARIA = "c0ffee01".repeat(4);
 const FMT = { format: "pcm", rate: 24000, bits: 16, channels: 1 };

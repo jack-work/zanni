@@ -1,6 +1,6 @@
 import { settleSpeakFor } from "../telemetry/trace";
-import type { AudioSession } from "./audio-session";
-import type { InputSpeech, SpeechIdentity, SpeechChunk, SpeechFault, SpeechSession, SpeechStart, SpeechTransport, VocePlayer, VoceApi } from "../audio/types";
+import type { AudioSession, VoceApi, VocePlayer } from "../../speech";
+import type { InputSpeech, SpeechIdentity, SpeechChunk, SpeechFault, SpeechSession, SpeechStart, SpeechTransport } from "../audio/types";
 
 export interface SpokenNode {
   readonly turn: number;
