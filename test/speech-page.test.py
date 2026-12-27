@@ -117,7 +117,7 @@ class Wire:
         route.fulfill(json={"text": SAID["last"], "duration_ms": 3000, "audio_id": "202612-0"})
 
     def socket(self, ws):
-        line = {"open": True, "ws": ws, "url": urlsplit(ws.url), "query": parse_qs(urlsplit(ws.url).query), "sizes": [], "sound": 0, "text": "", "said": []}
+        line = {"ws": ws, "url": urlsplit(ws.url), "query": parse_qs(urlsplit(ws.url).query), "sizes": [], "sound": 0, "text": "", "said": []}
         (self.voices if line["url"].path.endswith("/tts") else self.words).append(line)
 
         def hear(message):
@@ -129,19 +129,7 @@ class Wire:
             line["text"] += frame.get("text", "")
             line["said"].append(frame.get("type") or ("end" if frame.get("end") else "text"))
 
-        def end(code, reason):
-            line["open"] = False
-            ws.close(code=code or 1000)
-
         ws.on_message(hear)
-        ws.on_close(end)
-
-    def open_lines(self):
-        return [line["url"].path for line in self.words + self.voices if line["open"]]
-
-    def hang_up(self, line, code):
-        line["open"] = False
-        line["ws"].close(code=code)
 
     def tell(self, line, **frame):
         line["ws"].send(json.dumps(frame))
@@ -155,7 +143,7 @@ class Wire:
 
     def stored(self, line, audio_id):
         self.tell(line, audio_id=audio_id)
-        self.hang_up(line, 1000)
+        line["ws"].close(code=1000)
 
 
 def eventually(page, what, test, seconds=8):
@@ -249,7 +237,7 @@ def listen_lost(page, wire, setup):
     line = recording(page, wire)
     wire.tell(line, type="partial", text=SAID["pale"], offset_ms=0)
     eventually(page, "pale words", lambda: page.evaluate(STATE)["pale"])
-    wire.hang_up(line, 1011)
+    line["ws"].close(code=1011)
     eventually(page, "the loss is told", lambda: "connection was lost" in page.evaluate(STATE)["note"])
     assert page.evaluate(STATE)["words"] == SAID["pale"]
     closed(page, wire)
@@ -352,6 +340,19 @@ def clock():
     return time.strftime("%H:%M:%S", time.gmtime())
 
 
+LINES = """() => {
+  window.__lines = [];
+  window.WebSocket = new Proxy(window.WebSocket, { construct: (Line, how) => { const line = new Line(...how); window.__lines.push(line); return line; } });
+}"""
+
+
+def lines_closed(page, wire):
+    """The page's own view: playwright's on_close handler fails when the page closes a line without a reason."""
+    states = page.evaluate("window.__lines.map((line) => line.readyState)")
+    assert len(states) == len(wire.words) + len(wire.voices), ("lines seen in the page and by the mock", states, len(wire.words), len(wire.voices))
+    return all(state >= 2 for state in states)
+
+
 def nothing_left(page):
     """The first thing a row checks: the page it loaded carries nothing of the row before it."""
     s = page.evaluate(STATE)
@@ -375,9 +376,10 @@ def run_row(browser, setup, name, row, connected, query):
         page.goto(URL + "?" + query + "&" + rig)
         page.wait_for_selector(".fw" if row is fig_untouched else ".sp")
         nothing_left(page)
+        page.evaluate(LINES)
         page.wait_for_timeout(200)
         row(page, wire, setup)
-        eventually(page, "every line closed", lambda: not wire.open_lines())
+        eventually(page, "every line closed", lambda: lines_closed(page, wire))
         assert page.evaluate(STATE)["live"] == 0, "the row leaves a live microphone track"
         csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and x.startswith("style-src"))]
         assert not errors and not csp and not crashed, (errors, csp, crashed)
@@ -400,27 +402,32 @@ def run_row(browser, setup, name, row, connected, query):
         return False
 
 
-def run_from(at, first, progress):
-    """Rows of one engine in one browser, WebKit's in one page by the kit's reuse, until a row is red: its page is not used again."""
-    setup = fixture["setups"][at]
-    p = sync_playwright().start()
-    browser = reusing(getattr(p, setup["engine"]).launch())
+def rows_from(browser, setup, first, tell):
     for n in range(first, len(ROWS)):
-        with open(progress, "a") as f:
-            f.write("begin %d\n" % n)
+        tell("begin %d" % n)
         if ROWS[n][1] is listen_decoded and setup["audio"] == "fake":
             print("skip %s: %s: NOT SEEN, real media ends headless WebKit" % (setup["engine"], ROWS[n][0]), flush=True)
             green = True
         else:
             green = run_row(browser, setup, *ROWS[n])
-        with open(progress, "a") as f:
-            f.write("green %d\n" % n if green else "red %d\nleft\n" % n)
+        tell("%s %d" % ("green" if green else "red", n))
         if not green:
-            os._exit(0)
+            return
+
+
+def run_from(at, first, progress):
+    """Rows of one engine in one browser, WebKit's in one page by the kit's reuse, until a row is red: its page is not used again."""
+    def tell(line):
+        with open(progress, "a") as f:
+            f.write(line + "\n")
+
+    setup = fixture["setups"][at]
+    p = sync_playwright().start()
+    browser = reusing(getattr(p, setup["engine"]).launch())
+    rows_from(browser, setup, first, tell)
     browser.close()
     p.stop()
-    with open(progress, "a") as f:
-        f.write("closed\n")
+    tell("closed")
 
 
 def engine_rows(url, at):
@@ -451,7 +458,7 @@ def engine_rows(url, at):
         if not told or told[-1].startswith("begin "):
             print("FAIL %s: %s: %s" % (engine, ROWS[last][0], why or "its process ended with %s" % child.returncode), flush=True)
             red += 1
-        elif told[-1] not in ("closed", "left"):
+        elif told[-1] != "closed":
             print("FAIL %s: the browser's close after %s: %s" % (engine, ROWS[last][0], why or child.returncode), flush=True)
             red += 1
         first = last + 1
