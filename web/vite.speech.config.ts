@@ -5,7 +5,7 @@ import { strictPolicy } from "./vite.strict-policy";
 import { zanniModules } from "./vite.zanni-modules";
 
 const voce = resolve(import.meta.dirname, "../assets/voce/voce.js");
-const door = process.env.SPEECH_DOOR ?? "http://127.0.0.1:8099";
+const endpoint = process.env.SPEECH_ENDPOINT ?? "http://127.0.0.1:8099";
 
 export default mergeConfig(order, {
   root: resolve(import.meta.dirname, "speech"),
@@ -23,8 +23,8 @@ export default mergeConfig(order, {
   ])],
   server: {
     proxy: {
-      "/audio": { target: door, ws: true },
-      "/stt": { target: door, ws: true },
+      "/audio": { target: endpoint, ws: true },
+      "/stt": { target: endpoint, ws: true },
     },
   },
 });
