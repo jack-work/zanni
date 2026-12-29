@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { glyphs } from "./glyphs";
 import { Glyph } from "./ink";
 import { useRowWindow } from "./row-window";
+import type { FreshRows } from "./tree-calm";
+import { ItemRow, railsOf } from "./tree-item";
 import { SNIPPET_SEP, treeRows, type RowShown, type TreeNodeData, type TreeRowData } from "./tree-rows";
 
 export interface TreeProps {
   roots: readonly TreeNodeData[];
   mark: string;
   current?: string;
+  selected?: string;
+  fresh?: FreshRows;
+  onOpen?: (id: string) => void;
   defaultOpen?: (id: string, depth: number) => boolean;
-  onActivate?: (id: string) => void;
+  onActivate?: (id: string) => boolean | void;
   onEdit?: (id: string) => void;
   autoFocus?: boolean;
   onRows?: (ids: readonly string[]) => void;
@@ -32,6 +37,76 @@ function siblingSets(rows: readonly TreeRowData[]): { pos: number[]; size: numbe
   return { pos, size: rows.map((r) => count.get(r.parent) as number) };
 }
 
+function pathTo(roots: readonly TreeNodeData[], id: string): string[] | undefined {
+  const up = new Map<string, string | undefined>();
+  const walk = (kids: readonly TreeNodeData[], parent: string | undefined) => {
+    for (const k of kids) {
+      up.set(k.id, parent);
+      walk(k.children ?? [], k.id);
+    }
+  };
+  walk(roots, undefined);
+  if (!up.has(id)) return undefined;
+  const path: string[] = [];
+  for (let at = up.get(id); at !== undefined; at = up.get(at)) path.unshift(at);
+  return path;
+}
+
+function PlainRow({ r, mark, selected, onFold }: { r: TreeRowData; mark: string; selected: boolean; onFold: (() => void) | undefined }) {
+  const m = r.shown;
+  return (
+    <>
+      <Glyph glyph={selected ? mark : ""} className="zr-tree-mark" />
+      {Array.from({ length: r.depth }, (_, i) => (
+        <span key={i} className="zr-tree-indent" aria-hidden="true" />
+      ))}
+      <span
+        className={r.expandable ? "zr-tree-disclosure" : "zr-tree-pad"}
+        aria-hidden="true"
+        onClick={
+          onFold &&
+          ((e) => {
+            e.stopPropagation();
+            onFold();
+          })
+        }
+      />
+      <span className="zr-tree-label" data-tone="body">
+        {m?.label ?? r.label}
+      </span>
+      {r.leaf ? (
+        <>
+          <span className="zr-tree-colon">{": " + r.gap}</span>
+          <span className="zr-tree-value">
+            {m?.value ?? r.value}
+          </span>
+        </>
+      ) : r.inline ? (
+        <span className="zr-tree-peek">{": " + r.inline}</span>
+      ) : (
+        <>
+          {r.count !== null && <span className="zr-tree-count">{" (" + r.count + ")"}</span>}
+          {r.peek && <span className="zr-tree-peek">{"  " + r.peek}</span>}
+        </>
+      )}
+      {r.role && (
+        <span className="zr-tree-role" data-tone="holder">
+          {"  "}
+          {r.role}
+        </span>
+      )}
+      {r.mantra && (
+        <span className="zr-tree-mantra" data-tone="quiet">
+          {"  "}
+          {m?.mantra ?? JSON.stringify(r.mantra)}
+        </span>
+      )}
+      {r.here && <Glyph glyph={glyphs["state.here"]} className="zr-tree-here" tone="label" />}
+      {selected && r.hint && <span className="zr-tree-hint">{"  " + r.hint}</span>}
+    </>
+  );
+}
+
 const ROW_GUESS = 28;
 
 interface Find {
@@ -43,7 +118,7 @@ interface Find {
 
 type FindKit = typeof import("./tree-find");
 
-export function Tree({ roots, mark, current, defaultOpen = never, onActivate, onEdit, autoFocus, onRows, keys, label, testid, className, empty }: TreeProps) {
+export function Tree({ roots, mark, current, selected: picked, fresh, onOpen, defaultOpen = never, onActivate, onEdit, autoFocus, onRows, keys, label, testid, className, empty }: TreeProps) {
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [cursorId, setCursorId] = useState<string | undefined>(undefined);
   const [find, setFind] = useState<Find | undefined>(undefined);
@@ -66,6 +141,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
   const found = useMemo(() => (find?.query && kit ? kit.search(roots, find.query, find.flat) : undefined), [roots, kit, find?.query, find?.flat]);
   const rows = found?.rows ?? plain;
   const sets = useMemo(() => siblingSets(rows), [rows]);
+  const rails = useMemo(() => (rows.some((r) => r.item) ? railsOf(rows, sets.pos, sets.size) : undefined), [rows, sets]);
   const step = found && found.steps.length > 0 ? (find!.at < 0 ? found.best : Math.min(find!.at, found.steps.length - 1)) : -1;
   const there = found ? found.steps[step] : cursorId ?? current;
   const hit = rows.findIndex((r) => r.id === there);
@@ -86,7 +162,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
   const placed = useRef<{ id: string; at: number } | undefined>(undefined);
   useEffect(() => {
     if (!cursor) return;
-    const moved = placed.current?.id !== cursor.id || placed.current.at !== at;
+    const moved = placed.current?.id !== cursor.id || (!cursor.item && placed.current.at !== at);
     placed.current = { id: cursor.id, at };
     if (win.reveal(at) || moved) bring.current = cursor.id;
   }, [cursor?.id, at, rows.length]);
@@ -99,9 +175,23 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
     el.scrollIntoView?.({ block: "nearest" });
   });
 
+  const shownFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (picked === undefined) shownFor.current = undefined;
+    if (picked === undefined || shownFor.current === picked) return;
+    const above = pathTo(roots, picked);
+    if (!above) return;
+    shownFor.current = picked;
+    setCursorId(picked);
+    setChosen((prev) => (above.every((id, depth) => prev.get(id) ?? defaultOpen(id, depth)) ? prev : new Map([...prev, ...above.map((id) => [id, true] as const)])));
+  }, [picked, roots]);
+
   if (plain.length === 0) return <>{empty ?? null}</>;
 
-  const set = (id: string, open: boolean) => setChosen((prev) => new Map(prev).set(id, open));
+  const set = (id: string, open: boolean) => {
+    setChosen((prev) => new Map(prev).set(id, open));
+    if (open) onOpen?.(id);
+  };
   const setAll = (open: boolean) => {
     const all = new Map<string, boolean>();
     const walk = (kids: readonly TreeNodeData[]) => {
@@ -115,8 +205,14 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
     setChosen(all);
   };
   const toggle = (r: TreeRowData) => r.expandable && set(r.id, !r.open);
+  const fold = (r: TreeRowData) => {
+    setCursorId(r.id);
+    toggle(r);
+  };
   const owner = (id: string) => id.split(SNIPPET_SEP)[0] as string;
-  const activate = (r: TreeRowData) => (onActivate ? onActivate(owner(r.id)) : toggle(r));
+  const activate = (r: TreeRowData) => {
+    if (!onActivate || onActivate(owner(r.id)) === false) toggle(r);
+  };
   const moveTo = (i: number) => setCursorId(rows[Math.min(Math.max(i, 0), rows.length - 1)]?.id);
   const begin = () => setFind({ query: "", flat: false, at: -1, from: cursor?.id });
   const end = (keep: string | undefined) => {
@@ -219,7 +315,8 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
         {win.shown.from > 0 && <div className="zr-tree-gap" role="none" aria-hidden="true" style={{ height: win.shown.from * win.rowHeight }} />}
         {rows.slice(win.shown.from, win.shown.to).map((r, j) => {
           const selected = win.shown.from + j === at;
-          const m = r.shown;
+          const news = fresh?.get(r.id);
+          const onFold = r.expandable && !find ? () => fold(r) : undefined;
           return (
             <div
               key={r.id}
@@ -237,6 +334,11 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
               data-leaf={r.expandable ? undefined : ""}
               data-here={r.here ? "" : undefined}
               data-cursor={selected ? "true" : undefined}
+              data-item={r.item ? "" : undefined}
+              data-tone={r.item?.state.tone}
+              data-picked={r.item && r.id === picked ? "" : undefined}
+              data-fresh={news?.kind}
+              style={news ? ({ "--zr-turn": news.turn } as CSSProperties) : undefined}
               onClick={() => {
                 if (find) return end(r.id);
                 setCursorId(r.id);
@@ -244,55 +346,7 @@ export function Tree({ roots, mark, current, defaultOpen = never, onActivate, on
                 else activate(r);
               }}
             >
-              <Glyph glyph={selected ? mark : ""} className="zr-tree-mark" />
-              {Array.from({ length: r.depth }, (_, i) => (
-                <span key={i} className="zr-tree-indent" aria-hidden="true" />
-              ))}
-              <span
-                className={r.expandable ? "zr-tree-disclosure" : "zr-tree-pad"}
-                aria-hidden="true"
-                onClick={
-                  r.expandable && !find
-                    ? (e) => {
-                        e.stopPropagation();
-                        setCursorId(r.id);
-                        toggle(r);
-                      }
-                    : undefined
-                }
-              />
-              <span className="zr-tree-label" data-tone="body">
-                {m?.label ?? r.label}
-              </span>
-              {r.leaf ? (
-                <>
-                  <span className="zr-tree-colon">{": " + r.gap}</span>
-                  <span className="zr-tree-value">
-                    {m?.value ?? r.value}
-                  </span>
-                </>
-              ) : r.inline ? (
-                <span className="zr-tree-peek">{": " + r.inline}</span>
-              ) : (
-                <>
-                  {r.count !== null && <span className="zr-tree-count">{" (" + r.count + ")"}</span>}
-                  {r.peek && <span className="zr-tree-peek">{"  " + r.peek}</span>}
-                </>
-              )}
-              {r.role && (
-                <span className="zr-tree-role" data-tone="holder">
-                  {"  "}
-                  {r.role}
-                </span>
-              )}
-              {r.mantra && (
-                <span className="zr-tree-mantra" data-tone="quiet">
-                  {"  "}
-                  {m?.mantra ?? JSON.stringify(r.mantra)}
-                </span>
-              )}
-              {r.here && <Glyph glyph={glyphs["state.here"]} className="zr-tree-here" tone="label" />}
-              {selected && r.hint && <span className="zr-tree-hint">{"  " + r.hint}</span>}
+              {r.item ? <ItemRow row={r} rails={rails?.[win.shown.from + j] ?? []} onFold={onFold} /> : <PlainRow r={r} mark={mark} selected={selected} onFold={onFold} />}
             </div>
           );
         })}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { TreeItem } from "./tree-source";
 
 export interface TreeNodeData {
   id: string;
@@ -14,6 +15,7 @@ export interface TreeNodeData {
   key?: string;
   row?: Readonly<Record<string, unknown>>;
   childKey?: string;
+  item?: TreeItem;
   children?: readonly TreeNodeData[];
 }
 
@@ -40,6 +42,7 @@ export interface TreeRowData {
   hint: string;
   expandable: boolean;
   open: boolean;
+  item?: TreeItem;
   shown?: RowShown;
 }
 
@@ -73,7 +76,8 @@ export function treeRows(roots: readonly TreeNodeData[], isOpen: (id: string, de
     for (const n of kids) {
       const sub = n.children ?? [];
       const leaf = n.value !== undefined && sub.length === 0;
-      const open = !leaf && sub.length > 0 && isOpen(n.id, depth);
+      const expandable = sub.length > 0 || (n.item?.more ?? 0) > 0;
+      const open = !leaf && expandable && isOpen(n.id, depth);
       const own = leaf && width(n.label) > LABEL_PAD_MAX ? 0 : pad;
       rows.push({
         id: n.id,
@@ -84,14 +88,15 @@ export function treeRows(roots: readonly TreeNodeData[], isOpen: (id: string, de
         gap: leaf ? " ".repeat(Math.max(own - width(n.label), 0)) : "",
         value: n.value ?? "",
         inline: leaf || open ? "" : (n.inline ?? (n.peek === undefined ? inlineBranch(sub) : "")),
-        count: n.count === undefined ? sub.length : n.count,
+        count: n.count === undefined ? sub.length || (n.item?.more ?? 0) : n.count,
         peek: n.peek ?? (open ? "" : branchPeek(sub)),
         role: n.role ?? "",
         mantra: n.mantra ?? "",
         here: n.here === true,
         hint: n.hint ?? "",
-        expandable: sub.length > 0,
+        expandable,
         open,
+        ...(n.item && { item: n.item }),
       });
       if (open) walk(sub, depth + 1, n.id);
     }
