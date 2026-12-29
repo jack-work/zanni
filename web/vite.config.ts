@@ -23,7 +23,7 @@ export default defineConfig({
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],
   },
-  plugins: [zanniModules(new Set(["nodi/nodi.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)))), react(), webAppManifest(), iconShapeMock()],
+  plugins: [zanniModules(new Set(["nodi/nodi.js", "albero/albero.js", "strati/strati.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)))), react(), webAppManifest(), iconShapeMock()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
