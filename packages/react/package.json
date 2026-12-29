@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./jotai": "./src/jotai.ts",
     "./speech": "./src/speech.ts",
-    "./styles.css": "./src/zanni-react.css"
+    "./styles.css": "./src/zanni-react.css",
+    "./stage.css": "./src/stage.css"
   },
   "peerDependencies": {
     "react": "^19",

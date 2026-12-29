@@ -3,6 +3,8 @@ export { Button, ButtonGroup } from "./button";
 export type { ButtonGroupProps, ButtonProps, ButtonSize, ButtonVariant } from "./button";
 export { Shell } from "./shell";
 export type { ShellHosts, ShellProps, ShellSlot, ShellSlots } from "./shell";
+export { STAGE_NARROW, Stage } from "./stage";
+export type { StageProps } from "./stage";
 export { useScheme } from "./scheme";
 export type { Scheme } from "./scheme";
 export { Sheet } from "./sheet";
