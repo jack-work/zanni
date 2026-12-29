@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "build:order": "vite build -c vite.order.config.ts",
+    "bed:flicker": "ulimit -c 0 && npm run build:order && node bed/flicker.mjs",
+    "bed:phone": "ulimit -c 0 && npm run build:order && node bed/phone.mjs",
     "build:asks": "vite build -c vite.asks.config.ts",
     "build:speech": "vite build -c vite.speech.config.ts",
     "build:tree": "vite build -c vite.tree.config.ts",
