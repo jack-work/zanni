@@ -61,7 +61,7 @@ class Scroll(Campaign):
 
     name = "scroll"
     step = 15
-    door_flags = ("--history", 400, "--page", 24000, "--fps", 25, "--bytes", 3000, "--chunk", 60)
+    endpoint_flags = ("--history", 400, "--page", 24000, "--fps", 25, "--bytes", 3000, "--chunk", 60)
     init_script = SAMPLER
     tracks_composer = False
 

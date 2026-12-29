@@ -10,7 +10,7 @@ import { mock, type MockCore } from "./mock";
 
 interface Row {
   name: string;
-  door?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number; as?: { via: string; principal: string; box?: string; providers?: string[] }; owners?: string[] };
+  endpoint?: { refuse?: string; hold?: boolean; drop?: boolean; callTimeoutMs?: number; as?: { via: string; principal: string; box?: string; providers?: string[] }; owners?: string[] };
   open?: string[];
   link?: "down";
   strict?: boolean;
@@ -25,9 +25,9 @@ const fixture = JSON.parse(readFileSync("test/fixtures/models-pick.json", "utf8"
 let core: MockCore;
 let client: AriaClient;
 
-async function attend(door: Row["door"], strict = false) {
-  const { callTimeoutMs, ...pick } = door ?? {};
-  core = mock.create({ step: 1, pageBytes: 3000, forms: { "@models": fixture.catalog }, system: fixture.worn, ...(door ? { pick } : {}) });
+async function attend(endpoint: Row["endpoint"], strict = false) {
+  const { callTimeoutMs, ...pick } = endpoint ?? {};
+  core = mock.create({ step: 1, pageBytes: 3000, forms: { "@models": fixture.catalog }, system: fixture.worn, ...(endpoint ? { pick } : {}) });
   expect(core.ids.main).toBe(fixture.aria);
   client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40, ...(callTimeoutMs ? { callTimeoutMs } : {}) });
   window.location.hash = "#/home/" + core.ids.main;
@@ -66,7 +66,7 @@ afterEach(() => {
 describe("picking a model from the models view", () => {
   for (const r of fixture.rows) {
     it(r.name, async () => {
-      await attend(r.door, r.strict);
+      await attend(r.endpoint, r.strict);
       await run("models");
       await waitFor(() => expect(row(fixture.worn.provider + ":" + fixture.worn.model)).toBeTruthy());
       for (const p of r.open ?? []) {
@@ -131,15 +131,15 @@ describe("picking a model from the models view", () => {
   }
 });
 
-interface DoorRow {
+interface EndpointRow {
   name: string;
   options?: Record<string, unknown>;
   params: Record<string, string>;
   expect: { result?: Record<string, string>; error?: string };
 }
 
-describe("the mock door answers a pick as the daemon does", () => {
-  const rows = (fixture as unknown as { door: DoorRow[]; forms: Record<string, unknown> }).door;
+describe("the mock endpoint answers a pick as the daemon does", () => {
+  const rows = (fixture as unknown as { endpoint: EndpointRow[]; forms: Record<string, unknown> }).endpoint;
   const forms = (fixture as unknown as { forms: Record<string, unknown> }).forms;
   for (const r of rows) {
     it(r.name, async () => {

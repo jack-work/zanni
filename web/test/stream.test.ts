@@ -57,7 +57,7 @@ describe("the stream the client draws from", () => {
     c.close();
   });
 
-  it("loses nothing and repeats nothing when the door drops in the middle of a turn", async () => {
+  it("loses nothing and repeats nothing when the endpoint drops in the middle of a turn", async () => {
     const core = mock.create({ step: 4 });
     const c = clientFor(core);
     const st = c.attach(core.ids.main);

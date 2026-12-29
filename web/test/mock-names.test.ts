@@ -18,7 +18,7 @@ function follow(ref: string, world: Record<string, unknown> = {}): Promise<{ res
   });
 }
 
-describe("the fake door resolves a form by name", () => {
+describe("the fake endpoint resolves a form by name", () => {
   for (const c of doc.cases) {
     it(c.name, async () => {
       const answer = await follow(c.ref, c.world);

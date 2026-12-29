@@ -3,7 +3,7 @@
  "seed": 2712005,
  "profile": "desktop",
  "invariant": "lost-turn",
- "message": "turn 32 (\"net17 [plain] short\") is on the door and not on the page",
+ "message": "turn 32 (\"net17 [plain] short\") is on the endpoint and not on the page",
  "owner": "zanni (a close storm used to sign the page out, five sockets dead inside a minute, and the page stopped following; since auth-probe it reads Reconnecting while the session holds and recovers by itself)",
  "status": "pass",
  "strict": [],
@@ -22,7 +22,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.bearer",
+    "op": "upstream.bearer",
     "ms": 3000
    }
   },
@@ -45,7 +45,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.drop",
+    "op": "upstream.drop",
     "method": "figaro.aria",
     "count": 1
    }
@@ -67,7 +67,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.drop",
+    "op": "upstream.drop",
     "method": "figaro.aria",
     "count": 2
    }
@@ -92,7 +92,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.stall",
+    "op": "upstream.stall",
     "ms": 2000,
     "count": 1
    }

@@ -6,7 +6,7 @@ import { zanniModules } from "./vite.zanni-modules";
 
 const assets = resolve(import.meta.dirname, "../assets");
 const pkg = resolve(import.meta.dirname, "../packages/react/src");
-const door = process.env.FIGCHAT_DOOR ?? "http://127.0.0.1:8099";
+const endpoint = process.env.FIGCHAT_ENDPOINT ?? "http://127.0.0.1:8099";
 
 export default defineConfig({
   base: "./",
@@ -36,9 +36,9 @@ export default defineConfig({
   server: {
     fs: { allow: [resolve(import.meta.dirname, "..")] },
     proxy: {
-      "/rpc": { target: door, ws: true },
-      "/audio": { target: door, ws: true },
-      "/stt": { target: door },
+      "/rpc": { target: endpoint, ws: true },
+      "/audio": { target: endpoint, ws: true },
+      "/stt": { target: endpoint },
     },
   },
   test: {

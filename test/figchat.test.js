@@ -13,7 +13,7 @@ async function test(name, fn) {
 }
 
 (async () => {
-  await test('mock door: list pages in tree order and says where the next page starts', async () => {
+  await test('mock endpoint: list pages in tree order and says where the next page starts', async () => {
     const core = mock.create({ step: 1 });
     const out = [];
     const conn = core.attach({ text: (s) => out.push(JSON.parse(s)), close() {} });
@@ -285,7 +285,7 @@ async function test(name, fn) {
     assert.ok(turn.sealed);
   });
 
-  await test('door server: --history, --fps, --bytes and --chunk reach the mock over a real WebSocket', async () => {
+  await test('endpoint server: --history, --fps, --bytes and --chunk reach the mock over a real WebSocket', async () => {
     const net = require('net');
     const crypto = require('crypto');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'figchat-bench-'));

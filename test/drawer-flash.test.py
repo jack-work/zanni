@@ -6,14 +6,14 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, Door, admit_shots, reusing, shot, still, until
+from figchat_kit import HANG_MS, MAIN, Endpoint, admit_shots, reusing, shot, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("DRAWER_FLASH_SHOTS", "")
 
-doors = []
+endpoints = []
 import atexit
-atexit.register(lambda: [d.stop() for d in doors])
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 DRAG = """async ({ x, y, dy, steps, gap }) => {
   const pit = document.querySelector('.zr-pit');
@@ -243,8 +243,8 @@ def check_pixels(pg, engine):
 
 
 def run_engine(engine, browser, context_args):
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     ctx = browser.new_context(**context_args)
     ctx.set_default_timeout(HANG_MS)
     pg = ctx.new_page()

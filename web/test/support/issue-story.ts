@@ -184,7 +184,7 @@ const STEPS: readonly Step[] = [
   },
 ];
 
-export interface StoryDoor {
+export interface StoryEndpoint {
   setForm(id: string, root: Record<string, Json>): void;
 }
 
@@ -194,7 +194,7 @@ export class IssueStory {
   private readonly published = new Map<string, string>();
   index = 0;
 
-  constructor(private readonly door: StoryDoor) {
+  constructor(private readonly endpoint: StoryEndpoint) {
     START.run(this.world);
     this.publish();
   }
@@ -213,7 +213,7 @@ export class IssueStory {
       const text = JSON.stringify(root);
       if (this.published.get(id) === text) continue;
       this.published.set(id, text);
-      this.door.setForm(id, root);
+      this.endpoint.setForm(id, root);
     }
   }
 }

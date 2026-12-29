@@ -6,16 +6,16 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, MOVING, draft, reusing, still, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Endpoint, MOVING, draft, reusing, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-row.json")))
 shots = os.environ.get("MSG_TAP_ROW_SHOTS", "")
 e = fixture["expect"]
 
-doors = []
+endpoints = []
 import atexit
-atexit.register(lambda: [d.stop() for d in doors])
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 failures = []
 
@@ -203,8 +203,8 @@ def run(p, setup):
         pg = ctx.new_page()
         pg.errors = []
         pg.on("pageerror", lambda x: pg.errors.append(str(x)))
-        d = Door(bundle, fixture["streaming"]["step_ms"])
-        doors.append(d)
+        d = Endpoint(bundle, fixture["streaming"]["step_ms"])
+        endpoints.append(d)
         pg.goto(d.url + "#/gluck/" + MAIN)
         until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
         until(pg, "document.querySelectorAll('.nodi-prose[data-settled]').length >= 2 && !!document.querySelector('.nodi-said[data-from=\"you\"]')")

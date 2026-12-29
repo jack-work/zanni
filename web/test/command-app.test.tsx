@@ -3,7 +3,7 @@ import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/app";
 import { bootAtom } from "zanni-react/jotai";
-import { mockDoor, type MockCore } from "./mock";
+import { mockEndpoint, type MockCore } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 
 const MAIN = "c0ffee01".repeat(4);
@@ -11,7 +11,7 @@ let core: MockCore;
 let client: AriaClient;
 
 async function attend() {
-  ({ core, client } = mockDoor(1));
+  ({ core, client } = mockEndpoint(1));
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });

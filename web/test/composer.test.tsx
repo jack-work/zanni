@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom, handsFreeAtom } from "zanni-react/jotai";
 import { draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
-import { mockDoor, type MockCore } from "./mock";
+import { mockEndpoint, type MockCore } from "./mock";
 import type { Dial } from "figaro-forms";
 import { AriaClient } from "figaro-forms/aria";
 
@@ -14,7 +14,7 @@ let client: AriaClient;
 let held: ReturnType<typeof createStore>;
 
 function attend(step: number) {
-  ({ core, client } = mockDoor(step));
+  ({ core, client } = mockEndpoint(step));
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
   held = store;
@@ -261,7 +261,7 @@ describe("drafts", () => {
     expect(input().value).toBe("the first thought\n\na second one");
   });
 
-  it("hold the sent text until the door has taken it", async () => {
+  it("hold the sent text until the endpoint has taken it", async () => {
     attend(1);
     await live();
     const held = "fw.unsent.home/" + MAIN;
@@ -431,7 +431,7 @@ describe("the composer's pills", () => {
 
 describe("a missing aria", () => {
   it("offers no composer, only the way back", async () => {
-    ({ core, client } = mockDoor(1));
+    ({ core, client } = mockEndpoint(1));
     window.location.hash = "#/home/" + "f".repeat(32);
     const store = createStore();
     store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
@@ -449,7 +449,7 @@ describe("a missing aria", () => {
 
 describe("a send the link drops while it is signed out", () => {
   it("keeps the text behind the sign-in block, and Retry shows it again", async () => {
-    ({ core } = mockDoor(1));
+    ({ core } = mockEndpoint(1));
     const gate = { refusing: false };
     const dial: Dial = (events) =>
       gate.refusing

@@ -9,7 +9,7 @@ import { mock } from "./mock";
 
 const refusal = "figaro.follow: aria c0de29fc-a3b0-299a-9144-c0de5762d09a/@arias not found";
 
-function narrowGrantDoor(): AriaClient {
+function narrowGrantEndpoint(): AriaClient {
   const core = mock.create({ step: 1, pageBytes: 3000 });
   const dial: Dial = async (events) => {
     const conn = await core.dial(events);
@@ -33,9 +33,9 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-describe("a topology the door refuses", () => {
+describe("a topology the endpoint refuses", () => {
   it("shows a no-access state in the left pane, never the raw JSON-RPC error", async () => {
-    const client = narrowGrantDoor();
+    const client = narrowGrantEndpoint();
     window.location.hash = "#/";
     const store = createStore();
     store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });

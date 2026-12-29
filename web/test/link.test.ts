@@ -8,7 +8,7 @@ let client: AriaClient;
 
 afterEach(() => client?.close());
 
-function gatedDoor() {
+function gatedEndpoint() {
   const core = mock.create({ step: 1, pageBytes: 3000 });
   let release!: () => void;
   const gate = new Promise<void>((resolve) => (release = resolve));
@@ -21,7 +21,7 @@ function gatedDoor() {
 
 describe("the connection link", () => {
   it("reads live when the socket opened after the atom was first read and before it was mounted", async () => {
-    const { release, opened } = gatedDoor();
+    const { release, opened } = gatedEndpoint();
     const store = createStore();
     const link = connectionLinkAtom(client);
     expect(store.get(link)).toBe("connecting");
@@ -33,7 +33,7 @@ describe("the connection link", () => {
   });
 
   it("follows the socket once mounted", async () => {
-    const { release, opened } = gatedDoor();
+    const { release, opened } = gatedEndpoint();
     const store = createStore();
     const link = connectionLinkAtom(client);
     const seen: string[] = [];
@@ -46,7 +46,7 @@ describe("the connection link", () => {
   });
 });
 
-function stormDoor(sessionRefused: () => Promise<boolean>) {
+function stormEndpoint(sessionRefused: () => Promise<boolean>) {
   const core = mock.create({ step: 1, pageBytes: 3000 });
   client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 5, retryMaxMs: 10, sessionRefused });
   return core;
@@ -68,7 +68,7 @@ async function storm(core: { drop(): number }, sockets: number) {
 
 describe("the connection link through a close storm", () => {
   it("reads reconnecting while the storm blows and the session holds, then live", async () => {
-    const core = stormDoor(async () => false);
+    const core = stormEndpoint(async () => false);
     const store = createStore();
     const link = connectionLinkAtom(client);
     const seen: string[] = [];
@@ -82,7 +82,7 @@ describe("the connection link through a close storm", () => {
   });
 
   it("reads signedout only when the probe after the storm finds the session refused", async () => {
-    const core = stormDoor(async () => true);
+    const core = stormEndpoint(async () => true);
     const store = createStore();
     const link = connectionLinkAtom(client);
     const off = store.sub(link, () => {});

@@ -6,7 +6,7 @@ import { AriaClient } from "figaro-forms/aria";
 import { SESSION_HEADER, sessionId } from "../../packages/react/src/jotai/telemetry/session";
 import { beginAction, configureTraces, flushTraces, traceDial, traceHeaders, traced } from "../../packages/react/src/jotai/telemetry/trace";
 import { bootAtom, uploadFile } from "zanni-react/jotai";
-import { mockDoor } from "./mock";
+import { mockEndpoint } from "./mock";
 
 const MAIN = "c0ffee01".repeat(4);
 const SHAPE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-01$/;
@@ -54,7 +54,7 @@ afterEach(() => {
 
 describe("browser spans", () => {
   it("send: one root span reaches /chat/otel with the session, and the same trace rides figaro.qua", async () => {
-    const { core, client } = mockDoor(1);
+    const { core, client } = mockEndpoint(1);
     const traced = new AriaClient({ dial: traceDial(core.dial), pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
     window.location.hash = "#/home/" + MAIN;
     const store = createStore();

@@ -5,7 +5,7 @@
  "status": "pass",
  "strict": [],
  "seed": 2612209,
- "message": "a 4000-level quote streamed at the door's pace",
+ "message": "a 4000-level quote streamed at the endpoint's pace",
  "owner": "frontend: quote-cascade",
  "actions": [
   {

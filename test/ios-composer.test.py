@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
 import timing
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, Pages, admit_shots, assert_centred, away, keystrokes, quantile, rgb, settle, shade, shot, still, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Endpoint, Pages, admit_shots, assert_centred, away, keystrokes, quantile, rgb, settle, shade, shot, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -16,14 +16,14 @@ RELEASE_P95_MS = 81.7
 RELEASE_SLACK = 1.1
 SCROLLER = "document.querySelector('[data-zr-scroll]')"
 
-doors = []
+endpoints = []
 import atexit
-atexit.register(lambda: [d.stop() for d in doors])
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 
-def door(step):
-    d = Door(bundle, step)
-    doors.append(d)
+def endpoint(step):
+    d = Endpoint(bundle, step)
+    endpoints.append(d)
     return d
 
 
@@ -116,7 +116,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(100)
         still(pg)
 
-    fast = door(12)
+    fast = endpoint(12)
 
     def meta(pg):
         return pg.evaluate("document.querySelector('meta[name=viewport]').content")
@@ -279,7 +279,7 @@ with sync_playwright() as p:
     assert g["docFits"] and g["docScroll"] == [0, 0, 0]
     pages.retire(idle(pg))
 
-    sender = door(12)
+    sender = endpoint(12)
     pg = fresh()
     attend(pg, sender)
     pg.evaluate("window.__kb.follow(%d, 0)" % KB)
@@ -317,7 +317,7 @@ with sync_playwright() as p:
     pages.retire(idle(pg, leave=sender))
 
     pg = heard(pages.page("desktop", {"viewport": {"width": 390, "height": 844}}))
-    desk = door(12)
+    desk = endpoint(12)
     attend(pg, desk)
     pg.locator(".zr-input").click()
     pg.keyboard.type("ime text")
@@ -395,8 +395,8 @@ with sync_playwright() as p:
     pages.retire(idle(pg))
 
     pg = fresh()
-    lagdoor = door(40)
-    attend(pg, lagdoor)
+    lag_endpoint = endpoint(40)
+    attend(pg, lag_endpoint)
     pg.locator(".zr-input").tap()
     keystrokes(pg, 12, 10)
     typing_alone = keystrokes(pg, 40, 10)
@@ -417,10 +417,10 @@ with sync_playwright() as p:
     limit = max(TARGET_P95_MS, RELEASE_P95_MS * RELEASE_SLACK)
     timing.record("ios.streaming_typing.p95", round(quantile(busy, 0.95), 1), round(limit, 1))
     timing.record("ios.streaming_typing.over_idle_p50", round(ratio, 2), 2, "ratio")
-    pages.retire(idle(pg, leave=lagdoor))
+    pages.retire(idle(pg, leave=lag_endpoint))
 
     pg = fresh()
-    steady = door(40)
+    steady = endpoint(40)
     attend(pg, steady)
     pg.locator(".zr-input").tap()
     pg.keyboard.type("go build run")
@@ -536,8 +536,8 @@ with sync_playwright() as p:
     pages.retire(idle(pg))
 
     pg = fresh()
-    pills_door = door(40)
-    attend(pg, pills_door)
+    pills_endpoint = endpoint(40)
+    attend(pg, pills_endpoint)
     pills = pg.evaluate("[...document.querySelectorAll('.zr-pill')].map(n => [n.getAttribute('aria-label'), n.disabled])")
     assert pills == [["Attach", False], ["Command", False], ["Send", False]], "every pill is drawn enabled: %s" % pills
     got = pg.evaluate("""() => {
@@ -559,7 +559,7 @@ with sync_playwright() as p:
     pg.keyboard.type("second")
     pg.locator(".zr-send").tap()
     until(pg, "document.querySelector('.zr-input').value === ''", 5000)
-    assert [m["text"] for m in pills_door.state()["sent"]][:2] == ["first", "second"], "a tap on send sends, every time: %s" % pills_door.state()["sent"]
+    assert [m["text"] for m in pills_endpoint.state()["sent"]][:2] == ["first", "second"], "a tap on send sends, every time: %s" % pills_endpoint.state()["sent"]
     reply = pg.locator(".nodi-turn[data-turn='26'] .nodi-prose[data-settled]").last
     reply.scroll_into_view_if_needed()
     reply.tap(position={"x": 4, "y": 4})
@@ -570,13 +570,13 @@ with sync_playwright() as p:
         assert box["width"] >= 44 and box["height"] >= 44, "a message action is thumb size: %s" % box
         glyph = b.locator(".fw-msg-glyph").bounding_box()
         assert abs(glyph["x"] + glyph["width"] / 2 - box["x"] - box["width"] / 2) <= 1, "the small glyph is horizontally centred in its 44 px target"
-    pages.retire(idle(pg, leave=pills_door))
+    pages.retire(idle(pg, leave=pills_endpoint))
 
     PNG = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(40))
     PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
-    attach_door = door(12)
+    attach_endpoint = endpoint(12)
     pg = fresh()
-    attend(pg, attach_door)
+    attend(pg, attach_endpoint)
     assert pg.locator(".zr-attach").is_enabled(), "attach is the file picker now"
     accept = pg.evaluate("document.querySelector('.fw-picker').accept")
     assert "image/*" in accept and "application/pdf" in accept, accept
@@ -597,7 +597,7 @@ with sync_playwright() as p:
     pg.locator(".zr-send").tap()
     pg.wait_for_selector(".nodi-turn[data-turn='27']")
     until(pg, "document.querySelector(\".nodi-turn[data-turn='27']\").innerText.includes('I read IMG_0042.png (image) and plan.pdf (pdf, 2 pages).')", 10000)
-    state = attach_door.state()
+    state = attach_endpoint.state()
     assert [(a["name"], a["status"]) for a in state["attach"]] == [("IMG_0042.png", 200), ("plan.pdf", 200)], state["attach"]
     assert state["attach"][0]["type"] == "image/png", state["attach"]
     assert pg.locator(".zr-tray-item").count() == 0, "the chips leave with the message"
@@ -608,7 +608,7 @@ with sync_playwright() as p:
     assert pg.locator(".zr-tray-item").count() == 0
     pg.errors = [e for e in pg.errors if "415" not in e]
     assert not pg.errors, pg.errors
-    pages.retire(idle(pg, leave=attach_door))
+    pages.retire(idle(pg, leave=attach_endpoint))
 
     pages.close()
     browser.close()

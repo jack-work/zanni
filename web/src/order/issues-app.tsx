@@ -8,7 +8,7 @@ import { OrderBar } from "./bar";
 function Body() {
   const client = useAtomValue(orderClientAtom);
   const link = useAtomValue(linkAtom);
-  if (!client) return <p className="ord-note">No door to figaro.</p>;
+  if (!client) return <p className="ord-note">There is no connection to figaro.</p>;
   if (link === "signedout") return <SignedOut client={client} />;
   if (link === "closed") {
     return (

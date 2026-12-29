@@ -1,8 +1,8 @@
 import { createServer, connect, type Server } from "node:net";
 
-export function edgeProxy(listen: string, door: string, user: string): Promise<Server> {
+export function edgeProxy(listen: string, endpoint: string, user: string): Promise<Server> {
   const server = createServer((client) => {
-    const upstream = connect(door);
+    const upstream = connect(endpoint);
     let head = Buffer.alloc(0);
     let injected = false;
     client.on("data", (chunk) => {

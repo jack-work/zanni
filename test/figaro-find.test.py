@@ -5,15 +5,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, admit_shots, reusing, shot, still, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Endpoint, admit_shots, reusing, shot, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "figaro-find-touch.json")))
 shots = os.environ.get("FIGARO_FIND_SHOTS", "")
 
-doors = []
+endpoints = []
 import atexit
-atexit.register(lambda: [d.stop() for d in doors])
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 failures = []
 
@@ -49,8 +49,8 @@ def run(p, setup):
     pg.shots = 0
     pg.on("pageerror", lambda x: errors.append(str(x)))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "interactive-widget" not in m.text else None)
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     pg.evaluate("window.__kb.follow(%d, 0)" % fixture["keyboard"])

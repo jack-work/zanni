@@ -100,7 +100,7 @@ at 900px and below.
 `web/test/support/issue-story.ts` is an invented story (two trees, a split into
 pending pieces, the pieces created, one split again, statuses moving to done,
 one piece listed whose form never exists) that `parity/order-issues.spec.ts`
-replays into the fake door step by step; a test fails if a real handle or
+replays into the fake endpoint step by step; a test fails if a real handle or
 product name enters it.
 `web/test/fixtures/issue-trees/orchard.json` is written by the issue
 mirror's own code from an invented tree, and `issue-tree-ebac.test.ts` reads

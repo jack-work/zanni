@@ -178,7 +178,7 @@
     },
     {
       "name": "a gateway that does not pass the method refuses once, in its own words, with no retry",
-      "door": {
+      "endpoint": {
         "gateway": "bridge: figaro.models.pick is not allowed"
       },
       "tap": "acme:quill-fast",
@@ -199,7 +199,7 @@
     },
     {
       "name": "a daemon refusal for a user who is not the owner is shown in the daemon's words",
-      "door": {
+      "endpoint": {
         "as": {
           "via": "edge-web",
           "principal": "user:guest",
@@ -227,7 +227,7 @@
     },
     {
       "name": "a user who is not the owner picks a provider the aria's box lists",
-      "door": {
+      "endpoint": {
         "as": {
           "via": "edge-web",
           "principal": "user:guest",
@@ -258,7 +258,7 @@
     },
     {
       "name": "option A: a web login named in the daemon's owner principals picks any listed provider, even one outside the aria's box",
-      "door": {
+      "endpoint": {
         "as": {
           "via": "edge-web",
           "principal": "user:boss@auth.example",
@@ -289,7 +289,7 @@
     },
     {
       "name": "option A: owner principals name only that login, so another web user is still held to the box",
-      "door": {
+      "endpoint": {
         "as": {
           "via": "edge-web",
           "principal": "user:guest",
@@ -320,7 +320,7 @@
     },
     {
       "name": "while a pick is unanswered the bar says Asking, Use and Cancel are disabled, and more taps send nothing",
-      "door": {
+      "endpoint": {
         "hold": true
       },
       "tap": "acme:quill-fast",
@@ -342,7 +342,7 @@
     },
     {
       "name": "a pick that gets no answer in time is not called refused: a re-read says the figaro still wears its old model",
-      "door": {
+      "endpoint": {
         "hold": true,
         "callTimeoutMs": 80
       },
@@ -364,7 +364,7 @@
     },
     {
       "name": "a pick whose connection drops before the answer is not called refused: a re-read after reconnecting shows it was written",
-      "door": {
+      "endpoint": {
         "drop": true
       },
       "tap": "acme:quill-fast",
@@ -457,7 +457,7 @@
       "topic": "a plain form"
     }
   },
-  "door": [
+  "endpoint": [
     {
       "name": "the owner picks a listed pair",
       "params": {

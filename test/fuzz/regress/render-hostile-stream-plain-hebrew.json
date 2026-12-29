@@ -5,7 +5,7 @@
  "status": "pass",
  "strict": [],
  "seed": 2612209,
- "message": "plain Hebrew with no bidi controls, 26k characters in two paragraphs, streamed at the door's pace",
+ "message": "plain Hebrew with no bidi controls, 26k characters in two paragraphs, streamed at the endpoint's pace",
  "owner": "frontend: quote-cascade",
  "actions": [
   {

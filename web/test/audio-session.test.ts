@@ -9,7 +9,7 @@ import { AudioSession, type VoceApi, type VoceOptions, type VocePlayer } from "z
 import { rig as handsFreeRig, type Row as HandsFreeRow } from "./support/handsfree-rig";
 import { VoiceHub } from "../../packages/react/src/jotai/lib/voice-hub";
 import type { SpeechHandlers, SpeechTransport } from "../../packages/react/src/jotai/audio/types";
-import { mockDoor } from "./mock";
+import { mockEndpoint } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 import fixture from "./fixtures/audio-session-ownership.json";
 
@@ -75,8 +75,8 @@ async function drive(row: Row) {
   spy.failCapture = row.mic === "fails";
   ProbeSocket.made = [];
   if (row.steps.includes("offer") || row.steps.includes("offer-miss")) vi.stubGlobal("WebSocket", ProbeSocket);
-  let core: ReturnType<typeof mockDoor>["core"];
-  ({ core, client } = mockDoor(1));
+  let core: ReturnType<typeof mockEndpoint>["core"];
+  ({ core, client } = mockEndpoint(1));
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });

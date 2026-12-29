@@ -246,7 +246,7 @@
     },
     {
       "name": "an older query answered after a newer one never replaces it",
-      "door": {
+      "endpoint": {
         "delays": {
           "brine": 700,
           "cobalt": 50
@@ -278,8 +278,8 @@
       }
     },
     {
-      "name": "a door that refuses the search shows its words and no rows",
-      "door": {
+      "name": "an endpoint that refuses the search shows its words and no rows",
+      "endpoint": {
         "refuse": "bridge: figaro.list query is not allowed"
       },
       "type": [
@@ -414,7 +414,7 @@
           "2"
         ]
       },
-      "door": {
+      "endpoint": {
         "page": 2
       }
     },

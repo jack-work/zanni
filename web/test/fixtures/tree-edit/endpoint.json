@@ -1,5 +1,5 @@
 {
- "about": "The tree-edit door on an in-memory copy of an invented family. Per row: who is signed in (ada edits, bram only reads, null is signed out), a list of steps against the seed (an edit, or a revert of the commit made by step n; base 'start' writes on the seed's head instead of the current one), the door's answer for each (ok with the commit subject, or a status with the broken rules, the one-tap fix, and for a refused undo the step whose commit stands in the way), the records after (by id; null means gone), and how many commits history holds. Per wire row (pad n fills the payload's text with n characters): who is signed in, one request, and the status and body (a subset) the door answers, as the edit service's contract says. Per check row: the seed with fields set by path, and the rules the structural check breaks (the whole-tree check, as tree-data runs it on read).",
+ "about": "The tree-edit endpoint on an in-memory copy of an invented family. Per row: who is signed in (ada edits, bram only reads, null is signed out), a list of steps against the seed (an edit, or a revert of the commit made by step n; base 'start' writes on the seed's head instead of the current one), the endpoint's answer for each (ok with the commit subject, or a status with the broken rules, the one-tap fix, and for a refused undo the step whose commit stands in the way), the records after (by id; null means gone), and how many commits history holds. Per wire row (pad n fills the payload's text with n characters): who is signed in, one request, and the status and body (a subset) the endpoint answers, as the edit service's contract says. Per check row: the seed with fields set by path, and the rules the structural check breaks (the whole-tree check, as tree-data runs it on read).",
  "editors": [
   "ada"
  ],
@@ -897,7 +897,7 @@
      "answer": {
       "status": 401,
       "rules": [
-       "door"
+       "endpoint"
       ]
      }
     }
@@ -921,7 +921,7 @@
      "answer": {
       "status": 403,
       "rules": [
-       "door"
+       "endpoint"
       ]
      }
     }
@@ -929,7 +929,7 @@
    "history": 0
   },
   {
-   "name": "writes off: the door says editing is not open yet",
+   "name": "writes off: the endpoint says editing is not open yet",
    "user": "ada",
    "setup": {
     "writes": false
@@ -948,7 +948,7 @@
      "answer": {
       "status": 503,
       "rules": [
-       "door"
+       "endpoint"
       ]
      }
     }
@@ -956,7 +956,7 @@
    "history": 1
   },
   {
-   "name": "the store down: the door says nothing was saved",
+   "name": "the store down: the endpoint says nothing was saved",
    "user": "ada",
    "setup": {
     "store": "down"
@@ -975,7 +975,7 @@
      "answer": {
       "status": 502,
       "rules": [
-       "door"
+       "endpoint"
       ]
      }
     }

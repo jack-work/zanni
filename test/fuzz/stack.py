@@ -15,23 +15,23 @@ ADMIN = "boss"
 
 
 class Stack:
-    """The mock door, and optionally a real figaro-gateway behind a signing edge proxy.
+    """The mock endpoint, and optionally a real figaro-gateway behind a signing edge proxy.
 
     `url` is what the page loads. With a gateway the page talks /chat/rpc
     to the edge, which signs the request and hands it to the gateway, which
-    dials the mock door; fault ops go to the gateway's --fault-socket.
+    dials the mock endpoint; fault ops go to the gateway's --fault-socket.
     """
 
-    def __init__(self, bundle, step=15, gateway=None, fixture=None, speech=False, door_flags=(), store=None):
+    def __init__(self, bundle, step=15, gateway=None, fixture=None, speech=False, endpoint_flags=(), store=None):
         self.tmp = tempfile.mkdtemp(prefix="figfuzz-")
         env = dict(os.environ, FIGCHAT_BARE_ORIGIN="1")
         if store:
             env["FIGCHAT_STORE"] = store
         if fixture:
             env["FIGCHAT_FIXTURE"] = fixture
-        self.door = subprocess.Popen(["node", os.path.join(TEST, "figchat-server.js"), bundle, str(step), *map(str, door_flags)], stdout=subprocess.PIPE, text=True, env=env)
-        self.door_port = int(self.door.stdout.readline())
-        self.base = "http://127.0.0.1:%d" % self.door_port
+        self.endpoint = subprocess.Popen(["node", os.path.join(TEST, "figchat-server.js"), bundle, str(step), *map(str, endpoint_flags)], stdout=subprocess.PIPE, text=True, env=env)
+        self.endpoint_port = int(self.endpoint.stdout.readline())
+        self.base = "http://127.0.0.1:%d" % self.endpoint_port
         self.gateway = None
         self.edge = None
         self.faults = None
@@ -67,7 +67,7 @@ class Stack:
         self.faults = os.path.join(self.tmp, "faults.sock")
         self.gateway_log = open(os.path.join(self.tmp, "gateway.log"), "w")
         self.gateway = subprocess.Popen(
-            [binary, "--upstream-url", "ws://127.0.0.1:%d/rpc" % self.door_port, "--speech-socket", self.speech_socket,
+            [binary, "--upstream-url", "ws://127.0.0.1:%d/rpc" % self.endpoint_port, "--speech-socket", self.speech_socket,
              "--admin", ADMIN, "--store", "gluck", "--port", str(port), "--peer", "127.0.0.1", "--edge-secret-file", secret_file,
              "--fault-socket", self.faults, "--no-attach"],
             stdout=self.gateway_log, stderr=subprocess.STDOUT, env=dict(os.environ, CREDENTIALS_DIRECTORY=self.tmp))
@@ -119,10 +119,10 @@ class Stack:
         return open(self.gateway_log.name).read()
 
     def stop(self):
-        for p in (self.edge, self.gateway, self.speech, self.door):
+        for p in (self.edge, self.gateway, self.speech, self.endpoint):
             if p:
                 p.terminate()
-        for p in (self.edge, self.gateway, self.speech, self.door):
+        for p in (self.edge, self.gateway, self.speech, self.endpoint):
             if p:
                 try:
                     p.wait(5)

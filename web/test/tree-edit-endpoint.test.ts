@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { check } from "../src/tree/edit/check";
-import { httpDoor } from "../src/tree/edit/door";
+import { httpEndpoint } from "../src/tree/edit/endpoint";
 import { mockServer } from "../src/tree/edit/mock";
 import type { Answer, Edit, TreeDoc } from "../src/tree/edit/model";
 
@@ -51,7 +51,7 @@ interface Fixture {
   checks: { name: string; set: [string, unknown][]; rules: string[] }[];
 }
 
-const fixture = JSON.parse(readFileSync("test/fixtures/tree-edit/door.json", "utf8")) as Fixture;
+const fixture = JSON.parse(readFileSync("test/fixtures/tree-edit/endpoint.json", "utf8")) as Fixture;
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function patched(seed: TreeDoc, set: [string, unknown][]): TreeDoc {
@@ -87,7 +87,7 @@ function seen(answer: Answer, shas: string[]): Expect {
 
 const ROOT = "c0de000" + "0".repeat(33);
 
-describe("the mock edit door answers as the design says", () => {
+describe("the mock edit endpoint answers as the design says", () => {
   for (const row of fixture.rows) {
     it(row.name, async () => {
       const server = mockServer({
@@ -97,7 +97,7 @@ describe("the mock edit door answers as the design says", () => {
         now: () => new Date(fixture.date),
         ...row.setup,
       });
-      const door = httpDoor({
+      const endpoint = httpEndpoint({
         base: "",
         login: () => "",
         logout: () => "",
@@ -111,8 +111,8 @@ describe("the mock edit door answers as the design says", () => {
       for (const step of row.steps) {
         const base = step.base === "start" ? ROOT : head();
         const answer = step.edit
-          ? await door.write(base, step.edit)
-          : await door.revert(base, shas[step.revert!]!);
+          ? await endpoint.write(base, step.edit)
+          : await endpoint.revert(base, shas[step.revert!]!);
         shas.push(answer.ok ? answer.sha : "");
         const want = {
           ...step.answer,
@@ -130,13 +130,13 @@ describe("the mock edit door answers as the design says", () => {
         if (want === null) expect(record(doc, id), id).toBeUndefined();
         else expect(record(doc, id), id).toMatchObject(want);
       }
-      if (row.history !== undefined) expect((await door.history()).length).toBe(row.history);
+      if (row.history !== undefined) expect((await endpoint.history()).length).toBe(row.history);
       expect(check(doc)).toEqual([]);
     });
   }
 });
 
-describe("the mock door speaks the edit service's wire contract", () => {
+describe("the mock endpoint speaks the edit service's wire contract", () => {
   for (const row of fixture.wire) {
     it(row.name, () => {
       const server = mockServer({

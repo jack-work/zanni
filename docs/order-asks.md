@@ -4,7 +4,7 @@
 
 ## Sources
 
-Read live through the page's door, from the forms the page already reads (every role form and queue form in the roster):
+Read live through the page's endpoint, from the forms the page already reads (every role form and queue form in the roster):
 
 - `comms.pending.<key>` on any role form. A plain string is the ask's text. An object `{text, at, seat}` is read too, and its `at` gives the exact age.
 - `queue.<id>` entries on queue forms with `attention` set to the boss and a state other than done or cancelled.

@@ -3,7 +3,7 @@ import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom } from "zanni-react/jotai";
-import { mockDoor, type MockCore } from "./mock";
+import { mockEndpoint, type MockCore } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 
 const MAIN = "c0ffee01".repeat(4);
@@ -18,7 +18,7 @@ const photo = (name = "IMG_0001.png") => file(name, PNG, "image/png");
 const pdf = (name = "plan.pdf") => file(name, PDF, "application/pdf");
 
 async function attend() {
-  ({ core, client } = mockDoor(1) as never);
+  ({ core, client } = mockEndpoint(1) as never);
   uploads = [];
   vi.stubGlobal(
     "fetch",

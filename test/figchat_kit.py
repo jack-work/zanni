@@ -219,7 +219,7 @@ def quantile(xs, q):
     return xs[min(len(xs) - 1, int(q * len(xs)))]
 
 
-class Door:
+class Endpoint:
     def __init__(self, bundle, step, fixture=None, orders=None, preload=None, store=None, **bench):
         env = dict(os.environ)
         if store:

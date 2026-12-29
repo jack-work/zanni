@@ -3,7 +3,7 @@
  "seed": 1532935504,
  "profile": "phone",
  "invariant": "lost-turn",
- "message": "turn 27 (\"net4 [plain] short\") is on the door and not on the page",
+ "message": "turn 27 (\"net4 [plain] short\") is on the endpoint and not on the page",
  "status": "pass",
  "strict": [
   "lapse-no-notice"

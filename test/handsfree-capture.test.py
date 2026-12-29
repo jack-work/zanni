@@ -16,7 +16,7 @@ resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import MAIN, Door, LeakError, close_declaring, draft, hands_usable, prove_leak_check, reusing, settle, synthetic_mic, until
+from figchat_kit import MAIN, Endpoint, LeakError, close_declaring, draft, hands_usable, prove_leak_check, reusing, settle, synthetic_mic, until
 
 here = os.path.dirname(os.path.abspath(__file__))
 bundle = os.path.abspath(sys.argv[1])
@@ -162,13 +162,13 @@ def check(ok, what):
         failures.append(what)
 
 
-def post(door, path, body):
-    urllib.request.urlopen(urllib.request.Request(door.base + path, data=json.dumps(body).encode(), method="POST")).read()
+def post(endpoint, path, body):
+    urllib.request.urlopen(urllib.request.Request(endpoint.base + path, data=json.dumps(body).encode(), method="POST")).read()
 
 
-def screen(pg, door):
+def screen(pg, endpoint):
     got = pg.evaluate(PAGE)
-    st = door.state()
+    st = endpoint.state()
     runs = st["handsfree"]
     last = runs[-1] if runs else {}
     got["client"] = last.get("client", [])
@@ -200,7 +200,7 @@ def open_pit(pg):
     return row
 
 
-def step(pg, door, s, marks, pages):
+def step(pg, endpoint, s, marks, pages):
     d = s["do"]
     if d == "on":
         open_pit(pg).click()
@@ -219,13 +219,13 @@ def step(pg, door, s, marks, pages):
         return True
     if d == "until":
         for _ in range(STEP_MS // 50):
-            if screen(pg, door).get(s["key"]) == s["is"]:
+            if screen(pg, endpoint).get(s["key"]) == s["is"]:
                 return True
             pg.wait_for_timeout(50)
         return False
     if d == "replies":
         for _ in range(STEP_MS // 50):
-            got = screen(pg, door)["replies"]
+            got = screen(pg, endpoint)["replies"]
             if len(got) >= s["n"] and all(r[s.get("has", "mic")] for r in got[: s["n"]]):
                 return True
             pg.wait_for_timeout(50)
@@ -296,7 +296,7 @@ with sync_playwright() as p:
         browser = reusing(engine.launch(args=["--autoplay-policy=no-user-gesture-required"] if setup["engine"] == "chromium" else []))
         pages = getattr(browser, "_pages", None)
         if pages is not None:
-            proof = Door(bundle, 15)
+            proof = Endpoint(bundle, 15)
             try:
                 def idle_fig():
                     ctx = browser.new_context(viewport={"width": 390, "height": 844})
@@ -332,7 +332,7 @@ with sync_playwright() as p:
                 reps = min(row.get("reps", 1), reps_cap) if reps_cap else row.get("reps", 1)
                 for rep in range(reps):
                     name = "%s/%s: %s" % (setup["name"], mode, row["name"]) + (" #%d" % (rep + 1) if row.get("reps", 1) > 1 else "")
-                    door = Door(bundle, 15)
+                    endpoint = Endpoint(bundle, 15)
                     ctxs = []
                     span = {"name": name, "start": time.time(), "closing": float("inf"), "closed": float("inf")}
                     crashes.rows.append(span)
@@ -340,14 +340,14 @@ with sync_playwright() as p:
                         script = dict(fixture["script"])
                         script.update(row.get("script", {}))
                         script.update(row.get("script_by_mode", {}).get(mode, {}))
-                        post(door, "/__handsfree", script)
+                        post(endpoint, "/__handsfree", script)
 
                         def page(viewport=None):
                             ctx = browser.new_context(viewport=viewport or {"width": 390, "height": 844})
                             ctxs.append(ctx)
                             rig = synthetic_mic(ctx, setup["audio"], row.get("mic", [{}]))
                             pg = ctx.new_page()
-                            pg.goto(door.url + "?hf-capture=%s&hf-gap=%s&%s#/gluck/%s" % (plan["capture"], plan["gap"], rig, MAIN))
+                            pg.goto(endpoint.url + "?hf-capture=%s&hf-gap=%s&%s#/gluck/%s" % (plan["capture"], plan["gap"], rig, MAIN))
                             until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", STEP_MS)
                             pg.wait_for_selector(".zr-composer .zr-input")
                             pg.wait_for_timeout(500)
@@ -364,17 +364,17 @@ with sync_playwright() as p:
                         done = True
                         for i, s in enumerate(row["steps"]):
                             try:
-                                done = step(pg, door, s, marks, {"other": lambda: page({"width": 1280, "height": 800})})
+                                done = step(pg, endpoint, s, marks, {"other": lambda: page({"width": 1280, "height": 800})})
                             except Exception as e:
                                 done = False
                                 print("     %s: %s" % (type(e).__name__, str(e).splitlines()[0]))
                             if not done:
                                 check(False, "%s: step %d %s" % (name, i + 1, json.dumps(s)))
-                                got = screen(pg, door)
+                                got = screen(pg, endpoint)
                                 print("     screen:", json.dumps({k: v for k, v in got.items() if k != "played"})[:900])
                                 break
                         if done:
-                            got = screen(pg, door)
+                            got = screen(pg, endpoint)
                             want = dict(row.get("expect", {}))
                             want.update(row.get("expect_by_mode", {}).get(mode, {}))
                             picked = {k: got.get(k) for k in want}
@@ -415,7 +415,7 @@ with sync_playwright() as p:
                                 check(False, "%s: retire: %s" % (name, str(e).splitlines()[0]))
                         span["closed"] = time.time()
                         print("     retired %s %s" % (setup["engine"], time.strftime("%H:%M:%S")), flush=True)
-                        door.stop()
+                        endpoint.stop()
                     crashes.poll(launch)
                 fell = [m for m in metrics if m["capture"] and m["capture"] != mode]
                 if fell:

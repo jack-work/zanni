@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 const pkg = resolve(import.meta.dirname, "../packages/react/src");
-const door = process.env.ORDER_DOOR ?? "http://127.0.0.1:8099";
+const endpoint = process.env.ORDER_ENDPOINT ?? "http://127.0.0.1:8099";
 
 export default defineConfig({
   root: resolve(import.meta.dirname, "order"),
@@ -28,6 +28,6 @@ export default defineConfig({
   },
   server: {
     fs: { allow: [resolve(import.meta.dirname, "..")] },
-    proxy: { "/rpc": { target: door, ws: true } },
+    proxy: { "/rpc": { target: endpoint, ws: true } },
   },
 });

@@ -12,7 +12,7 @@ from stack import MAIN, STORE, Stack
 
 def run(bundle, figaros, rounds=3):
     out = {"open_ms": [], "rows_open": [], "find_ms": [], "rows_find": []}
-    st = Stack(bundle, step=15, door_flags=("--history", 20, "--figaros", figaros), store=STORE)
+    st = Stack(bundle, step=15, endpoint_flags=("--history", 20, "--figaros", figaros), store=STORE)
     try:
         with sync_playwright() as pw:
             b = pw.chromium.launch()

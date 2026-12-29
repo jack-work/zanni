@@ -9,13 +9,13 @@ from urllib.parse import urljoin, urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, STORE, Door, reusing, until
+from figchat_kit import HANG_MS, MAIN, STORE, Endpoint, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 
-doors = []
+endpoints = []
 import atexit
-atexit.register(lambda: [d.stop() for d in doors])
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 HEAD = """() => {
   const link = (sel) => { const n = document.querySelector(sel); return n ? { href: n.href, rel: n.getAttribute('rel'), sizes: n.getAttribute('sizes'), crossorigin: n.getAttribute('crossorigin') } : null; };
@@ -323,8 +323,8 @@ def diag_text(pg):
 
 
 def diagnostics(engine, ctx, pg):
-    d = Door(bundle, 12, store=STORE)
-    doors.append(d)
+    d = Endpoint(bundle, 12, store=STORE)
+    endpoints.append(d)
     route = "#/" + STORE + "/" + MAIN
     violations = []
     pg.on("console", lambda m: violations.append(m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
@@ -377,8 +377,8 @@ with sync_playwright() as p:
     phone = dict(p.devices["iPhone 15"])
     phone["viewport"] = {"width": 390, "height": 844}
     phone["screen"] = {"width": 390, "height": 844}
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     ctx = webkit.new_context(**phone)
     ctx.set_default_timeout(HANG_MS)
     pg = ctx.new_page()
@@ -391,8 +391,8 @@ with sync_playwright() as p:
     webkit.close()
 
     chromium = p.chromium.launch()
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     ctx = chromium.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
     ctx.set_default_timeout(HANG_MS)
     pg = ctx.new_page()

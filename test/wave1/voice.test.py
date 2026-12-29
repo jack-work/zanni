@@ -3,7 +3,7 @@ back to back play in order; with hands-free on as well, nothing plays by itself 
 replies, so read-aloud mounts no player; Chromium with a fake microphone). With Voice off no reply
 is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
 asserts that a player takes the reply unasked, or does not)."""
-from kit import Door, Report, bundle_arg, draft, read_aloud, until, voice_on
+from kit import Endpoint, Report, bundle_arg, draft, read_aloud, until, voice_on
 from figchat_kit import close_declaring, hands_usable, reusing
 
 from playwright.sync_api import sync_playwright
@@ -47,7 +47,7 @@ def turn_start(events, turn):
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 voice autoplay")
-    doors = []
+    endpoints = []
     try:
         with sync_playwright() as p:
             engines = {
@@ -57,13 +57,13 @@ def main():
 
             def session(engine, work, hands, audio=0):
                 browser, opts = engines[engine]
-                door = Door(bundle, 15)
-                doors.append(door)
+                endpoint = Endpoint(bundle, 15)
+                endpoints.append(endpoint)
                 ctx = browser.new_context(**opts)
                 ctx.add_init_script(INSTRUMENT)
                 pg = ctx.new_page()
                 pg.set_default_timeout(20000)
-                pg.goto(door.url + "#/gluck/" + MAIN)
+                pg.goto(endpoint.url + "#/gluck/" + MAIN)
                 until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                 pg.wait_for_selector(".zr-composer .zr-input")
                 pg.wait_for_timeout(800)
@@ -85,7 +85,7 @@ def main():
                     pg.keyboard.press("Escape")
                     pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
                 try:
-                    work(pg, door)
+                    work(pg, endpoint)
                 except Exception:
                     try:
                         pg.screenshot(path="/tmp/hands-free-%s.png" % engine)
@@ -93,7 +93,7 @@ def main():
                         pass
                     raise
                 events = pg.evaluate("window.__au")
-                says = door.state()["asked"]
+                says = endpoint.state()["asked"]
                 mounted = pg.evaluate("[...document.querySelectorAll('.voce')].map(v => v.dataset.for).filter(Boolean)")
                 close_declaring(ctx, audio)
                 return events, says, mounted
@@ -102,24 +102,24 @@ def main():
                 draft(pg, text)
                 pg.locator(".zr-send").click()
 
-            def one(pg, door):
+            def one(pg, endpoint):
                 voice_on(pg)
                 say(pg, "just a [plain] hello")
                 pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-state='idle']", timeout=40000)
 
-            def two(pg, door):
+            def two(pg, endpoint):
                 voice_on(pg)
                 say(pg, "just a [plain] hello one")
                 pg.wait_for_timeout(250)
                 say(pg, "just a [plain] hello two")
                 pg.wait_for_selector(".nodi-turn[data-turn='28'] .voce[data-state='idle']", timeout=60000)
 
-            def guarded(pg, door):
+            def guarded(pg, endpoint):
                 voice_on(pg)
                 until(pg, "(() => { const t = document.querySelector(\".nodi-turn[data-turn='27']\"); return !!t && t.dataset.state !== 'open'; })()", 40000)
                 pg.wait_for_timeout(1000)
 
-            def silent(pg, door):
+            def silent(pg, endpoint):
                 say(pg, "just a [plain] hello")
                 until(pg, "(() => { const t = document.querySelector(\".nodi-turn[data-turn='27']\"); return !!t && t.dataset.state !== 'open'; })()", 40000)
                 pg.wait_for_timeout(1000)
@@ -152,11 +152,11 @@ def main():
                     rep.check(says == [], "%s voice off: no reply was synthesised before a tap: %s" % (engine, says))
 
                 def check_play(engine=engine):
-                    def press(pg, door):
+                    def press(pg, endpoint):
                         say(pg, "just a [plain] hello")
                         until(pg, "(() => { const t = document.querySelector(\".nodi-turn[data-turn='27']\"); return !!t && t.dataset.state !== 'open'; })()", 40000)
                         pg.wait_for_timeout(800)
-                        rep.check(door.state()["asked"] == [], "%s voice off: nothing synthesised before the tap: %s" % (engine, door.state()["asked"]))
+                        rep.check(endpoint.state()["asked"] == [], "%s voice off: nothing synthesised before the tap: %s" % (engine, endpoint.state()["asked"]))
                         read_aloud(pg, 27)
                         pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-state='idle']", timeout=30000)
                     events, says, mounted = session(engine, press, False)
@@ -178,7 +178,7 @@ def main():
             for browser, _ in engines.values():
                 browser.close()
     finally:
-        for d in doors:
+        for d in endpoints:
             d.stop()
     rep.finish()
 

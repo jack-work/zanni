@@ -255,9 +255,9 @@ class Audio(Network):
         if r < 0.65:
             return {"k": "fault", "op": {"op": "speech.fail", "count": rng.randint(1, 3)}}
         if r < 0.70:
-            return {"k": "fault", "op": {"op": "door.bearer", "ms": rng.choice([1500, 3000])}}
+            return {"k": "fault", "op": {"op": "upstream.bearer", "ms": rng.choice([1500, 3000])}}
         if r < 0.74:
-            return {"k": "fault", "op": {"op": "door.lapse", "notice": True, "audio": rng.choice([True, None])}}
+            return {"k": "fault", "op": {"op": "upstream.lapse", "notice": True, "audio": rng.choice([True, None])}}
         if r < 0.80:
             return {"k": "fault", "op": {"op": "page.close", "code": rng.choice([1011, 1006, 1001]), "audio": rng.choice([True, True, None])}}
         if r < 0.84:
@@ -421,7 +421,7 @@ class Audio(Network):
             wp = sum(1 for n in t["nodes"] if n["type"] == "prose")
             wt = sum(1 for n in t["nodes"] if n["type"] == "thinking")
             if d["prose"] != wp or d["thinking"] != wt:
-                raise Failure("turn-nodes", "turn %d draws %d prose and %d thinking, the door has %d and %d" % (t["id"], d["prose"], d["thinking"], wp, wt))
+                raise Failure("turn-nodes", "turn %d draws %d prose and %d thinking, the endpoint has %d and %d" % (t["id"], d["prose"], d["thinking"], wp, wt))
         for st in run.state["ps"]:
             if st.page.is_closed():
                 continue

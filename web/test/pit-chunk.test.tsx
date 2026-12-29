@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockDoor } from "./mock";
+import { mockEndpoint } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 
 const chunk = { fail: true, attempts: 0 };
@@ -17,7 +17,7 @@ async function open() {
   });
   const { App } = await import("../src/app");
   const { bootAtom } = await import("zanni-react/jotai");
-  ({ client } = mockDoor(1));
+  ({ client } = mockEndpoint(1));
   window.location.hash = "#/";
   const store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });

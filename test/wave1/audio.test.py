@@ -13,7 +13,7 @@ import json
 import math
 import struct
 
-from kit import Door, Report, bundle_arg, draft, read_aloud, until, voice_on
+from kit import Endpoint, Report, bundle_arg, draft, read_aloud, until, voice_on
 
 import timing
 
@@ -105,20 +105,20 @@ def silences(events):
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 audio")
-    doors = []
+    endpoints = []
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
 
             def session(pace, work):
-                door = Door(bundle, 15)
-                doors.append(door)
+                endpoint = Endpoint(bundle, 15)
+                endpoints.append(endpoint)
                 ctx = browser.new_context(viewport={"width": 1280, "height": 800})
                 ctx.add_init_script(INSTRUMENT)
                 if pace:
                     ctx.add_init_script(PACE)
                 pg = ctx.new_page()
-                pg.goto(door.url + "#/gluck/" + MAIN)
+                pg.goto(endpoint.url + "#/gluck/" + MAIN)
                 until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                 pg.wait_for_selector(".zr-composer .zr-input")
                 pg.wait_for_timeout(800)
@@ -215,7 +215,7 @@ def main():
             rep.run("stop silences everything", check_stop)
             browser.close()
     finally:
-        for d in doors:
+        for d in endpoints:
             d.stop()
     rep.finish()
 

@@ -1129,9 +1129,9 @@
   "chunk": 150,
   "dom_end": 62250,
   "dom_per_turn": 124.0,
-  "door_in_bytes_per_turn": 30867,
-  "door_in_frames_per_turn": 48.0,
-  "door_out_bytes_per_turn": 0,
+  "endpoint_in_bytes_per_turn": 30867,
+  "endpoint_in_frames_per_turn": 48.0,
+  "endpoint_out_bytes_per_turn": 0,
   "fps": 200,
   "heap_end": 94237804,
   "heap_per_turn": 173258.8,
@@ -1214,10 +1214,10 @@
     248
    ]
   },
-  "door_in_bytes_per_turn": 23895,
-  "door_in_frames_per_turn": 56.7,
-  "door_out_bytes_per_turn": 0,
-  "door_out_frames_per_turn": 0.0,
+  "endpoint_in_bytes_per_turn": 23895,
+  "endpoint_in_frames_per_turn": 56.7,
+  "endpoint_out_bytes_per_turn": 0,
+  "endpoint_out_frames_per_turn": 0.0,
   "reply": "stream the run build please (thinking, prose, bash tool, prose)",
   "reply_bytes": 829,
   "turns": 200

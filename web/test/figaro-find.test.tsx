@@ -13,7 +13,7 @@ interface Row {
   name: string;
   pointer?: "fine" | "coarse";
   unattended?: boolean;
-  door?: { refuse?: string; delays?: Record<string, number>; page?: number };
+  endpoint?: { refuse?: string; delays?: Record<string, number>; page?: number };
   deny?: string[];
   type: string[];
   then?: Step[];
@@ -29,7 +29,7 @@ let client: AriaClient;
 async function attend(r: Row) {
   const denied = Object.fromEntries((r.deny ?? []).map((id) => [id, "not yours"]));
   const create = mock.create as (o: Record<string, unknown>) => MockCore;
-  core = create({ step: 1, pageBytes: 3000, fixture: { attend: fixture.attend, troupe: fixture.troupe, arias: fixture.arias }, denied, ...(r.door ? { find: r.door } : {}) });
+  core = create({ step: 1, pageBytes: 3000, fixture: { attend: fixture.attend, troupe: fixture.troupe, arias: fixture.arias }, denied, ...(r.endpoint ? { find: r.endpoint } : {}) });
   client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   const coarse = r.pointer === "coarse";
   window.matchMedia = ((q: string) => ({ matches: coarse && q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as never;

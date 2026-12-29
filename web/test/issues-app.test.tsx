@@ -260,7 +260,7 @@ describe("the issues page: the tree", () => {
     await waitFor(() => expect(document.querySelector('[data-field="roots-note"]')?.textContent).toContain("@7e1a00000000000000000000000000fe: gone"));
   });
 
-  it("names a roots row whose form the door refuses, and keeps the row's topic and status", async () => {
+  it("names a roots row whose form the endpoint refuses, and keeps the row's topic and status", async () => {
     const forms = tree();
     (forms[ROOTS].rows as unknown[]).push({ form: D, topic: "locked", status: "split", updated_at: "2025-01-01T00:00:00Z" });
     delete (forms as Record<string, unknown>)[D];

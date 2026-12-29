@@ -5,7 +5,7 @@ import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom, handsFreeAdvertisedAtom, toggleHandsFreeAtom } from "zanni-react/jotai";
-import { mockDoor } from "./mock";
+import { mockEndpoint } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 import fixture from "./fixtures/hands-free-offer.json";
 
@@ -69,7 +69,7 @@ async function drive(row: Row) {
   spy.failCapture = false;
   vi.stubGlobal("fetch", async () => new Response("", { status: 206 }));
   vi.stubGlobal("WebSocket", GatewaySocket);
-  ({ client } = mockDoor(1));
+  ({ client } = mockEndpoint(1));
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });

@@ -1,4 +1,4 @@
-import type { Answer, Commit, Door, Edit, Probe, Reason, Status, TreeDoc } from "./model";
+import type { Answer, Commit, Endpoint, Edit, Probe, Reason, Status, TreeDoc } from "./model";
 
 export interface HttpSetup {
   base: string;
@@ -61,18 +61,18 @@ export function answerOf(status: number, body: Body | null): Answer {
         "The tree has been reloaded: check and save again.",
     );
   const told = typeof body?.message === "string" ? body.message : null;
-  if (status === 401) return say("door", "You are signed out. Sign in again to save.");
+  if (status === 401) return say("endpoint", "You are signed out. Sign in again to save.");
   if (status === 403 && error === "origin")
-    return say("door", "The edit service refused a save from this page's address.");
-  if (status === 403) return say("door", "This account may read the tree but not edit it.");
-  if (status === 400) return say("door", told ?? "The edit service could not read the change.");
-  if (status === 413) return say("door", "The change is too big to send.");
+    return say("endpoint", "The edit service refused a save from this page's address.");
+  if (status === 403) return say("endpoint", "This account may read the tree but not edit it.");
+  if (status === 400) return say("endpoint", told ?? "The edit service could not read the change.");
+  if (status === 413) return say("endpoint", "The change is too big to send.");
   if (status === 502)
-    return say("door", "The edit service could not reach the tree's store. Nothing was saved.");
+    return say("endpoint", "The edit service could not reach the tree's store. Nothing was saved.");
   if (status === 503 && error === "read-only")
-    return say("door", "Editing is not open yet. Nothing was saved.");
-  if (status === 0) return say("door", "The edit service did not answer.");
-  return say("door", `The edit service answered ${status}.`);
+    return say("endpoint", "Editing is not open yet. Nothing was saved.");
+  if (status === 0) return say("endpoint", "The edit service did not answer.");
+  return say("endpoint", `The edit service answered ${status}.`);
 }
 
 export function statusOf(body: Body): Status {
@@ -88,7 +88,7 @@ export function statusOf(body: Body): Status {
   return out;
 }
 
-export function httpDoor(setup: HttpSetup): Door {
+export function httpEndpoint(setup: HttpSetup): Endpoint {
   const go = setup.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const url = (path: string) => `${setup.base.replace(/\/$/, "")}/_edit/${path}`;
   const credentials: RequestCredentials = setup.base ? "include" : "same-origin";

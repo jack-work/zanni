@@ -1,11 +1,11 @@
 ---
 name: figchat
-description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech path, the audio session, the bundle layout, or before binding it to a door.
+description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech path, the audio session, the bundle layout, or before binding it to an endpoint.
 ---
 
 # figaro web (figchat)
 
-The web chat for figaro. It attends one aria at a time over a door that speaks
+The web chat for figaro. It attends one aria at a time over an endpoint that speaks
 the `figaro-forms/aria` contract (JSON-RPC over WebSocket), draws it in nodi's
 DOM shape, and lets its user send, steer, stop, fork and listen. It has no dictation
 button: the keyboard dictates.
@@ -36,13 +36,13 @@ a small Vite transform in `vite.config.ts` turns them into default exports.
 is deterministic (`nix build --rebuild` gives the same `SHA256SUMS`).
 
 `npm run dev` in `web/` serves the app with Vite; `/rpc`, `/audio` and `/stt`
-proxy to `FIGCHAT_DOOR` (default `http://127.0.0.1:8099`, run
-`node test/figchat-server.js <bundle>` for a mock door that prints its port).
+proxy to `FIGCHAT_ENDPOINT` (default `http://127.0.0.1:8099`, run
+`node test/figchat-server.js <bundle>` for a mock endpoint that prints its port).
 
 ## Deploy contract
 
 A flat directory: `index.html` served at `/chat/`, every other file under
-`/chat/assets/`. The page dials `door`, `audio`, `stt` and `attach` relative to itself,
+`/chat/assets/`. The page dials `rpc`, `audio`, `stt` and `attach` relative to itself,
 so behind the edge they reach `/chat/rpc`, `/chat/audio`, `/chat/stt` and
 `/chat/attach` (`lib/figchat-routes.nix` strips `/chat`; `attach` needs the edge
 route for the gateway's `POST /attach`, figaro-forms 0.11.1 and later). Same origin only, no inline script or
@@ -216,7 +216,7 @@ figaro-forms (`figaro-forms/aria/jotai`): `ariaAtom`, `ariaPhaseAtom`,
 `{rows, next, refused, loading, error}`, write `"more"` or `"refresh"`;
 refetched when the connection reopens).
 
-`packages/react/src/jotai/state`: `bootAtom` (stores, door paths), `routeAtom`/`goAtom`,
+`packages/react/src/jotai/state`: `bootAtom` (stores, endpoint paths), `routeAtom`/`goAtom`,
 `clientAtom`, `attendedAtom`; `rosterAtom`; per aria and
 memoised by client: `turnsAtom` (nodi's model, turns reused while unchanged),
 `runningAtom`, `workAtom` (verb and start of the open turn), `noteAtom`;
@@ -243,7 +243,7 @@ not in atoms.
   `/` finds as the pager's `/` (Enter keeps the hit, Esc returns); `^n ^p` and
   the arrows step the hits; `a` attends the cursor row; `q` closes the pit and
   `F` toggles half and full; `x` says "press x again to kill <handle>" and a
-  second `x` asks the door, which the delegated gateway refuses, and the
+  second `x` asks the endpoint, which the delegated gateway refuses, and the
   refusal is shown; `X` kills at once, as the pager's does. A bare root creates an aria and attends it with the pit on the Tree.
 - Asks: the pit's Asks view lists the boss's orders, read from the orders form
   by its name, `@figchat-orders` (`ASKS_FORM` in
@@ -577,14 +577,14 @@ frame, one frame every `1000/fps` ms against a fixed deadline, defaults 30,
 8000, 64; `[error]` still fails). `node test/figchat-server.js <bundle> [step]
 [--history N] [--page BYTES] [--fps F] [--bytes B] [--chunk C]` passes them
 through; `--page` is the server's page cap (default 3000), raise it so a
-10000-turn history pages in a few reads. `figchat_kit.Door(bundle, step,
+10000-turn history pages in a few reads. `figchat_kit.Endpoint(bundle, step,
 **flags)` forwards the same flags. Without them nothing changes.
 
 ## Checks
 
 `checks.figchat`: Vitest (routes, the Tree, work groups, audio
 session, voice hub, composer, drafts, the pit Sheet, the app against
-`examples/aria-mock.js` in-process), the nodi and voce node tests, the mock door
+`examples/aria-mock.js` in-process), the nodi and voce node tests, the mock endpoint
 and speech tests in `test/figchat.test.js`, and `test/figchat.test.py`, which
 runs Chromium at 390 and 1280 (light and dark) against `test/figchat-server.js`:
 the built bundle under the edge CSP and the mock over a real WebSocket. It
@@ -599,7 +599,7 @@ duration over 1ms.
 Left out: tables in markdown.
 
 A bare root (no hash) creates an aria: once the link is live and the hash is
-still empty, the page asks the door for a figaro with the `landing` outfit,
-or with no outfit when the door answers that outfit is not declared, and
+still empty, the page asks the endpoint for a figaro with the `landing` outfit,
+or with no outfit when the endpoint answers that outfit is not declared, and
 attends it. Any other error leaves the page without one; a reload of the bare
 URL makes another.

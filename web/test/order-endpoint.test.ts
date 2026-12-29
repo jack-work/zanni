@@ -7,7 +7,7 @@ import { mock } from "./mock";
 
 const fixture = JSON.parse(readFileSync("test/fixtures/order-queues.json", "utf8")) as { topology: Record<string, string>; roles: { id: string; name: string; target: string; form: { queue?: Record<string, unknown> } }[] };
 
-function door() {
+function endpoint() {
   const core = (mock as unknown as { create(o: object): any }).create({ step: 1, roles: fixture.roles, topology: fixture.topology });
   const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   const store = createStore();
@@ -23,9 +23,9 @@ async function until<T>(read: () => T | undefined): Promise<T> {
   throw new Error("never arrived");
 }
 
-describe("the fake door's role forms", () => {
+describe("the fake endpoint's role forms", () => {
   it("lists each role in the tree with its name and holder", async () => {
-    const { client, store } = door();
+    const { client, store } = endpoint();
     const stop = store.sub(treeAtom(client), () => {});
     const roles = await until(() => {
       const found = [...store.get(treeAtom(client)).nodes.values()].filter((n) => n.kind === "role");
@@ -38,7 +38,7 @@ describe("the fake door's role forms", () => {
   });
 
   it("serves a role's queue and pushes a change to a studier", async () => {
-    const { core, client, store } = door();
+    const { core, client, store } = endpoint();
     const role = fixture.roles.find((r) => r.name === "Widget Work")!;
     const stop = store.sub(boundFormAtom(client, role.id), () => {});
     const first = await until(() => (store.get(boundFormAtom(client, role.id)).ready ? store.get(boundFormAtom(client, role.id)).root : undefined));
@@ -50,7 +50,7 @@ describe("the fake door's role forms", () => {
   });
 
   it("serves the @topology placements and pushes a change to a studier", async () => {
-    const { core, client, store } = door();
+    const { core, client, store } = endpoint();
     const stop = store.sub(boundFormAtom(client, "@topology"), () => {});
     const first = await until(() => (store.get(boundFormAtom(client, "@topology")).ready ? store.get(boundFormAtom(client, "@topology")).root : undefined));
     expect(first).toEqual(fixture.topology);
@@ -61,7 +61,7 @@ describe("the fake door's role forms", () => {
   });
 
   it("serves a plain form by id, pushes a change, and closes it once it is dropped", async () => {
-    const { core, client, store } = door();
+    const { core, client, store } = endpoint();
     const id = "@plain-form-1";
     core.setForm(id, { praxis: { topic: "t", status: "claimed" } });
     const stop = store.sub(boundFormAtom(client, id), () => {});

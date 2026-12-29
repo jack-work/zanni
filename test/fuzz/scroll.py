@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The standing scroll check: every release, before it ships.
 
-  python test/fuzz/scroll.py BUNDLE [--door mock|real] [--widths 390,844,1280,1920] [--out DIR] [--known scroll-known.json]
-      real needs QX_DOOR (ws+unix door url), QX_KEY (key file path) and QX_SCRATCH (the aria to scroll) and FIGFUZZ_GATEWAY.
+  python test/fuzz/scroll.py BUNDLE [--endpoint mock|real] [--widths 390,844,1280,1920] [--out DIR] [--known scroll-known.json]
+      real needs QX_ENDPOINT (ws+unix endpoint url), QX_KEY (key file path) and QX_SCRATCH (the aria to scroll) and FIGFUZZ_GATEWAY.
 
 Drives a long transcript by wheel, by small smooth steps (Vimium's k and j are 60 px), by keys, and by the Latest pill,
 sampling every animation frame, and checks: no frame jumps (a turn on screen moves by anything but the scroll), no blank
@@ -552,7 +552,7 @@ def known_of(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bundle")
-    ap.add_argument("--door", default="mock")
+    ap.add_argument("--endpoint", default="mock")
     ap.add_argument("--widths", default="390,844,1280,1920")
     ap.add_argument("--out", default="scroll-out")
     ap.add_argument("--known", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "scroll-known.json"))
@@ -562,12 +562,12 @@ def main():
     ap.add_argument("--no-stream", action="store_true")
     ap.add_argument("--webkit", action="store_true", help="also run 390 and 844 in WebKit with the iPhone profile")
     a = ap.parse_args()
-    real = a.door == "real"
+    real = a.endpoint == "real"
     if real:
-        st = Stack(a.bundle, gateway=os.environ["FIGFUZZ_GATEWAY"], speech=True, door_url=os.environ["QX_DOOR"], token_file=os.environ["QX_KEY"])
+        st = Stack(a.bundle, gateway=os.environ["FIGFUZZ_GATEWAY"], speech=True, endpoint_url=os.environ["QX_ENDPOINT"], token_file=os.environ["QX_KEY"])
         aria = os.environ["QX_SCRATCH"]
     else:
-        st = Stack(a.bundle, step=15, door_flags=HISTORY)
+        st = Stack(a.bundle, step=15, endpoint_flags=HISTORY)
         aria = MAIN
     runs = []
     for w in a.widths.split(","):
@@ -619,7 +619,7 @@ def main():
             elif not x["ok"]:
                 fails.append((label, x["id"], x["detail"]))
     os.makedirs(a.out, exist_ok=True)
-    json.dump({"door": a.door, "results": results, "fail": fails, "xfail": xfails, "xpass": xpass}, open(os.path.join(a.out, "report.json"), "w"), indent=1)
+    json.dump({"endpoint": a.endpoint, "results": results, "fail": fails, "xfail": xfails, "xpass": xpass}, open(os.path.join(a.out, "report.json"), "w"), indent=1)
     for f in fails:
         print("FAIL", *f)
     for f in xfails:

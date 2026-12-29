@@ -1,6 +1,6 @@
-import { httpDoor } from "./edit/door";
+import { httpEndpoint } from "./edit/endpoint";
 import { onDevHost } from "./hosts";
-import type { Door, Probe } from "./edit/model";
+import type { Endpoint, Probe } from "./edit/model";
 import type { Family } from "./island";
 
 export interface TreeView {
@@ -28,12 +28,12 @@ export function treesMockAsked(loc: Location = location): boolean {
   return new URLSearchParams(loc.search).get("trees") === "mock" && onDevHost(loc);
 }
 
-async function doorFor(): Promise<Door | null> {
+async function endpointFor(): Promise<Endpoint | null> {
   if (mockAsked()) return (await import("./edit/mock-page")).pageMock();
   const meta = document.querySelector<HTMLMetaElement>('meta[name="tree-edit-base"]');
   if (!meta) return null;
   const base = meta.content === "/" ? "" : meta.content;
-  return httpDoor({ base, login: LOGIN, logout: LOGOUT, here: () => location.href });
+  return httpEndpoint({ base, login: LOGIN, logout: LOGOUT, here: () => location.href });
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -86,19 +86,19 @@ export function showEditing(on: boolean): void {
 }
 
 export async function bootAuth(view: TreeView): Promise<void> {
-  const door = await doorFor();
-  if (!door) return;
-  const probe = await door.me();
+  const endpoint = await endpointFor();
+  if (!endpoint) return;
+  const probe = await endpoint.me();
   let bundle: Promise<typeof import("./edit/editor")> | null = null;
   const load = () => (bundle ??= import("./edit/editor"));
   const control = authControl(probe, (on) => {
-    void load().then((m) => (on ? m.enter(view, door, probe) : m.leave(view)));
+    void load().then((m) => (on ? m.enter(view, endpoint, probe) : m.leave(view)));
   });
   if (!control || !view.head) return;
   view.leaveEdit = async () => (await load()).leave(view);
   view.head.append(control);
   document.documentElement.classList.add("tree-signed-" + probe.state);
   const editor = probe.state === "in" && probe.me.editor;
-  if (door.name === "mock" && editor) await (await load()).paint(view, door);
-  if (editor && sessionStorage.getItem(EDITING)) await (await load()).enter(view, door, probe);
+  if (endpoint.name === "mock" && editor) await (await load()).paint(view, endpoint);
+  if (editor && sessionStorage.getItem(EDITING)) await (await load()).enter(view, endpoint, probe);
 }

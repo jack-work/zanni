@@ -10,7 +10,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import MAIN, Door, hands_usable, reusing, until
+from figchat_kit import MAIN, Endpoint, hands_usable, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "handsfree-browser.json")))
@@ -114,20 +114,20 @@ def check(ok, what):
         failures.append(what)
 
 
-def post(door, path, body):
-    urllib.request.urlopen(urllib.request.Request(door.base + path, data=json.dumps(body).encode(), method="POST")).read()
+def post(endpoint, path, body):
+    urllib.request.urlopen(urllib.request.Request(endpoint.base + path, data=json.dumps(body).encode(), method="POST")).read()
 
 
-def screen(pg, door):
+def screen(pg, endpoint):
     got = pg.evaluate(SCREEN)
-    runs = door.state()["handsfree"]
+    runs = endpoint.state()["handsfree"]
     got["client"] = runs[-1]["client"] if runs else []
     got["sent"] = [t for r in runs for t in r["sent"]]
     got["turnHasSent"] = bool(got["sent"]) and got["sent"][-1] in got["turnText"]
     got["zeros"] = runs[-1]["zeros"] if runs else 0
     got["framesSinceMark"] = (runs[-1]["frames"] if runs else 0) - MARK.get("frames", 0)
     got["flowing"] = got["framesSinceMark"] > 0
-    says = door.state().get("says", [])
+    says = endpoint.state().get("says", [])
     got["sayTurns"] = [t for r in says for t in r["say"]]
     got["sayCancels"] = sum(r["cancels"] for r in says)
     got["sayFollow"] = sorted(set(r["follow"] for r in says))
@@ -149,14 +149,14 @@ def open_pit_row(pg, touch):
     pg.keyboard.press("Escape")
 
 
-def step(pg, door, s, touch, setup, row):
+def step(pg, endpoint, s, touch, setup, row):
     if s["do"] == "on":
         open_pit_row(pg, touch)
         pg.wait_for_selector(".fw-hands-free", timeout=STEP_MS)
         return True
     if s["do"] == "until":
         for _ in range(STEP_MS // 100):
-            if screen(pg, door).get(s["key"]) == s["is"]:
+            if screen(pg, endpoint).get(s["key"]) == s["is"]:
                 return True
             pg.wait_for_timeout(100)
         return False
@@ -165,17 +165,17 @@ def step(pg, door, s, touch, setup, row):
         (pg.tap if touch else pg.click)(sel)
         return True
     if s["do"] == "emit":
-        post(door, "/__handsfree/emit", s["frame"])
+        post(endpoint, "/__handsfree/emit", s["frame"])
         return True
     if s["do"] == "mark":
-        runs = door.state()["handsfree"]
+        runs = endpoint.state()["handsfree"]
         MARK["frames"] = runs[-1]["frames"] if runs else 0
         return True
     if s["do"] == "wait":
         pg.wait_for_timeout(s["ms"])
         return True
     if s["do"] == "hash":
-        to = s.get("to") or "#/gluck/" + door.state()["ids"][s["aria"]]
+        to = s.get("to") or "#/gluck/" + endpoint.state()["ids"][s["aria"]]
         pg.evaluate("(h) => { location.hash = h; }", to)
         return True
     if s["do"] == "event":
@@ -185,11 +185,11 @@ def step(pg, door, s, touch, setup, row):
             pg.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
         return True
     if s["do"] == "signout":
-        urllib.request.urlopen(door.base + "/__session?gone=1").read()
-        urllib.request.urlopen(door.base + "/__drop").read()
+        urllib.request.urlopen(endpoint.base + "/__session?gone=1").read()
+        urllib.request.urlopen(endpoint.base + "/__drop").read()
         return True
     if s["do"] == "forget":
-        urllib.request.urlopen(door.base + "/__forget?id=" + MAIN).read()
+        urllib.request.urlopen(endpoint.base + "/__forget?id=" + MAIN).read()
         return True
     if s["do"] == "drawer" and s["snap"] == "top":
         pg.locator(".zr-pit-knob").focus()
@@ -228,35 +228,35 @@ with sync_playwright() as p:
             if setup["name"] not in row.get("setups", [setup["name"]]):
                 continue
             name = "%s: %s" % (setup["name"], row["name"])
-            door = Door(bundle, 15)
+            endpoint = Endpoint(bundle, 15)
             try:
                 if row["script"] is not None:
-                    post(door, "/__handsfree", row["script"])
+                    post(endpoint, "/__handsfree", row["script"])
                 ctx = browser.new_context(viewport=setup["viewport"], has_touch=setup["touch"], is_mobile=setup["touch"])
                 ctx.add_init_script(FAKE_MIC)
                 pg = ctx.new_page()
                 errors = []
                 pg.on("pageerror", lambda e: errors.append(str(e)))
-                pg.goto(door.url + "#/gluck/" + MAIN)
+                pg.goto(endpoint.url + "#/gluck/" + MAIN)
                 until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", STEP_MS)
                 pg.wait_for_selector(".zr-composer .zr-input")
                 pg.wait_for_timeout(500)
                 done = True
                 for i, s in enumerate(row["steps"]):
                     try:
-                        done = step(pg, door, s, setup["touch"], setup, row)
+                        done = step(pg, endpoint, s, setup["touch"], setup, row)
                     except Exception as e:
                         done = False
                         print("     %s: %s" % (type(e).__name__, str(e).splitlines()[0]))
                     check(done, "%s: step %d %s" % (name, i + 1, json.dumps(s)))
                     if not done:
-                        got = screen(pg, door)
+                        got = screen(pg, endpoint)
                         print("     screen:", json.dumps({k: got.get(k) for k in ("handsState", "sayTurns", "sayFollow", "sayCancels", "sent", "zeros", "client", "note", "end")}))
                         print("     urls:", pg.evaluate("window.__urls"), "errors:", errors)
                         print("     more:", json.dumps({k: v for k, v in got.items() if k != "turnText"})[:600])
                         break
                 if done:
-                    got = screen(pg, door)
+                    got = screen(pg, endpoint)
                     want = dict(row["expect"])
                     want.update(row.get("expect_by_setup", {}).get(setup["name"], {}))
                     lines = want.pop("lines_at_least", None)
@@ -267,7 +267,7 @@ with sync_playwright() as p:
                 check(not errors, "%s: no page errors %s" % (name, errors))
                 ctx.close()
             finally:
-                door.stop()
+                endpoint.stop()
         browser.close()
 
 if failures:

@@ -98,7 +98,7 @@ async function shot(page: import("@playwright/test").Page, o: { path: string; fu
   }
 }
 
-test.describe("the asks board against the fake door", () => {
+test.describe("the asks board against the fake endpoint", () => {
   test("lists every ask for the boss oldest first, age loud, and opens one on a tap", async ({ page }, info) => {
     const { errors } = await visit(page, "#/asks");
     const rows = page.locator(".ord-ask");
@@ -182,7 +182,7 @@ const SEAM_PATH = ["answers", WIDGET.slice(1), "queue", "c0de-seam"];
 const seamAnswer = (core: AnswersCore) => SEAM_PATH.reduce((v: any, k) => v?.[k], core.forms[ANSWERS_ID]);
 const sets = (core: AnswersCore) => core.calls.filter((c) => c.method === "figaro.set");
 
-test.describe("answering an ask against the fake door", () => {
+test.describe("answering an ask against the fake endpoint", () => {
   test("a tap writes one answer to the answers form and shows it back", async ({ page }) => {
     const { core, errors } = await visit(page, "#/asks/" + encodeURIComponent(askId("queue", WIDGET, "c0de-seam")));
     const row = ask(page, askId("queue", WIDGET, "c0de-seam"));

@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, draft, prove_leak_check, settle, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Endpoint, LeakError, Pages, draft, prove_leak_check, settle, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2]))["browser"]
@@ -40,8 +40,8 @@ SPY = """
 })();
 """
 
-doors = []
-atexit.register(lambda: [d.stop() for d in doors])
+endpoints = []
+atexit.register(lambda: [d.stop() for d in endpoints])
 failures = []
 
 
@@ -120,8 +120,8 @@ def open_fig(pages, p, setup):
     pg = pages.page(setup["engine"], options(p, setup), (SPY, FAKE_VISUAL_VIEWPORT))
     pg.errors = []
     pg.on("pageerror", lambda x: pg.errors.append(str(x)))
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     return pg, d
@@ -203,7 +203,7 @@ def run(p, setup):
             check(False, "%s: %s (open AudioContexts %d)" % (label, e, audio))
         check(not pg.errors, "%s: no page errors %s" % (label, pg.errors))
         d.stop()
-        doors.remove(d)
+        endpoints.remove(d)
     pages.close()
     browser.close()
 

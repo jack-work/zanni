@@ -4,7 +4,7 @@ Fixtures come from tmux captures of figaro 0.102.6's l pit on an isolated
 daemon (fixtures/tree-parity/find-*.txt: the pit after typing the query, first
 line `/query  k/n`) and tree-parity/forms.json, that daemon's @troupe and
 @arias forms: roles, their holders, and forks two deep. The test serves the
-same forms from the fake door, attends the same aria, types the same query and
+same forms from the fake endpoint, attends the same aria, types the same query and
 compares the hit count, the landing row and the rows around the hits with the
 pager's. The pager draws a `forks` row between a row and its children; the web
 does not, and the comparison leaves those rows aside.
@@ -12,7 +12,7 @@ does not, and the comparison leaves those rows aside.
 import os
 import re
 
-from kit import Door, Report, bundle_arg, fixture, until
+from kit import Endpoint, Report, bundle_arg, fixture, until
 
 from playwright.sync_api import sync_playwright
 
@@ -95,7 +95,7 @@ def main():
     rep = Report("wave1 find")
     topo = fixture("tree-parity/forms.json")
     handle = handles(topo)
-    door = Door(bundle, 15, FIXTURE)
+    endpoint = Endpoint(bundle, 15, FIXTURE)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -103,7 +103,7 @@ def main():
                 pg = browser.new_page(viewport={"width": width, "height": height})
 
                 def to_tree():
-                    pg.goto(door.url + "#/gluck/" + topo["attend"])
+                    pg.goto(endpoint.url + "#/gluck/" + topo["attend"])
                     pg.wait_for_selector(".nodi-turn", timeout=10000)
                     open_tree(pg)
                     pg.wait_for_timeout(500)
@@ -186,7 +186,7 @@ def main():
                 pg.close()
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

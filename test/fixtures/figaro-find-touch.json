@@ -1,5 +1,5 @@
 {
-  "about": "Browser rows over the default mock door (test/figchat-server.js), whose Scratch figaros carry the word 'scratch' in their mantras. Run by test/figaro-find.test.py on each setup.",
+  "about": "Browser rows over the default mock endpoint (test/figchat-server.js), whose Scratch figaros carry the word 'scratch' in their mantras. Run by test/figaro-find.test.py on each setup.",
   "setups": [
     {
       "name": "webkit phone",

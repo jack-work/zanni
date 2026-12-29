@@ -12,7 +12,7 @@ Bar: p95 under 50 ms while streaming.
 import json
 import os
 
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 import timing
 
@@ -105,7 +105,7 @@ def pct(xs, q):
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 typing lag")
-    door = Door(bundle, 40)
+    endpoint = Endpoint(bundle, 40)
     results = {}
     try:
         with sync_playwright() as p:
@@ -119,7 +119,7 @@ def main():
             rep.note("cpu throttle %gx (Chromium CDP), a phone-class main thread" % rate)
 
             def session(streaming):
-                pg.goto(door.url + "#/gluck/" + MAIN)
+                pg.goto(endpoint.url + "#/gluck/" + MAIN)
                 until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                 pg.wait_for_selector(".zr-composer .zr-input")
                 pg.wait_for_timeout(1000)
@@ -165,7 +165,7 @@ def main():
             rep.run("while a reply streams in 40 ms frames", streaming)
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     out = os.environ.get("WAVE1_LAG_OUT")
     if out:
         with open(out, "w") as fh:

@@ -1,11 +1,11 @@
 import fixture from "../../../tree/fixture.json";
-import { httpDoor } from "./door";
+import { httpEndpoint } from "./endpoint";
 import { mockServer } from "./mock";
-import type { Door, TreeDoc } from "./model";
+import type { Endpoint, TreeDoc } from "./model";
 
 export const MOCK_EDITORS = ["ada", "cleo"];
 
-export function pageMock(loc: Location = location): Door {
+export function pageMock(loc: Location = location): Endpoint {
   const ask = new URLSearchParams(loc.search);
   const user = ask.get("as");
   const at = (as: string | null) => {
@@ -51,7 +51,7 @@ export function pageMock(loc: Location = location): Door {
       asked,
     },
   });
-  return httpDoor({
+  return httpEndpoint({
     name: "mock",
     base: "",
     login: () => at("ada"),

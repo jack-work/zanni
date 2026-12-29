@@ -27,7 +27,7 @@ def main():
     bundle, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     rep = {}
-    st = Stack(bundle, step=15, door_flags=("--history", 600, "--page", 24000), store=STORE)
+    st = Stack(bundle, step=15, endpoint_flags=("--history", 600, "--page", 24000), store=STORE)
     try:
         with sync_playwright() as pw:
             for engine, opts in (("chromium", dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)), ("chromium-light", dict(viewport={"width": 390, "height": 844}, color_scheme="light"))):

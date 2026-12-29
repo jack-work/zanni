@@ -6,7 +6,7 @@ not cover it, and while the pit is mounted the pill is not there to be hit
 under the pit. A tap on the corner of the target scrolls to the latest turn.
 390x844 as a touch phone and 1280x800 with a mouse.
 """
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 from playwright.sync_api import sync_playwright
 
@@ -33,7 +33,7 @@ TARGET = """() => {
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 latest")
-    door = Door(bundle, 15)
+    endpoint = Endpoint(bundle, 15)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -44,7 +44,7 @@ def main():
                 pg = ctx.new_page()
 
                 def run():
-                    pg.goto(door.url + "#/gluck/" + MAIN)
+                    pg.goto(endpoint.url + "#/gluck/" + MAIN)
                     until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                     pg.wait_for_selector(".zr-composer .zr-input")
                     pg.wait_for_timeout(800)
@@ -82,7 +82,7 @@ def main():
                     rep.check(after < before and after <= 200, "%s: a tap on the target's corner jumps to the latest turn (%s from the bottom before, %s after)" % (tag, before, after))
 
                 def position():
-                    pg.goto(door.url + "#/gluck/" + MAIN)
+                    pg.goto(endpoint.url + "#/gluck/" + MAIN)
                     until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                     pg.wait_for_selector(".zr-composer .zr-input")
                     pg.wait_for_timeout(800)
@@ -116,7 +116,7 @@ def main():
                 ctx.close()
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

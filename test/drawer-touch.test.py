@@ -1,6 +1,6 @@
 """figaro web's drawer under a finger, on a phone held as a home screen app.
 Every row of test/fixtures/drawer-touch.json runs at the phone setups, or at
-the setups it names: a fresh page attended on the mock door, the page's home
+the setups it names: a fresh page attended on the mock endpoint, the page's home
 screen rules applied as an installed app applies them, the steps, then what
 the screen must show. Chromium carries the notch's safe areas; WebKit has none
 to emulate, and no audio device: a row with mic takes the kit's synthetic
@@ -16,7 +16,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Door, still, synthetic_mic, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Endpoint, still, synthetic_mic, until
 
 bundle = os.path.abspath(sys.argv[1])
 FIXTURE = json.load(open(sys.argv[2]))
@@ -199,7 +199,7 @@ def step(pg, finger, setup, s, name):
         got = pg.evaluate(CLOSING, '.zr-composer [aria-label="%s"]' % s["closing"])
         check(not got["open"] and not got["wrong"], "%s: the composer's %s is on top in every frame of the close (%s)" % (name, s["closing"], got))
     elif "say" in s:
-        req = urllib.request.Request(finger.door.base + "/__handsfree/emit", data=json.dumps({"type": "partial", "msg": 1, "text": s["say"]}).encode(), method="POST")
+        req = urllib.request.Request(finger.endpoint.base + "/__handsfree/emit", data=json.dumps({"type": "partial", "msg": 1, "text": s["say"]}).encode(), method="POST")
         urllib.request.urlopen(req).read()
     elif "find" in s:
         pg.evaluate("document.querySelector('.fw-find-input').focus()")
@@ -227,7 +227,7 @@ def step(pg, finger, setup, s, name):
     settle(pg)
 
 
-def run(p, setup, door):
+def run(p, setup, endpoint):
     browser = getattr(p, setup["engine"]).launch(args=setup.get("args", []))
     for row in FIXTURE["rows"]:
         name = "%s: %s" % (setup["name"], row["name"])
@@ -245,16 +245,16 @@ def run(p, setup, door):
         ctx.add_init_script("(%s)()" % MICS)
         used = row.get("used", [])
         ctx.add_init_script("localStorage.setItem('fw.pit.used', %s)" % json.dumps(json.dumps({a: len(used) - i for i, a in enumerate(used)})))
-        door.hands_free(row.get("gateway", {}))
+        endpoint.hands_free(row.get("gateway", {}))
         pg = ctx.new_page()
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        pg.goto(door.url + rig + "#/gluck/" + MAIN)
+        pg.goto(endpoint.url + rig + "#/gluck/" + MAIN)
         until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
         pg.wait_for_selector(".zr-pit .zr-pit-head .zr-input")
         pg.evaluate(LIFT)
         finger = Finger(ctx, pg, setup)
-        finger.door = door
+        finger.endpoint = endpoint
         finger.insets(setup.get("insets"))
         settle(pg)
         for s in row["steps"]:
@@ -292,15 +292,15 @@ def run(p, setup, door):
     browser.close()
 
 
-door = Door(bundle, 12)
+endpoint = Endpoint(bundle, 12)
 try:
     if SHOTS:
         os.makedirs(SHOTS, exist_ok=True)
     with sync_playwright() as p:
         for setup in FIXTURE["setups"]:
-            run(p, setup, door)
+            run(p, setup, endpoint)
 finally:
-    door.stop()
+    endpoint.stop()
 if failures:
     print("drawer touch: FAILED (%d failures)" % len(failures))
     sys.exit(1)

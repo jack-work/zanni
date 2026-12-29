@@ -184,7 +184,7 @@
    "margin": 0,
    "slack": 1
   },
-  "resync.1280.door_in_bytes": {
+  "resync.1280.endpoint_in_bytes": {
    "budget": 128000,
    "margin": 0.3
   },
@@ -208,7 +208,7 @@
    "margin": 0.5,
    "slack": 6
   },
-  "resync.390.door_in_bytes": {
+  "resync.390.endpoint_in_bytes": {
    "budget": 128000,
    "margin": 0.3
   },
@@ -245,7 +245,7 @@
    "margin": 0.1,
    "slack": 1
   },
-  "session.door_in_bytes_per_turn": {
+  "session.endpoint_in_bytes_per_turn": {
    "budget": 30867,
    "margin": 0.1
   },
@@ -262,7 +262,7 @@
    "margin": 0,
    "slack": 1
   },
-  "wire.door_in_bytes_per_turn": {
+  "wire.endpoint_in_bytes_per_turn": {
    "budget": 23895,
    "margin": 0.1
   }

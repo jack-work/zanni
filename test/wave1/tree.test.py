@@ -4,7 +4,7 @@ Fixtures come from tmux captures of figaro 0.102.6 on an isolated daemon
 (fixtures/tree-parity/tree-*.txt, the pit after each key) and
 tree-parity/forms.json, that daemon's @troupe and @arias forms: roles held by
 figaros, a role under a role, forks two deep. The test serves the same forms
-from the fake door, attends the same aria, presses the same keys and compares
+from the fake endpoint, attends the same aria, presses the same keys and compares
 every row with the pager's: depth, text, the here mark and the cursor. The
 pager draws guides as characters; the web draws them as DOM, and its row text
 carries none.
@@ -12,7 +12,7 @@ carries none.
 import os
 import re
 
-from kit import BOX_DRAWING, Door, Report, bundle_arg, fixture, until
+from kit import BOX_DRAWING, Endpoint, Report, bundle_arg, fixture, until
 
 from playwright.sync_api import sync_playwright
 
@@ -88,7 +88,7 @@ def main():
     rep = Report("wave1 tree")
     topo = fixture("tree-parity/forms.json")
     handle = handles(topo)
-    door = Door(bundle, 15, FIXTURE)
+    endpoint = Endpoint(bundle, 15, FIXTURE)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -96,7 +96,7 @@ def main():
                 pg = browser.new_page(viewport={"width": width, "height": height})
 
                 def keys():
-                    pg.goto(door.url + "#/gluck/" + topo["attend"])
+                    pg.goto(endpoint.url + "#/gluck/" + topo["attend"])
                     pg.wait_for_selector(".nodi-turn", timeout=10000)
                     open_tree(pg)
                     pg.wait_for_timeout(800)
@@ -126,7 +126,7 @@ def main():
                 pg.close()
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

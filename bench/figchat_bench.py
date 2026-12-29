@@ -106,11 +106,11 @@ def med(xs):
     return round(statistics.median(xs), 2) if xs else None
 
 
-class Door:
+class Endpoint:
     def __init__(self, bundle, step, asset_cache="", **mock):
         env = dict(os.environ, BENCH_ASSET_CACHE=asset_cache)
         flags = [x for k, v in mock.items() for x in ("--" + k, str(v))]
-        self.proc = subprocess.Popen(["node", "-r", os.path.join(here, "door.js"), os.path.join(root, "test", "figchat-server.js"), bundle, str(step)] + flags, stdout=subprocess.PIPE, text=True, env=env)
+        self.proc = subprocess.Popen(["node", "-r", os.path.join(here, "endpoint.js"), os.path.join(root, "test", "figchat-server.js"), bundle, str(step)] + flags, stdout=subprocess.PIPE, text=True, env=env)
         self.port = int(self.proc.stdout.readline())
         self.base = "http://127.0.0.1:%d" % self.port
         self.url = self.base + "/chat/"
@@ -254,7 +254,7 @@ def run(bundle, quick=False, only=None):
 
         def resync(width):
             behind = RESYNC_BEHIND_QUICK if quick else RESYNC_BEHIND
-            d = Door(bundle, 40, history=RESYNC_HISTORY, page=24000, fps=SESSION_FPS, bytes=SESSION_REPLY, chunk=SESSION_CHUNK)
+            d = Endpoint(bundle, 40, history=RESYNC_HISTORY, page=24000, fps=SESSION_FPS, bytes=SESSION_REPLY, chunk=SESSION_CHUNK)
             pg = page(browser.new_context(**(PHONE if width == 390 else DESKTOP)))
             attend(pg, d)
 
@@ -286,7 +286,7 @@ def run(bundle, quick=False, only=None):
             if shots:
                 os.makedirs(shots, exist_ok=True)
                 pg.screenshot(path=os.path.join(shots, "resync-%d.png" % width))
-            res = {"viewport": width, "history": RESYNC_HISTORY, "behind": behind, "turns": turns, "reads": d.reads() - reads, "door_in_bytes": pg.net.ws["in"][1],
+            res = {"viewport": width, "history": RESYNC_HISTORY, "behind": behind, "turns": turns, "reads": d.reads() - reads, "endpoint_in_bytes": pg.net.ws["in"][1],
                    "reconnect_s": round(reconnect, 2), "newest_on_screen": newest, "px_from_end": round(at_end, 1),
                    "attached": attached, "resynced": resynced, "heap_growth": resynced["heap"] - attached["heap"]}
             errors.extend(pg.errors)
@@ -302,7 +302,7 @@ def run(bundle, quick=False, only=None):
             return out
 
         say("load")
-        d = Door(bundle, 40, asset_cache=GATEWAY_ASSETS)
+        d = Endpoint(bundle, 40, asset_cache=GATEWAY_ASSETS)
         cold, warm, headers = [], [], {}
         for _ in range(reps):
             ctx = browser.new_context(**PHONE)
@@ -320,7 +320,7 @@ def run(bundle, quick=False, only=None):
         d.stop()
 
         def attach_bench(turns):
-            d = Door(bundle, 40, history=turns)
+            d = Endpoint(bundle, 40, history=turns)
             times, marks = [], []
             for _ in range(reps):
                 pg = page()
@@ -344,7 +344,7 @@ def run(bundle, quick=False, only=None):
         out["attach"] = [attach_bench(26), attach_bench(10000)]
 
         def typing(throttle):
-            d = Door(bundle, 40)
+            d = Endpoint(bundle, 40)
             pg = page()
             attend(pg, d)
             pg.cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
@@ -387,7 +387,7 @@ def run(bundle, quick=False, only=None):
             long_series = []
             pg.context.close()
             d.stop()
-            d = Door(bundle, 40, **paced(LONG_REPLY))
+            d = Endpoint(bundle, 40, **paced(LONG_REPLY))
             pg = page()
             attend(pg, d)
             pg.cdp.send("Emulation.setCPUThrottlingRate", {"rate": throttle})
@@ -434,7 +434,7 @@ def run(bundle, quick=False, only=None):
         out["input"] = [typing(1), typing(4)]
 
         def history_curve(targets):
-            d = Door(bundle, 40, history=max(targets) + 50, page=24000, **paced(6000))
+            d = Endpoint(bundle, 40, history=max(targets) + 50, page=24000, **paced(6000))
             pg = page()
             attend(pg, d)
             held = HELD
@@ -482,7 +482,7 @@ def run(bundle, quick=False, only=None):
             ctx = wk.new_context(**dict(p.devices["iPhone 15"], viewport={"width": 390, "height": 844}))
             ctx.add_init_script(PROBE)
             pg = ctx.new_page()
-            d = Door(bundle, 40, **paced(LONG_REPLY))
+            d = Endpoint(bundle, 40, **paced(LONG_REPLY))
             attend(pg, d)
             pg.locator("[data-testid=composer-input]").tap()
             keystrokes(pg, 12, 10)
@@ -509,7 +509,7 @@ def run(bundle, quick=False, only=None):
         out["input_webkit"] = webkit_typing()
 
         def composer_row():
-            d = Door(bundle, 40)
+            d = Endpoint(bundle, 40)
             ways = {"stack": [], "unstack": []}
             for _ in range(reps):
                 pg = page()
@@ -543,7 +543,7 @@ def run(bundle, quick=False, only=None):
         out["composer_row"] = composer_row()
 
         say("scroll")
-        d = Door(bundle, 40, history=10000)
+        d = Endpoint(bundle, 40, history=10000)
         pg = page()
         attend(pg, d)
         sc = "document.querySelector('[data-testid=transcript-scroller]')"
@@ -564,7 +564,7 @@ def run(bundle, quick=False, only=None):
         d.stop()
 
         say("memory")
-        d = Door(bundle, 2)
+        d = Endpoint(bundle, 2)
         pg = page()
         attend(pg, d)
         per = 10 if quick else 25
@@ -590,8 +590,8 @@ def run(bundle, quick=False, only=None):
         slope = lambda k: round((samples[-1][k] - samples[1][k]) / max(1, samples[-1]["turns"] - samples[1]["turns"]), 1)
         out["memory"] = {"turns_streamed": streamed, "heap_start": samples[0]["heap"], "heap_end": samples[-1]["heap"], "heap_per_turn": slope("heap"),
                          "dom_per_turn": slope("dom"), "nodes_per_turn": slope("nodes"), "listeners_per_turn": slope("listeners"), "samples": samples}
-        out["wire"] = {"turns": streamed, "door_in_bytes_per_turn": round(pg.net.ws["in"][1] / streamed), "door_in_frames_per_turn": round(pg.net.ws["in"][0] / streamed, 1),
-                       "door_out_bytes_per_turn": round(pg.net.ws["out"][1] / streamed), "door_out_frames_per_turn": round(pg.net.ws["out"][0] / streamed, 1),
+        out["wire"] = {"turns": streamed, "endpoint_in_bytes_per_turn": round(pg.net.ws["in"][1] / streamed), "endpoint_in_frames_per_turn": round(pg.net.ws["in"][0] / streamed, 1),
+                       "endpoint_out_bytes_per_turn": round(pg.net.ws["out"][1] / streamed), "endpoint_out_frames_per_turn": round(pg.net.ws["out"][0] / streamed, 1),
                        "reply_bytes": d.status()["last_bytes"], "reply": "stream the run build please (thinking, prose, bash tool, prose)",
                        "by_kind_per_turn": {k: [round(v[0] / streamed, 1), round(v[1] / streamed)] for k, v in sorted(pg.net.kinds.items())}}
         pg.evaluate("document.querySelector('[data-testid=transcript-scroller]').scrollTop = 0")
@@ -624,7 +624,7 @@ def run(bundle, quick=False, only=None):
         say("session")
         turns = 100 if quick else SESSION_TURNS
         step = 25 if quick else SESSION_STEP
-        d = Door(bundle, 40, fps=SESSION_FPS, bytes=SESSION_REPLY, chunk=SESSION_CHUNK)
+        d = Endpoint(bundle, 40, fps=SESSION_FPS, bytes=SESSION_REPLY, chunk=SESSION_CHUNK)
         pg = page()
         attend(pg, d)
         points = []
@@ -648,8 +648,8 @@ def run(bundle, quick=False, only=None):
         out["session"] = {"turns": done, "reply_bytes": SESSION_REPLY, "chunk": SESSION_CHUNK, "fps": SESSION_FPS, "step": step,
                           "heap_start": points[0]["heap"], "heap_end": points[-1]["heap"], "heap_per_turn": rate("heap"), "dom_per_turn": rate("dom"),
                           "nodes_per_turn": rate("nodes"), "listeners_per_turn": rate("listeners"), "dom_end": points[-1]["dom"], "listeners_end": points[-1]["listeners"],
-                          "door_in_bytes_per_turn": round(pg.net.ws["in"][1] / done), "door_in_frames_per_turn": round(pg.net.ws["in"][0] / done, 1),
-                          "door_out_bytes_per_turn": round(pg.net.ws["out"][1] / done), "samples": points}
+                          "endpoint_in_bytes_per_turn": round(pg.net.ws["in"][1] / done), "endpoint_in_frames_per_turn": round(pg.net.ws["in"][0] / done, 1),
+                          "endpoint_out_bytes_per_turn": round(pg.net.ws["out"][1] / done), "samples": points}
         errors += pg.errors
         pg.context.close()
         d.stop()

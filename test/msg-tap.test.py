@@ -5,16 +5,16 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, SHOT_SHEET, Door, admit_shots, reusing, shot, still, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, SHOT_SHEET, Endpoint, admit_shots, reusing, shot, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "msg-tap-browser.json")))
 shots = os.environ.get("MSG_TAP_SHOTS", "")
 e = fixture["expect"]
 
-doors = []
+endpoints = []
 import atexit
-atexit.register(lambda: [d.stop() for d in doors])
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 failures = []
 
@@ -74,8 +74,8 @@ def run(p, setup):
     pg.on("pageerror", lambda x: errors.append(str(x)))
     pg.on("response", lambda r: missing_cache.add(r.url) if r.status == 404 and "/audio/key/" in r.url and "input-0-" in r.url else None)
     pg.on("console", lambda m: console.append((m.text, m.location.get("url", ""))) if m.type == "error" and "interactive-widget" not in m.text else None)
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     pg.goto(d.url + "#/gluck/" + MAIN)
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
     until(pg, "!!document.querySelector('.nodi-prose[data-settled]') && !!document.querySelector('.nodi-said')")

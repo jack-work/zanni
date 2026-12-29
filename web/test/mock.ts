@@ -27,7 +27,7 @@ export interface MockCore {
 export const EVIL = mock.EVIL;
 export const BIDI = mock.BIDI;
 
-export function mockDoor(step = 1, pageBytes = 3000, declared?: string[]): { core: MockCore; client: AriaClient } {
+export function mockEndpoint(step = 1, pageBytes = 3000, declared?: string[]): { core: MockCore; client: AriaClient } {
   const core = mock.create({ step, pageBytes, ...(declared ? { declared } : {}) });
   const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   return { core, client };

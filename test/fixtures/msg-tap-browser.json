@@ -1,5 +1,5 @@
 {
-  "about": "A tap on a message in the real fig web shell, against the mock door. Each setup taps a settled reply and then his own message, and checks: the actions appear, the swing is anchored on the message's bottom edge, no rule is drawn, the glyphs are small and quiet but legible, every target is at least 44 px, a second tap closes, copy writes the clipboard, and read aloud asks the server for that turn.",
+  "about": "A tap on a message in the real fig web shell, against the mock endpoint. Each setup taps a settled reply and then his own message, and checks: the actions appear, the swing is anchored on the message's bottom edge, no rule is drawn, the glyphs are small and quiet but legible, every target is at least 44 px, a second tap closes, copy writes the clipboard, and read aloud asks the server for that turn.",
   "setups": [
     {
       "name": "webkit phone",

@@ -18,5 +18,5 @@
    "kind": "[plain]"
   }
  ],
- "cause": "voice mode hides the input for the Record button; a send must still reach the door"
+ "cause": "voice mode hides the input for the Record button; a send must still reach the endpoint"
 }

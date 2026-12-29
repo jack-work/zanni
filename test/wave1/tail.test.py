@@ -1,6 +1,6 @@
 """A tab that sat a while comes back to the tail, and the transcript drops what is far above the reader.
 
-Three cases at 390 and 1280: (away) the door drops, 120 turns happen while the page waits, the door
+Three cases at 390 and 1280: (away) the endpoint drops, 120 turns happen while the page waits, the endpoint
 returns, and the page holds only the newest turns, at the bottom, having read a handful of pages, not
 all of them; older turns come back on demand and join up; (stream) a pinned reader streaming 150 turns
 never holds more than a bounded window; (still) a reader in the middle of a long history sees nothing
@@ -9,12 +9,12 @@ move when the turns far above are dropped, and Latest still reaches the end.
 import os
 import time
 
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PRELOAD = os.path.join(os.path.dirname(os.path.dirname(HERE)), "bench", "door.js")
+PRELOAD = os.path.join(os.path.dirname(os.path.dirname(HERE)), "bench", "endpoint.js")
 SHOTS = os.environ.get("TAIL_SHOTS", "")
 MAIN = "c0ffee01" * 4
 HELD = "Number(document.querySelector('.nodi-turns').dataset.held)"
@@ -26,26 +26,26 @@ CATCH_UP_PAGES = 4
 LINK = "document.querySelector('.fw') && document.querySelector('.fw').dataset.link"
 
 
-def reads(door):
-    return len([c for c in door.state()["calls"] if c == "figaro.read"])
+def reads(endpoint):
+    return len([c for c in endpoint.state()["calls"] if c == "figaro.read"])
 
 
-def attend(pg, door):
+def attend(pg, endpoint):
     pg.goto("about:blank")
-    pg.goto(door.url + "#/gluck/" + MAIN)
+    pg.goto(endpoint.url + "#/gluck/" + MAIN)
     until(pg, LINK + " === 'live'", 30000)
     until(pg, "document.querySelectorAll('.nodi-turn').length > 3", 30000)
     pg.wait_for_timeout(600)
 
 
-def idle(door, timeout=120):
+def idle(endpoint, timeout=120):
     end = time.time() + timeout
     while time.time() < end:
-        s = door.get("/__bench/status")
+        s = endpoint.get("/__bench/status")
         if not s["running"] and not s["queued"]:
             return s
         time.sleep(0.25)
-    raise AssertionError("the door never went idle")
+    raise AssertionError("the endpoint never went idle")
 
 
 def numbers(pg):
@@ -62,26 +62,26 @@ def main():
             options = dict(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
 
             def away():
-                door = Door(bundle, 40, preload=PRELOAD, **STREAM)
+                endpoint = Endpoint(bundle, 40, preload=PRELOAD, **STREAM)
                 try:
                     pg = browser.new_context(**options).new_page()
-                    attend(pg, door)
-                    before = reads(door)
-                    door.get("/__bench/hold?on=1")
-                    door.get("/__drop")
+                    attend(pg, endpoint)
+                    before = reads(endpoint)
+                    endpoint.get("/__bench/hold?on=1")
+                    endpoint.get("/__drop")
                     until(pg, LINK + " !== 'live'", 15000)
-                    door.get("/__bench/send?count=120")
-                    s = idle(door)
-                    door.get("/__bench/hold?on=0")
+                    endpoint.get("/__bench/send?count=120")
+                    s = idle(endpoint)
+                    endpoint.get("/__bench/hold?on=0")
                     until(pg, LINK + " === 'live'", 60000)
                     pg.wait_for_timeout(2500)
-                    spent = reads(door) - before
+                    spent = reads(endpoint) - before
                     held = pg.evaluate(HELD)
-                    rep.check(s["turns"] >= 140, "%d away: the door has %d turns" % (width, s["turns"]))
+                    rep.check(s["turns"] >= 140, "%d away: the endpoint has %d turns" % (width, s["turns"]))
                     rep.check(spent <= CATCH_UP_PAGES + 8, "%d away: %d reads to come back after 120 turns, want at most %d" % (width, spent, CATCH_UP_PAGES + 8))
                     rep.check(held <= 12, "%d away: holds %d turns after the return, want only the tail" % (width, held))
                     last = numbers(pg)[-1]
-                    rep.check(last == s["turns"], "%d away: the newest turn on screen is %s, the door has %s" % (width, last, s["turns"]))
+                    rep.check(last == s["turns"], "%d away: the newest turn on screen is %s, the endpoint has %s" % (width, last, s["turns"]))
                     gap = pg.evaluate("%s.scrollHeight - %s.clientHeight - %s.scrollTop" % (SC, SC, SC))
                     rep.check(gap <= 2, "%d away: %.0f px from the bottom after the return" % (width, gap))
                     rep.check(pg.locator(".fw-older").count() == 1, "%d away: the Earlier turns button is offered" % width)
@@ -95,17 +95,17 @@ def main():
                     rep.check(pg.evaluate(HELD) > held, "%d away: scrolling up loaded older turns on demand" % width)
                     pg.context.close()
                 finally:
-                    door.stop()
+                    endpoint.stop()
 
             rep.run("%d: a tab that was away reads the tail, not every page" % width, away)
 
             def stream():
-                door = Door(bundle, 40, preload=PRELOAD, **STREAM)
+                endpoint = Endpoint(bundle, 40, preload=PRELOAD, **STREAM)
                 try:
                     pg = browser.new_context(**options).new_page()
-                    attend(pg, door)
-                    door.get("/__bench/send?count=150")
-                    s = idle(door)
+                    attend(pg, endpoint)
+                    endpoint.get("/__bench/send?count=150")
+                    s = idle(endpoint)
                     limit = KEEP_ABOVE + EVICT_BATCH + 12
                     newest = "[...document.querySelectorAll('.nodi-turn')].some(t => Number(t.dataset.turn) === %d)" % s["turns"]
                     settled = "%s && %s <= %d && %s.scrollHeight - %s.clientHeight - %s.scrollTop <= 2" % (newest, HELD, limit, SC, SC, SC)
@@ -120,15 +120,15 @@ def main():
                     rep.check(pg.evaluate("%s.scrollHeight - %s.clientHeight - %s.scrollTop" % (SC, SC, SC)) <= 2, "%d stream: still at the bottom" % width)
                     pg.context.close()
                 finally:
-                    door.stop()
+                    endpoint.stop()
 
             rep.run("%d: a pinned reader holds a bounded window while turns stream in" % width, stream)
 
             def still():
-                door = Door(bundle, 40, preload=PRELOAD, history=600, page=24000, **STREAM)
+                endpoint = Endpoint(bundle, 40, preload=PRELOAD, history=600, page=24000, **STREAM)
                 try:
                     pg = browser.new_context(**options).new_page()
-                    attend(pg, door)
+                    attend(pg, endpoint)
                     for _ in range(200):
                         if pg.evaluate(HELD) >= 120:
                             break
@@ -169,7 +169,7 @@ def main():
                     rep.check(pg.locator(".zr-latest").count() == 0, "%d still: Latest took the reader to the end after the far turns were dropped" % width)
                     pg.context.close()
                 finally:
-                    door.stop()
+                    endpoint.stop()
 
             rep.run("%d: the reader in the middle sees nothing move when the far turns are dropped" % width, still)
         browser.close()

@@ -14,7 +14,7 @@ describe("the words for a form that cannot be read", () => {
     expect(unreadWhy(read({ phase: "incompatible" }))).toBe(PROBLEM_WORD.unreadable);
   });
 
-  it("name a read the door refused as closed, with the door's words, as the issue tree does", () => {
+  it("name a read the endpoint refused as closed, with the endpoint's words, as the issue tree does", () => {
     const denied = "figaro: form @c0de0101 denied to this principal";
     expect(unreadWhy(read({ phase: "failed", error: denied }))).toBe(PROBLEM_WORD.refused + ": " + denied);
     expect(lookOf({ ready: false, refusal: undefined, phase: "failed", error: denied, root: {} }).look).toBe("refused");

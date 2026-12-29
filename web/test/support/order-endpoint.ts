@@ -33,7 +33,7 @@ export async function settledPage(): Promise<Page> {
     return p.complete && p.view.kind === "ready" ? p : undefined;
   });
   const failed = page.reads.filter((r) => r.form.phase !== "ready" || r.form.refusal !== undefined);
-  if (failed.length) throw new Error("the fixture door settled reads that are not ready: " + failed.map((r) => r.id + " " + (r.form.refusal ?? r.form.phase)).join(", "));
+  if (failed.length) throw new Error("the fixture endpoint settled reads that are not ready: " + failed.map((r) => r.id + " " + (r.form.refusal ?? r.form.phase)).join(", "));
   stop();
   client.close();
   return page;

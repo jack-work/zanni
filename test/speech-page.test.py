@@ -28,7 +28,7 @@ resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import Door, reusing, synthetic_mic, until
+from figchat_kit import Endpoint, reusing, synthetic_mic, until
 
 here = os.path.dirname(os.path.abspath(__file__))
 bundle = os.path.abspath(sys.argv[1])
@@ -598,9 +598,9 @@ if SITE:
     url = serve_site(tls=False)
     os.environ["SITE_TLS"] = serve_site(tls=True)
 else:
-    door = Door(bundle, 12)
-    atexit.register(door.stop)
-    url = door.url
+    endpoint = Endpoint(bundle, 12)
+    atexit.register(endpoint.stop)
+    url = endpoint.url
 failed = sum(engine_rows(url, at) for at in range(len(fixture["setups"])))
 print("speech page: %s" % ("ok" if not failed else "%d failed" % failed), flush=True)
 sys.exit(1 if failed else 0)

@@ -7,13 +7,13 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Door, LeakError, Pages, prove_leak_check, prove_shot_admission, sample_idle_frames, still, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Endpoint, LeakError, Pages, prove_leak_check, prove_shot_admission, sample_idle_frames, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
 
-doors = []
-atexit.register(lambda: [d.stop() for d in doors])
+endpoints = []
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 STANDALONE = """() => { const inner = [];
   for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) if (rule instanceof CSSMediaRule && rule.conditionText.includes('display-mode: standalone')) for (const r of rule.cssRules) inner.push(r.cssText);
@@ -101,8 +101,8 @@ with sync_playwright() as p:
                     pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
                 else:
                     pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
-                d = Door(bundle, 12)
-                doors.append(d)
+                d = Endpoint(bundle, 12)
+                endpoints.append(d)
                 pg.goto(d.url + "#/gluck/" + MAIN)
                 until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
                 return pg
@@ -133,8 +133,8 @@ with sync_playwright() as p:
                     pg = pages.page("iphone", phone, (FAKE_VISUAL_VIEWPORT,))
                 else:
                     pg = pages.page("cdp", dict(viewport={"width": w, "height": h}, device_scale_factor=3, is_mobile=True, has_touch=True), (FAKE_VISUAL_VIEWPORT,), shared=False)
-                d = Door(bundle, 12)
-                doors.append(d)
+                d = Endpoint(bundle, 12)
+                endpoints.append(d)
                 pg.goto(d.url + "#/gluck/" + MAIN)
                 until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
                 return pg
@@ -151,8 +151,8 @@ with sync_playwright() as p:
         ctx = pg.context
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        d = Door(bundle, 12)
-        doors.append(d)
+        d = Endpoint(bundle, 12)
+        endpoints.append(d)
         pg.goto(d.url + "#/gluck/" + MAIN)
         until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
         if row["display"] == "standalone":

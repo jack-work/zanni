@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from figchat_kit import Door, reusing, settle  # noqa: E402
+from figchat_kit import Endpoint, reusing, settle  # noqa: E402
 
 site = os.path.realpath(sys.argv[1])
 fixture = json.loads(Path(sys.argv[2]).read_text())
@@ -79,9 +79,9 @@ def library_script():
 
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=site))
 threading.Thread(target=server.serve_forever, daemon=True).start()
-door = Door(site, 12)
-atexit.register(door.stop)
-url = door.url + '?formula-demo=1'
+endpoint = Endpoint(site, 12)
+atexit.register(endpoint.stop)
+url = endpoint.url + '?formula-demo=1'
 expected = sum(row['math'] for row in fixture)
 boxed = sum(row['source'].count('\\boxed') for row in fixture if row['math'])
 results = []

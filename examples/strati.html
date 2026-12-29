@@ -40,7 +40,7 @@ svg text.sub{font:14px var(--fontpack-mono);fill:var(--z-muted)}
 <script>
 const sample = {
   nodes: [
-    { id: 'door', label: 'Door', sub: 'troupe auth', width: 176, height: 62, band: 0 },
+    { id: 'endpoint', label: 'Endpoint', sub: 'troupe auth', width: 176, height: 62, band: 0 },
     { id: 'store', label: 'Forms Store', sub: 'versioned state', width: 176, height: 62, band: 0 },
     { id: 'topo', label: '@topology', sub: 'hierarchy map', width: 176, height: 62, band: 0 },
     { id: 'proj', label: 'Projector', sub: 'public allowlist', width: 176, height: 62, band: 1 },
@@ -50,7 +50,7 @@ const sample = {
     { id: 'scope', label: 'Scope', sub: 'capacity view', width: 176, height: 62, band: 2 }
   ],
   edges: [
-    { from: 'door', to: 'proj' },
+    { from: 'endpoint', to: 'proj' },
     { from: 'store', to: 'proj' },
     { from: 'topo', to: 'proj' },
     { from: 'store', to: 'scope' },

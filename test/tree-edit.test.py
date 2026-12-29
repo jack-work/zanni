@@ -1,7 +1,7 @@
-"""The tree page's edit mode in a real browser, against the mock edit door on
+"""The tree page's edit mode in a real browser, against the mock edit endpoint on
 the invented fixture. Every row of the fixture runs at every setup (phone with
 touch, desktop): the steps, then what the screen must show. The page reaches
-the door only through its fetch, so the mock answers with the edit service's
+the endpoint only through its fetch, so the mock answers with the edit service's
 wire contract (401 and 403 JSON, 409 with the head, 422 with reasons). No row
 may leave a page error. Shots of each row's last screen go to the optional
 third argument's directory."""
@@ -210,7 +210,7 @@ with sync_playwright() as p:
                 pg.wait_for_load_state("networkidle")
             else:
                 pg.goto(f"{URL}?edit=mock{who}{row.get('query', '')}")
-                check(until(pg, "!!document.querySelector('.tree-auth')"), f"{name}: the control appears once the door answers")
+                check(until(pg, "!!document.querySelector('.tree-auth')"), f"{name}: the control appears once the endpoint answers")
             for i, s in enumerate(row["steps"]):
                 try:
                     done = step(pg, s, tap)

@@ -21,7 +21,7 @@ async function until<T>(read: () => T | undefined): Promise<T> {
   throw new Error("never arrived");
 }
 
-function door(search = "?roots=" + ROOTS, hash = "#/issues") {
+function endpoint(search = "?roots=" + ROOTS, hash = "#/issues") {
   window.history.replaceState(null, "", "/" + search + hash);
   const core = (mock as unknown as { create(o: object): any }).create({ step: 1 });
   const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
@@ -35,7 +35,7 @@ afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("the issues read", () => {
   it("walks the roots form to the issues and grows when a child is minted", async () => {
-    const { core, store, close } = door();
+    const { core, store, close } = endpoint();
     core.setForm(ROOTS, { rows: [{ form: A, topic: "tessera", status: "split", updated_at: "2026-01-01T00:00:00Z" }] });
     core.setForm(A, issue({ status: "split", children: [{ id: "c0ffee112233", state: "pending", k: 1, summary: "to come", status: "claimed" }] }));
     const first = await until(() => {
@@ -145,7 +145,7 @@ describe("the issues read", () => {
   });
 
   it("names a roots form it cannot read", async () => {
-    const { store, close } = door();
+    const { store, close } = endpoint();
     const read = await until(() => {
       const r = store.get(issuesAtom).roots[0];
       return r && r.look !== "loading" ? r : undefined;
@@ -156,7 +156,7 @@ describe("the issues read", () => {
   });
 
   it("shows the tree of a deep-linked form with no roots form, climbing by parent_form", async () => {
-    const { core, store, close } = door("", "#/issues/" + encodeURIComponent(B));
+    const { core, store, close } = endpoint("", "#/issues/" + encodeURIComponent(B));
     core.setForm(A, issue({ status: "split", children: [{ number: 2, k: 1, form: B }] }));
     core.setForm(B, issue({ k: 1, parent_form: A }));
     const forest = await until(() => {
@@ -169,13 +169,13 @@ describe("the issues read", () => {
   });
 
   it("reads nothing off the issues address", async () => {
-    const { store, close } = door("?roots=" + ROOTS, "#/@c0de0061");
+    const { store, close } = endpoint("?roots=" + ROOTS, "#/@c0de0061");
     expect(store.get(issuesAtom).forest.roots).toEqual([]);
     close();
   });
 
   it("opens a node by writing it into the address", () => {
-    const { store, close } = door();
+    const { store, close } = endpoint();
     store.set(openIssueAtom, B);
     expect(window.location.hash).toBe("#/issues/" + encodeURIComponent(B));
     close();

@@ -3,7 +3,7 @@
  "seed": 1532935500,
  "profile": "desktop",
  "invariant": "gateway-died",
- "message": "one door.lapse without notice, with a page attached, used to crash figaro-gateway (uncaught 'socket closed' in handover.js); fixed in figaro-forms v0.17.1",
+ "message": "one endpoint.lapse without notice, with a page attached, used to crash figaro-gateway (uncaught 'socket closed' in handover.js); fixed in figaro-forms v0.17.1",
  "status": "pass",
  "strict": [
   "lapse-no-notice"
@@ -12,7 +12,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.lapse",
+    "op": "upstream.lapse",
     "notice": false
    }
   },

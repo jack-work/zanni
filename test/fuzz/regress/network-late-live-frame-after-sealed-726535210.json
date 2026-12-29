@@ -3,7 +3,7 @@
  "seed": 726535210,
  "profile": "desktop",
  "invariant": "turn-nodes",
- "message": "turn 31 draws 1 prose and 2 thinking, the door has 1 and 1",
+ "message": "turn 31 draws 1 prose and 2 thinking, the endpoint has 1 and 1",
  "owner": "figaro-forms (Transcript.claimsOpen: a late live push reopens a sealed turn)",
  "status": "xfail",
  "strict": [],

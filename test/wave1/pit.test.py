@@ -6,7 +6,7 @@ and the pit closed by Escape while a finger is still down. After each, the pit
 is not dragging, no inline transform is left on the drawer, and the next drag
 from the tab works.
 """
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 from playwright.sync_api import sync_playwright
 
@@ -21,7 +21,7 @@ FACTS = """() => {
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 pit gestures")
-    door = Door(bundle, 15)
+    endpoint = Endpoint(bundle, 15)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -45,7 +45,7 @@ def main():
                 return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
             def run():
-                pg.goto(door.url + "#/gluck/" + MAIN)
+                pg.goto(endpoint.url + "#/gluck/" + MAIN)
                 until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                 pg.wait_for_selector(".zr-pit-knob")
                 pg.wait_for_timeout(600)
@@ -78,7 +78,7 @@ def main():
                 pg.wait_for_selector(".zr-pit[role=dialog]", state="detached", timeout=3000)
 
             def same_frame():
-                pg.goto(door.url + "#/gluck/" + MAIN)
+                pg.goto(endpoint.url + "#/gluck/" + MAIN)
                 until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                 pg.wait_for_selector(".zr-pit-knob")
                 pg.wait_for_timeout(600)
@@ -105,7 +105,7 @@ def main():
             ctx.close()
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

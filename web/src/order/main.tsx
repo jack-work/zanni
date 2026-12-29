@@ -3,14 +3,14 @@ import { createRoot } from "react-dom/client";
 import "./order.css";
 import "../look/wear";
 import { App } from "./app";
-import { liveDoor } from "./door";
+import { liveEndpoint } from "./endpoint";
 import { orderClientAtom } from "./state";
 
 const host = document.getElementById("app");
 if (!host) throw new Error("the order page needs #app");
 const jotai = createStore();
 
-jotai.set(orderClientAtom, await liveDoor(host));
+jotai.set(orderClientAtom, await liveEndpoint(host));
 host.replaceChildren();
 createRoot(host).render(
   <Provider store={jotai}>

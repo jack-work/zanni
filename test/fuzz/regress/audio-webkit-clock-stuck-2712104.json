@@ -16,7 +16,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.bearer",
+    "op": "upstream.bearer",
     "ms": 3000
    }
   },

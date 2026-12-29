@@ -11,11 +11,11 @@ describe("Hints", () => {
 
   it("offers chips that pick without taking focus, marks the ones that cannot run, and boxes server text", () => {
     const pick = vi.fn();
-    render(<Hints chips={[{ key: "fork", label: "fork", help: "Fork an aria" }, { key: "kill", label: "kill", off: "the door refuses it" }, { key: "x", label: "a\u202Eb" }]} onPick={pick} usage="fork [id]" help="Fork an aria" />);
+    render(<Hints chips={[{ key: "fork", label: "fork", help: "Fork an aria" }, { key: "kill", label: "kill", off: "the endpoint refuses it" }, { key: "x", label: "a\u202Eb" }]} onPick={pick} usage="fork [id]" help="Fork an aria" />);
     const chips = document.querySelectorAll<HTMLElement>(".zr-chip");
     expect(chips).toHaveLength(3);
     expect(chips[1]!.hasAttribute("data-off")).toBe(true);
-    expect(chips[1]!.title).toBe("the door refuses it");
+    expect(chips[1]!.title).toBe("the endpoint refuses it");
     expect(chips[2]!.querySelector(".nodi-ctl")).toBeTruthy();
     expect(fireEvent.mouseDown(chips[0]!)).toBe(false);
     fireEvent.click(chips[1]!);

@@ -3,8 +3,8 @@
  "seed": 10,
  "profile": "desktop",
  "invariant": "send-lost",
- "message": "a 140000 character prompt sent from the composer clears the composer and never reaches the door (66000 and 100000 do); no error is shown",
- "owner": "fixed by the mock door reassembling fragments",
+ "message": "a 140000 character prompt sent from the composer clears the composer and never reaches the endpoint (66000 and 100000 do); no error is shown",
+ "owner": "fixed by the mock endpoint reassembling fragments",
  "status": "pass",
  "strict": [],
  "actions": [

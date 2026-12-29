@@ -23,7 +23,7 @@ GEOMETRY = """
 class Reflow(Campaign):
     name = "reflow"
     step = 40
-    door_flags = ("--history", 600, "--chunk", 40)
+    endpoint_flags = ("--history", 600, "--chunk", 40)
     store = STORE
 
     def start(self, run):

@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from "vitest";
-import { fixture, settledPage } from "./support/order-door";
+import { fixture, settledPage } from "./support/order-endpoint";
 
 const widgetWork = fixture.roles.find((r) => r.name === "Widget Work")!.id;
 const real = globalThis.setTimeout;
@@ -10,7 +10,7 @@ afterAll(() => {
   globalThis.setTimeout = real;
 });
 
-it("settles a page that has every queue read, when the door's timers fire out of order", async () => {
+it("settles a page that has every queue read, when the endpoint's timers fire out of order", async () => {
   for (const s of [1, 5, 7, 8]) {
     seed = s;
     const page = await settledPage();
