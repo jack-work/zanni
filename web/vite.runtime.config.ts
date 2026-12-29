@@ -17,7 +17,7 @@ function entryModule(name: Name): string {
     return `import * as React from "react";\nexport default React;\nexport const { ${keys.join(", ")} } = React;\n`;
   }
   if (name === "jsx-runtime") return `export { Fragment, jsx, jsxs } from "react/jsx-runtime";\n`;
-  if (name === "react-dom-client") return `export { createRoot, hydrateRoot, version } from "react-dom/client";\n`;
+  if (name === "react-dom-client") return `export { createRoot, hydrateRoot, version } from "react-dom/client";\nexport { createPortal, flushSync } from "react-dom";\n`;
   return `export * from "figaro-forms/glyphs";\n`;
 }
 

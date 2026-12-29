@@ -20,6 +20,7 @@ version = next((Path(library) / 'react').iterdir()).name if library else None
 imports = json.dumps({'imports': {
     'react': f'/zanni/runtime/{version}/react.js',
     'react/jsx-runtime': f'/zanni/runtime/{version}/jsx-runtime.js',
+    'react-dom': f'/zanni/runtime/{version}/react-dom-client.js',
     'react-dom/client': f'/zanni/runtime/{version}/react-dom-client.js',
     'figaro-forms/glyphs': f'/zanni/runtime/{version}/figaro-forms-glyphs.js',
     'zanni-react': f'/zanni/react/{version}/index.js',

@@ -132,7 +132,7 @@ else {
       for (const f of ['react.js', 'jsx-runtime.js', 'figaro-forms-glyphs.js']) if (imports(src[f]).length) fail('runtime/' + f + ' imports ' + imports(src[f]).join(', ') + ' and must stand alone');
       if (JSON.stringify(imports(src['react-dom-client.js'])) !== JSON.stringify(['react'])) fail('runtime/react-dom-client.js must import react and nothing else, it imports ' + imports(src['react-dom-client.js']).join(', '));
       if (/__CLIENT_INTERNALS_DO_NOT_USE[A-Z_]*\s*:/.test(src['react-dom-client.js'])) fail('runtime/react-dom-client.js carries its own React');
-      const need = { 'react.js': ['createElement', 'useState', 'useEffect', 'useId', 'useSyncExternalStore', 'memo', 'version', 'default'], 'jsx-runtime.js': ['Fragment', 'jsx', 'jsxs'], 'react-dom-client.js': ['createRoot', 'hydrateRoot'], 'figaro-forms-glyphs.js': ['glyphs'] };
+      const need = { 'react.js': ['createElement', 'useState', 'useEffect', 'useId', 'useSyncExternalStore', 'memo', 'version', 'default'], 'jsx-runtime.js': ['Fragment', 'jsx', 'jsxs'], 'react-dom-client.js': ['createRoot', 'hydrateRoot', 'createPortal', 'flushSync'], 'figaro-forms-glyphs.js': ['glyphs'] };
       for (const f of Object.keys(need)) {
         const have = exported(src[f]);
         for (const n of need[f]) if (!have.includes(n)) fail('runtime/' + f + ' does not export ' + n);
