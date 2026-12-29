@@ -11,6 +11,7 @@ interface Want {
   readonly asked?: readonly number[];
   readonly open?: readonly number[];
   readonly heard?: string;
+  readonly rests?: number;
 }
 
 class Voice implements SocketLike {
@@ -36,6 +37,7 @@ function bench() {
   const sockets: Voice[] = [];
   let heard = "";
   let sounding = false;
+  let rests = 0;
   let unlocked = true;
   let silent = false;
   let stored = { ended() {}, failed() {} };
@@ -77,7 +79,10 @@ function bench() {
         },
       };
     },
-    sounding: (on) => void (sounding = on),
+    sounding: (on) => {
+      sounding = on;
+      if (!on) rests++;
+    },
   });
   reader.load(fixture.parts);
   const making = (part: string) => sockets.findLast((s) => s.part === Number(part) && s.readyState === 1)!;
@@ -102,7 +107,7 @@ function bench() {
     steps[name!]!(arg);
     for (const socket of sockets.slice(before)) socket.onopen?.();
   };
-  return { reader, take, sockets, heard: () => heard, sounding: () => sounding };
+  return { reader, take, sockets, heard: () => heard, sounding: () => sounding, rests: () => rests };
 }
 
 describe("reading a text aloud (fixtures/speech-reader.json)", () => {
@@ -110,11 +115,12 @@ describe("reading a text aloud (fixtures/speech-reader.json)", () => {
     it(row.name, () => {
       const b = bench();
       row.steps.forEach(b.take);
-      const { asked, open, heard, ...page } = row.want;
+      const { asked, open, heard, rests, ...page } = row.want;
       expect(b.reader.snapshot()).toMatchObject(page);
       if (asked) expect(b.sockets.map((s) => s.part)).toEqual(asked);
       if (open) expect(b.sockets.filter((s) => s.readyState === 1).map((s) => s.part)).toEqual(open);
       if (heard !== undefined) expect(b.heard()).toBe(heard);
+      if (rests !== undefined) expect(b.rests()).toBe(rests);
       expect(b.sockets.every((s) => s.ended)).toBe(true);
       expect(b.sounding()).toBe(b.reader.snapshot().state !== "idle");
     });

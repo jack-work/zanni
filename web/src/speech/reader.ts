@@ -107,7 +107,7 @@ export class Reader {
   setVoice(voice: string): void {
     if (voice === this.current.voice) return;
     const going = this.current.state !== "idle";
-    if (going) this.halt("");
+    if (going) this.silence();
     this.forget();
     this.resumeAt = 0;
     this.set({ voice });

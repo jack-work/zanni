@@ -1,5 +1,5 @@
 {
-  "about": "Reading a text of several parts. Steps: play, play N (tap part N), stop, speed N, voice NAME, sound N (part N sends sound), stored N (part N is stored and has its id), refused N, drop N (its socket closes), drained (live sound is over), silent (live sound has run out before the part is stored), ended (stored sound is over), failed (stored sound does not play), locked (live sound will not start). asked lists every part asked of the service, in order; open the parts still being made; heard what sounds now: live N, or stored N @ seconds x speed.",
+  "about": "Reading a text of several parts. Steps: play, play N (tap part N), stop, speed N, voice NAME, sound N (part N sends sound), stored N (part N is stored and has its id), refused N, drop N (its socket closes), drained (live sound is over), silent (live sound has run out before the part is stored), ended (stored sound is over), failed (stored sound does not play), locked (live sound will not start). asked lists every part asked of the service, in order; open the parts still being made; rests how often the page's sound was put to rest; heard what sounds now: live N, or stored N @ seconds x speed.",
   "parts": ["Part zero.", "Part one.", "Part two."],
   "rows": [
     {"name": "sound starts with the first piece", "steps": ["play", "sound 0"], "want": {"state": "reading", "part": 0, "asked": [0], "open": [0], "heard": "live 0"}},
@@ -20,6 +20,7 @@
     {"name": "and goes on at the same place", "steps": ["play", "sound 0", "speed 1.5", "stored 0"], "want": {"asked": [0, 1], "heard": "stored 0 @ 7 x 1.5"}},
     {"name": "another speed while stored sound plays", "steps": ["play", "stored 0", "speed 2"], "want": {"heard": "stored 0 @ 0 x 2"}},
     {"name": "another voice reads this part again", "steps": ["play", "sound 0", "stored 0", "voice Bea"], "want": {"state": "waiting", "part": 0, "asked": [0, 1, 0], "open": [0], "voice": "Bea"}},
+    {"name": "another voice does not put the sound to rest, for only a tap wakes it again", "steps": ["play", "sound 0", "voice Bea", "sound 0"], "want": {"state": "reading", "asked": [0, 0], "heard": "live 0", "rests": 0}},
     {"name": "another voice while nothing plays asks nothing", "steps": ["voice Bea"], "want": {"state": "idle", "asked": [], "voice": "Bea"}},
     {"name": "a lost connection stops at this part", "steps": ["play 1", "sound 1", "drop 1"], "want": {"state": "idle", "part": 1, "heard": "", "note": "The connection was lost. Play goes on from this part."}},
     {"name": "a lost connection in the next part is not heard now", "steps": ["play", "sound 0", "stored 0", "drop 1"], "want": {"state": "reading", "part": 0, "heard": "live 0", "note": ""}},

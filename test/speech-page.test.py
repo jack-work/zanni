@@ -371,6 +371,24 @@ def speak(page, wire, setup):
     fits(page)
 
 
+def speak_voice(page, wire, setup):
+    tap(page, "Speak")
+    eventually(page, "the voices", lambda: page.locator(".sp-pick select option").count() > 3)
+    page.locator(".sp-text").fill(TEXT)
+    tap(page, "Play")
+    eventually(page, "the first part asked", lambda: len(wire.voices) == 1 and wire.voices[0]["said"] == ["text", "end"])
+    wire.make(wire.voices[0], None)
+    eventually(page, "live sound", lambda: page.evaluate(STATE)["note"] == "")
+    page.locator(".sp-pick:not(.sp-pick-speed) select").select_option("en-GB-RyanNeural")
+    eventually(page, "the part asked of the other voice", lambda: len(wire.voices) == 2 and wire.voices[1]["said"] == ["text", "end"])
+    assert wire.voices[1]["query"]["voice"] == ["en-GB-RyanNeural"], wire.voices[1]["query"]
+    page.wait_for_timeout(500)
+    wire.make(wire.voices[1], None)
+    page.wait_for_timeout(500)
+    assert page.evaluate(STATE)["note"] == "" and page.get_by_role("button", name="Stop", exact=True).is_visible(), ("the other voice is heard without a tap", page.evaluate(STATE)["note"])
+    tap(page, "Stop")
+
+
 def speak_gone(page, wire, setup):
     tap(page, "Speak")
     eventually(page, "the voices", lambda: page.locator(".sp-pick select option").count() > 3)
@@ -425,6 +443,7 @@ ROWS = [
     ("a lost connection", listen_lost, True, "speech"),
     ("an M4A goes whole", listen_m4a, True, "speech"),
     ("three parts, a jump, a speed, stop", speak, True, "speech="),
+    ("another voice while it reads", speak_voice, True, "speech"),
     ("a stored sound that is gone", speak_gone, True, "speech"),
     ("fig without the word", fig_untouched, True, "x=1"),
     ("a WAV is read here and streamed", listen_wav, True, "speech"),
