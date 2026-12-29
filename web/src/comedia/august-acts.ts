@@ -272,6 +272,7 @@ function between(was: unknown, now: unknown): Patch {
   }
   const Set: Record<string, Json> = {};
   const Update: Record<string, Patch> = {};
+  const gone = Object.entries(was as Obj).filter(([k]) => !Object.hasOwn(now as Obj, k));
   for (const [k, v] of Object.entries(now as Obj)) {
     const old = (was as Obj)[k];
     if (old === undefined) Set[k] = v as Json;
@@ -281,6 +282,7 @@ function between(was: unknown, now: unknown): Patch {
     object: {
       ...(Object.keys(Set).length > 0 && { Set }),
       ...(Object.keys(Update).length > 0 && { Update }),
+      ...(gone.length > 0 && { Delete: Object.fromEntries(gone) as JsonObject }),
     },
   };
 }
