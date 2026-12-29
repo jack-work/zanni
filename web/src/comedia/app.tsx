@@ -1,0 +1,538 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
+import {
+  Stage,
+  TREE_NODES_MAX,
+  TreeDetailPane,
+  TreePicture,
+  TreeStandingLine,
+  nestItems,
+  plural,
+  trailTo,
+  useCalmTree,
+  type Fresh,
+  type FreshRows,
+  type Places,
+  type TreeItem,
+  type TreeNodeData,
+  type TreePictureHandle,
+} from "zanni-react";
+import type { JsonObject } from "figaro-forms";
+import type { AriaClient } from "figaro-forms/aria";
+import { SignedOut } from "zanni-react/jotai/components/signed-out";
+import { answerAt, post } from "../order/answer";
+import {
+  answerUrlAtom,
+  hashAtom,
+  linkAtom,
+  moveUrlAtom,
+  orderClientAtom,
+  personAtom,
+  placeUrlAtom,
+} from "../order/state";
+import { Status } from "../order/standing";
+import type { ReadForm } from "../order/drawn";
+import { FormsSource, formsOf, type Forms } from "../order/tree-forms";
+import { anyRootTree, resolveRoot, slug } from "./any-root";
+import { everythingTree } from "./everything";
+import { ActPanel } from "./act-panel";
+import { Broken } from "./broken";
+import { Fields, issueAt, spotsOf, UnsavedNote } from "./fields";
+import { KIN } from "./family";
+import { Find, Hits } from "./find";
+import { useHang } from "./hang";
+import { PlaceBook, placesForm } from "./places";
+import { dressOf, focusOn, planOf } from "./focus";
+import { EVERYTHING, keepView, keptView, parsePlace, placeHash, type View } from "./route";
+import { Theme } from "./theme";
+import "./comedia.css";
+
+const QUIET_MS = 1000;
+const ASKS = "asks ";
+const QUEUE = "queue:";
+
+const PLACE_WORDS = {
+  unsure: "No reply came.",
+  away: "The machine that keeps them can not be reached now.",
+  signedOut: "You are signed out.",
+};
+
+function usePlaceBook(forms: Forms, url: string): PlaceBook {
+  const book = useMemo(
+    () => new PlaceBook(url ? (places) => post(url, { places }, PLACE_WORDS) : undefined),
+    [url],
+  );
+  useEffect(() => {
+    if (!url) return;
+    let form = "";
+    let leave = () => {};
+    const look = () => {
+      const tree = forms.arias();
+      const next = placesForm(tree);
+      if (next !== form) {
+        leave();
+        form = next;
+        leave = next ? forms.watch(next, look) : () => {};
+      }
+      if (form) book.hear(forms.read(form));
+      else if (tree.ready) book.hear("none");
+    };
+    const leaveRest = forms.watchRest(look);
+    const hide = () => document.visibilityState === "hidden" && void book.send();
+    document.addEventListener("visibilitychange", hide);
+    look();
+    return () => {
+      leaveRest();
+      leave();
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [forms, url, book]);
+  return book;
+}
+
+const isSeat = (n: TreeNodeData): boolean => n.id.startsWith("@");
+
+const NO_NEWS: FreshRows = new Map();
+
+function newsIn(
+  roots: readonly TreeNodeData[],
+  open: (node: TreeNodeData, depth: number) => boolean,
+  fresh: FreshRows,
+  before: FreshRows,
+): FreshRows {
+  if (fresh.size === 0) return NO_NEWS;
+  const news = new Map<string, Fresh>();
+  const walk = (n: TreeNodeData, depth: number): void => {
+    const own = fresh.get(n.id);
+    if (own) news.set(n.id, own);
+    if (open(n, depth)) n.children?.forEach((k) => walk(k, depth + 1));
+  };
+  roots.forEach((n) => walk(n, 0));
+  if (news.size === 0) return NO_NEWS;
+  const same = news.size === before.size && [...news].every(([id, v]) => before.get(id) === v);
+  return same ? before : news;
+}
+
+function branchOf(roots: readonly TreeNodeData[], id: string): TreeNodeData | undefined {
+  for (const n of roots) {
+    const hit = n.id === id ? n : branchOf(n.children ?? [], id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+function idIn(items: ReadonlyMap<string, TreeItem>, named: string): string | undefined {
+  if (items.has(named)) return named;
+  const start = named.replace(/^@/, "").toLowerCase();
+  for (const n of items.values()) {
+    if (start.length >= 5 && n.id.replace(/^@/, "").startsWith(start)) return n.id;
+    if (n.who === start || slug(n.title) === start) return n.id;
+  }
+  return undefined;
+}
+
+function Reading({ source }: { source: FormsSource }) {
+  const shot = useSyncExternalStore(source.subscribe, source.snapshot);
+  const { done, of } = source.progress();
+  if (shot.standing !== "loading") return <>Nothing here.</>;
+  return <>{of > 0 ? "Reading " + done + " of " + of : "Reading."}</>;
+}
+
+interface PaneProps {
+  readonly source: FormsSource;
+  readonly node: string;
+  readonly onNode: (id: string) => void;
+}
+
+function LivePane({ source, node, onNode }: PaneProps) {
+  const shot = useSyncExternalStore(source.subscribe, source.snapshot);
+  const client = useAtomValue(orderClientAtom);
+  const store = useStore();
+  const place = source.place(node);
+  const own = place && { form: place.form, title: "Fields", at: () => place.path };
+  const person = useAtomValue(personAtom);
+  const work = source.work(node);
+  const openAmong = (refs: readonly string[]) =>
+    refs.flatMap((ref) => {
+      const first = source.work(ref.slice(ref.indexOf("#") + 1));
+      return first && !first.closed ? [first.title] : [];
+    });
+  const issuePath = (ref: string) => {
+    const form = client && formsOf(client, store).read(ref.slice(0, ref.indexOf("#")));
+    const inside = form?.look === "ready" ? issueAt(node)(form.root as JsonObject) : [];
+    return inside.length > 0 ? inside : ["august"];
+  };
+  const spots = client ? spotsOf(node, formsOf(client, store), work, own) : [];
+  return (
+    <>
+      <TreeDetailPane source={source} shot={shot} node={node} onNode={onNode} />
+      {work && <Broken lines={work.broken} at={() => issuePath(work.ref)} />}
+      {client && work && (
+        <ActPanel
+          key={"acts " + node}
+          client={client}
+          form={work.ref.slice(0, work.ref.indexOf("#"))}
+          at={issueAt(work.ref.slice(work.ref.indexOf("#") + 1))}
+          node={node}
+          person={person}
+          openAmong={openAmong}
+        />
+      )}
+      {client && <Fields key={node} client={client} node={node} spots={spots} />}
+    </>
+  );
+}
+
+function LiveHead({ source, item }: { source: FormsSource; item: TreeItem }) {
+  const shot = useSyncExternalStore(source.subscribe, source.snapshot);
+  return <TreeStandingLine item={shot.nodes.find((n) => n.id === item.id) ?? item} />;
+}
+
+const VIEWS: readonly (readonly [View, string])[] = [
+  ["tree", "Tree"],
+  ["focus", "Focus"],
+];
+
+const always = () => true;
+
+interface Aside {
+  readonly focus: string | undefined;
+  readonly places: Places;
+}
+
+const NOT_ASIDE: Aside = { focus: undefined, places: {} };
+
+function useWidth(box: { readonly current: HTMLElement | null }): number {
+  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
+  useLayoutEffect(() => {
+    const at = box.current;
+    if (!at) return;
+    const measure = () => setWidth(Math.round(at.clientWidth));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(measure);
+    seen.observe(at);
+    return () => seen.disconnect();
+  }, [box]);
+  return width;
+}
+
+interface BoardProps {
+  readonly source: FormsSource;
+  readonly at: string;
+  readonly foreign: boolean;
+  readonly book: PlaceBook;
+}
+
+function World({ client }: { client: AriaClient }) {
+  const store = useStore();
+  const place = parsePlace(useAtomValue(hashAtom));
+  const at = place?.root ?? EVERYTHING;
+  const forms = useMemo(() => formsOf(client, store), [client, store]);
+  const url = useAtomValue(answerUrlAtom);
+  const answer = useMemo(() => (url ? answerAt(url) : undefined), [url]);
+  const placeUrl = useAtomValue(placeUrlAtom);
+  const book = usePlaceBook(forms, placeUrl);
+  const awaitPlaces = useCallback(
+    (read: ReadForm) => {
+      const form = placeUrl && placesForm(forms.arias());
+      if (form) read(form);
+    },
+    [forms, placeUrl],
+  );
+  const everything = useMemo(
+    () =>
+      new FormsSource(
+        forms,
+        forms.roles,
+        (_roots, read, now, before, opened) => {
+          awaitPlaces(read);
+          return everythingTree(forms.arias(), read, now, opened, before);
+        },
+        answer,
+      ),
+    [forms, answer, awaitPlaces],
+  );
+  const shot = useSyncExternalStore(everything.subscribe, everything.snapshot);
+  const items = useMemo(() => new Map(shot.nodes.map((n) => [n.id, n])), [shot.nodes]);
+  const foreign = at !== EVERYTHING && items.size > 0 && idIn(items, at) === undefined;
+  const other = useMemo(() => {
+    if (!foreign) return undefined;
+    const root = resolveRoot(forms.arias(), at);
+    return new FormsSource(
+      forms,
+      forms.roles,
+      (_roots, read, now, _before, opened) => {
+        awaitPlaces(read);
+        return anyRootTree(forms.arias(), root, read, now, opened);
+      },
+      answer,
+    );
+  }, [forms, foreign, at, answer, awaitPlaces]);
+  return other ? (
+    <Board key={at} source={other} at={at} foreign book={book} />
+  ) : (
+    <Board key="everything" source={everything} at={at} foreign={false} book={book} />
+  );
+}
+
+function Board({ source, at, foreign, book }: BoardProps) {
+  const hash = useAtomValue(hashAtom);
+  const setHash = useSetAtom(hashAtom);
+  const link = useAtomValue(linkAtom);
+  const client = useAtomValue(orderClientAtom);
+  const box = useRef<HTMLDivElement>(null);
+  const picture = useRef<TreePictureHandle>(null);
+  const kept = useSyncExternalStore(book.subscribe, book.shown);
+  const trouble = useSyncExternalStore(book.subscribe, book.trouble);
+  const { shot, fresh } = useCalmTree(source, box, 0, QUIET_MS);
+  const { nodes, ...hang } = useHang(
+    shot.nodes,
+    source.work,
+    useAtomValue(moveUrlAtom),
+    book.forget,
+  );
+  const places = useMemo(() => {
+    if (hang.pending === undefined || !kept[hang.pending]) return kept;
+    const { [hang.pending]: _, ...rest } = kept;
+    return rest;
+  }, [kept, hang.pending]);
+  const items = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  const all = useMemo(() => nestItems(nodes), [nodes]);
+  const place = parsePlace(hash);
+  const root = at === EVERYTHING || foreign ? at : (idIn(items, at) ?? at);
+  const whole = root === EVERYTHING || foreign;
+  const home = foreign ? at : EVERYTHING;
+  const branch = whole ? undefined : branchOf(all, root);
+  const roots = useMemo(() => (branch ? [branch] : all), [branch, all]);
+  const asks = useMemo(() => nodes.filter((n) => n.state.word.startsWith(ASKS)), [nodes]);
+  const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
+
+  const plan = source.plan();
+  const wanted = place?.view ?? keptView();
+  const view: View = plan ? "tree" : wanted;
+  const named = place?.node && (idIn(items, place.node) ?? place.node);
+  const width = useWidth(box);
+  const { pending: id, under } = hang;
+  const focus = useMemo(
+    () =>
+      view === "focus" ? focusOn(roots, named, id && under ? { id, under } : undefined) : undefined,
+    [view, roots, named, id, under],
+  );
+  const node = focus ? focus.node : named;
+  const shows = !focus || (place?.view ? place.pane === true : named !== undefined);
+  const look = useMemo(
+    () => focus && { plan: planOf(focus, width), dress: dressOf(focus, width) },
+    [focus, width],
+  );
+  const go = (to: string, at?: string, how: View = view, pane = shows) => {
+    window.location.hash = placeHash(to, at, how === "focus" ? how : undefined, pane);
+    setHash(window.location.hash);
+  };
+  const turn = (to: View) => {
+    keepView(to);
+    if (to !== view)
+      go(
+        root,
+        to === "focus" ? (node ?? roots[0]?.id) : shows ? node : undefined,
+        to,
+        named !== undefined,
+      );
+  };
+  const above = useMemo(() => {
+    const trail = node === undefined ? [] : trailTo(items, node);
+    return new Set(trail);
+  }, [items, node]);
+  const byDefault = useCallback(
+    (n: TreeNodeData, depth: number) =>
+      (n.children ?? []).some(isSeat) || (depth === 0 && (foreign || root !== EVERYTHING)),
+    [root, foreign],
+  );
+  const open = (n: TreeNodeData, depth: number): boolean =>
+    plan !== undefined || (chosen.get(n.id) ?? (above.has(n.id) || byDefault(n, depth)));
+  const toggle = (n: TreeNodeData, to: boolean) => {
+    setChosen((was) => new Map(was).set(n.id, to));
+    if (to) source.open(n.id);
+  };
+  const seen = useRef<FreshRows>(NO_NEWS);
+  seen.current = newsIn(roots, open, fresh, seen.current);
+  const item = node === undefined ? undefined : items.get(node);
+  const there = item !== undefined;
+  const focused = focus !== undefined;
+  useEffect(() => {
+    if (node === undefined || !there) return;
+    if (focused) source.open(node);
+    else picture.current?.show(node);
+  }, [node, there, root, focused, source]);
+  useEffect(() => {
+    if (hang.pending === undefined || hang.under === undefined) return;
+    const room = box.current?.getBoundingClientRect();
+    const bar = box.current?.querySelector(".com-hang")?.getBoundingClientRect();
+    if (!room || !bar || bar.width < room.width * 0.9) return;
+    picture.current?.bringOut([hang.under, hang.pending], bar.bottom - room.top - 8);
+  }, [hang.pending, hang.under, hang.said]);
+  const family = plan !== undefined;
+  const own = useMemo(
+    () =>
+      Object.fromEntries(Object.entries(places).filter(([id]) => id.startsWith(KIN) === family)),
+    [places, family],
+  );
+  const [aside, setAside] = useState(NOT_ASIDE);
+  if (aside.focus !== undefined && aside.focus !== focus?.node) setAside(NOT_ASIDE);
+  const drawnAside = useMemo(() => {
+    if (id === undefined || !aside.places[id]) return aside.places;
+    const { [id]: _, ...rest } = aside.places;
+    return rest;
+  }, [aside, id]);
+  const putAside = (one: string, x: number, y: number) =>
+    setAside(({ places: { [one]: _, ...rest } }) => ({
+      focus: focus?.node,
+      places: { ...rest, [one]: { x, y } },
+    }));
+  const takeBack = (one: string) =>
+    setAside(({ focus: at, places: { [one]: _, ...rest } }) => ({ focus: at, places: rest }));
+  const acts: [string, () => void][] = [];
+  if (item) {
+    const trail = trailTo(items, item.id);
+    const queue = nodes.find((n) => n.parent === item.id && n.id.startsWith(QUEUE));
+    const seat = [...trail].reverse().find((id) => id.startsWith("@"));
+    const form = item.id.startsWith(QUEUE) ? item.id.slice(QUEUE.length) : item.id;
+    if (root !== item.id && !plan) acts.push(["Open alone", () => go(item.id, item.id)]);
+    if (queue) {
+      acts.push([
+        "Its queue",
+        () => {
+          setChosen((was) => new Map(was).set(queue.id, true));
+          go(root, queue.id);
+        },
+      ]);
+    }
+    if (seat && !item.id.startsWith("@")) acts.push(["Its seat", () => go(home, seat)]);
+    if (!plan) acts.push(["Copy id", () => void navigator.clipboard?.writeText(form)]);
+  }
+  const up = whole ? undefined : trailTo(items, root).at(-1);
+
+  const bar = (
+    <div className="com-bar">
+      <a className="com-mark" href={placeHash(EVERYTHING)}>
+        order
+      </a>
+      {root !== EVERYTHING && (
+        <button
+          type="button"
+          className="com-btn"
+          onClick={() => go(up ?? EVERYTHING, foreign ? undefined : root)}
+        >
+          Up
+        </button>
+      )}
+      <Find items={nodes} onPick={(id) => go(home, id)} />
+      {!plan && (
+        <div className="com-views" role="group" aria-label="View">
+          {VIEWS.map(([to, words]) => (
+            <button
+              key={to}
+              type="button"
+              className="com-btn"
+              aria-pressed={view === to}
+              onClick={() => turn(to)}
+            >
+              {words}
+            </button>
+          ))}
+        </div>
+      )}
+      <Theme />
+      <Status link={link} />
+    </div>
+  );
+  const shown = useRef(false);
+  if (shot.standing !== "loading") shown.current = true;
+  const drawn = shown.current;
+  const canvas = (
+    <div ref={box} className="com-canvas" data-standing={shot.standing}>
+      {roots.length > 0 && drawn ? (
+        <TreePicture
+          key={root + " " + view}
+          ref={picture}
+          label="Everything"
+          places={focus ? drawnAside : own}
+          onPlace={focus ? putAside : book.put}
+          onTidy={focus ? () => setAside(NOT_ASIDE) : () => book.tidy(Object.keys(own))}
+          plan={look ? look.plan : plan}
+          dress={look?.dress}
+          onReturn={focus ? takeBack : book.forget}
+          pending={hang.pending}
+          mayHang={hang.mayHang}
+          onHang={(id, under) => {
+            hang.onHang?.(id, under);
+            setChosen((was) => new Map(was).set(under, true));
+          }}
+          roots={focus ? focus.roots : roots}
+          chosen={node}
+          fresh={seen.current}
+          open={focus ? always : open}
+          onToggle={toggle}
+          onChoose={(id) => go(root, id, view, focused && id === node ? !shows : shows)}
+        />
+      ) : (
+        <p className="com-note">
+          <Reading source={source} />
+        </p>
+      )}
+      {hang.bar}
+      {client && <UnsavedNote client={client} node={item?.id ?? ""} onSee={(id) => go(home, id)} />}
+      {trouble && (
+        <p className="com-kept" role="status">
+          {"Places are kept on this device only. " + trouble}
+        </p>
+      )}
+      {shot.left > 0 && (
+        <p className="com-note">{shot.left + " more than " + TREE_NODES_MAX + " are not shown."}</p>
+      )}
+    </div>
+  );
+  const pane = item && shows && (
+    <>
+      <p className="com-acts">
+        {acts.map(([name, act]) => (
+          <button key={name} type="button" className="com-btn" onClick={act}>
+            {name}
+          </button>
+        ))}
+      </p>
+      <LivePane source={source} node={item.id} onNode={(id) => go(root, id)} />
+    </>
+  );
+  return (
+    <Stage
+      className="com"
+      bar={bar}
+      canvas={canvas}
+      pane={pane}
+      paneKey={item?.id}
+      paneLabel="Details"
+      paneTitle={item && <LiveHead source={source} item={item} />}
+      onClosePane={() => (focus ? go(root, node, view, false) : go(root))}
+      drawer={asks.length > 0 && <Hits items={asks} onPick={(id) => go(home, id)} />}
+      drawerTitle={plural(asks.length, "question waits", "questions wait")}
+      storage="comedia"
+    />
+  );
+}
+
+export function Comedia() {
+  const client = useAtomValue(orderClientAtom);
+  const link = useAtomValue(linkAtom);
+  if (!client) return <p className="com-note">There is no connection to figaro.</p>;
+  if (link === "signedout") return <SignedOut client={client} />;
+  return <World client={client} />;
+}

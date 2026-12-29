@@ -4,6 +4,8 @@ import { useTick } from "zanni-react";
 import { BoardPage } from "./board-page";
 import { EntrySheet } from "./entry-sheet";
 import { TreeApp } from "./tree-app";
+import { Comedia } from "../comedia/app";
+import { parsePlace } from "../comedia/route";
 import { useRoleQueue } from "./role-queue";
 import { namerOf } from "./roles";
 import { scoped, type PageContext } from "./rows";
@@ -11,6 +13,7 @@ import { sameId, type QueueForm } from "./charter";
 import type { Standing } from "./derive";
 import {
   boardRouteAtom,
+  hashAtom,
   linkAtom,
   openAtom,
   orderClientAtom,
@@ -98,7 +101,9 @@ function EntryRoute() {
 }
 
 export function App() {
+  const hash = useAtomValue(hashAtom);
   const tree = useAtomValue(treeRouteAtom);
+  if (parsePlace(hash)) return <Comedia />;
   return tree ? <TreeApp /> : <LiveApp />;
 }
 

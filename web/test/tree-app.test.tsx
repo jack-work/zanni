@@ -160,6 +160,21 @@ describe("answering a question", () => {
     expect(form()!.textContent).not.toContain("not sent");
   });
 
+  it("is offered in the canvas page's pane too, in his own words though there are options", async () => {
+    const send = reply(200, { said: "Written, Mill Lead knows." });
+    vi.stubGlobal("fetch", send);
+    vi.stubGlobal("matchMedia", (media: string) => ({ matches: false, media, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const at = "#/local/" + encodeURIComponent(A) + "/q";
+    mount(at, ask({ options: ["keep", "sell"] }), {}, [{ id: B, name: "Some seat", target: "gone", form: { chartered: { root: B } } }], "answer");
+    await waitFor(() => expect(form()).toBeTruthy(), { timeout: 4000 });
+    fireEvent.change(form()!.querySelector("textarea")!, { target: { value: "Neither, lend it." } });
+    fireEvent.click(button("Answer"));
+    await waitFor(() => expect(form()!.textContent).toContain("Mill Lead knows"));
+    await waitFor(() => expect(document.querySelector(".zr-stage-title")!.textContent).toContain("answered"));
+    expect(JSON.parse(String(send.mock.calls[0]![1]!.body))).toEqual({ issue: A + "#q", title: "Keep or sell?", text: "Neither, lend it." });
+  });
+
   it("works on the made-up mill, which waits for him and closes the question", async () => {
     mount("#/tree/story/mill/c0de000000c3", {});
     await waitFor(() => expect(form()).toBeTruthy(), { timeout: 3000 });
