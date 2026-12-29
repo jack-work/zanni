@@ -29,6 +29,9 @@
       "figaro-forms/glyphs": [
         "./node_modules/figaro-forms/dist/glyphs.gen.d.ts"
       ],
+      "figaro-forms/auth": [
+        "./node_modules/figaro-forms/dist/auth/index.d.ts"
+      ],
       "figaro-forms/aria": [
         "./node_modules/figaro-forms/dist/aria/index.d.ts"
       ],
