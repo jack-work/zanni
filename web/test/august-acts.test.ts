@@ -57,6 +57,9 @@ describe("an action of August, written straight to the form as one patch", () =>
     expect(own(step(root({ type: "QUESTION", answerer: "gluck" }), "end undone")).state).toBe("CLOSED");
     const late = root({ state: "CLAIMED", claim: { by: ME, until: "2026-01-05T11:00:00Z" } });
     expect(own(step(late, "claim")).claim.until).toBe("2026-01-06T12:00:00Z");
+    const seat = { figaro: "7e1a00000000000000000000000000aa", role: LEAD };
+    const theirs = root({ state: "CLAIMED", claim: { by: seat, until: "2026-01-05T11:00:00Z" } });
+    expect(own(step(theirs, "claim")).claim).toEqual({ by: ME, until: "2026-01-06T12:00:00Z" });
   });
 
   it("writes an item that lies inside its parent under its own path", () => {
