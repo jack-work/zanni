@@ -2,14 +2,14 @@ import { useEffect, type ReactNode } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { FindBox, findAtom } from "./find";
 import { boardHash } from "./board";
-import { issuesHash } from "./issues-route";
+import { treeHash } from "./tree-route";
 import { Status } from "./standing";
-import { orderHomeAtom } from "./state";
+import { mapHrefAtom, orderHomeAtom } from "./state";
 import type { Link } from "zanni-react/jotai/state/link";
 
-export type Here = "asks" | "issues";
+export type Here = "asks" | "trees";
 
-const TITLE: Record<Here, string> = { asks: "Asks", issues: "Issues" };
+const TITLE: Record<Here, string> = { asks: "Asks", trees: "Trees" };
 
 function Nav({
   here,
@@ -47,10 +47,11 @@ export function OrderBar({
 }: {
   here: Here;
   title: ReactNode;
-  link: Link;
+  link?: Link;
   asks?: number;
 }) {
   const home = useAtomValue(orderHomeAtom);
+  const map = useAtomValue(mapHrefAtom);
   const clear = useSetAtom(findAtom);
   useEffect(() => {
     document.title = TITLE[here];
@@ -60,16 +61,21 @@ export function OrderBar({
     <header className="ord-bar">
       <span className="ord-mark">order</span>
       <h1 className="ord-h1">{title}</h1>
-      <FindBox />
+      {here !== "trees" && <FindBox />}
       <nav className="ord-navs" aria-label="Order pages">
         <Nav here={here} page="asks" to={boardHash()} field="asks-link" count={asks}>
           {"Asks" + (asks ? " " + asks : "")}
         </Nav>
-        <Nav here={here} page="issues" to={home + issuesHash()}>
-          Issues
+        <Nav here={here} page="trees" to={home + treeHash("queue")}>
+          Trees
         </Nav>
+        {map && (
+          <a className="ord-link ord-nav" href={map} data-field="map-link">
+            Map
+          </a>
+        )}
       </nav>
-      <Status link={link} />
+      {link && <Status link={link} />}
     </header>
   );
 }

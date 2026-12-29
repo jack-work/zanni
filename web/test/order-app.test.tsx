@@ -17,6 +17,7 @@ const CROWN = "@c0de0001c0de0001c0de0001c0de0001";
 const hash = (...parts: string[]): string => "#/" + parts.map(encodeURIComponent).join("/");
 
 function mount(o: { roles?: Role[]; topology?: Record<string, string>; denied?: Record<string, string> } = {}) {
+  if (!window.location.hash) window.location.hash = "#/asks";
   const core = (mock as unknown as { create(o: object): any }).create({ step: 1, roles: o.roles ?? fixture.roles, topology: o.topology ?? fixture.topology, denied: o.denied ?? {} });
   const gate = { down: false, refusing: false };
   const dial: Dial = (events) => {

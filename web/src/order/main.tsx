@@ -4,11 +4,24 @@ import "./order.css";
 import "../look/wear";
 import { App } from "./app";
 import { liveEndpoint } from "./endpoint";
-import { orderClientAtom } from "./state";
+import {
+  answerUrlAtom,
+  mapHrefAtom,
+  moveUrlAtom,
+  orderClientAtom,
+  personAtom,
+  placeUrlAtom,
+} from "./state";
 
 const host = document.getElementById("app");
 if (!host) throw new Error("the order page needs #app");
 const jotai = createStore();
+jotai.set(answerUrlAtom, host.getAttribute("data-answer") ?? "");
+jotai.set(placeUrlAtom, host.getAttribute("data-place") ?? "");
+jotai.set(moveUrlAtom, host.getAttribute("data-move") ?? "");
+const person = host.getAttribute("data-person");
+if (person) jotai.set(personAtom, person);
+jotai.set(mapHrefAtom, host.getAttribute("data-map") ?? "");
 
 jotai.set(orderClientAtom, await liveEndpoint(host));
 host.replaceChildren();

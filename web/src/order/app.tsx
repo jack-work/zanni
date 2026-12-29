@@ -3,13 +3,12 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useTick } from "zanni-react";
 import { BoardPage } from "./board-page";
 import { EntrySheet } from "./entry-sheet";
-import { IssuesApp } from "./issues-app";
+import { TreeApp } from "./tree-app";
 import { useRoleQueue } from "./role-queue";
 import { namerOf } from "./roles";
 import { scoped, type PageContext } from "./rows";
 import { sameId, type QueueForm } from "./charter";
 import type { Standing } from "./derive";
-import { issuesRouteAtom } from "./issues-state";
 import {
   boardRouteAtom,
   linkAtom,
@@ -17,6 +16,7 @@ import {
   orderClientAtom,
   orderRouteAtom,
   pageAtom,
+  treeRouteAtom,
   treeStateAtom,
   type Page,
 } from "./state";
@@ -98,10 +98,13 @@ function EntryRoute() {
 }
 
 export function App() {
+  const tree = useAtomValue(treeRouteAtom);
+  return tree ? <TreeApp /> : <LiveApp />;
+}
+
+function LiveApp() {
   const board = useAtomValue(boardRouteAtom);
-  const issues = useAtomValue(issuesRouteAtom);
   const route = useAtomValue(orderRouteAtom);
-  if (issues) return <IssuesApp />;
   return (
     <>
       <BoardPage open={board?.open} />

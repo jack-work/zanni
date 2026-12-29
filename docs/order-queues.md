@@ -1,7 +1,7 @@
 # order queues
 
-Read-only. The order page opens on the asks board (`docs/order-asks.md`); the
-issues trees are at `#/issues` (`docs/order-issues.md`), and a work order opens
+Read-only. The order page opens on the trees (`docs/order-trees.md`); the asks
+board is at `#/asks` (`docs/order-asks.md`), and a work order opens
 in a sheet over the board. It reads through figaro-forms' `AriaClient` over the
 same gateway endpoint figaro web uses, and holds no store of its own: `treeAtom`
 gives the arias and every named form, `boundFormAtom` gives each role form
@@ -44,7 +44,7 @@ roles name as their `root`.
 
 `web/src/order/`: `queue.ts`, `roles.ts`, `charter.ts`, `enumerate.ts` and
 `derive.ts` (the reads and the view as functions of plain values) are pure;
-`state.ts` holds the atoms; `board-page.tsx`, `issues-app.tsx`,
+`state.ts` holds the atoms; `board-page.tsx`, `tree-app.tsx`,
 `entry-sheet.tsx`, `rows.tsx` and `app.tsx` are the page; `order.css` is the
 skin (registro tokens and fontpack faces).
 `web/order/index.html` is the entry; `web/vite.order.config.ts` builds it.
