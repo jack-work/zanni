@@ -3,14 +3,14 @@ import { createRoot } from "react-dom/client";
 import "../order/order.css";
 import { parseBoardRoute } from "../order/board";
 import { BoardPage } from "../order/board-page";
-import { liveDoor } from "../order/door";
+import { liveEndpoint } from "../order/endpoint";
 import { hashAtom, orderClientAtom, orderHomeAtom } from "../order/state";
 
 const host = document.getElementById("app");
 if (!host) throw new Error("the asks page needs #app");
 const jotai = createStore();
 jotai.set(orderHomeAtom, "../");
-jotai.set(orderClientAtom, liveDoor(host));
+jotai.set(orderClientAtom, liveEndpoint(host));
 
 function AsksApp() {
   const route = parseBoardRoute(useAtomValue(hashAtom));

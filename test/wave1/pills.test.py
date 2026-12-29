@@ -11,7 +11,8 @@ Run in Chromium with a mouse and in WebKit as an iPhone with touch taps.
 import os
 import tempfile
 
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
+from figchat_kit import reusing, still
 
 from playwright.sync_api import sync_playwright
 
@@ -22,7 +23,7 @@ PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 pills")
-    door = Door(bundle, 15)
+    endpoint = Endpoint(bundle, 15)
     img = os.path.join(tempfile.mkdtemp(), "dot.png")
     with open(img, "wb") as fh:
         fh.write(PNG)
@@ -33,7 +34,7 @@ def main():
                 ("webkit iphone", p.webkit, dict(p.devices["iPhone 13"]), True),
             ]
             for name, engine, opts, touch in setups:
-                browser = engine.launch()
+                browser = reusing(engine.launch())
                 ctx = browser.new_context(**opts)
                 pg = ctx.new_page()
 
@@ -45,7 +46,7 @@ def main():
                         loc.click(timeout=3000)
 
                 def ready():
-                    pg.goto(door.url + "#/gluck/" + MAIN)
+                    pg.goto(endpoint.url + "#/gluck/" + MAIN)
                     until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                     pg.wait_for_selector(".zr-composer .zr-input")
                     pg.wait_for_timeout(800)
@@ -57,11 +58,11 @@ def main():
                     press(".zr-send")
                     end = 0
                     for _ in range(60):
-                        if any(s["text"] == text for s in door.state()["sent"]):
+                        if any(s["text"] == text for s in endpoint.state()["sent"]):
                             end = 1
                             break
                         pg.wait_for_timeout(100)
-                    rep.check(end == 1, "%s: the send pill puts a figaro.qua with the draft on the door" % name)
+                    rep.check(end == 1, "%s: the send pill puts a figaro.qua with the draft on the endpoint" % name)
                     rep.check(pg.locator(".zr-input").input_value() == "", "%s: the draft clears after the send pill" % name)
 
                 rep.run("%s: send pill sends" % name, send)
@@ -72,12 +73,12 @@ def main():
                     rep.check(pill.count() == 1, "%s: the command pill is rendered" % name)
                     rep.check(pill.is_enabled(), "%s: the command pill is enabled (a rendered pill must act)" % name)
                     press(".zr-command")
-                    pg.wait_for_timeout(200)
+                    still(pg, 200)
                     rep.check(pg.locator(".zr-composer[data-mode='command']").count() == 1, "%s: the command pill puts the composer in command mode (data-mode=command)" % name)
                     rep.check(pill.get_attribute("aria-pressed") == "true", "%s: the command pill reads pressed in command mode" % name)
                     rep.check(pg.evaluate("document.activeElement && document.activeElement.classList.contains('zr-input')"), "%s: command mode focuses the input" % name)
                     press(".zr-command")
-                    pg.wait_for_timeout(200)
+                    still(pg, 200)
                     rep.check(pg.locator(".zr-composer[data-mode='command']").count() == 0, "%s: a second press leaves command mode" % name)
                     rep.check(pill.get_attribute("aria-pressed") == "false", "%s: the command pill reads unpressed after the second press" % name)
 
@@ -94,7 +95,7 @@ def main():
                     pg.locator(".zr-input").fill(text)
                     press(".zr-send")
                     for _ in range(60):
-                        hit = [s for s in door.state()["sent"] if s["text"] == text]
+                        hit = [s for s in endpoint.state()["sent"] if s["text"] == text]
                         if hit:
                             break
                         pg.wait_for_timeout(100)
@@ -104,7 +105,7 @@ def main():
                 ctx.close()
                 browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

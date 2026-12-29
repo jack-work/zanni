@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { labelOf, refusalText } from "zanni-react/jotai";
 import { ctxLine, parseRoute, routeFor, stateGlyph } from "zanni-react/jotai";
+import routeQuery from "./fixtures/route-query.json";
 
 describe("route", () => {
   it("round trips store, aria and an optional turn", () => {
@@ -14,6 +15,14 @@ describe("route", () => {
     expect(routeFor("", "abc")).toBe("#/");
     expect(parseRoute(routeFor("a b", "c/d", 3))).toEqual({ store: "a b", aria: "c/d", turn: 3 });
   });
+});
+
+describe("route with a query in the hash (fixtures/route-query.json)", () => {
+  for (const row of routeQuery.rows) {
+    it(row.hash, () => {
+      expect(parseRoute(row.hash)).toEqual(row.route);
+    });
+  }
 });
 
 describe("roster", () => {

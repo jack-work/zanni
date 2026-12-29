@@ -1,0 +1,355 @@
+{
+  "@c0de0000000000000000000000000a01": {
+    "august": {
+      "after": [
+        "@c0de0000000000000000000000000d01#c0de000000d1"
+      ],
+      "asked": {
+        "at": "2026-01-05T08:00:00Z",
+        "by": {
+          "person": "miller"
+        }
+      },
+      "claim": {
+        "by": {
+          "figaro": "cccccccccccccccccccccccccccccccc"
+        },
+        "until": "2026-01-06T12:00:00Z"
+      },
+      "comments": {
+        "c0de000000a9": {
+          "at": "2026-01-05T10:30:00Z",
+          "by": {
+            "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "role": {
+              "form": "@c0de0000000000000000000000000f01",
+              "name": "Mill Lead"
+            }
+          },
+          "text": "Seen twice this week, both times before noon."
+        }
+      },
+      "id": "c0de000000a1",
+      "owner": {
+        "form": "@c0de0000000000000000000000000f01",
+        "name": "Mill Lead"
+      },
+      "priority": "NEXT",
+      "spec": 1,
+      "state": "CLAIMED",
+      "text_blob": {
+        "blob": "@c0de0000000000000000000000000c01",
+        "bytes": 1400,
+        "sha256": "3cda3adcc6911597c50e8272ec8b91ef1cc6c193f66a220219036a51557469ba"
+      },
+      "title": "The mill wheel stops at low water",
+      "type": "WORK"
+    }
+  },
+  "@c0de0000000000000000000000000a02": {
+    "august": {
+      "answerer": "miller",
+      "asked": {
+        "at": "2026-01-05T08:00:00Z",
+        "by": {
+          "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": {
+            "form": "@c0de0000000000000000000000000f01",
+            "name": "Mill Lead"
+          }
+        },
+        "for": "miller"
+      },
+      "close": {
+        "by": {
+          "figaro": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "role": {
+            "form": "@c0de0000000000000000000000000f02",
+            "name": "Mill Reader"
+          }
+        },
+        "proof": {
+          "kind": "ANSWER",
+          "option": "keep",
+          "value": "Keep it, we may need it.",
+          "where": "Telegram, 5 January 09:10"
+        },
+        "result": "DONE"
+      },
+      "id": "c0de000000a2",
+      "options": [
+        "sell",
+        "keep"
+      ],
+      "owner": {
+        "form": "@c0de0000000000000000000000000f01",
+        "name": "Mill Lead"
+      },
+      "priority": "NOW",
+      "spec": 1,
+      "state": "CLOSED",
+      "text": "The buyer waits until Friday.",
+      "title": "Sell the old stone or keep it?",
+      "type": "QUESTION"
+    }
+  },
+  "@c0de0000000000000000000000000b01": {
+    "august": {
+      "asked": {
+        "at": "2026-01-05T08:00:00Z",
+        "by": {
+          "figaro": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "role": {
+            "form": "@c0de0000000000000000000000000f02",
+            "name": "Mill Reader"
+          }
+        }
+      },
+      "children": {
+        "c0de000000b2": {
+          "item": {
+            "asked": {
+              "at": "2026-01-05T09:00:00Z",
+              "by": {
+                "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "role": {
+                  "form": "@c0de0000000000000000000000000f01",
+                  "name": "Mill Lead"
+                }
+              }
+            },
+            "blocks": true,
+            "close": {
+              "by": {
+                "figaro": "cccccccccccccccccccccccccccccccc"
+              },
+              "proof": {
+                "kind": "LOG",
+                "value": "mill/stones.log"
+              },
+              "result": "DONE"
+            },
+            "id": "c0de000000b2",
+            "owner": {
+              "form": "@c0de0000000000000000000000000f01",
+              "name": "Mill Lead"
+            },
+            "priority": "NEXT",
+            "state": "CLOSED",
+            "text": "Done when the log shows it.",
+            "title": "Clean the stones",
+            "type": "WORK"
+          }
+        },
+        "c0de000000b3": {
+          "item": {
+            "after": [
+              "@c0de0000000000000000000000000b01#c0de000000b2"
+            ],
+            "asked": {
+              "at": "2026-01-05T09:00:00Z",
+              "by": {
+                "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "role": {
+                  "form": "@c0de0000000000000000000000000f01",
+                  "name": "Mill Lead"
+                }
+              }
+            },
+            "blocks": true,
+            "id": "c0de000000b3",
+            "owner": {
+              "form": "@c0de0000000000000000000000000f01",
+              "name": "Mill Lead"
+            },
+            "priority": "NEXT",
+            "state": "NEW",
+            "text": "Done when the log shows it.",
+            "title": "Mend the sieve",
+            "type": "WORK"
+          }
+        },
+        "c0de000000b4": {
+          "form": "@c0de0000000000000000000000000b04"
+        },
+        "c0de000000b5": {
+          "item": {
+            "asked": {
+              "at": "2026-01-05T10:00:00Z",
+              "by": {
+                "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "role": {
+                  "form": "@c0de0000000000000000000000000f01",
+                  "name": "Mill Lead"
+                }
+              }
+            },
+            "blocks": true,
+            "close": {
+              "by": {
+                "figaro": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "role": {
+                  "form": "@c0de0000000000000000000000000f02",
+                  "name": "Mill Reader"
+                }
+              },
+              "proof": {
+                "kind": "LOG",
+                "value": "mill/reading-1.log"
+              },
+              "result": "DONE"
+            },
+            "comments": {
+              "c0de000000b9": {
+                "at": "2026-01-05T11:00:00Z",
+                "by": {
+                  "figaro": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "role": {
+                    "form": "@c0de0000000000000000000000000f02",
+                    "name": "Mill Reader"
+                  }
+                },
+                "text": "The lower stone still has grit at the rim."
+              }
+            },
+            "id": "c0de000000b5",
+            "owner": {
+              "form": "@c0de0000000000000000000000000f02",
+              "name": "Mill Reader"
+            },
+            "priority": "NEXT",
+            "state": "CLOSED",
+            "subject": "mill/stones.log",
+            "text": "Done when the log shows it.",
+            "title": "Read the cleaning of the stones",
+            "type": "REVIEW",
+            "verdict": "CHANGES"
+          }
+        }
+      },
+      "claim": {
+        "by": {
+          "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": {
+            "form": "@c0de0000000000000000000000000f01",
+            "name": "Mill Lead"
+          }
+        },
+        "until": "2026-01-06T12:00:00Z"
+      },
+      "comments": {
+        "c0de000000b8": {
+          "at": "2026-01-05T11:10:00Z",
+          "by": {
+            "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "role": {
+              "form": "@c0de0000000000000000000000000f01",
+              "name": "Mill Lead"
+            }
+          },
+          "text": "Clean the rim again, then a second reading."
+        }
+      },
+      "id": "c0de000000b1",
+      "owner": {
+        "form": "@c0de0000000000000000000000000f01",
+        "name": "Mill Lead"
+      },
+      "praxis": {
+        "c0de000000b7": {
+          "at": "2026-01-05T09:00:00Z",
+          "by": {
+            "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "role": {
+              "form": "@c0de0000000000000000000000000f01",
+              "name": "Mill Lead"
+            }
+          },
+          "evidence": {
+            "kind": "LOG",
+            "value": "mill/first-look.log"
+          },
+          "made": [
+            "c0de000000b2",
+            "c0de000000b3",
+            "c0de000000b4"
+          ]
+        }
+      },
+      "priority": "NOW",
+      "spec": 1,
+      "state": "CLAIMED",
+      "text": "Ten sacks. Done when the store has them.",
+      "title": "Grind the winter wheat",
+      "type": "WORK"
+    }
+  },
+  "@c0de0000000000000000000000000b04": {
+    "august": {
+      "asked": {
+        "at": "2026-01-05T09:00:00Z",
+        "by": {
+          "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": {
+            "form": "@c0de0000000000000000000000000f01",
+            "name": "Mill Lead"
+          }
+        }
+      },
+      "blocks": false,
+      "id": "c0de000000b4",
+      "owner": {
+        "form": "@c0de0000000000000000000000000f01",
+        "name": "Mill Lead"
+      },
+      "parent": "@c0de0000000000000000000000000b01#c0de000000b1",
+      "priority": "NEXT",
+      "spec": 1,
+      "state": "NEW",
+      "text": "Done when the log shows it.",
+      "title": "Bring the sacks",
+      "type": "WORK"
+    }
+  },
+  "@c0de0000000000000000000000000c01": {
+    "august_blob": {
+      "spec": 1,
+      "text": "The mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\nThe mill wheel stops at low water.\n"
+    }
+  },
+  "@c0de0000000000000000000000000d01": {
+    "august": {
+      "asked": {
+        "at": "2026-01-05T07:00:00Z",
+        "by": {
+          "figaro": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": {
+            "form": "@c0de0000000000000000000000000f01",
+            "name": "Mill Lead"
+          }
+        }
+      },
+      "close": {
+        "by": {
+          "figaro": "cccccccccccccccccccccccccccccccc"
+        },
+        "proof": {
+          "kind": "COMMIT",
+          "value": "mill/race 1111111111111111111111111111111111111111"
+        },
+        "result": "DONE"
+      },
+      "id": "c0de000000d1",
+      "owner": {
+        "form": "@c0de0000000000000000000000000f01",
+        "name": "Mill Lead"
+      },
+      "priority": "LATER",
+      "spec": 1,
+      "state": "CLOSED",
+      "text": "Done when water runs.",
+      "title": "Dig out the mill race",
+      "type": "WORK"
+    }
+  }
+}

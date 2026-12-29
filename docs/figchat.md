@@ -1,13 +1,14 @@
 ---
 name: figchat
-description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech and mic paths, the audio session, the bundle layout, or before binding it to a door.
+description: figaro web, the React and Jotai client for the figaro-forms aria stream, shipped as packages.figchat-shell. Read before changing its routes, atoms, the speech path, the audio session, the bundle layout, or before binding it to an endpoint.
 ---
 
 # figaro web (figchat)
 
-The web chat for figaro. It attends one aria at a time over a door that speaks
+The web chat for figaro. It attends one aria at a time over an endpoint that speaks
 the `figaro-forms/aria` contract (JSON-RPC over WebSocket), draws it in nodi's
-DOM shape, and lets its user send, steer, stop, fork, dictate and listen.
+DOM shape, and lets its user send, steer, stop, fork and listen. It has no dictation
+button: the keyboard dictates.
 
 The visible title is "figaro web". Identifiers (`packages.figchat-shell`,
 `bin/figchat-bundle`, `test/figchat.test.*`) keep the old name.
@@ -35,13 +36,13 @@ a small Vite transform in `vite.config.ts` turns them into default exports.
 is deterministic (`nix build --rebuild` gives the same `SHA256SUMS`).
 
 `npm run dev` in `web/` serves the app with Vite; `/rpc`, `/audio` and `/stt`
-proxy to `FIGCHAT_DOOR` (default `http://127.0.0.1:8099`, run
-`node test/figchat-server.js <bundle>` for a mock door that prints its port).
+proxy to `FIGCHAT_ENDPOINT` (default `http://127.0.0.1:8099`, run
+`node test/figchat-server.js <bundle>` for a mock endpoint that prints its port).
 
 ## Deploy contract
 
 A flat directory: `index.html` served at `/chat/`, every other file under
-`/chat/assets/`. The page dials `door`, `audio`, `stt` and `attach` relative to itself,
+`/chat/assets/`. The page dials `rpc`, `audio`, `stt` and `attach` relative to itself,
 so behind the edge they reach `/chat/rpc`, `/chat/audio`, `/chat/stt` and
 `/chat/attach` (`lib/figchat-routes.nix` strips `/chat`; `attach` needs the edge
 route for the gateway's `POST /attach`, figaro-forms 0.11.1 and later). Same origin only, no inline script or
@@ -73,9 +74,11 @@ mime table has no entry for the extension.
 
 In standalone the status bar floats over the page. `.fw-status` pads its top by
 `env(safe-area-inset-top)`, and in a home screen app with a top inset by
-`--fw-band` (44 px) more, so its row sits below the frost, which reaches about
-105 px down; the full drawer stops at the same line (`--zr-top`). Without an
-inset, and in a browser tab, there is no band. The composer and the drawer's
+`--top-clear` (22 px, half the 44 px band Liquid Glass first needed) more; the
+full drawer stops at the same line (`--zr-top`). With a bottom inset the
+composer lifts by `--bottom-clear`, half the launch gap
+(`env(safe-area-inset-top) / 2`). Without an inset, and in a browser tab,
+neither applies. The composer and the drawer's
 last row keep clear of the bottom inset, and in landscape the edges keep clear
 of the notch.
 
@@ -140,12 +143,12 @@ figaro-forms (`figaro-forms/aria/jotai`): `ariaAtom`, `ariaPhaseAtom`,
 `{rows, next, refused, loading, error}`, write `"more"` or `"refresh"`;
 refetched when the connection reopens).
 
-`packages/react/src/jotai/state`: `bootAtom` (stores, door paths), `routeAtom`/`goAtom`,
+`packages/react/src/jotai/state`: `bootAtom` (stores, endpoint paths), `routeAtom`/`goAtom`,
 `clientAtom`, `attendedAtom`; `rosterAtom`; per aria and
 memoised by client: `turnsAtom` (nodi's model, turns reused while unchanged),
 `runningAtom`, `workAtom` (verb and start of the open turn), `noteAtom`;
 `linkAtom` (the attended aria's phase, else the connection); `composerAtom`
-and `draftAtom` per aria; `micAtom`; `voiceAtom`, `handsFreeAtom`,
+and `draftAtom` per aria; `voiceAtom`, `handsFreeAtom`,
 `speakingAtom`; `pitViewAtom` and the pit state atoms. Players are imperative and live in `VoiceHub`,
 not in atoms.
 
@@ -167,7 +170,7 @@ not in atoms.
   `/` finds as the pager's `/` (Enter keeps the hit, Esc returns); `^n ^p` and
   the arrows step the hits; `a` attends the cursor row; `q` closes the pit and
   `F` toggles half and full; `x` says "press x again to kill <handle>" and a
-  second `x` asks the door, which the delegated gateway refuses, and the
+  second `x` asks the endpoint, which the delegated gateway refuses, and the
   refusal is shown; `X` kills at once, as the pager's does. A bare root creates an aria and attends it with the pit on the Tree.
 - Asks: the pit's Asks view lists the boss's orders, read from the orders form
   by its name, `@figchat-orders` (`ASKS_FORM` in
@@ -238,37 +241,189 @@ not in atoms.
   (✎, ↳ while running), the pills round and 36px; when the draft outgrows the
   row the input takes the full width and the pills sit under it, and the change
   glides on transform alone (reduced motion snaps). Glyphs from figaro-forms by
-  name. Every pill acts: attach opens the file picker, command toggles command mode, send sends. The record glyph is `voice` (🎙︎ until the table carries it) and
-  the attach glyph will be `attach` (📎︎), keyed by name, not by character.
+  name. Every pill acts: attach opens the file picker, command toggles command mode, send sends. The attach glyph will be `attach` (📎︎), keyed by name, not by character.
   Every glyph in a pill, a pit row or a message button is centred by its ink,
   not its advance box (`Glyph`, `ink.tsx`): VT323 and the fallback faces sit on
   different baselines, so the glyph is drawn once on a canvas, its ink box read
   back, and the offset held as a zero-length animation of `translate`, which the CSP
-  allows where a style attribute or an inserted rule is refused. The buttons under a message are 44px with a 36px glyph. The record button is glyph-only until voice
-  is on, then widens. Errors and the mic's notes take that same line. A draft is kept
+  allows where a style attribute or an inserted rule is refused. The play button under a reply is 44px with a 36px glyph. Errors take that same line. A draft is kept
   per aria in localStorage, saved 400ms after typing, cleared on send.
 - Fork sits in the aria header; Fork here and Play in each turn's action bar
   (on hover or focus with a fine pointer, always on the last turn and on touch).
 - Adjacent thinking and tool nodes fold into one work group titled by what
   happened in it ("Explored 3 files, ran 1 command").
-- Small buttons sit right under a message, no sheet and no scrim: your message
-  has play (its clip, key `.../in`, played in place) and re-transcribe
-  (`POST stt/key/<key>`, then a use button puts the text in the composer); a
-  reply has play, the same as the turn's own. Hands-free hides them and keeps
-  the large Play.
+- A reply has Play right under it, no sheet and no scrim, the same as the
+  turn's own. Your message has none. While hands-free is live it is hidden
+  and the turn's own Play is disabled.
+
+## Hands-free
+
+The pit's Hands-free tile streams the microphone to the gateway, which listens,
+decides when a message is complete and sends it to the figaro itself; the page
+never sends a hands-free message. The wire is `/stt/handsfree` (at the edge
+`/chat/stt/handsfree`), contract in the captains-log
+`2026/12/12/handsfree-wire-contract.md`: 40 ms frames of 16 kHz mono s16le
+up (`speech/capture.ts`, the AudioWorklet `assets/figchat/pcm-worklet.js`), and
+down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
+text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
+client; `state/hands-free.ts` holds its snapshot.
+
+The drawer has a Hands-free tile only for an open figaro whose gateway offers
+hands-free, on a positive signal. Otherwise the tile is absent, not greyed.
+
+The drawer takes its rows and their order (last used first) once, when it
+opens, and keeps them through its views until it has closed, so a second tap in
+one spot always meets the same row. An offer that arrives while it is open shows
+at the next opening; an offer that ends while it is open leaves the tile in its
+place, disabled. A running session always has its tile: if it was not there at
+the opening it comes in last, where it moves nothing.
+
+The composer above the list changes height when a session starts or ends, with
+the words heard, and with attachments. The list hangs where it was when the
+drawer opened, so a second tap in one spot never opens another tile. A taller
+composer covers the top of the list and takes the taps there; what it covers
+comes back when the composer shrinks, or when the drawer opens again. Opened
+under a very tall composer, the list hangs no lower than 55% of the drawer, so
+it has room when the composer shrinks; what is covered from the start comes back
+at full height. The place is measured again when the window changes size and
+when the keyboard comes. When the keyboard goes the list stays, since a tap on a
+tile is what sends it away, and the composer covers the title. The views and the
+search results follow the composer. Going Back from a view, and the end of a
+search, measure the place again, this time at the composer's full height, so the
+list does not jump under the finger; after a session's start the tiles come back
+lower. If a very tall composer shrinks after that, little of the list shows
+until the drawer is pulled to full height or opens again.
+
+The page opens `/audio/<aria>?follow=say` and reads its `ready`: a `handsfree` field
+decides. Without one (`input: true` alone says nothing about
+hands-free), it opens `/stt/handsfree?...&reply_stream=probe`: a `bad-request`
+naming `reply_stream` (a gateway that validates the field before taking a slot)
+offers hands-free; a `ready` (a gateway older than 6387aee, which ignores the
+field and would hold a session slot for the probe) is cancelled at once and is
+not an offer, nor are `disabled`, a refused upgrade (404 with hands-free off) or
+no answer in 5 s. A page that is not offered probes again on
+the next attend or pit open after 30 s. A refusal with code or close reason
+`disabled` takes the tile away for the rest of the page's life.
+
+While it runs the composer is a read-only preview of the pending words that
+grows over several lines, with no Send: Clear drops the pending words and keeps
+listening, Stop (the pressed microphone) ends the session and puts the unsent
+words in the box, and a line above names the stop rule ("Sends when: over and
+out", the gateway's default, or the figaro's `system.handsfree.stop`, set with
+`figaro set`). When the gateway says a message was sent the preview empties and
+the turn arrives through the transcript like any other.
+
+Each hands-free session is one object in `lib/handsfree.ts`, the only code in
+fig web that asks for the microphone (a row in `web/test/fixtures/mic-owner.json`
+fails on any other caller). It holds the tracks, its capture and playback
+AudioContexts, the worklet and the socket, and it ends only through its one
+idempotent `dispose(reason)`: Stop, opening another figaro, leaving the view,
+signing out, `pagehide`, the page going hidden, and every server-side end all
+call it. Dispose ends every track and closes the context at once; the socket
+gets `end` and at most one more second to say `sent` or `done`.
+
+Nothing is claimed before the microphone is granted: the Hands-free tap asks
+for it first, and only a grant sets the audio session to `play-and-record` and
+makes the two AudioContexts. A refusal, a dismissed prompt, or Stop, cancel,
+navigation, unmount or the page going hidden while the prompt is open writes no
+session type and makes no context, and a grant that lands after any of those
+has its tracks stopped at once. A context made after the grant may start
+suspended (iOS outside a tap); if either is still suspended 700 ms later the
+composer shows Start audio, and one tap resumes both. Rows: the `handsfree`
+section of `web/test/fixtures/audio-session-ownership.json` and the context
+rows of `web/test/fixtures/handsfree-read.json` (simulated, not device
+evidence).
+
+Mute stops every microphone track and closes the capture context; nothing is
+recorded and no frame leaves until Unmute, a tap that asks for the microphone
+again in a new context. The socket and the pending words stay.
+
+When the gateway's `ready` says `speaking`, the session reads aloud the reply
+to each message it sent (never a reply to a typed message): it asks
+`/audio/<aria>?follow=say` for that turn and plays the PCM through its own
+playback context, made at the grant. Half-duplex: while a reply
+plays the session sends zeros instead of the microphone and tells the gateway
+`speaking`; after playback drains it keeps sending zeros for the room tail
+(measured once per session from the go-ahead tick and the microphone level),
+plays the tick so it ends at `quiet`, and then listens again. The composer says
+"Paused while reading" and offers Stop reading; "Sending" shows between the
+server's yes and `sent`. A refused send, a
+failed decision or a lost connection turns hands-free off with the words in the
+box and the reason in the status line. Hands-free lives in memory only; a reload
+starts with it off. Opening another figaro turns it off.
+
+Capture during a reply has two modes, chosen per page load by the query
+(`?hf-capture=zero|release`, `&hf-gap=mute|fill|retire`; `state/hands-free.ts`
+`handsFreeCaptureAtom`). `zero`, the default, is the above: the microphone stays
+live and sends zeros while the reply plays. `release` ends every microphone
+track when the first reply audio arrives and sets the platform session to
+`playback`, so iOS can leave the two-way Bluetooth route while fig speaks; when
+playback drains it sets `play-and-record` and asks for the microphone again in
+the same capture context, and the tail's frames are zeros until `quiet` as in
+`zero`. With `gap=mute` the release is bracketed by `mute` and `unmute` (the
+gateway retires its speech stream and opens a new one). With `gap=fill` or
+`gap=retire` it sends neither, and asks the gateway on the upgrade URL for
+`reply_stream=fill` (it fills the gap between `speaking` and `quiet` with zeros)
+or `reply_stream=retire` (it retires the stream for the reply); only a dev
+gateway started with `--handsfree-reply-stream ask` takes the field. A gateway built
+before the field (figaro-forms before 6387aee) ignores it and does not echo it:
+the session then runs with no gap handling, and a microphone released for more
+than the gateway's 10 s idle ends it. Any other
+gateway refuses it before `ready` with an error `bad-request` whose text names
+`reply_stream`, then close 1008; only that refusal makes the mode unavailable,
+once: the session reconnects without the field on the same microphone and runs
+zero-PCM, and the mode is not tried again on that page. A bare close, an auth
+failure, `disabled`, any other `bad-request`, or anything after `ready` ends the
+session as before. The shell's `data-hands-capture` names
+the mode a live session actually runs.
+The frame watchdog sleeps while the microphone is released. A refused or failed
+request for the microphone ends the session like any other exit. Rows: the release
+rows of `web/test/fixtures/handsfree-read.json`, and
+`test/fixtures/handsfree-capture.json`, which measures turn gap, slow and failed
+re-acquisition, tap to interrupt and the speaking window per mode in Chromium
+and WebKit against the mock gateway.
 
 ## Audio
 
-`packages/react/src/jotai/lib/audio-session.ts` is one state machine over the page's audio: idle,
-playing, recording, recording-with-pending. It owns `navigator.audioSession`:
-`play-and-record` while hands-free or the mic is on, `playback` otherwise.
-voce no longer touches the session.
+`packages/react/src/speech/audio-session.ts` is the one writer of
+`navigator.audioSession.type`. It writes nothing until fig makes sound, so
+opening fig, a typed send, waking it or a tap leaves his music playing. It asks
+for `playback` when the first read-aloud clip goes active (so the ringer switch
+does not silence it) and `play-and-record` while hands-free records (`playback`
+while a released hands-free reply plays), and puts
+`auto` back when the last clip ends, stops or fails, when the speech socket
+drops mid-reply (the reply fails), on Voice off (which stops Read aloud too),
+when the page is hidden or unloaded (read-aloud stops), on unmount, and on every
+hands-free exit. A followed reply that starts while the page is hidden is not
+played. Voice on and a send with Voice on only unlock voce's AudioContext;
+Voice off and a hidden page suspend it again (voce.rest).
+`web/test/fixtures/audio-session-ownership.json` holds the rows, run in jsdom by
+`web/test/audio-session.test.ts` and in WebKit and Chromium by
+`test/audio-session.test.py`.
 
-- Play on a turn replays its stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
+- Read aloud is one of a message's tap actions (`jotai/components/message-tap.tsx`):
+  a single tap on a settled reply or on his own message, or Enter or Space on
+  it when focused, swings two glyphs out of the message's bottom edge (170 ms,
+  origin on the edge): Read aloud (the tapped input, or a finished reply)
+  and Copy text (the message's markdown source, never substituted rendered
+  text). A second tap, a tap elsewhere, a double click or Escape closes
+  it; links, code, drags, long presses, a selection and streaming replies are
+  left alone. Targets are 44 px; the glyphs are 13 px in the muted ink, no ring.
+  There is no Play beside a reply or in the turn head.
+- Reading his own message sends `{type:"say", turn, source:"input", from:0, part}`
+  on the same authenticated audio socket. No text leaves the client: the gateway
+  resolves the original inquiry segment under attended aria auth. Input audio
+  has its own identity and key (`<store>/<aria>:<turn>/input-0-<part>/out`), and
+  uses the same voce player inside that input message. It never falls back to
+  reply audio. The button is disabled until that connection sends `ready.input`
+  as true; absent means false. The replay guard and socket queue enforce it too,
+  including after reconnect or a server rollback. A capability probe uses
+  `follow=say` while Voice is off, so opening actions synthesizes nothing.
+- Read aloud replays the turn's stored copy by key (`audio/key/<store>/<aria>:<turn>/out`).
   When that answers 404 or 410 the player is dropped and the page asks the
   gateway to speak the turn: `{type:"say", turn}` on `/audio/<aria>`, which opens
   the socket for the ask. The gateway answers `audio.start` with `say: true`
-  (played like a live reply, with no ping and no hold), or `audio.stored` (play
+  (played like a live reply), or `audio.stored` (play
   the stored copy again), or `error` with `bad-turn`, `open`, `silent`, `busy` or
   `speech`, shown on the strip for four seconds. A turn is asked once per press.
   Live audio the gateway speaks while the voice is off is ignored; audio asked
@@ -276,32 +431,28 @@ voce no longer touches the session.
 - Voice speaks replies from the gateway's `/audio/<aria>` into the prose node
   that owns them, one voce player per turn (`jotai/lib/voice-hub.ts`). voce queues:
   a reply arriving while another speaks waits its turn.
-- Hands-free implies voice. Each arriving reply is announced with a short
-  ping before its audio. A reply that arrives while the user records is held with
-  no sound; when he stops there is one ping and the held replies play in
-  arrival order.
+- Read-aloud and hands-free stay apart. When hands-free goes live, whatever
+  read-aloud is playing stops (a stored copy pauses, a live reply stops). While
+  it is on, Voice does not follow live replies (hands-free speaks its own), and
+  Read aloud is disabled, its title saying why.
 - Voice and hands-free live in memory only: not in localStorage,
   sessionStorage or a cookie. A reload starts with both off.
-- Dictation streams. Arming the mic opens a WebSocket to `stt/stream` (at the
-  edge `/chat/stt/stream`) with `aria=<store>/<aria>`, `lang` and the session
-  id, before permission or speech. An AudioWorklet (`assets/figchat/pcm-worklet.js`)
-  sends 40 ms frames of 16 kHz mono s16le (1280 bytes); up to two seconds wait
-  in a queue until the socket opens. Partials and finals fill the composer
-  while the user is still speaking; stop sends `{"type":"end"}` and the `done`
-  text settles the draft. At most five minutes. A level meter under the record
-  button moves from the first frame. Sending is an ordinary prompt. The frame
-  contract is `2026/11/21/stt-stream-contract.md` in the captains-log.
+- Capture for hands-free: `speech/capture.ts` turns the microphone into 40 ms
+  frames of 16 kHz mono s16le (1280 bytes) through an AudioWorklet
+  (`assets/figchat/pcm-worklet.js`); `speech/mic.ts` has `canRecord` and
+  `micFault`. Nothing in the composer records.
 
 The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 `audio.cancel`, `error`) is in figaro-forms `docs/gateway.md`.
 
 ## Glyph font
 
-The compose bar's two icons, the microphone (U+F130, `glyphs.voice`) and the
-paperclip (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, and the play
-button's speaker (U+F028, `glyphs['audio.play']`), come from a three-glyph
+The microphone (U+F130, `glyphs.voice`, hands-free's), the paperclip
+(U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, the speaker (U+F028,
+`glyphs['audio.play']`, Read aloud and the Voice row) and the copy pages
+(U+F0C5, zanni's `copyGlyph`, a message's Copy) come from a four-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
-952 bytes) declared as the family "Nerd Icons" and listed right
+1028 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
 subset is SIL OFL 1.1 (`OFL-symbols-nerd.txt`); the icons are Font Awesome 4 by
 Dave Gandy, CC BY 4.0, credited in `THIRD-PARTY.txt`.
@@ -323,8 +474,8 @@ Server text enters only through `Plain` (`packages/react/src/text.tsx`), which b
 control and bidi characters. No `dangerouslySetInnerHTML` and friends:
 `test/text-sinks.test.ts` fails on any HTML-parsing sink in `web/src` or `packages/react/src`. Inline
 `style` is used only for the measured `--fw-composer-h` on the root, through
-the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/dictation.ts`, `jotai/lib/stt.ts`
-(re-transcribe), the speech transport and the figaro-forms client do.
+the CSSOM. The views never touch `fetch` or `WebSocket`; `jotai/lib/attach.ts`, the speech
+transport and the figaro-forms client do.
 
 ## Benchmarks
 
@@ -353,14 +504,14 @@ frame, one frame every `1000/fps` ms against a fixed deadline, defaults 30,
 8000, 64; `[error]` still fails). `node test/figchat-server.js <bundle> [step]
 [--history N] [--page BYTES] [--fps F] [--bytes B] [--chunk C]` passes them
 through; `--page` is the server's page cap (default 3000), raise it so a
-10000-turn history pages in a few reads. `figchat_kit.Door(bundle, step,
+10000-turn history pages in a few reads. `figchat_kit.Endpoint(bundle, step,
 **flags)` forwards the same flags. Without them nothing changes.
 
 ## Checks
 
-`checks.figchat`: Vitest (routes, the Tree, work groups, mic machine, audio
+`checks.figchat`: Vitest (routes, the Tree, work groups, audio
 session, voice hub, composer, drafts, the pit Sheet, the app against
-`examples/aria-mock.js` in-process), the nodi and voce node tests, the mock door
+`examples/aria-mock.js` in-process), the nodi and voce node tests, the mock endpoint
 and speech tests in `test/figchat.test.js`, and `test/figchat.test.py`, which
 runs Chromium at 390 and 1280 (light and dark) against `test/figchat-server.js`:
 the built bundle under the edge CSP and the mock over a real WebSocket. It
@@ -368,14 +519,14 @@ measures the composer (idle at most 76px, running at most 120px, the strip one
 line, the last node above the composer), covers history, paging, deep links,
 attach (photo and PDF in WebKit at iPhone size reach a turn and the reply names them, a refused file shows the gateway's words),
 command mode (the colon, the verbs, a refused verb's reason, `:fork :12`, `:ls`, Enter on an empty line, the two-step Esc),
-hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, voice, hands-free hold, the mic,
+hostile text, send, steer, stop, fork, form deltas (the Δ table at 390 without sideways scroll), drafts, voice, hands-free,
 the pits, and runs once with reduced motion to assert nothing computes a
 duration over 1ms.
 
-Left out: tables in markdown, a preview of a recording before it is sent.
+Left out: tables in markdown.
 
 A bare root (no hash) creates an aria: once the link is live and the hash is
-still empty, the page asks the door for a figaro with the `landing` outfit,
-or with no outfit when the door answers that outfit is not declared, and
+still empty, the page asks the endpoint for a figaro with the `landing` outfit,
+or with no outfit when the endpoint answers that outfit is not declared, and
 attends it. Any other error leaves the page without one; a reload of the bare
 URL makes another.

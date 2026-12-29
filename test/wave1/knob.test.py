@@ -6,7 +6,7 @@ on the drawer's top edge and nothing covers the tab. Chromium as a phone with
 touch and at 1280x800 with a mouse, which drags by the tab because a mouse
 drag over the field selects text.
 """
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 from playwright.sync_api import sync_playwright
 
@@ -64,7 +64,7 @@ def centre(loc):
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 knob")
-    door = Door(bundle, 15)
+    endpoint = Endpoint(bundle, 15)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -83,7 +83,7 @@ def main():
                     return st
 
                 def run():
-                    pg.goto(door.url + "#/gluck/" + MAIN)
+                    pg.goto(endpoint.url + "#/gluck/" + MAIN)
                     until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                     pg.wait_for_selector(".zr-pit-knob")
                     pg.wait_for_timeout(600)
@@ -120,7 +120,7 @@ def main():
                 ctx.close()
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

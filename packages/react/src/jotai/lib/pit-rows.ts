@@ -21,8 +21,8 @@ export const PIT_ROWS: readonly PitRowSpec[] = [
   { id: "queue", label: "Queue", glyph: glyphs["pit.queue"], tile: "Queue" },
   { id: "models", label: "Models", glyph: glyphs["pit.models"] },
   { id: "outfits", label: "Outfits", glyph: glyphs["pit.models"] },
-  { id: "voice", label: "Voice", glyph: voiceGlyph, tile: "Voice" },
-  { id: "hands-free", label: "Hands-free", glyph: glyphs["audio.play"], tile: "Hands-free" },
+  { id: "voice", label: "Voice", glyph: glyphs["audio.play"], tile: "Voice" },
+  { id: "hands-free", label: "Hands-free", glyph: voiceGlyph, tile: "Hands-free" },
 ];
 
 export function byLastUsed(rows: readonly PitRowSpec[], used: Readonly<Record<string, number>>): PitRowSpec[] {

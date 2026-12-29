@@ -16,6 +16,7 @@ const PERSON_KEYS = new Set([
   "sources",
   "cites",
   "confidence",
+  "aka",
 ]);
 const UNION_KEYS = new Set(["id", "partners", "children", "married", "sources", "cites"]);
 const SOURCE_KEYS = new Set(["id", "kind", "ref", "note", "where", "by", "date"]);
@@ -78,6 +79,38 @@ const isNoteList = (v: unknown) =>
       (note.cites === undefined || isList(note.cites))
     );
   });
+const AKA = { names: 20, name: 80, source: 120 };
+const PY_SPACE =
+  "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+const PADDED = new RegExp(`^[${PY_SPACE}]|[${PY_SPACE}]$`);
+const fitText = (v: unknown, most: number) =>
+  typeof v === "string" &&
+  v !== "" &&
+  !PADDED.test(v) &&
+  v === v.normalize("NFC") &&
+  [...v].length <= most;
+
+function akaProblem(own: unknown, v: unknown): string | null {
+  if (v === undefined) return null;
+  if (!Array.isArray(v) || v.length > AKA.names)
+    return `aka is not a list of at most ${AKA.names} spellings`;
+  const seen = new Set<string>();
+  for (const a of v) {
+    if (a == null || typeof a !== "object" || Array.isArray(a)) return "a spelling is not a record";
+    const keys = Object.keys(a);
+    if (keys.length !== 2 || !keys.includes("name") || !keys.includes("source"))
+      return "a spelling carries fields other than name and source";
+    const { name, source } = a as { name: unknown; source: unknown };
+    if (!fitText(name, AKA.name))
+      return `a spelling is not 1 to ${AKA.name} characters of unpadded NFC text`;
+    if (!fitText(source, AKA.source))
+      return `a spelling's source is not 1 to ${AKA.source} characters of unpadded NFC text`;
+    if (name === own) return `the spelling '${name}' repeats the person's own name`;
+    if (seen.has(name as string)) return `the spelling '${name}' is listed twice`;
+    seen.add(name as string);
+  }
+  return null;
+}
 const isDate = (v: unknown) =>
   v == null || v === "" || (typeof v === "string" && /\d/.test(v) && v.length <= 60);
 
@@ -128,6 +161,8 @@ function schema(doc: TreeDoc, out: Reason[]): boolean {
     if (p.sources !== undefined && !isList(p.sources))
       bad(p.id, `${p.id}: sources is not a list of ids.`);
     if (!isCites(p.cites)) bad(p.id, `${p.id}: cites is not a map of fields to source ids.`);
+    const aka = akaProblem(p.name, p.aka);
+    if (aka) bad(p.id, `${p.id}: ${aka}.`);
   }
   for (const u of doc.unions) {
     if (!isList(u.partners) || !isList(u.children))

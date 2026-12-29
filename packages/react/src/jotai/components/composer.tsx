@@ -1,30 +1,18 @@
-import { Button, Composer as ZComposer, Glyph, Hints, Tray, attachGlyph, glyphs, voiceGlyph } from "../../index";
+import { Composer as ZComposer, Hints, Pill, Tray, attachGlyph, glyphs, voiceGlyph } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { bytes, clock } from "../../index";
+import { Plain, bytes } from "../../index";
 import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
-import { voiceAtom } from "../state/audio";
-import { micAtom, micToggleAtom, composerFocusAtom } from "../state/mic";
-import { linkAtom, runningAtom } from "../state/aria";
-import { composerAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
+import { linkAtom, runningAtom, turnsAtom } from "../state/aria";
+import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
+import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, muteHandsFreeAtom, resumeHandsFreeAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
 import type { Attended } from "../state/route";
-
-function useNow(period: number | null): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (period === null) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), period);
-    return () => clearInterval(id);
-  }, [period]);
-  return now;
-}
 
 function CommandHints({ line, why, shut, onPick, onShut, onOpen, tab, esc }: { line: string; why: string; shut: boolean; onPick: (item: Candidate) => void; onShut: () => void; onOpen: () => void; tab: { current: (() => void) | undefined }; esc: { current: (() => boolean) | undefined } }) {
   const sources = useAtomValue(commandSourcesAtom);
@@ -63,6 +51,19 @@ function CommandHints({ line, why, shut, onPick, onShut, onOpen, tab, esc }: { l
   );
 }
 
+function HandsFreeReplies({ attended, awaiting, after }: { attended: Attended; awaiting: string; after: number }) {
+  const { client, aria } = attended;
+  const speakHands = useSetAtom(speakHandsFreeAtom);
+  const turns = useAtomValue(turnsAtom(client, aria));
+  useEffect(() => {
+    if (!awaiting) return;
+    const said = (t: (typeof turns)[number]) => (t.input?.parts ?? []).map((p) => p.text).join(" ").trim();
+    const reply = turns.filter((t) => t.turn > after && said(t) === awaiting.trim()).sort((a, b) => a.turn - b.turn)[0];
+    if (reply) speakHands(reply.turn);
+  }, [awaiting, after, turns, speakHands]);
+  return null;
+}
+
 export const Composer = memo(function Composer({ attended, toBottom }: { attended: Attended; toBottom: () => void }) {
   const { client, aria, store } = attended;
   const key = keyOf(store, aria);
@@ -72,9 +73,6 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const link = useAtomValue(linkAtom);
   const send = useSetAtom(sendAtom);
   const clearNote = useSetAtom(composerNoteAtom);
-  const mic = useAtomValue(micAtom);
-  const voiceOn = useAtomValue(voiceAtom);
-  const toggleMic = useSetAtom(micToggleAtom);
   const focusTick = useAtomValue(composerFocusAtom);
   const live = link === "live";
   const input = useRef<HTMLTextAreaElement | null>(null);
@@ -89,6 +87,18 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const removeFile = useSetAtom(removeAttachmentAtom);
   const tab = useRef<(() => void) | undefined>(undefined);
   const esc = useRef<(() => boolean) | undefined>(undefined);
+  const hf = useAtomValue(handsFreeAtom);
+  const hfKey = useAtomValue(handsFreeKeyAtom);
+  const endHands = useSetAtom(endHandsFreeAtom);
+  const clearHands = useSetAtom(clearHandsFreeAtom);
+  const stopReading = useSetAtom(stopReadingAtom);
+  const toggleMute = useSetAtom(muteHandsFreeAtom);
+  const resumeHands = useSetAtom(resumeHandsFreeAtom);
+  const sentTick = useAtomValue(handsFreeSentAtom);
+  const handsLive = handsFreeLive(hf.state);
+  const hands = handsLive;
+  const [said, setSaid] = useState("");
+  const wasLive = useRef(false);
 
   const leave = () => setCmd(COMMAND_OFF);
   const typeDraft = (next: string) => {
@@ -126,14 +136,99 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
     clearNote({ key, note: "" });
   }, [clearNote, key]);
 
-  const micNow = useNow(mic.state === "recording" ? 250 : null);
-  const micLabel = mic.state === "recording" ? "Stop " + clock(micNow - mic.began) : mic.state === "transcribing" ? "Wait" : "Record";
-  const micShown = mic.state !== "recording" && mic.state !== "transcribing" && draft ? draft : micLabel;
+  useEffect(() => {
+    if (handsLive && hfKey !== key) endHands("figaro");
+  }, [handsLive, hfKey, key, endHands]);
+
+  useEffect(() => () => endHands("unmount"), [endHands]);
+
+
+  useEffect(() => {
+    if (handsLive && link === "signedout") endHands("signed-out");
+  }, [handsLive, link, endHands]);
+
+  useEffect(() => {
+    if (!sentTick) return;
+    toBottom();
+    setSaid("Sent.");
+  }, [sentTick, toBottom]);
+
+  useEffect(() => {
+    if (hf.note) clearNote({ key: hfKey, note: hf.note });
+    else if (hf.state === "asking") clearNote({ key: hfKey, note: "" });
+  }, [hf.note, hf.state, hfKey, clearNote]);
+
+  useEffect(() => {
+    if (hf.state === "asking") setSaid("Hands-free starting.");
+    else if (hf.state === "listening") setSaid("Hands-free listening.");
+    else if (hf.state === "speaking") setSaid("Reading the reply.");
+    else if (hf.state === "muted") setSaid("Hands-free muted.");
+    else if (wasLive.current) setSaid("Hands-free off.");
+    const left = wasLive.current && !handsFreeLive(hf.state);
+    wasLive.current = handsFreeLive(hf.state);
+    if (left && (!document.activeElement || document.activeElement === document.body) && !window.matchMedia?.("(pointer: coarse)").matches) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }, [hf.state]);
+
+  const voice = (
+    <p className="fw-hands-said" role="status" aria-live="polite">
+      {said}
+    </p>
+  );
 
   if (link === "signedout") return <SignedOut />;
 
+  if (hands) {
+    return (
+      <>
+      {voice}
+      {hf.awaiting && hfKey === key && <HandsFreeReplies attended={attended} awaiting={hf.awaiting} after={hf.replyAfter} />}
+      <ZComposer
+        key="hands-free"
+        className="fw-composer fw-hands-free"
+        label="Hands-free transcript"
+        value={hf.preview}
+        onChange={() => {}}
+        onSubmit={() => {}}
+        readOnly
+        noSend
+        mode="hands-free"
+        attach={hf.state === "speaking"
+          ? { glyph: glyphs.dead, label: "Stop reading", title: "Stop reading the reply and listen again", onClick: () => stopReading() }
+          : { glyph: glyphs.dead, label: "Clear", title: "Drop these words and keep listening", disabled: hf.state !== "listening" || !hf.preview, onClick: () => clearHands() }}
+        hints={
+          <div className="fw-hands-bar">
+            <Pill glyph={voiceGlyph || glyphs.send} label={hf.state === "muted" ? "Unmute" : "Mute"} title={hf.state === "muted" ? "Listen again" : "Stop listening; nothing is recorded"} pressed={hf.state === "muted"} disabled={hf.state === "asking"} onClick={() => toggleMute()} className="fw-hands-mute" />
+            {hf.needsTap && (
+              <Pill glyph={glyphs.send} label="Start audio" title="The browser is holding the microphone and the reply until you tap" onClick={() => resumeHands()} className="fw-hands-resume">
+                Tap to start audio
+              </Pill>
+            )}
+            {hf.sending ? (
+              <p className="fw-hands-rule" data-sending="">Sending</p>
+            ) : hf.stop ? (
+              <p className="fw-hands-rule" data-source={hf.stop.source}>
+                Sends when: <Plain text={hf.stop.text} />
+                {hf.stop.source === "default" && <span className="fw-hands-how"> (default; set yours with figaro set system.handsfree.stop)</span>}
+              </p>
+            ) : null}
+          </div>
+        }
+        placeholder={hf.needsTap ? "Tap Start audio to begin" : hf.state === "asking" ? "Starting hands-free" : hf.state === "speaking" ? "Paused while reading" : hf.state === "muted" ? "Muted" : "Listening"}
+        sendLabel="Send"
+        sendGlyph={glyphs.send}
+        command={{ glyph: voiceGlyph || glyphs.send, label: "Stop hands-free", title: "Stop hands-free", pressed: true, onClick: () => endHands("stop") }}
+        running={running}
+        inputRef={input}
+      />
+      </>
+    );
+  }
+
   return (
     <>
+    {voice}
     {snap === "closed" && <QueuePile />}
     <ZComposer
       className="fw-composer"
@@ -170,22 +265,6 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
       running={running}
       focusTick={focusTick}
       inputRef={input}
-      field={
-        cmd.on || !voiceOn || mic.state === "unsupported" ? undefined : (
-          <Button
-            variant="outline"
-            className="fw-mic"
-            aria-pressed={mic.state === "recording"}
-            aria-label={micShown === micLabel ? micLabel : micLabel + ": " + micShown}
-            disabled={mic.state === "asking" || mic.state === "transcribing"}
-            onClick={() => toggleMic()}
-          >
-            {voiceGlyph && <Glyph glyph={voiceGlyph} className="fw-mic-glyph" />}
-            <span className="fw-mic-label">{micShown}</span>
-            {mic.state === "recording" && <span className="fw-mic-meter" aria-hidden="true" />}
-          </Button>
-        )
-      }
     />
     <input
       ref={picker}

@@ -1,0 +1,7 @@
+{
+  "about": "How far a finger moves on the drawer before the drawer takes it as a drag. Each row presses at y on the head (pointer events) or on the open list (touch events), moves to each of moves in turn, and states after every move whether the drawer is dragging. A tap whose finger rolls a little must stay a tap.",
+  "rows": [
+    { "name": "the head waits out a touch slop of 10 px before it takes the drag", "on": "head", "y": 780, "moves": [771, 765], "dragging": [false, true] },
+    { "name": "the list waits out the same 10 px, so a tap that rolls a little stays a tap", "on": "list", "y": 500, "moves": [508, 512], "dragging": [false, true] }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "about": "Cutting a pasted text into parts for the voice. A text is a list of pieces; a piece with times is repeated. ends names what each part, trimmed, must end with; most is the longest part allowed. Joined, the parts are always the text again.",
+  "sizes": {"first": 60, "rest": 120},
+  "rows": [
+    {"name": "nothing", "text": [], "ends": []},
+    {"name": "only blank lines", "text": ["\n\n  \n"], "ends": []},
+    {"name": "a short text is one part", "text": ["The tide turns at six."], "ends": ["six."]},
+    {"name": "Windows line ends", "text": ["One.\r\n\r\nTwo."], "ends": ["Two."]},
+    {"name": "cut between sentences, the first part short", "text": [{"of": "The boat went out at noon. ", "times": 8}], "ends": ["noon.", "noon.", "noon."]},
+    {"name": "a line end inside a sentence is no place to cut", "text": [{"of": "The boat went\nout at noon. ", "times": 8}], "ends": ["noon.", "noon.", "noon."]},
+    {"name": "a paragraph that does not fit starts a part of its own", "text": ["The harbour was quiet that day.\n\n", "The boat went out at noon and nobody watched it from the pier."], "ends": ["that day.", "the pier."]},
+    {"name": "a title stays with its paragraph", "text": ["Dusk\n\n", "The boat went out at noon. ", "Nobody watched it leave the pier."], "ends": ["noon.", "the pier."]},
+    {"name": "no cut after an abbreviation", "text": ["They waited an hour for the letter to come from Dr. Hale of the north pier."], "sizes": {"first": 52, "rest": 120}, "ends": ["pier."]},
+    {"name": "no cut after an initial", "text": ["They waited an hour for the letter from J. Hale of the pier."], "sizes": {"first": 43, "rest": 120}, "ends": ["pier."]},
+    {"name": "no full stop at all: cut between words", "text": [{"of": "sand ", "times": 60}], "ends": ["sand", "sand", "sand"]},
+    {"name": "no space either", "text": [{"of": "x", "times": 300}], "ends": ["x", "x", "x"]},
+    {"name": "never through a character of two halves", "text": ["a", {"of": "🌊", "times": 130}], "ends": ["🌊", "🌊", "🌊"]},
+    {"name": "Japanese", "text": [{"of": "船は正午に出た。", "times": 20}], "ends": ["出た。", "出た。"]},
+    {"name": "Arabic", "text": [{"of": "هل أبحر القارب؟ ", "times": 10}], "ends": ["القارب؟", "القارب؟"]},
+    {"name": "blank lines at the end go with the last part", "text": ["The tide turns at six.\n\n\n\n"], "ends": ["six."]}
+  ]
+}

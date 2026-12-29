@@ -31,12 +31,9 @@
    "to": "toggle"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "fault",
    "op": {
-    "op": "door.bearer",
+    "op": "upstream.bearer",
     "ms": 1500
    }
   },
@@ -102,20 +99,14 @@
    "kind": "[plain]"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "send",
    "n": 20,
    "kind": "[long] again"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "fault",
    "op": {
-    "op": "door.lapse",
+    "op": "upstream.lapse",
     "notice": true,
     "audio": null
    }
@@ -144,9 +135,6 @@
    "to": "voice"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "fault",
    "op": {
     "op": "clear"
@@ -168,7 +156,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.lapse",
+    "op": "upstream.lapse",
     "notice": true,
     "audio": null
    }
@@ -185,9 +173,6 @@
    "k": "navigate"
   },
   {
-   "k": "mic"
-  },
-  {
    "k": "send",
    "n": 37,
    "kind": "[plain]"
@@ -195,12 +180,9 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.bearer",
+    "op": "upstream.bearer",
     "ms": 1500
    }
-  },
-  {
-   "k": "mic"
   }
  ]
 }

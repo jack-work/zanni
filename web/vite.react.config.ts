@@ -5,7 +5,8 @@ import { defineConfig } from "vitest/config";
 
 const assets = resolve(import.meta.dirname, "../assets");
 const pkg = resolve(import.meta.dirname, "../packages/react/src");
-const entry = process.env.ZANNI_REACT_ENTRY === "react-jotai" ? "react-jotai" : "react";
+const entries = ["react", "react-speech", "react-jotai"];
+const entry = entries.find((name) => name === process.env.ZANNI_REACT_ENTRY) ?? "react";
 const out = process.env.ZANNI_REACT_OUT ?? `dist-${entry}`;
 
 function zanniModules(): Plugin {
@@ -21,8 +22,7 @@ function zanniModules(): Plugin {
 }
 
 function coreIsExternal(): Plugin {
-  const jotaiDir = resolve(pkg, "jotai") + "/";
-  const jotaiEntry = resolve(pkg, "jotai.ts");
+  const belongs = (file: string, name: string) => file === resolve(pkg, name + ".ts") || file.startsWith(resolve(pkg, name) + "/");
   return {
     name: "zanni-core-external",
     enforce: "pre",
@@ -30,7 +30,8 @@ function coreIsExternal(): Plugin {
       if (entry !== "react-jotai" || !importer || !source.startsWith(".")) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
       const file = resolved?.id.split("?")[0] ?? "";
-      if (file.startsWith(pkg + "/") && !file.startsWith(jotaiDir) && file !== jotaiEntry) return { id: "zanni-react", external: true };
+      if (belongs(file, "speech")) return { id: "zanni-react/speech", external: true };
+      if (file.startsWith(pkg + "/") && !belongs(file, "jotai")) return { id: "zanni-react", external: true };
       return null;
     },
   };
@@ -56,7 +57,7 @@ function workletBesideModule(): Plugin {
   };
 }
 
-const externals = [/^react(\/.*)?$/, /^react-dom(\/.*)?$/, /^figaro-forms(\/.*)?$/, /^jotai(\/.*)?$/, "zanni-react"];
+const externals = [/^react(\/.*)?$/, /^react-dom(\/.*)?$/, /^figaro-forms(\/.*)?$/, /^jotai(\/.*)?$/, "zanni-react", "zanni-react/speech"];
 
 export default defineConfig({
   plugins: [zanniModules(), workletBesideModule(), coreIsExternal()],

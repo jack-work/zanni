@@ -27,9 +27,7 @@ describe("a turn read by a screen reader", () => {
     expect(one(failed, true).querySelector(".nodi-error")!.getAttribute("role")).toBe("alert");
   });
 
-  it("names the head's play for what it plays: the reply alone when the turn has no inquiry", () => {
-    const head = (inquiry: boolean) => render(<TurnActions turn={7} playable inquiry={inquiry} />).container.querySelector("[data-action='play']")!.getAttribute("aria-label");
-    expect(head(true)).toBe("Play inquiry and reply");
-    expect(head(false)).toBe("Play reply");
+  it("carries no play in the head: read aloud lives in a message's tap actions", () => {
+    expect(render(<TurnActions turn={7} />).container.querySelector("[data-action='play']")).toBeNull();
   });
 });

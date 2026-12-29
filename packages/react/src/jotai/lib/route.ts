@@ -11,7 +11,8 @@ export function routeFor(store: string, aria?: string, turn?: number): string {
 }
 
 export function parseRoute(hash: string): Route | null {
-  const m = /^#\/([^/:]+)(?:\/([^/:]+)(?::(\d+))?)?$/.exec(hash);
+  const q = hash.indexOf("?");
+  const m = /^#\/([^/:]+)(?:\/([^/:]+)(?::(\d+))?)?$/.exec(q < 0 ? hash : hash.slice(0, q));
   if (!m) return null;
   try {
     const out = { store: decodeURIComponent(m[1] ?? ""), aria: m[2] ? decodeURIComponent(m[2]) : "" };

@@ -3,8 +3,8 @@
  "seed": 848419535,
  "profile": "phone",
  "invariant": "send-lost",
- "message": "an 84000 byte prompt of e-acute, emoji and spaces is cleared from the composer and never reaches the door, while 100000 ASCII bytes do; no error is shown",
- "owner": "fixed by the mock door reassembling fragments",
+ "message": "an 84000 byte prompt of e-acute, emoji and spaces is cleared from the composer and never reaches the endpoint, while 100000 ASCII bytes do; no error is shown",
+ "owner": "fixed by the mock endpoint reassembling fragments",
  "status": "pass",
  "strict": [],
  "actions": [

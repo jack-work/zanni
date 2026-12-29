@@ -3,7 +3,7 @@
  "seed": 9004,
  "profile": "phone",
  "invariant": "turn-nodes",
- "message": "turn 33 draws 0 prose and 0 thinking, the door has 1 and 0",
+ "message": "turn 33 draws 0 prose and 0 thinking, the endpoint has 1 and 0",
  "owner": "zanni (as network-lost-turn-after-drops-2712005: a storm used to sign the page out and leave turn 30 half drawn; since auth-probe the page reconnects and reads it again)",
  "status": "pass",
  "strict": [],
@@ -50,7 +50,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.drop",
+    "op": "upstream.drop",
     "method": "figaro.aria",
     "count": 4
    }
@@ -112,7 +112,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.stall",
+    "op": "upstream.stall",
     "ms": 2000,
     "count": 1
    }
@@ -120,7 +120,7 @@
   {
    "k": "fault",
    "op": {
-    "op": "door.drop",
+    "op": "upstream.drop",
     "method": "figaro.aria",
     "count": 3
    }

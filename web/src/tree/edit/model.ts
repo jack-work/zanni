@@ -21,6 +21,7 @@ export interface Person {
   sources?: string[];
   cites?: Cites;
   confidence?: Record<string, string>;
+  aka?: { name: string; source: string }[];
 }
 
 export interface Note {
@@ -127,7 +128,7 @@ export const RULES: readonly Rule[] = [
 ];
 
 export interface Reason {
-  rule: Rule | "apply" | "conflict" | "moved" | "door" | "invented";
+  rule: Rule | "apply" | "conflict" | "moved" | "endpoint" | "invented";
   path: string;
   message: string;
   fix?: Names;
@@ -164,7 +165,7 @@ export type Answer =
 export type Probe =
   { state: "absent" } | { state: "out"; login: string } | { state: "in"; me: Me; logout: string };
 
-export interface Door {
+export interface Endpoint {
   readonly name: string;
   me(): Promise<Probe>;
   tree(): Promise<{ head: string; doc: TreeDoc }>;

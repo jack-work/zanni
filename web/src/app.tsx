@@ -4,7 +4,8 @@ import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  landAtom, linkAtom, voiceAtom, micAtom, routeAtom, routeKindAtom, SignedOut, StatusBar,
+  handsFreeAtom, handsFreeUsableAtom, landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
+  SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
@@ -36,9 +37,10 @@ export function App() {
   const attended = useAtomValue(attendedAtom);
   const route = useAtomValue(routeAtom);
   const running = useAtomValue(attendedRunningAtom);
-  const mic = useAtomValue(micAtom);
   const voice = useAtomValue(voiceAtom);
   const session = useAtomValue(audioSessionAtom);
+  const hands = useAtomValue(handsFreeAtom);
+  const usable = useAtomValue(handsFreeUsableAtom);
   const landing = useAtomValue(bootAtom).landing;
   const land = useSetAtom(landAtom);
   useEffect(() => {
@@ -56,9 +58,19 @@ export function App() {
       data-link={link}
       data-route={kind}
       data-running={running ? "" : undefined}
-      data-mic={mic.state}
       data-voice={voice ? "" : undefined}
       data-audio={phase}
+      data-hands={hands.state}
+      data-hands-usable={usable ? "" : undefined}
+      data-hands-end={hands.end || undefined}
+      data-hands-ends={hands.ends || undefined}
+      data-hands-capture={
+        hands.state === "off" || hands.state === "unsupported"
+          ? undefined
+          : hands.capture.capture === "zero" || hands.capture.gap === "mute"
+            ? hands.capture.capture
+            : hands.capture.gap
+      }
     >
       <StatusBar />
       <div className="fw-body">

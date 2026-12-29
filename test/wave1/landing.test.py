@@ -1,7 +1,7 @@
 """The root opens a fresh figaro made with the landing outfit, with the pit half open on the tree."""
 import re
 
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 from playwright.sync_api import sync_playwright
 
@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 landing")
-    door = Door(bundle, 15)
+    endpoint = Endpoint(bundle, 15)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -19,7 +19,7 @@ def main():
                 pg.on("websocket", lambda ws: ws.on("framesent", lambda f: frames.append(f if isinstance(f, str) else f.get("payload", ""))))
 
                 def lands():
-                    pg.goto(door.url)
+                    pg.goto(endpoint.url)
                     until(pg, "/^#\\/gluck\\/[0-9a-f]{32}$/.test(location.hash)", 10000)
                     pg.wait_for_selector(".zr-pit[data-snap='half'] .zr-tree-row", timeout=10000)
                     made = [f for f in frames if "figaro.create" in f]
@@ -40,7 +40,7 @@ def main():
 
                 def stays():
                     before = len([f for f in frames if "figaro.create" in f])
-                    pg.goto(door.url + "#/")
+                    pg.goto(endpoint.url + "#/")
                     pg.reload()
                     pg.wait_for_selector(".zr-pit-knob", timeout=10000)
                     rep.check(re.search(r"#/$", pg.url) is not None, "%dpx: an explicit #/ stays the list: %s" % (width, pg.url))
@@ -50,7 +50,7 @@ def main():
                 pg.close()
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

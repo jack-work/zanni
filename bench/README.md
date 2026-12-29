@@ -5,7 +5,7 @@
     nix run .#figchat-bench -- chart                                                   # bench/chart.html from every result
     nix build .#checks.x86_64-linux.figchat-perf                                       # bench plus budget check, fails on regression
 
-Chromium at 390x844 unless named. The door is `test/figchat-server.js` (the mock's bench mode: `--history`, `--page`, `--fps`, `--bytes`, `--chunk`) with `bench/door.js` preloaded, which adds only what the mock lacks:
+Chromium at 390x844 unless named. The endpoint is `test/figchat-server.js` (the mock's bench mode: `--history`, `--page`, `--fps`, `--bytes`, `--chunk`) with `bench/endpoint.js` preloaded, which adds only what the mock lacks:
 
 - `BENCH_ASSET_CACHE=<value>`: Cache-Control on `/chat/assets/*` (the bench uses the gateway's `private, max-age=3600`).
 - `GET /__bench/send?count=N&text=T`: N `figaro.qua` calls on the main aria, as if from another client.
@@ -27,6 +27,6 @@ What each section measures:
 | scroll | wheel flings toward the top of a 10 000-turn history: rAF frame times, long tasks, turns paged in |
 | scroll_dom | flings through the transcript left by the memory run (200+ turns in the DOM) |
 | memory | 200 turns streamed one after another at 2 ms frames; heap after GC, DOM elements and listeners per turn; `after_detach` is the heap once the aria is left |
-| wire | door frames and bytes per turn over the same run, by message kind |
+| wire | endpoint frames and bytes per turn over the same run, by message kind |
 | session | 500 turns of 3 KB (150 B per frame, 200 fps) streamed into one aria in batches of 100; heap after GC, DOM elements and listeners at each batch end, wire bytes per turn. Compresses a two hour session (a turn every 15 s) into about a minute |
-| resync | 390 and 1280: a 400-turn aria attended, the door held while 200 more turns accrue (`BENCH_RESYNC_BEHIND`), then released. Reads, door bytes, reconnect time, turns held and mounted, heap after GC before and after, distance from the end. `BENCH_SHOTS=<dir>` saves a screenshot; `--only resync` runs just this section |
+| resync | 390 and 1280: a 400-turn aria attended, the endpoint held while 200 more turns accrue (`BENCH_RESYNC_BEHIND`), then released. Reads, endpoint bytes, reconnect time, turns held and mounted, heap after GC before and after, distance from the end. `BENCH_SHOTS=<dir>` saves a screenshot; `--only resync` runs just this section |

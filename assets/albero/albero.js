@@ -15,6 +15,8 @@ var albero = (function () {
     const filling = options.fillWhen ? win.matchMedia(options.fillWhen) : null;
     const fill = () => !!(options.fill || lens) && (!filling || filling.matches);
     const readable = options.readable || 0;
+    const grab = options.grab || null;
+    let lifted = null, holdTimer = 0, edgeFrame = 0, glideFrame = 0, goal = null;
     let graph = null, zoom = 1, pan = { x: 0, y: 0 }, held = false, frame = 0, restoring = false;
     const listeners = [];
     const still = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -123,10 +125,11 @@ var albero = (function () {
       const inset = options.inset?.() || {}, h = viewport.clientHeight;
       const top = Math.max(0, Math.min(h - 1, inset.top || 0));
       const bottom = Math.max(0, Math.min(h - 1 - top, inset.bottom || 0));
+      const left = Math.max(0, Math.min(viewport.clientWidth / 2, inset.left || 0));
       return {
-        x: 0,
+        x: left,
         y: top,
-        w: Math.max(1, viewport.clientWidth),
+        w: Math.max(1, viewport.clientWidth - left),
         h: Math.max(1, h - top - bottom),
       };
     }
@@ -136,6 +139,7 @@ var albero = (function () {
     }
     const lensOn = () => !!lens && fill() && !still.matches;
     function filled(p) {
+      if (lifted) return p;
       const f = focus();
       return {
         x: Math.min(f.x, Math.max(f.x - graph.width * zoom, p.x)),
@@ -195,11 +199,107 @@ var albero = (function () {
     }
     function applyCamera() {
       boundPan();
-      scene.style.setProperty('--ordine-zoom', String(zoom));
+      if (scene.style.getPropertyValue('--ordine-zoom') !== String(zoom)) {
+        scene.style.setProperty('--ordine-zoom', String(zoom));
+      }
       scene.style.transform = `translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
-      zoomLabel.textContent = Math.round(zoom * 100) + '%';
+      const percent = Math.round(zoom * 100) + '%';
+      if (zoomLabel.textContent !== percent) zoomLabel.textContent = percent;
       scheduleBend();
+      if (lifted) carry();
       options.onCamera?.({ held });
+    }
+    function scenePoint(at) {
+      const r = viewport.getBoundingClientRect();
+      return { x: (at.x - r.left - pan.x) / zoom, y: (at.y - r.top - pan.y) / zoom };
+    }
+    function carry() {
+      const p = scenePoint(lifted.at);
+      grab.move(lifted.id, p.x - lifted.from.x, p.y - lifted.from.y);
+    }
+    function lift(pointer) {
+      const from = drag;
+      if (!from?.card || !grab.lift(from.card, from.touch)) return false;
+      viewport.setPointerCapture(pointer);
+      drag = null;
+      held = true;
+      lifted = { id: from.card, pointer, from: scenePoint(from), at: pointers.get(pointer) };
+      viewport.classList.add('ordine-lifting');
+      carry();
+      edgeFrame = win.requestAnimationFrame(nudge);
+      return true;
+    }
+    function nudge() {
+      if (!lifted) return;
+      const r = viewport.getBoundingClientRect(), reach = 44, most = 14;
+      const push = (at, lo, hi) =>
+        at < lo + reach
+          ? Math.min(most, (lo + reach - at) / 3)
+          : at > hi - reach
+            ? -Math.min(most, (at - hi + reach) / 3)
+            : 0;
+      const dx = push(lifted.at.x, r.left, r.right), dy = push(lifted.at.y, r.top, r.bottom);
+      if (dx || dy) {
+        pan = { x: pan.x + dx, y: pan.y + dy };
+        applyCamera();
+      }
+      edgeFrame = win.requestAnimationFrame(nudge);
+    }
+    function letGo(keep) {
+      const { id, from, at } = lifted, p = scenePoint(at);
+      lifted = null;
+      win.cancelAnimationFrame(edgeFrame);
+      viewport.classList.remove('ordine-lifting');
+      if (keep) grab.drop(id, p.x - from.x, p.y - from.y);
+      else grab.cancel(id);
+    }
+    function stopGlide() {
+      if (glideFrame) win.cancelAnimationFrame(glideFrame);
+      glideFrame = 0;
+      goal = null;
+    }
+    function glideTo(id, least = 0) {
+      const box = graph && graph.nodes.find((b) => b.id === id);
+      if (!box || !viewport.clientWidth) return;
+      const f = focus(), near = Math.max(zoom, least);
+      glide({
+        zoom: near,
+        pan: {
+          x: f.x - (box.x + box.width / 2) * near,
+          y: f.y - (box.y + box.height / 2) * near,
+        },
+      }, { id, least });
+    }
+    function glide(to, aim = null) {
+      stopGlide();
+      goal = aim;
+      held = true;
+      const from = { zoom, pan }, t0 = win.performance.now(), span = still.matches ? 0 : 320;
+      const step = (now) => {
+        const t = span ? Math.min(1, Math.max(0, (now - t0) / span)) : 1, k = 1 - (1 - t) ** 3;
+        zoom = from.zoom + (to.zoom - from.zoom) * k;
+        const grown = to.zoom === from.zoom ? k : (zoom - from.zoom) / (to.zoom - from.zoom);
+        pan = {
+          x: from.pan.x + (to.pan.x - from.pan.x) * grown,
+          y: from.pan.y + (to.pan.y - from.pan.y) * grown,
+        };
+        applyCamera();
+        glideFrame = t < 1 ? win.requestAnimationFrame(step) : 0;
+      };
+      step(t0);
+    }
+    function shiftInto(box) {
+      const r = room(), margin = 16;
+      const shift = (lo, size, from, span) =>
+        lo < from + margin || size > span - margin * 2
+          ? from + margin - lo
+          : lo + size > from + span - margin
+            ? from + span - margin - lo - size
+            : 0;
+      return {
+        x: shift(pan.x + box.x * zoom, box.width * zoom, r.x, r.w),
+        y: shift(pan.y + box.y * zoom, box.height * zoom, r.y, r.h),
+      };
     }
     let bendFrame = 0, bentFlat = true, planned = null;
     const shapes = new WeakMap();
@@ -344,11 +444,13 @@ var albero = (function () {
           zoom = search(Math.min(wholeFit, plain), 1, fits);
           if (!whole && readable) zoom = Math.max(zoom, Math.min(1, readable));
         }
+        const first = !whole && !fitsOn('x', zoom) && options.frame?.();
+        if (first) zoom = Math.min(zoom, Math.max(floor, (2 * half.x) / first.width));
         const aim = () => {
           const head =
             !fitsOn('x', zoom) &&
-            options.anchor &&
-            graph.nodes.find((b) => b.id === options.anchor());
+            (first ||
+              (options.anchor && graph.nodes.find((b) => b.id === options.anchor())));
           pan = {
             x: r.x + r.w / 2 - (head ? head.x + head.width / 2 : middle.x) * zoom,
             y: fitsOn('y', zoom) ? r.y + r.h / 2 - middle.y * zoom : r.y + pad
@@ -567,13 +669,21 @@ var albero = (function () {
         }
       }
     }
-    function show(next) {
+    function show(next, keep) {
+      const find = (g) => g && g.nodes.find((b) => b.id === keep);
+      const was = keep === undefined ? null : find(graph), now = was && find(next), from = pan;
       graph = next;
       planned = null;
       scene.style.width = graph.width + 'px'; scene.style.height = graph.height + 'px';
       lines.setAttribute('width', graph.width);
       lines.setAttribute('height', graph.height);
       lines.setAttribute('viewBox', `0 0 ${graph.width} ${graph.height}`);
+      if (!now) return { x: 0, y: 0 };
+      pan = { x: pan.x + (was.x - now.x) * zoom, y: pan.y + (was.y - now.y) * zoom };
+      applyCamera();
+      if (glideFrame && goal) glideTo(goal.id, goal.least);
+      else stopGlide();
+      return { x: (pan.x - from.x) / zoom, y: (pan.y - from.y) / zoom };
     }
     function clear() {
       graph = null;
@@ -584,13 +694,21 @@ var albero = (function () {
     let drag = null, pinch = null, draggedAt = 0;
     const tapSlop = 12;
     listen(viewport, 'pointerdown', e => {
-      const onNode = !!e.target.closest('.ordine-node');
+      const node = e.target.closest('.ordine-node'), onNode = !!node;
       if ((onNode && !fill()) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (lifted) return;
+      stopGlide();
       draggedAt = 0;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      win.clearTimeout(holdTimer);
       if (!onNode) viewport.setPointerCapture(e.pointerId);
       if (pointers.size === 1) {
         drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, onNode, moved: false };
+        if (grab && node) {
+          drag.card = node.dataset.role;
+          drag.touch = e.pointerType === 'touch';
+          if (drag.touch) holdTimer = win.setTimeout(() => lift(e.pointerId), 340);
+        }
       }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
@@ -601,6 +719,12 @@ var albero = (function () {
     listen(viewport, 'pointermove', e => {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (lifted) {
+        if (e.pointerId !== lifted.pointer) return;
+        lifted.at = { x: e.clientX, y: e.clientY };
+        carry();
+        return;
+      }
       if (pointers.size === 2 && pinch?.distance) {
         const [a, b] = [...pointers.values()], r = viewport.getBoundingClientRect();
         zoomAt(
@@ -609,6 +733,8 @@ var albero = (function () {
           (a.y + b.y) / 2 - r.top,
         );
       } else if (drag && (travelled(e) || (held && !drag.onNode) || drag.moved)) {
+        win.clearTimeout(holdTimer);
+        if (drag.card && !drag.touch && !drag.moved && lift(e.pointerId)) return;
         if (drag.onNode && !drag.moved) viewport.setPointerCapture(e.pointerId);
         drag.moved = true;
         held = true;
@@ -618,10 +744,25 @@ var albero = (function () {
     });
     function travelled(e) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      return drag.onNode ? Math.hypot(dx, dy) > tapSlop : Math.abs(dx) + Math.abs(dy) > 3;
+      const slop = drag.card && !drag.touch ? 5 : tapSlop;
+      return drag.onNode ? Math.hypot(dx, dy) > slop : Math.abs(dx) + Math.abs(dy) > 3;
     }
-    function endPointer(e) { pointers.delete(e.pointerId); drag = null; pinch = null; }
+    function endPointer(e) {
+      win.clearTimeout(holdTimer);
+      pointers.delete(e.pointerId);
+      drag = null;
+      pinch = null;
+      if (options.steady && !lifted && pointers.size === 1) {
+        const [left] = pointers.values();
+        drag = { ...left, px: pan.x, py: pan.y, onNode: false, moved: true };
+      }
+      if (lifted?.pointer === e.pointerId) letGo(false);
+    }
     listen(viewport, 'pointerup', e => {
+      if (lifted?.pointer === e.pointerId) {
+        draggedAt = e.timeStamp;
+        letGo(true);
+      }
       if (drag?.onNode && drag.moved) draggedAt = e.timeStamp;
       endPointer(e);
     });
@@ -648,7 +789,18 @@ var albero = (function () {
       if (restoring || !reveal(e.target)) return;
       applyCamera();
     });
+    if (grab) {
+      listen(viewport, 'contextmenu', e => { if (lifted || drag?.touch) e.preventDefault(); });
+      listen(win, 'keydown', e => {
+        if (e.key !== 'Escape' || !lifted) return;
+        e.preventDefault();
+        e.stopPropagation();
+        draggedAt = e.timeStamp;
+        letGo(false);
+      }, true);
+    }
     listen(viewport, 'wheel', e => {
+      stopGlide();
       if (!e.ctrlKey && fill()) {
         e.preventDefault();
         const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX,
@@ -677,6 +829,15 @@ var albero = (function () {
       const size = { width: viewport.clientWidth, height: viewport.clientHeight };
       const change = { kind: 'resize', from: seen, to: size, fill: fill() };
       seen = size;
+      if (options.steady && change.from?.width) {
+        if (!graph || !size.width) return;
+        if (glideFrame && goal) return glideTo(goal.id, goal.least);
+        applyCamera();
+        const id = options.anchor?.(), box = graph.nodes.find((b) => b.id === id);
+        const by = box && !lifted && shiftInto(box);
+        if (by && (by.x || by.y)) glide({ zoom, pan: { x: pan.x + by.x, y: pan.y + by.y } });
+        return;
+      }
       if (reframe(change) === 'keep') return applyCamera();
       if (fill() && change.from) held = false;
       scheduleFit();
@@ -696,12 +857,28 @@ var albero = (function () {
         applyCamera();
         bend();
       },
+      glideTo,
+      fitAll() {
+        stopGlide();
+        held = false;
+        floor = wholeFit;
+        whole = true;
+        fit();
+      },
+      bringIn(box) {
+        if (!graph || !viewport.clientWidth || lifted) return;
+        const by = shiftInto(box);
+        if (by.x || by.y) glide({ zoom, pan: { x: pan.x + by.x, y: pan.y + by.y } });
+      },
       drawCards: (before, draw) => drawCards(before, draw),
       drawLines,
       graph: () => graph,
       detach() {
         observer.disconnect();
         if (frame) win.cancelAnimationFrame(frame);
+        win.cancelAnimationFrame(edgeFrame);
+        win.clearTimeout(holdTimer);
+        stopGlide();
         if (bendFrame) win.cancelAnimationFrame(bendFrame);
         listeners.forEach(remove => remove());
       }

@@ -1,13 +1,13 @@
-import { renderSite } from "../../../../bin/tree-site.mjs";
 import { showEditing, type TreeView } from "../auth";
+import { paintFamily } from "../paint";
 import { apply } from "./apply";
-import { readFailure } from "./door";
+import { readFailure } from "./endpoint";
 import type {
   Answer,
   Cite,
   CollectionKind,
   Commit,
-  Door,
+  Endpoint,
   Edit,
   Join,
   Me,
@@ -23,7 +23,7 @@ import { NAME_FIELDS } from "./model";
 
 interface Session {
   view: TreeView;
-  door: Door;
+  endpoint: Endpoint;
   me: Me | null;
   head: string;
   doc: TreeDoc;
@@ -72,44 +72,55 @@ const button = (text: string, onclick: () => void, cls = "z2-btn") =>
   h("button", { type: "button", class: cls, onclick }, text);
 
 function render(session: Session): void {
-  const site = renderSite(session.doc, {
-    asOf: new Date().getFullYear(),
-    livingDetail: true,
-    title: session.title,
-  });
+  const site = paintFamily(session.view, session.doc, session.title, true);
   session.ids = site.ids;
   session.back = new Map([...site.ids].map(([id, k]) => [k, id]));
-  const parsed = new DOMParser().parseFromString(site.body, "text/html");
-  session.view.repaint(
-    { title: site.title, ...site.map, collections: site.collections },
-    [...(parsed.querySelector(".cards")?.children ?? [])],
-    parsed.querySelector(".tree-sub")?.textContent ?? "",
-  );
 }
 
-async function load(view: TreeView, door: Door, me: Me | null): Promise<Session> {
-  const { head, doc } = await door.tree();
-  const title = door.name === "mock" ? null : (view.head?.querySelector("h1")?.textContent ?? null);
-  s = { view, door, me, head, doc, ids: new Map(), back: new Map(), title, picking: null };
+async function load(view: TreeView, endpoint: Endpoint, me: Me | null): Promise<Session> {
+  const { head, doc } = await endpoint.tree();
+  const title =
+    endpoint.name === "mock" ? null : (view.head?.querySelector("h1")?.textContent ?? null);
+  const session: Session = {
+    view,
+    endpoint,
+    me,
+    head,
+    doc,
+    ids: new Map(),
+    back: new Map(),
+    title,
+    picking: null,
+  };
+  if (!view.canonical) return session;
+  s = session;
   render(s);
   return s;
 }
 
-export async function paint(view: TreeView, door: Door): Promise<void> {
-  if (!s) await load(view, door, null);
+export async function paint(view: TreeView, endpoint: Endpoint): Promise<void> {
+  if (!s && view.canonical) await load(view, endpoint, null);
 }
 
-export async function enter(view: TreeView, door: Door, probe: Probe): Promise<void> {
+export async function enter(view: TreeView, endpoint: Endpoint, probe: Probe): Promise<void> {
   if (probe.state !== "in" || !probe.me.editor) return;
+  if (!view.canonical) {
+    showEditing(false);
+    return;
+  }
   let session: Session;
   try {
-    session = s ?? (await load(view, door, probe.me));
+    session = s ?? (await load(view, endpoint, probe.me));
   } catch (e) {
     showEditing(false);
     view.head?.querySelector(".tree-auth")?.setAttribute("title", readFailure(e));
     const said = h("p", { class: "tree-auth-said", role: "alert" }, readFailure(e));
     view.head?.querySelector(".tree-auth-said")?.remove();
     view.head?.querySelector(".tree-auth")?.append(said);
+    return;
+  }
+  if (!view.canonical) {
+    showEditing(false);
     return;
   }
   session.me = probe.me;
@@ -411,7 +422,7 @@ function showRefusal(f: Form, answer: Answer, onFix: (fix: Names) => void): void
 async function reload(): Promise<boolean> {
   if (!s) return false;
   try {
-    const { head, doc } = await s.door.tree();
+    const { head, doc } = await s.endpoint.tree();
     s.head = head;
     s.doc = doc;
   } catch (e) {
@@ -428,7 +439,7 @@ async function submit(edit: Edit, f: Form, onFix: (fix: Names) => void): Promise
   f.save.disabled = true;
   f.refusal.replaceChildren();
   updateStrip("Saving…");
-  const answer = await s.door.write(s.head, edit);
+  const answer = await s.endpoint.write(s.head, edit);
   if (answer.ok) {
     closeSheet();
     if (await reload()) published(answer.sha);
@@ -453,7 +464,7 @@ function published(sha: string): void {
 function watch(sha: string, mine: number, tries: number): void {
   if (!s || mine !== polling) return;
   updateStrip(`Saved ${short(sha)} · publishing…`);
-  void s.door.status().then(
+  void s.endpoint.status().then(
     (st) => {
       if (mine !== polling) return;
       if (st.rendered === sha) return updateStrip(`Saved ${short(sha)}. Live.`);
@@ -916,7 +927,7 @@ async function openHistory(): Promise<void> {
   let commits: Commit[];
   let status: Status;
   try {
-    [commits, status] = await Promise.all([s.door.history(), s.door.status()]);
+    [commits, status] = await Promise.all([s.endpoint.history(), s.endpoint.status()]);
   } catch (e) {
     foot.textContent = `History could not be read: ${readFailure(e)}`;
     return;
@@ -947,7 +958,7 @@ async function revert(c: Commit, undo: HTMLButtonElement, said: HTMLElement): Pr
   if (!s) return;
   undo.disabled = true;
   said.replaceChildren();
-  const answer = await s.door.revert(s.head, c.sha);
+  const answer = await s.endpoint.revert(s.head, c.sha);
   if (answer.ok) {
     if (await reload()) published(answer.sha);
     else updateStrip(`Saved ${short(answer.sha)}, but the tree could not be reloaded.`);

@@ -12,7 +12,9 @@
     ".css"
   ],
   "generated": [
-    "assets/fontpack/fonts.css"
+    "assets/fontpack/fonts.css",
+    "assets/katex/katex.js",
+    "assets/katex/katex.css"
   ],
   "pending": {}
 }

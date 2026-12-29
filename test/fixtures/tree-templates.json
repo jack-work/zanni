@@ -63,7 +63,8 @@
         "connect-src 'none'"
       ],
       "lacks": [
-        "connect-src 'self'"
+        "connect-src 'self'",
+        "name=\"tree-index\""
       ]
     },
     {
@@ -96,6 +97,49 @@
         "connect-src 'none'",
         "connect-src 'self'"
       ]
+    },
+    {
+      "name": "--trees names this page's tree and lets it fetch the tree list from its own origin",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--trees",
+        "quillfeather"
+      ],
+      "exit": 0,
+      "carries": [
+        "<meta name=\"tree-index\" content=\"quillfeather\">",
+        "connect-src 'self';"
+      ],
+      "lacks": [
+        "connect-src 'none'"
+      ]
+    },
+    {
+      "name": "--trees beside an https --edit-base keeps both origins",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--edit-base",
+        "https://edit.example.invalid",
+        "--trees",
+        "quillfeather"
+      ],
+      "exit": 0,
+      "carries": [
+        "connect-src 'self' https://edit.example.invalid;"
+      ],
+      "lacks": [
+        "connect-src 'none'"
+      ]
+    },
+    {
+      "name": "--trees refuses an id the tree list could not hold",
+      "index": "<!doctype html><html><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'\"><title>x</title></head><body><main id=\"tree-root\" data-tree=\"map\"></main></body></html>",
+      "args": [
+        "--trees",
+        "Not An Id"
+      ],
+      "exit": 1,
+      "message": "--trees is this page's tree id"
     }
   ]
 }

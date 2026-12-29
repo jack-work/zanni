@@ -1,0 +1,14 @@
+{
+  "about": "WAV files read without the browser's decoder. A file is made of a tone (hz, level 0 to 1) for seconds; before is a chunk ahead of the sound, claims the length its header states instead of the true one. want: ms, and the level kept after bringing it to 16 kHz, or null where the browser's decoder must take over.",
+  "rows": [
+    {"name": "44.1 kHz, one channel", "file": {"rate": 44100, "channels": 1, "seconds": 2, "hz": 300, "level": 0.5}, "want": {"ms": 2000, "level": 0.5}},
+    {"name": "48 kHz, two channels", "file": {"rate": 48000, "channels": 2, "seconds": 1, "hz": 300, "level": 0.5}, "want": {"ms": 1000, "level": 0.5}},
+    {"name": "8 kHz, from a telephone", "file": {"rate": 8000, "channels": 1, "seconds": 1, "hz": 300, "level": 0.5}, "want": {"ms": 1000, "level": 0.5}},
+    {"name": "a tone the words' rate cannot hold is damped", "file": {"rate": 48000, "channels": 1, "seconds": 1, "hz": 16000, "level": 0.5}, "want": {"ms": 1000, "level": 0}},
+    {"name": "a chunk of odd length before the sound", "file": {"rate": 16000, "channels": 1, "seconds": 1, "hz": 300, "level": 0.5, "before": 7}, "want": {"ms": 1000, "level": 0.5}},
+    {"name": "a header written before the length was known", "file": {"rate": 16000, "channels": 1, "seconds": 1, "hz": 300, "level": 0.5, "claims": 4294967295}, "want": {"ms": 1000, "level": 0.5}},
+    {"name": "floating point sound", "file": {"rate": 48000, "channels": 1, "seconds": 1, "hz": 300, "level": 0.5, "format": 3}, "want": null},
+    {"name": "24 bits", "file": {"rate": 48000, "channels": 1, "seconds": 1, "hz": 300, "level": 0.5, "bits": 24}, "want": null},
+    {"name": "no WAV at all", "file": null, "want": null}
+  ]
+}

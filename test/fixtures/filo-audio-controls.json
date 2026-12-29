@@ -1,0 +1,91 @@
+{
+  "about": "The audio card's transport row, measured in a real browser. Each row: a viewport, a control, the hit box bounds in CSS px, and whether the control may wear a filled background. The play button stays a quiet outline no bigger than 56 px (the boss, 12-12: the 72 px filled square was massive), and every control keeps a 44 px target. Contrast rows: under every theme in both schemes, the play button's outline and glyph against the card's ground reach 3:1 (non-text UI, WCAG 1.4.11).",
+  "page": "?kind=audio",
+  "rows": [
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "touch": true,
+      "control": ".filo-play",
+      "min": 44,
+      "max": 56,
+      "filled": false
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "touch": true,
+      "control": ".filo-back",
+      "min": 44,
+      "max": 56,
+      "filled": false
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "touch": true,
+      "control": ".filo-fwd",
+      "min": 44,
+      "max": 56,
+      "filled": false
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "touch": true,
+      "control": ".filo-more",
+      "min": 44,
+      "max": 56,
+      "filled": false
+    },
+    {
+      "viewport": [
+        1000,
+        760
+      ],
+      "touch": false,
+      "control": ".filo-play",
+      "min": 44,
+      "max": 56,
+      "filled": false
+    },
+    {
+      "viewport": [
+        1000,
+        760
+      ],
+      "touch": false,
+      "control": ".filo-back-big",
+      "min": 44,
+      "max": 56,
+      "filled": false
+    }
+  ],
+  "contrast": {
+    "control": ".filo-play",
+    "min": 3.0,
+    "themes": [
+      "gesso",
+      "band",
+      "figaro",
+      "registro",
+      "tree"
+    ],
+    "schemes": [
+      "light",
+      "dark"
+    ],
+    "parts": [
+      "border-top-color",
+      "color"
+    ]
+  }
+}

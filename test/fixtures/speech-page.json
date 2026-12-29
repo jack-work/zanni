@@ -1,0 +1,17 @@
+{
+  "about": "The speech page behind ?speech, at phone size, against the wire of its plan. chromium runs real audio and a synthetic microphone, webkit the rig's fake engine: headless WebKit starts no audio device, and opening a real WAV there ended its process on 2026-12-26, so its media element is a stand-in too. text is cut into three parts; seconds is the sound the mock makes for a part.",
+  "setups": [
+    {"engine": "chromium", "audio": "real", "width": 412, "height": 915},
+    {"engine": "webkit", "audio": "fake", "width": 393, "height": 852}
+  ],
+  "limits": {"tts": {"part_chars": 5000, "day_chars": 300000, "day_used": 0}, "stt": {"session_ms": 300000, "day_ms": 18000000, "day_used_ms": 0}, "file": {"bytes": 10485760}},
+  "voices": {"default": "en-US-AvaMultilingualNeural", "voices": ["en-US-AvaMultilingualNeural", "en-GB-RyanNeural"]},
+  "said": {"firm": "The boat leaves the pier at noon", "pale": "and comes back at", "last": "The boat leaves the pier at noon and comes back at dusk."},
+  "text": [
+    {"of": "The boat leaves the pier at noon, and nobody waves. ", "times": 9, "end": "\n\n"},
+    {"of": "By two the wind has turned and the sails hang slack. ", "times": 36, "end": "\n\n"},
+    {"of": "Dusk brings them home, one lamp after the other. ", "times": 20, "end": ""}
+  ],
+  "seconds": 1.2,
+  "wav_seconds": 3
+}

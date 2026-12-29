@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     figaro-forms = {
-      url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=refs/tags/v0.24.8&rev=182db7b7e2555e84bd96bf1ccff9f671beeef978";
+      url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=refs/scratch/edge/figaro-forms-v0281&rev=02689aea599bfcc4fccca0b4a29b90151612c411";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     figaro-forms-paced = {
@@ -60,6 +60,7 @@
           noindex ? true,
           title ? null,
           editBase ? null,
+          trees ? null,
           name ? "tree-site",
         }:
         pkgs.runCommand name { nativeBuildInputs = [ pkgs.nodejs ]; } ''
@@ -71,7 +72,8 @@
             --living-detail ${if livingDetail then "keep" else "drop"} \
             --noindex ${if noindex then "on" else "off"} \
             ${pkgs.lib.optionalString (title != null) "--title ${pkgs.lib.escapeShellArg title}"} \
-            ${pkgs.lib.optionalString (editBase != null) "--edit-base ${pkgs.lib.escapeShellArg editBase}"}
+            ${pkgs.lib.optionalString (editBase != null) "--edit-base ${pkgs.lib.escapeShellArg editBase}"} \
+            ${pkgs.lib.optionalString (trees != null) "--trees ${pkgs.lib.escapeShellArg trees}"}
         '';
 
       lib.mkBoiledSite =
@@ -169,10 +171,12 @@
         packages.figchat-shell = pkgs.buildNpmPackage {
           pname = "figchat-shell";
           inherit version;
+          ZANNI_VERSION = version;
+          FIG_REV = self.shortRev or "dirty";
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-G6CZSIJYgnaoXNl8CUZRto3xpYDL4z9SxHArj7XfNuo=";
+          npmDepsHash = "sha256-UvACABLoCBCmgfSrfVUq2zHgXvSPPtzMyivtL2JSr9w=";
           makeCacheWritable = true;
           doCheck = false;
           installPhase = ''
@@ -202,6 +206,16 @@
           '';
         });
 
+        packages.speech-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
+          pname = "zanni-speech-page";
+          npmBuildScript = "build:speech";
+          installPhase = ''
+            runHook preInstall
+            cp -r dist-speech $out
+            runHook postInstall
+          '';
+        });
+
         packages.tree-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-tree-page";
           npmBuildScript = "build:tree";
@@ -213,6 +227,7 @@
         });
 
         packages.tree-demo = self.lib.mkTreeSite { inherit pkgs; data = ./web/tree/fixture.json; asOf = 2026; name = "tree-demo"; };
+        packages.tree-demo-trees = self.lib.mkTreeSite { inherit pkgs; data = ./web/tree/fixture.json; asOf = 2026; trees = "quillfeather"; name = "tree-demo-trees"; };
 
         checks.tree-site =
           let
@@ -224,6 +239,7 @@
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
             FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
           } ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             set -o pipefail
             export HOME=$TMPDIR
             node ${./test/tree-site.test.mjs} ${./bin/tree-site.mjs} ${./web/tree/fixture.json} ${site} ${./test/fixtures/tree-map.json} ${./test/fixtures/tree-templates.json} 2>&1 | tee $TMPDIR/node.log
@@ -231,14 +247,41 @@
               timeout 600 python3 -u ${./test/tree.test.py} ${site} ${./test/fixtures/tree-browser.json} ${./assets/v2/tokens/theme/tree.tokens.json} 2>&1 | tee $TMPDIR/browser.log
             env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
               timeout 600 python3 -u ${./test/tree-edit.test.py} ${site} ${./test/fixtures/tree-edit-browser.json} 2>&1 | tee $TMPDIR/edit.log
-            cat $TMPDIR/node.log $TMPDIR/browser.log $TMPDIR/edit.log > $out
+            env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+              timeout 600 python3 -u ${./test/tree-trees.test.py} ${self.packages.${system}.tree-demo-trees} ${./test/fixtures/tree-trees-browser.json} ${./web/tree/fixture.json} 2>&1 | tee $TMPDIR/trees.log
+            env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+              timeout 600 python3 -u ${./test/tree-form.test.py} ${self.packages.${system}.tree-demo-trees} ${./test/fixtures/tree-form-browser.json} 2>&1 | tee $TMPDIR/form.log
+            cat $TMPDIR/node.log $TMPDIR/browser.log $TMPDIR/edit.log $TMPDIR/trees.log $TMPDIR/form.log > $out
           '';
 
         checks.asks-page = pkgs.runCommand "zanni-asks-page-check" {
           nativeBuildInputs = [ pkgs.nodejs ];
         } ''
-          node ${./test/asks-built.mjs} ${self.packages.${system}.asks-page}
+          node ${./test/built-page.mjs} ${./test/fixtures/built-pages.json} asks ${self.packages.${system}.asks-page}
           touch $out
+        '';
+
+        checks.speech-page = pkgs.runCommand "zanni-speech-page-check" {
+          nativeBuildInputs = [ pkgs.nodejs pkgs.openssl (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FIGCHAT_PAGE_REUSE = "1";
+          PYTHONUNBUFFERED = "1";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir -p $out
+          node ${./test/built-page.mjs} ${./test/fixtures/built-pages.json} speech ${self.packages.${system}.speech-page} ${self.packages.${system}.figchat-shell} | tee $out/log.txt
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout $TMPDIR/key.pem -out $TMPDIR/cert.pem
+          export LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib
+          export __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json
+          export LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless
+          cp -r ${./assets} assets
+          cp -r ${./examples} examples
+          cp -r ${./test} test
+          SITE_CERT=$TMPDIR/cert.pem SITE_KEY=$TMPDIR/key.pem python3 test/speech-page.test.py ${self.packages.${system}.speech-page} test/fixtures/speech-page.json 2>&1 | tee -a $out/log.txt
         '';
 
         packages.zanni-react = pkgs.buildNpmPackage {
@@ -253,11 +296,11 @@
                 top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
                 base = baseNameOf path;
               in
-              rel == "" || (builtins.elem top [ "web" "packages" "assets" "bin" ] && !(builtins.elem base [ "node_modules" "dist" "dist-react" "dist-react-jotai" "dist-runtime" "dist-types" ]));
+              rel == "" || (builtins.elem top [ "web" "packages" "assets" "bin" ] && !(builtins.elem base [ "node_modules" "dist" "dist-react" "dist-react-speech" "dist-react-jotai" "dist-runtime" "dist-types" ]));
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-G6CZSIJYgnaoXNl8CUZRto3xpYDL4z9SxHArj7XfNuo=";
+          npmDepsHash = "sha256-UvACABLoCBCmgfSrfVUq2zHgXvSPPtzMyivtL2JSr9w=";
           makeCacheWritable = true;
           dontNpmBuild = true;
           dontBuild = true;
@@ -371,6 +414,10 @@
           chmod -R u+w bin assets
           bundle=${self.packages.${system}.zanni-react}
           node bin/zanni-react-check $bundle
+          mkdir -p immutable/fixtures
+          cp ${./test/immutable-assets.test.mjs} immutable/check.mjs
+          cp ${./test/fixtures/immutable-assets.json} immutable/fixtures/immutable-assets.json
+          node immutable/check.mjs
           cp -r $bundle poisoned
           chmod -R u+w poisoned
           v=$(ls poisoned/react)
@@ -384,6 +431,14 @@
           if node bin/zanni-react-check poisoned-runtime 2> err; then echo "an eval in the runtime went through"; exit 1; fi
           grep -q "runtime/react.js does not match SHA256SUMS" err
           grep -q "runtime/react.js carries eval" err
+          cp -r $bundle poisoned-notice
+          chmod -R u+w poisoned-notice
+          printf '%s\n' 'altered' > poisoned-notice/react/$v/KaTeX-LICENSE.txt
+          if node bin/zanni-react-check poisoned-notice 2> err; then echo "an altered KaTeX notice went through"; exit 1; fi
+          grep -q "react KaTeX notice differs" err
+          rm poisoned-notice/react-jotai/$v/KaTeX-LICENSE.txt
+          if node bin/zanni-react-check poisoned-notice 2> err; then echo "a missing KaTeX notice went through"; exit 1; fi
+          grep -q "react-jotai holds .*expected .*KaTeX-LICENSE.txt" err
           touch $out
         '';
 
@@ -403,6 +458,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir tree && cd tree
@@ -420,6 +476,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -433,11 +490,12 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
           cp -r ${./examples} examples
-          python3 ${./test/filo.test.py} examples/filo.html 2>&1 | tee $out
+          python3 ${./test/filo.test.py} examples/filo.html ${./test/fixtures/filo-audio-controls.json} 2>&1 | tee $out
         '';
 
         checks.ordine-view = pkgs.runCommand "zanni-ordine-view-test" {
@@ -446,6 +504,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -460,6 +519,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -473,6 +533,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           mkdir -p tree/test
@@ -488,11 +549,58 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
           cp -r ${./examples} examples
           python3 ${./test/bacchetta.test.py} examples/bacchetta.html 2>&1 | tee $out
+        '';
+
+        checks.filo-captions = pkgs.runCommand "zanni-filo-captions-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir -p site/test/fixtures
+          cp -r ${./assets} site/assets
+          cp -r ${./examples} site/examples
+          cp -r ${./test/fixtures/filo-captions} site/test/fixtures/filo-captions
+          python3 ${./test/filo-captions.test.py} site ${./test/fixtures/filo-native-captions.json} 2>&1 | tee $out
+        '';
+
+        checks.bacchetta-subtitles = pkgs.runCommand "zanni-bacchetta-subtitles-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir site
+          cp -r ${./assets} site/assets
+          cp -r ${./examples} site/examples
+          python3 ${./test/bacchetta-subtitles.test.py} site ${./test/fixtures/bacchetta-subtitles.json} 2>&1 | tee $out
+        '';
+
+        checks.filo-remote = pkgs.runCommand "zanni-filo-remote-test" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
+          set -o pipefail
+          export HOME=$TMPDIR
+          mkdir site
+          cp -r ${./assets} site/assets
+          cp -r ${./examples} site/examples
+          python3 ${./test/filo-remote.test.py} site ${./test/fixtures/filo-remote-keys.json} 2>&1 | tee $out
         '';
 
         checks.registro = pkgs.runCommand "zanni-registro-test" {
@@ -501,6 +609,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -514,6 +623,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -527,6 +637,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -540,6 +651,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -553,6 +665,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -567,8 +680,11 @@
           nativeBuildInputs = [ pkgs.nodejs (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FIGCHAT_PAGE_REUSE = "1";
+          PYTHONUNBUFFERED = "1";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -586,7 +702,17 @@
           python3 test/figchat.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/standalone.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/ios-composer.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/rotation.test.py ${self.packages.${system}.figchat-shell} ${./test/fixtures/rotation.json} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/drawer-flash.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          python3 test/handsfree.test.py ${self.packages.${system}.figchat-shell} ${./test/fixtures/handsfree-browser.json} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless REPS=1 python3 test/handsfree-capture.test.py ${self.packages.${system}.figchat-shell} ${./test/fixtures/handsfree-capture.json} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/audio-session.test.py ${self.packages.${system}.figchat-shell} ${./web/test/fixtures/audio-session-ownership.json} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/drawer-touch.test.py ${self.packages.${system}.figchat-shell} test/fixtures/drawer-touch.json 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/figaro-find.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/msg-tap.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/formula-browser.test.py ${self.packages.${system}.figchat-shell} ${./web/test/fixtures/formula-render.json} ${self.packages.${system}.zanni-react} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/msg-tap-row.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/speech-page.test.py ${self.packages.${system}.figchat-shell} test/fixtures/speech-page.json 2>&1 | tee -a $out/log.txt
           python3 test/timing.py $ZANNI_TIMINGS $out/timings.json
         '';
 
@@ -594,8 +720,11 @@
           nativeBuildInputs = [ pkgs.nodejs (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FIGCHAT_PAGE_REUSE = "1";
+          PYTHONUNBUFFERED = "1";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts-color-emoji pkgs.noto-fonts-cjk-sans pkgs.noto-fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -612,6 +741,7 @@
         apps.parity = {
           type = "app";
           program = toString (pkgs.writeShellScript "pager-parity" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -635,6 +765,7 @@
         apps.figchat-fuzz = {
           type = "app";
           program = toString (pkgs.writeShellScript "figchat-fuzz" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -652,6 +783,7 @@
         apps.perf = {
           type = "app";
           program = toString (pkgs.writeShellScript "zanni-perf" ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
             for v in ''${!HUSH_@}; do unset "$v"; done
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
@@ -700,6 +832,7 @@
             EGL_PLATFORM = "surfaceless";
           };
           text = ''
+            ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
             here=''${ZANNI_ROOT:-$PWD}
             case "''${1:-}" in
               check) shift; exec python3 "$here/bench/check.py" "$@" ;;
@@ -715,6 +848,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -728,6 +862,7 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
           set -o pipefail
           export HOME=$TMPDIR
           cp -r ${./assets} assets
@@ -735,7 +870,21 @@
           python3 ${./test/rotolo.test.py} examples/rotolo.html 2>&1 | tee $out
         '';
 
-        checks.quick = tier "quick" { inherit (everyCheck) unit web-unit fontpack-stylesheet example line-length; };
+        checks.webkit-core-limit = pkgs.runCommand "zanni-webkit-core-limit" {
+          nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        } ''
+          ulimit -Sc 0 && ulimit -Hc 0 || { echo core-limit-unset >&2; exit 1; }
+          set -o pipefail
+          export HOME=$TMPDIR
+          echo "builder: $(grep 'Max core file size' /proc/$$/limits)" | tee $out
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+            timeout 300 python3 ${./test/webkit-core-limit.py} 2>&1 | tee -a $out
+        '';
+
+        checks.quick = tier "quick" { inherit (everyCheck) unit web-unit fontpack-stylesheet example line-length zanni-react; };
         checks.release = tier "release" everyCheck;
 
         apps.inline = flake-utils.lib.mkApp {

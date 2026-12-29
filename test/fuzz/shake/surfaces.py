@@ -105,7 +105,7 @@ def snap(pg, out, prof, name, coarse, axe_path, rep, keys=True):
 def run(bundle, out, axe_path, only):
     os.makedirs(out, exist_ok=True)
     rep = {}
-    st = Stack(bundle, step=15, door_flags=("--history", 80, "--figaros", 40), store=STORE)
+    st = Stack(bundle, step=15, endpoint_flags=("--history", 80, "--figaros", 40), store=STORE)
     try:
         with sync_playwright() as pw:
             for prof, (engine, opts) in PROFILES.items():

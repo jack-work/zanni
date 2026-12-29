@@ -1,13 +1,13 @@
-"""The web door windows @recent and @arias to the newest rows with a root `more`.
+"""The web endpoint windows @recent and @arias to the newest rows with a root `more`.
 
-The fake door serves 20 of 43 arias. The pit's tree and recent views show one
+The fake endpoint serves 20 of 43 arias. The pit's tree and recent views show one
 "N older" row, tapping it pages the rest in below the window without repeating
 a windowed row, and a row that ages out of the window (a fork pushes the last
 one off) is still reachable as an older row instead of vanishing as reaped.
 """
 import os
 
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 from playwright.sync_api import sync_playwright
 
@@ -25,9 +25,9 @@ def open_pit(pg):
     pg.wait_for_selector(".zr-pit[data-snap='half']")
 
 
-def attend(pg, door, aria):
+def attend(pg, endpoint, aria):
     pg.goto("about:blank")
-    pg.goto(door.url + "#/gluck/" + aria)
+    pg.goto(endpoint.url + "#/gluck/" + aria)
     until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
     pg.wait_for_selector(".nodi-turn")
     pg.wait_for_timeout(400)
@@ -40,19 +40,19 @@ def older_ids(pg):
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 older arias")
-    door = None
+    endpoint = None
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
             for width, height in ((1280, 800), (390, 844)):
-                if door:
-                    door.stop()
-                door = Door(bundle, 15, figaros=30, window=20)
+                if endpoint:
+                    endpoint.stop()
+                endpoint = Endpoint(bundle, 15, figaros=30, window=20)
                 ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
                 pg = ctx.new_page()
 
                 def recent():
-                    attend(pg, door, MAIN)
+                    attend(pg, endpoint, MAIN)
                     open_pit(pg)
                     pg.locator("[data-action='recent']").click()
                     pg.wait_for_selector(".zr-pit-row[data-id]")
@@ -80,7 +80,7 @@ def main():
                 rep.run("%dpx: recent pages older arias below the window" % width, run_recent)
 
                 def ages_out():
-                    attend(pg, door, MAIN)
+                    attend(pg, endpoint, MAIN)
                     open_pit(pg)
                     pg.locator("[data-action='recent']").click()
                     pg.wait_for_selector(".zr-pit-row[data-id]")
@@ -120,8 +120,8 @@ def main():
                 ctx.close()
             browser.close()
     finally:
-        if door:
-            door.stop()
+        if endpoint:
+            endpoint.stop()
     rep.finish()
 
 

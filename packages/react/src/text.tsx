@@ -1,5 +1,6 @@
 import { Fragment, memo, type ReactNode } from "react";
 import { nodi, type Block, type Span } from "./zanni";
+import { MathFormula } from "./math";
 
 export function Plain({ text }: { text: string }) {
   return (
@@ -24,6 +25,8 @@ function Spans({ spans }: { spans: Span[] }): ReactNode {
         switch (s.kind) {
           case "text":
             return <Plain key={i} text={s.text} />;
+          case "math":
+            return <MathFormula key={i} text={s.text} />;
           case "code":
             return (
               <code key={i} className="nodi-code">
@@ -64,6 +67,8 @@ function same(a: Block, b: Block): boolean {
 
 export const BlockView = memo(function BlockView({ block }: { block: Block }) {
   switch (block.kind) {
+    case "math":
+      return <div className="nodi-math-scroll" tabIndex={0} role="region" aria-label="Equation"><MathFormula text={block.text} display /></div>;
     case "table":
       return (
         <div className="nodi-table-wrap">

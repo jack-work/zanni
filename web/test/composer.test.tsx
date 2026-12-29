@@ -2,12 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
-import { bootAtom, micAtom } from "zanni-react/jotai";
-import { dictatedAtom, draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
-import { mockDoor, type MockCore } from "./mock";
+import { bootAtom, handsFreeAtom } from "zanni-react/jotai";
+import { draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
+import { mockEndpoint, type MockCore } from "./mock";
 import type { Dial } from "figaro-forms";
 import { AriaClient } from "figaro-forms/aria";
-import { glyphs } from "figaro-forms/glyphs";
 
 const MAIN = "c0ffee01".repeat(4);
 let core: MockCore;
@@ -15,7 +14,7 @@ let client: AriaClient;
 let held: ReturnType<typeof createStore>;
 
 function attend(step: number) {
-  ({ core, client } = mockDoor(step));
+  ({ core, client } = mockEndpoint(step));
   window.location.hash = "#/home/" + MAIN;
   const store = createStore();
   held = store;
@@ -48,22 +47,6 @@ describe("the composer", () => {
     await waitFor(() => expect(input().value).toBe(""));
     await waitFor(() => expect(document.querySelector('.nodi-turn[data-turn="27"]')).toBeTruthy(), { timeout: 5000 });
     expect(document.querySelector('.nodi-turn[data-turn="27"] .nodi-input')!.textContent).toContain("please run the tests");
-  });
-
-  it("names the dictation clip when the sent text is the dictated text, and only then", async () => {
-    attend(1);
-    await live();
-    held.set(dictatedAtom("home/" + MAIN), { id: "202611-0123456789abcdef", text: "say this" });
-    fireEvent.change(input(), { target: { value: "say this " } });
-    fireEvent.keyDown(input(), { key: "Enter" });
-    await waitFor(() => expect(core.calls.filter((c) => c.method === "figaro.qua")).toHaveLength(1));
-    expect(core.calls.find((c) => c.method === "figaro.qua")!.params.dictation).toBe("202611-0123456789abcdef");
-    await waitFor(() => expect(held.get(dictatedAtom("home/" + MAIN))).toBeNull());
-    held.set(dictatedAtom("home/" + MAIN), { id: "202611-0123456789abcdef", text: "say this" });
-    fireEvent.change(input(), { target: { value: "say this, edited" } });
-    fireEvent.keyDown(input(), { key: "Enter" });
-    await waitFor(() => expect(core.calls.filter((c) => c.method === "figaro.qua")).toHaveLength(2));
-    expect(core.calls.filter((c) => c.method === "figaro.qua")[1]!.params.dictation).toBeUndefined();
   });
 
   it("sends on Enter, breaks the line on Shift+Enter", async () => {
@@ -278,7 +261,7 @@ describe("drafts", () => {
     expect(input().value).toBe("the first thought\n\na second one");
   });
 
-  it("hold the sent text until the door has taken it", async () => {
+  it("hold the sent text until the endpoint has taken it", async () => {
     attend(1);
     await live();
     const held = "fw.unsent.home/" + MAIN;
@@ -325,79 +308,92 @@ describe("the buttons under a message", () => {
   const ready = async () => {
     attend(1);
     await live();
-    await waitFor(() => expect(document.querySelector(under + '.fw-inline[data-kind="input"]')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(under + ".nodi-prose[data-settled]")).toBeTruthy());
   };
   const press = (selector: string) => act(() => (document.querySelector(selector) as HTMLElement).click());
+  const tap = (selector: string) =>
+    act(() => {
+      const el = [...document.querySelectorAll<HTMLElement>(selector)].pop()!;
+      fireEvent.pointerDown(el, { isPrimary: true, button: 0 });
+      fireEvent.click(el, { button: 0, detail: 1 });
+    });
 
-  it("sit under a message of yours with play and re-transcribe; a reply has its play in the turn head, not a row of its own", async () => {
+  it("carry no Play beside a reply or in the turn head; your own message carries none", async () => {
     await ready();
-    const mine = [...document.querySelectorAll(under + '.fw-inline[data-kind="input"] .fw-inline-btn')].map((b) => b.getAttribute("data-action"));
-    expect(mine).toEqual(["play", "retranscribe"]);
-    expect(document.querySelector('.fw-inline[data-kind="prose"]')).toBeNull();
-    expect(document.querySelector(under + ".nodi-turn-head .fw-play-icon")!.getAttribute("aria-label")).toBe("Play inquiry and reply");
-    expect(document.querySelector(under + ".nodi-turn-body .fw-output-play [data-action=\"play\"]")!.getAttribute("aria-label")).toBe("Play reply");
+    expect(document.querySelector('.fw-inline, [data-action="retranscribe"]')).toBeNull();
+    expect(document.querySelectorAll('[data-action="play"], .fw-output-play, .fw-play')).toHaveLength(0);
     expect(document.querySelector(".zr-scrim[data-open]")).toBeNull();
     expect(document.querySelector(".fw-sheet")).toBeNull();
-    expect(document.querySelector(under + '.fw-inline [data-action="play"]')!.textContent).toBe("\uf028");
-    expect(document.querySelector(under + '.fw-inline [data-action="retranscribe"]')!.textContent).toBe("↩");
     expect(document.querySelector(".zr-send")!.textContent).toBe("✎");
   });
 
-  it("do not open anything when a message is tapped", async () => {
+  it("do not open a sheet when a message is tapped", async () => {
     await ready();
     press(under + ".nodi-said");
     expect(document.querySelector(".zr-sheet, .zr-scrim[data-open]")).toBeNull();
   });
 
-  it("re-transcribe the stored clip by its key and offer the new text for the composer", async () => {
-    const calls = stubFetch(() => new Response(JSON.stringify({ text: "re-heard words", duration_ms: 900, audio_id: "x" }), { status: 200 }));
-    await ready();
-    fireEvent.change(input(), { target: { value: "typed" } });
-    press(under + '.fw-inline[data-kind="input"] [data-action="retranscribe"]');
-    await waitFor(() => expect(document.querySelector(".fw-inline-heard")!.textContent).toContain("re-heard words"));
-    expect(calls[0]).toBe("stt/key/home/" + MAIN + "%3A26/in");
-    press('.fw-inline-heard [data-action="use"]');
-    expect(document.querySelector(".fw-inline-heard")).toBeNull();
-    expect(input().value).toBe("typed re-heard words");
-  });
-
-  it("say so when no recording is held under the key", async () => {
-    stubFetch(() => new Response(JSON.stringify({ error: "no clip" }), { status: 404 }));
-    await ready();
-    press(under + '.fw-inline[data-kind="input"] [data-action="retranscribe"]');
-    await waitFor(() => expect(document.querySelector(".fw-inline-note")!.textContent).toBe("No recording for this message."));
-    expect(document.querySelector(".fw-inline-heard")).toBeNull();
-  });
-
-  it("play a reply where it is drawn", async () => {
+  it("read a reply aloud from its tap actions, where it is drawn", async () => {
     stubFetch(() => new Response("", { status: 206 }));
     await ready();
-    press(under + ".fw-output-play [data-action=\"play\"]");
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    await waitFor(() => expect(document.querySelector(".fw-msg-act[data-action='read']")).toBeTruthy());
+    press(".fw-msg-act[data-action='read']");
     expect(document.querySelector('.nodi-turn[data-turn="26"] .voce[data-for="26"]')).toBeTruthy();
   });
 
-  it("play inquiry then reply from the top button", async () => {
+  it("ask the platform for playback again when Read aloud is pressed after hands-free left it on auto", async () => {
     stubFetch(() => new Response("", { status: 206 }));
+    const platform = { type: "auto" };
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
     await ready();
-    press(under + ".nodi-turn-head .fw-play-icon");
-    await waitFor(() => expect(document.querySelector(under + '.fw-inline[data-kind="input"] .fw-inline-player .voce')).toBeTruthy());
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    await waitFor(() => expect(document.querySelector(".fw-msg-act[data-action='read']")).toBeTruthy());
+    press(".fw-msg-act[data-action='read']");
+    expect(platform.type).toBe("playback");
   });
 
-  it("play your own clip right under it", async () => {
-    stubFetch(() => new Response("", { status: 206 }));
+  it("leave the platform audio session alone when Voice is toggled, hands-free live or not", async () => {
+    const platform = { type: "play-and-record" };
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
     await ready();
-    press(under + '.fw-inline[data-kind="input"] [data-action="play"]');
-    expect(document.querySelector(under + '.fw-inline[data-kind="input"] .fw-inline-player .voce')).toBeTruthy();
-  });
-
-  it("give way to the large Play in hands-free mode", async () => {
-    await ready();
-    expect(document.querySelector(".fw-play-big")).toBeNull();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
     act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-hands")).toBeTruthy());
-    press(".fw-hands");
-    await waitFor(() => expect(document.querySelector(".fw-inline")).toBeNull());
-    expect(document.querySelectorAll(".fw-play-big").length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
+    press(".fw-voice");
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
+    expect(platform.type).toBe("play-and-record");
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
+    press(".fw-voice");
+    await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("false"));
+    expect(platform.type).toBe("play-and-record");
+  });
+
+  it("stop a reply already reading aloud when hands-free goes live", async () => {
+    stubFetch(() => new Response("", { status: 206 }));
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    await ready();
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    await waitFor(() => expect(document.querySelector(".fw-msg-act[data-action='read']")).toBeTruthy());
+    press(".fw-msg-act[data-action='read']");
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    expect(pause).not.toHaveBeenCalled();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    await waitFor(() => expect(pause).toHaveBeenCalled());
+    play.mockRestore();
+    pause.mockRestore();
+  });
+
+  it("hold read aloud back while hands-free is live, saying why, since hands-free speaks its own replies", async () => {
+    await ready();
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
+    tap(under + ".nodi-prose[data-settled] .nodi-text");
+    const read = await waitFor(() => document.querySelector<HTMLButtonElement>(".fw-msg-act[data-action='read']")!);
+    expect(read.disabled).toBe(true);
+    expect(read.title).toBe("Hands-free speaks replies while it is on");
+    act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "off" }));
+    await waitFor(() => expect(document.querySelector<HTMLButtonElement>(".fw-msg-act[data-action='read']")!.disabled).toBe(false));
   });
 });
 
@@ -421,40 +417,21 @@ describe("the composer's pills", () => {
     expect(document.querySelector(".fw-mic")).toBeNull();
   });
 
-  it("puts one wide record button in the input's place in voice mode, and keeps the draft", async () => {
+  it("offers no way to dictate: Voice reads aloud and leaves the input in place", async () => {
     attend(1);
-    held.set(micAtom, { state: "idle", began: 0, note: "" });
-    await live();
-    fireEvent.change(input(), { target: { value: "half a thought" } });
-    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
-    await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
-    act(() => (document.querySelector(".fw-voice") as HTMLElement).click());
-    const record = await waitFor(() => document.querySelector<HTMLElement>(".zr-compose-row > .fw-mic")!);
-    expect(record.querySelector(".zr-ink")!.textContent).toBe(glyphs.voice);
-    expect(record.querySelector(".fw-mic-label")!.textContent).toBe("half a thought");
-    expect(record.getAttribute("aria-label")).toBe("Record: half a thought");
-    expect(input().hidden).toBe(true);
-    expect(input().value).toBe("half a thought");
-  });
-
-  it("keeps the input in voice mode when the browser cannot record, so the reader can still type", async () => {
-    attend(1);
-    held.set(micAtom, { state: "unsupported", began: 0, note: "" });
     await live();
     act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
     await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
     act(() => (document.querySelector(".fw-voice") as HTMLElement).click());
     await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
-    expect(document.querySelector(".fw-mic")).toBeNull();
+    expect(document.querySelector('.fw-mic, .fw-dictate, [data-action="dictate"], [data-action="retranscribe"]')).toBeNull();
     expect(input().hidden).toBe(false);
-    fireEvent.change(input(), { target: { value: "typed anyway" } });
-    expect(input().value).toBe("typed anyway");
   });
 });
 
 describe("a missing aria", () => {
   it("offers no composer, only the way back", async () => {
-    ({ core, client } = mockDoor(1));
+    ({ core, client } = mockEndpoint(1));
     window.location.hash = "#/home/" + "f".repeat(32);
     const store = createStore();
     store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
@@ -472,7 +449,7 @@ describe("a missing aria", () => {
 
 describe("a send the link drops while it is signed out", () => {
   it("keeps the text behind the sign-in block, and Retry shows it again", async () => {
-    ({ core } = mockDoor(1));
+    ({ core } = mockEndpoint(1));
     const gate = { refusing: false };
     const dial: Dial = (events) =>
       gate.refusing

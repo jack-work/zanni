@@ -1,70 +1,24 @@
 import { atom } from "jotai";
-import { AudioSession, pingPcm, type SessionType } from "../lib/audio-session";
+import { AudioSession, setPlatformSession, voce } from "../../speech";
 import { beginAction } from "../telemetry/trace";
 import { speech } from "../audio/speech";
-import type { PcmFormat } from "../audio/types";
-import { voce } from "../audio/voce";
 import { sessionId } from "../telemetry/session";
 import { bootAtom } from "./boot";
 import { attendedAtom } from "./route";
+import type { InputSpeech } from "../audio/types";
 
-const PING_FORMAT: PcmFormat = { format: "pcm", rate: 24000, bits: 16, channels: 1 };
-
-function setPlatformSession(type: SessionType): void {
-  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-  if (!session) return;
-  try {
-    session.type = type;
-  } catch {
-    return;
-  }
-}
-
-function playPing(): void {
-  const player = voce.create(document, { audioId: "", src: () => "", status: () => Promise.resolve(0), label: "Ping" });
-  if (!player.start(PING_FORMAT)) {
-    player.destroy();
-    return;
-  }
-  player.push(pingPcm());
-  player.end("");
-  setTimeout(() => player.destroy(), 2500);
-}
-
-export function createAudioSession(): AudioSession {
-  const session = new AudioSession({ setType: setPlatformSession, ping: playPing });
-  session.apply();
-  return session;
-}
-
-export const audioSessionAtom = atom<AudioSession>(createAudioSession());
+export const audioSessionAtom = atom<AudioSession>(new AudioSession({ setType: setPlatformSession }));
 
 export const voiceAtom = atom(false);
-export const handsFreeAtom = atom(false);
-
-export function unlockAudio(session: AudioSession): void {
-  voce.unlock(window);
-  session.apply();
-}
 
 export const toggleVoiceAtom = atom(null, (get, set) => {
-  const session = get(audioSessionAtom);
-  unlockAudio(session);
-  const next = !get(voiceAtom);
-  set(voiceAtom, next);
-  if (!next && get(handsFreeAtom)) {
-    set(handsFreeAtom, false);
-    session.setHandsFree(false);
+  const on = !get(voiceAtom);
+  if (on) voce.unlock(window);
+  else {
+    get(audioSessionAtom).release();
+    voce.rest(window);
   }
-});
-
-export const toggleHandsFreeAtom = atom(null, (get, set) => {
-  const session = get(audioSessionAtom);
-  unlockAudio(session);
-  const next = !get(handsFreeAtom);
-  set(handsFreeAtom, next);
-  session.setHandsFree(next);
-  if (next) set(voiceAtom, true);
+  set(voiceAtom, on);
 });
 
 export const speakingAtom = atom<{ aria: string; turn: number; node: number; chars: number | undefined } | null>(null);
@@ -72,27 +26,19 @@ export const speakingAtom = atom<{ aria: string; turn: number; node: number; cha
 export const cancelSpeechAtom = atom(0);
 
 export interface VoiceControl {
-  replay(turn: number): void;
+  replay(turn: number, input?: InputSpeech): void;
+  prepareInput?(): void;
 }
 
 export const voiceControlAtom = atom<VoiceControl | null>(null);
+export const inputSpeechReadyAtom = atom(false);
 
-export interface InquiryPlay {
-  readonly turn: number;
-  readonly seq: number;
-  readonly then: boolean;
-}
-
-export const inquiryPlayAtom = atom<InquiryPlay | null>(null);
-
-export const playInquiryAtom = atom(null, (get, set, req: { turn: number; then: boolean }) => {
-  set(inquiryPlayAtom, { ...req, seq: (get(inquiryPlayAtom)?.seq ?? 0) + 1 });
-});
-
-export const replayAtom = atom(null, (get, _set, turn: number) => {
+export const replayAtom = atom(null, (get, _set, turn: number, input?: InputSpeech) => {
+  if (input && !get(inputSpeechReadyAtom)) return;
+  voce.unlock(window);
   const at = get(attendedAtom);
   beginAction("speak", at ? { "figaro.aria": at.aria } : {});
-  get(voiceControlAtom)?.replay(turn);
+  get(voiceControlAtom)?.replay(turn, input);
 });
 
 export const speechTransportAtom = atom((get) => speech.gateway({ url: get(bootAtom).audioUrl, session: sessionId }));

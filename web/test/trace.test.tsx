@@ -5,8 +5,8 @@ import { App } from "../src/app";
 import { AriaClient } from "figaro-forms/aria";
 import { SESSION_HEADER, sessionId } from "../../packages/react/src/jotai/telemetry/session";
 import { beginAction, configureTraces, flushTraces, traceDial, traceHeaders, traced } from "../../packages/react/src/jotai/telemetry/trace";
-import { bootAtom, retranscribe } from "zanni-react/jotai";
-import { mockDoor } from "./mock";
+import { bootAtom, uploadFile } from "zanni-react/jotai";
+import { mockEndpoint } from "./mock";
 
 const MAIN = "c0ffee01".repeat(4);
 const SHAPE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-01$/;
@@ -28,7 +28,7 @@ function mockOtel(status = 200) {
     vi.fn(async (url: string, init: RequestInit) => {
       const otel = new URL(url, document.baseURI).pathname.includes("/otel/");
       if (!otel) seen.push(init.headers as Record<string, string>);
-      if (!otel) return new Response(JSON.stringify({ text: "hi" }), { status: 200 });
+      if (!otel) return new Response(JSON.stringify({ id: "c0de" }), { status: 200 });
       posted.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(init.body as string) });
       return new Response("{}", { status });
     }),
@@ -54,7 +54,7 @@ afterEach(() => {
 
 describe("browser spans", () => {
   it("send: one root span reaches /chat/otel with the session, and the same trace rides figaro.qua", async () => {
-    const { core, client } = mockDoor(1);
+    const { core, client } = mockEndpoint(1);
     const traced = new AriaClient({ dial: traceDial(core.dial), pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
     window.location.hash = "#/home/" + MAIN;
     const store = createStore();
@@ -86,19 +86,23 @@ describe("browser spans", () => {
     const first = posted.find((p) => p.url.endsWith("/otel/v1/traces"))!;
     expect(new URL(first.url).pathname).toBe("/otel/v1/traces");
     expect(first.headers[SESSION_HEADER]).toBe(sessionId);
-    expect(first.body.resourceSpans[0].resource.attributes).toEqual([{ key: "service.name", value: { stringValue: "figaro-web" } }]);
+    const resource = first.body.resourceSpans[0].resource.attributes;
+    expect(resource.map((a: { key: string }) => a.key)).toEqual(["service.name", "service.version", "deployment.environment.name"]);
+    expect(resource[0].value.stringValue).toBe("figaro-web");
+    expect(resource[1].value.stringValue).toMatch(/^(unknown|\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/);
+    expect(resource[2].value.stringValue).toBe("dev");
     expect(JSON.stringify(posted)).not.toContain("secret words");
     client.close();
     traced.close();
   });
 
-  it("fetches to stt carry traceparent and the session header", async () => {
-    await traced("dictate", { "figaro.aria": MAIN }, () => retranscribe("stt", "home/abc:1/in"));
+  it("an attach upload carries traceparent and the session header", async () => {
+    await traced("attach", { "figaro.aria": MAIN }, () => uploadFile("attach", new File(["x"], "a.png", { type: "image/png" })));
     expect(seen[0]!.traceparent).toMatch(SHAPE);
     expect(seen[0]![SESSION_HEADER]).toBe(sessionId);
     flushTraces();
     await waitFor(() => expect(spansOf().length).toBe(1));
-    expect(spansOf()[0].name).toBe("dictate");
+    expect(spansOf()[0].name).toBe("attach");
     expect(SHAPE.exec(seen[0]!.traceparent!)![1]).toBe(spansOf()[0].traceId);
   });
 
@@ -111,6 +115,8 @@ describe("browser spans", () => {
     expect(JSON.stringify(posted)).not.toContain("hush");
     const log = logsOf()[0];
     expect(log.severityText).toBe("ERROR");
+    expect(log.body.stringValue).toBe("action.failed");
+    expect(attr(log, "figchat.action")).toBe("attach");
     expect(log.traceId).toBe(span.traceId);
     expect(log.spanId).toBe(span.spanId);
     expect(attr(log, "figchat.session")).toBe(sessionId);

@@ -17,10 +17,11 @@ const CROWN = "@c0de0001c0de0001c0de0001c0de0001";
 const hash = (...parts: string[]): string => "#/" + parts.map(encodeURIComponent).join("/");
 
 function mount(o: { roles?: Role[]; topology?: Record<string, string>; denied?: Record<string, string> } = {}) {
+  if (!window.location.hash) window.location.hash = "#/asks";
   const core = (mock as unknown as { create(o: object): any }).create({ step: 1, roles: o.roles ?? fixture.roles, topology: o.topology ?? fixture.topology, denied: o.denied ?? {} });
   const gate = { down: false, refusing: false };
   const dial: Dial = (events) => {
-    if (gate.down) return Promise.reject(new Error("the door is down"));
+    if (gate.down) return Promise.reject(new Error("the endpoint is down"));
     if (!gate.refusing) return core.dial(events);
     return core.dial(events).then((socket: unknown) => {
       setTimeout(() => events.closed("the session was refused"), 0);
@@ -38,7 +39,7 @@ function mount(o: { roles?: Role[]; topology?: Record<string, string>; denied?: 
   return Object.assign(core, { gate, client });
 }
 
-const loseDoor = (core: ReturnType<typeof mount>): void => {
+const loseEndpoint = (core: ReturnType<typeof mount>): void => {
   core.gate.down = true;
   core.drop();
 };
@@ -94,7 +95,7 @@ describe("the order page: a dropped link", () => {
     const core = mount({ roles: loaderAsks() });
     await asks();
     expect(document.querySelector(".ord-status")!.textContent).toBe("Live");
-    await act(async () => loseDoor(core));
+    await act(async () => loseEndpoint(core));
     await waitFor(() => expect(document.querySelector(".ord-status")!.textContent).toBe("Offline"), { timeout: 3000 });
   });
 
@@ -103,7 +104,7 @@ describe("the order page: a dropped link", () => {
     const core = mount();
     const sheet = await openLoader();
     expect(sheet.querySelector("[data-field=standing]")).toBeNull();
-    await act(async () => loseDoor(core));
+    await act(async () => loseEndpoint(core));
     await waitFor(() => expect(sheet.querySelector("[data-field=standing]")?.textContent).toMatch(/^Offline/), { timeout: 3000 });
     expect(sheet.querySelector(".ord-sheet-body")!.getAttribute("data-standing")).toBe("stale");
     expect(within(sheet).getByText("Amendments (1)")).toBeTruthy();

@@ -1,7 +1,7 @@
 {
   "repo": "figaro-forms",
-  "ref": "refs/tags/v0.27.2",
-  "rev": "bc436d6d64e8cd24b008a6a09f096962d7754bb9",
-  "file": "figaro-forms-0.27.2.tgz",
-  "integrity": "sha512-YtHEG1XnL9UjqK3kHYug6k4ehtVZ2yk0k0kyasEZriiOj/J7ZP4byA5Kc5d0NwZZPjTH6rqJxkq+Gc3VS9cJww=="
+  "ref": "refs/scratch/edge/figaro-forms-v0281",
+  "rev": "02689aea599bfcc4fccca0b4a29b90151612c411",
+  "file": "figaro-forms-0.28.1.tgz",
+  "integrity": "sha512-Mqi6nXiUGoybmf1SftpUNTdPkelVj6Fi87pvyZzKA9h6Fgkkonzmcp16oEj6TW9z++1llXg1U5WMFKAb3UA42A=="
 }

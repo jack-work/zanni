@@ -1,9 +1,9 @@
 # order queues
 
-Read-only. The order page opens on the asks board (`docs/order-asks.md`); the
-issues trees are at `#/issues` (`docs/order-issues.md`), and a work order opens
+Read-only. The order page opens on the trees (`docs/order-trees.md`); the asks
+board is at `#/asks` (`docs/order-asks.md`), and a work order opens
 in a sheet over the board. It reads through figaro-forms' `AriaClient` over the
-same gateway door figaro web uses, and holds no store of its own: `treeAtom`
+same gateway endpoint figaro web uses, and holds no store of its own: `treeAtom`
 gives the arias and every named form, `boundFormAtom` gives each role form
 and each queue form, and everything else is derived from them. It
 changes when the forms change. Prod order's Command map is the static
@@ -44,7 +44,7 @@ roles name as their `root`.
 
 `web/src/order/`: `queue.ts`, `roles.ts`, `charter.ts`, `enumerate.ts` and
 `derive.ts` (the reads and the view as functions of plain values) are pure;
-`state.ts` holds the atoms; `board-page.tsx`, `issues-app.tsx`,
+`state.ts` holds the atoms; `board-page.tsx`, `tree-app.tsx`,
 `entry-sheet.tsx`, `rows.tsx` and `app.tsx` are the page; `order.css` is the
 skin (registro tokens and fontpack faces).
 `web/order/index.html` is the entry; `web/vite.order.config.ts` builds it.
@@ -52,7 +52,7 @@ skin (registro tokens and fontpack faces).
 ```sh
 cd web
 npm run build:order    # web/dist-order: index.html and assets/
-ORDER_DOOR=http://127.0.0.1:8099 npx vite -c vite.order.config.ts   # dev server, /rpc proxied
+ORDER_ENDPOINT=http://127.0.0.1:8099 npx vite -c vite.order.config.ts   # dev server, /rpc proxied
 ```
 
 The output is `index.html` plus hashed files under `assets/`, with no inline
@@ -66,9 +66,9 @@ adding `X-Figaro-Edge` and refusing service principals, as for figaro web's
 
 `test/order-queue.test.ts`, `test/order-roles.test.ts`,
 `test/order-charter.test.ts` and `test/order-enumerate.test.ts` pin the pure
-code; `test/order-app.test.tsx` pins the page and `test/order-door.test.ts` the
-fake door's role forms. `parity/order-asks.spec.ts` drives the
-built page in a real browser against the fake door (`examples/aria-mock.js` with
+code; `test/order-app.test.tsx` pins the page and `test/order-endpoint.test.ts` the
+fake endpoint's role forms. `parity/order-asks.spec.ts` drives the
+built page in a real browser against the fake endpoint (`examples/aria-mock.js` with
 `roles` and `topology`) under the kdev CSP. The fixture,
 `test/fixtures/order-queues.json`, is invented data in the shape of the
 contract.

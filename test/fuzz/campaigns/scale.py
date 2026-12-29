@@ -50,7 +50,7 @@ class Scale(Campaign):
     profiles = ("phone",)
     tracks_composer = False
     strict_sends = False
-    door_flags = ("--history", 10000, "--page", 24000, "--figaros", 2000, "--fps", 100, "--bytes", 8000, "--chunk", 40)
+    endpoint_flags = ("--history", 10000, "--page", 24000, "--figaros", 2000, "--fps", 100, "--bytes", 8000, "--chunk", 40)
     init_script = RECORD
 
     def start(self, run):
@@ -143,7 +143,7 @@ class Scale(Campaign):
         sent = [s["text"] for s in run.stack.state()["sent"]]
         for text in st["sends"]:
             if sent.count(text) > 1:
-                raise Failure("doubled-send", "%s reached the door %d times" % (clip(text), sent.count(text)))
+                raise Failure("doubled-send", "%s reached the endpoint %d times" % (clip(text), sent.count(text)))
         nums = {
             "attach_main_ms_p50": p50(st["attach_main"]), "attach_main_n": len(st["attach_main"]),
             "attach_other_ms_p50": p50(st["attach_other"]), "list_2000_ms_p50": p50(st["list_ms"]),

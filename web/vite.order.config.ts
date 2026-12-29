@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 const pkg = resolve(import.meta.dirname, "../packages/react/src");
-const door = process.env.ORDER_DOOR ?? "http://127.0.0.1:8099";
+const endpoint = process.env.ORDER_ENDPOINT ?? "http://127.0.0.1:8099";
 
 export default defineConfig({
   root: resolve(import.meta.dirname, "order"),
@@ -12,7 +12,9 @@ export default defineConfig({
     alias: [
       { find: /^zanni-react\/jotai$/, replacement: resolve(pkg, "jotai.ts") },
       { find: /^zanni-react\/jotai\/(.+)$/, replacement: resolve(pkg, "jotai") + "/$1" },
+      { find: /^zanni-react\/speech$/, replacement: resolve(pkg, "speech.ts") },
       { find: /^zanni-react$/, replacement: resolve(pkg, "index.ts") },
+      { find: /^node:(fs|path|util)$/, replacement: resolve(import.meta.dirname, "src/tree/node-only.ts") },
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],
   },
@@ -27,6 +29,6 @@ export default defineConfig({
   },
   server: {
     fs: { allow: [resolve(import.meta.dirname, "..")] },
-    proxy: { "/rpc": { target: door, ws: true } },
+    proxy: { "/rpc": { target: endpoint, ws: true } },
   },
 });

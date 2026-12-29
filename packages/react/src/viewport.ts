@@ -2,6 +2,9 @@ import { useEffect } from "react";
 import { rootVar } from "./rootvars";
 
 export const KEYBOARD_MIN = 120;
+export const TURN_SETTLE_MS = 1000;
+const READING_MIN = 48;
+const TURN_READ_MS = 50;
 
 export interface ViewportFrame {
   readonly height: number;
@@ -73,13 +76,43 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   let last = "";
   let open = false;
   let rest = Math.round(window.innerHeight);
+  let room = rest;
   let width = Math.round(window.innerWidth);
+  let settling: ReturnType<typeof setInterval> | undefined;
+  let settleEnd = 0;
+  let closingAt = -1;
+  let valid = true;
+  let unread = false;
+  let dismissed = false;
+  const stopSettling = () => {
+    if (settling !== undefined) clearInterval(settling);
+    settling = undefined;
+  };
+  const settle = () => {
+    settleEnd = Date.now() + TURN_SETTLE_MS;
+    if (settling !== undefined) return;
+    settling = setInterval(() => {
+      if (Date.now() >= settleEnd) stopSettling();
+      write();
+    }, TURN_READ_MS);
+  };
   const read = () => {
     const typing = editing();
     const w = Math.round(window.innerWidth);
-    if (Math.abs(w - width) > 80 || !typing) rest = Math.round(window.innerHeight);
+    const layout = Math.round(window.innerHeight);
+    if (w !== width) settle();
+    if (Math.abs(w - width) > 80) {
+      room = restHeight() || layout;
+      rest = Math.max(layout, room);
+    } else if (!typing) rest = room = layout;
     width = w;
-    return frameOf(vv, window.innerHeight, rest, typing);
+    const f = frameOf(vv, layout, rest, typing);
+    const closing = open && settling !== undefined && closingAt === w;
+    const believed = typing ? f.top + f.height <= room + 1 : f.keyboard ? closing : f.top + f.height <= layout + 1;
+    valid = f.height > READING_MIN && believed;
+    unread = !valid && typing && settling === undefined;
+    if (valid) return f;
+    return { height: Math.min(layout, room), top: 0, inset: 0, keyboard: typing && open && settling !== undefined };
   };
   const write = () => {
     let f = read();
@@ -89,18 +122,36 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
       f = read();
     }
     const key = f.height + ":" + f.top + ":" + f.inset + ":" + f.keyboard;
-    if (key === last) return;
-    last = key;
-    const full = !f.keyboard && f.height === Math.round(window.innerHeight) && f.top === 0;
-    rootVar("--zr-vv-h", full ? null : f.height + "px");
-    rootVar("--zr-vv-top", full ? null : f.top + "px");
-    rootVar("--zr-kb", f.inset ? f.inset + "px" : null);
-    if (f.keyboard) root.setAttribute("data-keyboard", "");
-    else root.removeAttribute("data-keyboard");
-    if (f.keyboard !== open && Math.abs(vv.scale - 1) <= 0.01) {
+    if (key !== last) {
+      last = key;
+      const full = !f.keyboard && f.height === Math.round(window.innerHeight) && f.top === 0;
+      rootVar("--zr-vv-h", full ? null : f.height + "px");
+      rootVar("--zr-vv-top", full ? null : f.top + "px");
+      rootVar("--zr-kb", f.inset ? f.inset + "px" : null);
+      if (f.keyboard) root.setAttribute("data-keyboard", "");
+      else root.removeAttribute("data-keyboard");
+    }
+    const changed = f.keyboard !== open && Math.abs(vv.scale - 1) <= 0.01;
+    if (changed) {
       open = f.keyboard;
       keyboardListeners.forEach((fn) => fn(open));
     }
+    if (valid) dismissed = false;
+    else if (unread && !open && !dismissed) {
+      dismissed = true;
+      if (!changed) keyboardListeners.forEach((fn) => fn(false));
+    }
+  };
+  const turned = () => {
+    settle();
+    write();
+  };
+  const letGo = () => {
+    if (!editing() && open) {
+      closingAt = width;
+      settle();
+    }
+    write();
   };
   const wake = () => {
     if (document.visibilityState !== "hidden") write();
@@ -109,18 +160,19 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   vv.addEventListener("resize", write);
   vv.addEventListener("scroll", write);
   window.addEventListener("resize", write);
-  window.addEventListener("orientationchange", write);
+  window.addEventListener("orientationchange", turned);
   window.addEventListener("pageshow", wake);
   document.addEventListener("visibilitychange", wake);
   document.addEventListener("focusin", write);
-  document.addEventListener("focusout", write);
+  document.addEventListener("focusout", letGo);
   return () => {
     document.removeEventListener("focusin", write);
-    document.removeEventListener("focusout", write);
+    document.removeEventListener("focusout", letGo);
     vv.removeEventListener("resize", write);
     vv.removeEventListener("scroll", write);
     window.removeEventListener("resize", write);
-    window.removeEventListener("orientationchange", write);
+    window.removeEventListener("orientationchange", turned);
+    stopSettling();
     window.removeEventListener("pageshow", wake);
     document.removeEventListener("visibilitychange", wake);
     clear();

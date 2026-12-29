@@ -1,0 +1,26 @@
+{
+  "about": "The existing speech gateway transport keeps the input selector intact on requests and every response frame. PCM takes the identity of the immediately preceding chunk header. Each row opens one fake authenticated audio socket, sends the selected say and cancellation, then injects one of every audio frame, with the same identity and four PCM bytes. It compares the outgoing requests and each incoming identity. The reply row has no input selector fields at all.",
+  "rows": [
+    {
+      "name": "reply speech stays backward compatible",
+      "turn": 7,
+      "identity": {},
+      "say": {"type":"say","turn":7},
+      "cancel": {"type":"cancel"}
+    },
+    {
+      "name": "input part zero keeps all immutable selector fields",
+      "turn": 7,
+      "identity": {"source":"input","from":0,"part":0},
+      "say": {"type":"say","turn":7,"source":"input","from":0,"part":0},
+      "cancel": {"type":"cancel","turn":7,"source":"input","from":0,"part":0}
+    },
+    {
+      "name": "a sibling input part keeps a separate selector",
+      "turn": 7,
+      "identity": {"source":"input","from":0,"part":1},
+      "say": {"type":"say","turn":7,"source":"input","from":0,"part":1},
+      "cancel": {"type":"cancel","turn":7,"source":"input","from":0,"part":1}
+    }
+  ]
+}

@@ -11,7 +11,8 @@
 
   var SVG = 'http://www.w3.org/2000/svg';
   var SUBTITLE_STATES = {
-    off: 'Off', loading: 'Loading on screen', ready: 'Loaded on screen',
+    unknown: 'Screen selection unknown', off: 'Off', loading: 'Loading on screen',
+    ready: 'Loaded on screen',
     error: 'Unavailable on screen', suppressed: 'Hidden during audio playback'
   };
   var ICONS = {
@@ -228,6 +229,7 @@
     var screen = null, minimised = false, shown = false, boiled = !!opts.boil;
     var dragging = false, ticker = null;
     var subtitleItemId = null, subtitleList = [], subtitleId = null, subtitleKey = '';
+    var subtitleUnknown = false;
 
     var $ = {
       root: el('section', 'bacchetta',
@@ -238,7 +240,7 @@
       to: el('div', 'bacchetta-to'),
       toName: el('span', 'bacchetta-to-name'),
       shrink: key('bacchetta-plain bacchetta-shrink', 'Minimise', 'shrink'),
-      close: key('bacchetta-plain bacchetta-close', 'Stop and close', 'close'),
+      close: key('bacchetta-plain bacchetta-close', 'Close remote', 'close'),
       now: el('div', 'bacchetta-now'),
       title: el('div', 'bacchetta-title'),
       chapter: el('div', 'bacchetta-chapter'),
@@ -274,8 +276,8 @@
       side: el('div', 'bacchetta-side'),
       prev: key('bacchetta-wide bacchetta-prev', 'Previous chapter', 'prev', 'chapter'),
       next: key('bacchetta-wide bacchetta-next', 'Next chapter', 'next', 'chapter'),
-      bar: key('bacchetta-wide bacchetta-bar', 'Show or hide the controls on the screen', null,
-        'controls'),
+      bar: key('bacchetta-wide bacchetta-bar', 'Show controls on the screen', null,
+        'show controls'),
       stop: key('bacchetta-wide bacchetta-stop', 'Stop', null, 'stop'),
       more: el('details', 'bacchetta-more'),
       summary: el('summary', null, null, 'more'),
@@ -378,6 +380,9 @@
     }
 
     function show(s) {
+      if (s && (!screen || screen.id !== s.id)) {
+        setNow({ itemId: null, subtitles: [], subtitle: null, subtitleState: 'unknown' });
+      }
       if (s) screen = s;
       $.toName.textContent = screen ? screen.name || screen.id : '';
       $.miniTo.textContent = $.toName.textContent;
@@ -411,17 +416,27 @@
       if ('duration' in n) now.duration = Number(n.duration) || 0;
       if ('playing' in n) now.playing = !!n.playing;
       if ('position' in n) { now.position = Number(n.position) || 0; now.at = Date.now(); }
+      var subtitleItemChanged = 'itemId' in n && (n.itemId || null) !== subtitleItemId;
+      if (subtitleItemChanged) { subtitleId = null; subtitleUnknown = true; }
       if ('itemId' in n) subtitleItemId = n.itemId || null;
       if ('subtitle' in n) subtitleId = n.subtitle == null ? null : n.subtitle;
-      if ('subtitles' in n || 'itemId' in n) {
-        var list = Array.isArray(n.subtitles) ? n.subtitles : [];
-        var signature = JSON.stringify([subtitleItemId, list]);
+      if ('subtitleState' in n) subtitleUnknown = n.subtitleState === 'unknown';
+      if ('subtitles' in n || 'itemId' in n || 'subtitleState' in n) {
+        var list = 'subtitles' in n ? (Array.isArray(n.subtitles) ? n.subtitles : [])
+          : subtitleItemChanged ? [] : subtitleList;
+        var listed = list.some(function (s) { return s && s.id === subtitleId; });
+        if (subtitleId !== null && !listed) subtitleUnknown = true;
+        var signature = JSON.stringify([subtitleItemId, list, subtitleUnknown]);
         if (signature !== subtitleKey) {
           subtitleKey = signature;
           subtitleList = list.filter(function (s) {
             return s && typeof s.id === 'string' && s.id && typeof s.label === 'string';
           });
           $.subtitleSelect.textContent = '';
+          if (subtitleUnknown) {
+            $.subtitleSelect.appendChild(
+              el('option', null, { value: '', disabled: '' }, 'Unknown on screen'));
+          }
           $.subtitleSelect.appendChild(el('option', null, { value: '' }, 'Off'));
           subtitleList.forEach(function (s) {
             var label = s.label + (s.language ? ' (' + s.language + ')' : '');
@@ -429,10 +444,13 @@
           });
         }
       }
-      $.subtitleLabel.hidden = !subtitleItemId || !subtitleList.length;
+      $.subtitleLabel.hidden = !subtitleUnknown && (!subtitleItemId || !subtitleList.length);
+      $.subtitleSelect.disabled = !subtitleItemId || !subtitleList.length;
       $.subtitleSelect.value = subtitleId == null ? '' : subtitleId;
-      if ('subtitleState' in n) {
-        $.subtitleStatus.textContent = SUBTITLE_STATES[n.subtitleState] || '';
+      if (subtitleUnknown) $.subtitleSelect.selectedIndex = 0;
+      if ('subtitleState' in n || subtitleItemChanged) {
+        $.subtitleStatus.textContent =
+          SUBTITLE_STATES[subtitleUnknown ? 'unknown' : n.subtitleState] || '';
       }
       $.title.textContent = now.title || 'Nothing playing';
       $.chapter.textContent = now.chapter;
@@ -465,7 +483,7 @@
 
     on($.shrink, 'click', function () { minimise(true); });
     on($.grow, 'click', function () { minimise(false); });
-    on($.close, 'click', function () { control('stop'); hide(); });
+    on($.close, 'click', hide);
     on($.play, 'click', function () { control('toggle'); });
     on($.miniPlay, 'click', function () { control('toggle'); });
     on($.back, 'click', function () { control('skip', -o.step); });
@@ -474,7 +492,7 @@
     on($.bigFwd, 'click', function () { control('skip', o.big); });
     on($.prev, 'click', function () { control('chapter', -1); });
     on($.next, 'click', function () { control('chapter', 1); });
-    on($.bar, 'click', function () { control('bar', -1); });
+    on($.bar, 'click', function () { control('bar', 1); });
     on($.goBack, 'click', function () { control('back'); });
     on($.home, 'click', function () { control('home'); });
     on($.stop, 'click', function () { control('stop'); });
@@ -493,12 +511,15 @@
       $.path.value = '';
     });
     on($.subtitleSelect, 'change', function () {
+      var picked = $.subtitleSelect.selectedOptions[0];
+      if (picked && picked.disabled) return;
       var id = $.subtitleSelect.value || null;
       var known = id === null || subtitleList.some(function (s) { return s.id === id; });
       if (!subtitleItemId || !known) return;
       emit('bacchetta:control',
         { action: 'subtitle', value: id, itemId: subtitleItemId, screen: screen });
       $.subtitleSelect.value = subtitleId == null ? '' : subtitleId;
+      if (subtitleUnknown) $.subtitleSelect.selectedIndex = 0;
       $.subtitleStatus.textContent = 'Waiting for screen';
     });
     on($.boilBox, 'change', function () { boil($.boilBox.checked); });

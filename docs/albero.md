@@ -84,6 +84,21 @@ map.fit();
   in no unit is a block alone. Strokes that leave a block follow it, and a
   stroke between two blocks that bend differently takes a level jog midway.
   The tree passes each family's children with their married-in spouses.
+- `steady: true` keeps the camera when the viewport changes its size, instead of
+  fitting again: a pane that opens beside the map moves nothing, and the card
+  `anchor()` names is brought back in if it fell outside. A finger left over from
+  a pinch goes on panning.
+- `grab: { lift(id, touch), move(id, dx, dy), drop(id, dx, dy), cancel(id) }`
+  lets a card be moved by hand: with a mouse at once, with a finger after a hold
+  of 340 ms; before that the drag pans. `lift` returns false to refuse, and the
+  drag pans. `dx` and `dy` are in the sheet's own units, whatever the zoom, and
+  hold while the map pans under the card, as it does near the viewport's edge.
+  Escape or a lost pointer cancels. The map moves no card itself: the user of
+  `grab` draws the move and lays out the new place.
+- `frame()` names a stretch `{x, width}` of a sheet too wide for the viewport: the
+  first fit puts it in the middle, whole, zooming out for it if need be. The tree
+  picture gives a family's first couple.
+- `inset()` may also carry `left`, for a toolbar over the map's side.
 - `fillWhen` (a media query) limits `fill` and the lens to while it matches:
   outside it the map keeps the framed fit, unbent. The viewport carries the
   class `ordine-fill` while filling, so a page can lay itself out around it.
@@ -109,8 +124,27 @@ map.fit();
 - `bend()` reapplies the lens now (it runs on every camera move).
 - `centreOn(id)` pans that card to the focus (the middle of the room the
   inset leaves) and holds the camera there, so the next fit keeps it.
+- `show(graph, keep)` with a card's id holds that card where it is on the screen
+  while the graph changes around it, and returns `{x, y}`, how far the sheet
+  moved for it: take it off the boxes given to `drawCards` as `before`.
+- `glideTo(id, least)` moves the camera to a card, zooming in to `least` if it is
+  further out; `bringIn(box)` moves it only as far as the box needs to be seen;
+  `fitAll()` is what the Fit button does.
 - `fit()` fits now, `scheduleFit()` on the next frame (call it after a redraw);
   `clear()` empties the sheet; `detach()` removes every listener.
 - The helpers it builds with, for a consumer's own elements: `el`, `svg`,
   `button`, `tipped`, `place`, `listen` (listeners added through `listen` are
   removed by `detach`), and `card(spec, box)`.
+
+## In React: TreePicture
+
+`TreePicture` in `zanni-react` draws nested `TreeNodeData` on this map and lays
+it out itself: a level of up to six children side by side, a wider one
+downwards. It holds no state of the tree. The page gives `open(node, depth)`,
+`chosen` and `places`, and hears `onToggle(node, open)`, `onChoose(id)`,
+`onPlace(id, x, y)` and `onTidy()`. A place is the card's corner measured from
+its parent's corner, so a branch follows its head. Without `onPlace` no card can
+be lifted. The handle has `show(id)`, which unfolds the way to a card through
+`onToggle`, goes there and lights it, and `fit()`. `item.face` picks the look of
+a card by its kind; `item.look` may carry `color`, `layout` and a resting place.
+Its styles are `tree-picture.css`, after `ordine.css`.

@@ -3,7 +3,7 @@ import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom, helpOpenAtom } from "zanni-react/jotai";
-import { mock, mockDoor, type MockCore } from "./mock";
+import { mock, mockEndpoint, type MockCore } from "./mock";
 import { AriaClient, ForkedButUnsent } from "figaro-forms/aria";
 
 let core: MockCore;
@@ -11,7 +11,7 @@ let client: AriaClient;
 let store: ReturnType<typeof createStore>;
 
 function open(hash: string, step = 1) {
-  ({ core, client } = mockDoor(step));
+  ({ core, client } = mockEndpoint(step));
   window.location.hash = hash;
   store = createStore();
   store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "" });
@@ -244,7 +244,7 @@ describe("drafts in the pit's forms", () => {
 describe("a fork whose first message did not go", () => {
   it("lands on the fork with that message in its composer, ready to send again", async () => {
     open("#/home/" + "c0ffee01".repeat(4));
-    vi.spyOn(client, "forkAt").mockRejectedValueOnce(new ForkedButUnsent({ alternative: core.ids.lane } as never, new Error("the door closed")));
+    vi.spyOn(client, "forkAt").mockRejectedValueOnce(new ForkedButUnsent({ alternative: core.ids.lane } as never, new Error("the endpoint closed")));
     await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /controls$/ }));
@@ -419,11 +419,11 @@ describe("attending an aria", () => {
     const main = "c0ffee01".repeat(4);
     open("#/home/" + main);
     await waitFor(() => expect(document.querySelector(".fw-older")).toBeTruthy());
-    vi.spyOn(client.peek(main), "loadOlder").mockRejectedValue(new Error("door closed"));
+    vi.spyOn(client.peek(main), "loadOlder").mockRejectedValue(new Error("endpoint closed"));
     act(() => document.querySelector<HTMLElement>(".fw-older")!.click());
     const note = await waitFor(() => {
       const el = document.querySelector<HTMLElement>(".fw-note[role=status]");
-      expect(el?.textContent).toBe("Could not load earlier turns: door closed");
+      expect(el?.textContent).toBe("Could not load earlier turns: endpoint closed");
       return el!;
     });
     expect(note.compareDocumentPosition(document.querySelector(".nodi-turns")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -511,7 +511,7 @@ describe("bench hooks", () => {
 });
 
 describe("the control pit", () => {
-  it("shows the status rows from the aria's metrics and bound form above the actions", async () => {
+  it("shows the status rows from the aria's metrics and bound form below the actions", async () => {
     open("#/home/" + "c0ffee01".repeat(4));
     await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
     act(() => {
@@ -528,7 +528,7 @@ describe("the control pit", () => {
     expect(row("tokens")).toMatch(/^in .+ · out .+$/);
     const status = document.querySelector(".fw-pit-status")!;
     const actions = document.querySelector(".zr-pit-list")!;
-    expect(status.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(status.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(document.querySelector('.fw-controls [data-action="new"]')!.textContent).toBe("New");
   });
 });
@@ -663,7 +663,7 @@ describe("the state pit writes", () => {
 
 describe("the landing", () => {
   function land(declared?: string[]) {
-    ({ core, client } = mockDoor(1, 3000, declared));
+    ({ core, client } = mockEndpoint(1, 3000, declared));
     window.location.hash = "";
     const store = createStore();
     store.set(bootAtom, { stores: { home: client }, store: "home", audioUrl: "audio", sttUrl: "stt", mark: "", landing: true });

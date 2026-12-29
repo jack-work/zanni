@@ -1,0 +1,28 @@
+{
+  "about": "The tree page reading one tree form through the figaro endpoint, in real browsers, on a page built from the invented page fixture. ?form=mock runs the shipped client against the bundled mock endpoint (invented tree); ?form=@<id> dials /_figaro/ on the page's own origin, where this server answers no WebSocket, so the page must keep its own copy and say the form is not answering. steps: click a selector, then wait ms. expect: what the page shows; line and cardNames are substrings and members.",
+  "setups": [
+    { "name": "chromium phone", "engine": "chromium", "viewport": { "width": 390, "height": 844 }, "touch": true },
+    { "name": "webkit phone", "engine": "webkit", "viewport": { "width": 390, "height": 844 }, "touch": true },
+    { "name": "chromium desktop", "engine": "chromium", "viewport": { "width": 1280, "height": 800 }, "touch": false }
+  ],
+  "rows": [
+    {
+      "name": "the mock form paints and is read-only",
+      "query": "?form=mock",
+      "steps": [],
+      "expect": { "line": "Live from the mock tree form, version 1.", "readonly": true, "failed": false, "h1": "Quillfeather" }
+    },
+    {
+      "name": "another editor's change repaints the card in place",
+      "query": "?form=mock",
+      "steps": [{ "click": ".tree-form-poke", "wait": 1200 }],
+      "expect": { "line": "Live from the mock tree form, version 3.", "cardNames": ["Hollis Quillfeather the Younger"], "failed": false }
+    },
+    {
+      "name": "an endpoint that does not answer leaves the page's own copy and says so",
+      "query": "?form=@c0ffee0009",
+      "steps": [{ "wait": 9000 }],
+      "expect": { "line": "is not answering yet, so the page's own copy is shown.", "h1": "Quillfeather", "cards": 20 }
+    }
+  ]
+}

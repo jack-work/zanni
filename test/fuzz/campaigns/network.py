@@ -30,15 +30,15 @@ class Network(Campaign):
         if r < 0.48:
             return {"k": "fault", "op": {"op": "page.delay", "method": "figaro.aria", "ms": rng.choice([100, 500, 1500]), "count": rng.randint(1, 8)}}
         if r < 0.54:
-            return {"k": "fault", "op": {"op": "door.drop", "method": "figaro.aria", "count": rng.randint(1, 4)}}
+            return {"k": "fault", "op": {"op": "upstream.drop", "method": "figaro.aria", "count": rng.randint(1, 4)}}
         if r < 0.60:
-            return {"k": "fault", "op": {"op": "door.delay", "ms": rng.choice([200, 800]), "count": rng.randint(1, 6)}}
+            return {"k": "fault", "op": {"op": "upstream.delay", "ms": rng.choice([200, 800]), "count": rng.randint(1, 6)}}
         if r < 0.68:
-            return {"k": "fault", "op": {"op": "door.lapse", "notice": rng.random() < 0.5}}
+            return {"k": "fault", "op": {"op": "upstream.lapse", "notice": rng.random() < 0.5}}
         if r < 0.72:
-            return {"k": "fault", "op": {"op": "door.bearer", "ms": rng.choice([1500, 3000])}}
+            return {"k": "fault", "op": {"op": "upstream.bearer", "ms": rng.choice([1500, 3000])}}
         if r < 0.76:
-            return {"k": "fault", "op": {"op": "door.stall", "ms": rng.choice([500, 2000]), "count": 1}}
+            return {"k": "fault", "op": {"op": "upstream.stall", "ms": rng.choice([500, 2000]), "count": 1}}
         if r < 0.86:
             return {"k": "storm", "n": rng.randint(2, 8), "gap": rng.choice([0, 30, 150, 400]), "code": rng.choice([1011, 1006, 1001])}
         if r < 0.91:
@@ -73,7 +73,7 @@ class Network(Campaign):
         elif k == "wait":
             page.wait_for_timeout(a["ms"])
         elif k == "fault":
-            if a["op"]["op"] == "door.lapse":
+            if a["op"]["op"] == "upstream.lapse":
                 if "lapse-no-notice" not in STRICT and a["op"].get("notice") is False:
                     return
             run.stack.fault(a["op"])
@@ -117,7 +117,7 @@ class Network(Campaign):
 
     def before_quiescent(self, run):
         run.stack.fault({"op": "clear"})
-        run.stack.fault({"op": "door.bearer", "ms": None})
+        run.stack.fault({"op": "upstream.bearer", "ms": None})
         run.ctx.set_offline(False)
         end = time.time() + 45
         while time.time() < end and not self.recovered(run):
@@ -125,7 +125,7 @@ class Network(Campaign):
 
     def extra_quiescent(self, run):
         if run.stack.state()["upgrades"] < 1:
-            raise Failure("never-connected", "the page never reached the door through the edge and the gateway, so nothing else here was tested")
+            raise Failure("never-connected", "the page never reached the endpoint through the edge and the gateway, so nothing else here was tested")
         if run.page.locator(".fw-signedout").count():
             raise Failure("storm-signed-out", "the page says Signed out though the edge holds the session; only the session probe may sign out")
         big = run.state.get("big")
@@ -135,24 +135,24 @@ class Network(Campaign):
                 raise Failure("limit-unnamed", "a %d character prompt went over the gateway limit and the page never says what the limit is" % big)
             sent_big = [x for x in run.stack.state()["sent"] if len(x["text"]) >= big]
             if sent_big:
-                raise Failure("limit-passed", "a prompt over the gateway limit reached the door")
+                raise Failure("limit-passed", "a prompt over the gateway limit reached the endpoint")
         sent = [s["text"] for s in run.stack.state()["sent"]]
         here = run.composer_text() or ""
         for text in run.state["sends"]:
             n = sent.count(text)
             if n > 1:
-                raise Failure("doubled-send", "%s reached the door %d times" % (clip(text), n))
+                raise Failure("doubled-send", "%s reached the endpoint %d times" % (clip(text), n))
             if n == 0 and text != here and text not in run.state["retained"]:
-                raise Failure("lost-send", "%s was sent from the page and never reached the door, and is not in the composer" % clip(text))
+                raise Failure("lost-send", "%s was sent from the page and never reached the endpoint, and is not in the composer" % clip(text))
         truth = run.stack.turns()
         drawn = {t["no"]: t for t in run.dom_turns() if t["no"] is not None}
         for t in [t for t in truth if t["id"] > run.base]:
             d = drawn.get(t["id"])
             if d is None:
-                raise Failure("lost-turn", "turn %d (%s) is on the door and not on the page" % (t["id"], clip(t["inquiry"], 40)))
+                raise Failure("lost-turn", "turn %d (%s) is on the endpoint and not on the page" % (t["id"], clip(t["inquiry"], 40)))
             if d["said"] is not None and norm(d["said"]) != norm(t["inquiry"]):
-                raise Failure("inquiry-text", "turn %d reads %s, the door has %s" % (t["id"], clip(d["said"], 60), clip(t["inquiry"], 60)))
+                raise Failure("inquiry-text", "turn %d reads %s, the endpoint has %s" % (t["id"], clip(d["said"], 60), clip(t["inquiry"], 60)))
             wp = sum(1 for n in t["nodes"] if n["type"] == "prose")
             wt = sum(1 for n in t["nodes"] if n["type"] == "thinking")
             if t["sealed"] and (d["prose"] != wp or d["thinking"] != wt):
-                raise Failure("turn-nodes", "turn %d draws %d prose and %d thinking, the door has %d and %d" % (t["id"], d["prose"], d["thinking"], wp, wt))
+                raise Failure("turn-nodes", "turn %d draws %d prose and %d thinking, the endpoint has %d and %d" % (t["id"], d["prose"], d["thinking"], wp, wt))

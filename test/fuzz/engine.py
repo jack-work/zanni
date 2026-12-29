@@ -10,6 +10,9 @@ from playwright.sync_api import sync_playwright
 
 from stack import MAIN, Stack
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from figchat_kit import reusing  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGRESS = os.path.join(HERE, "regress")
 
@@ -32,7 +35,7 @@ class Browsers:
     def __call__(self, engine="chromium"):
         if engine not in self.open:
             kind = getattr(self.playwright, engine)
-            self.open[engine] = kind.launch(args=self.args) if engine == "chromium" else kind.launch()
+            self.open[engine] = kind.launch(args=self.args) if engine == "chromium" else reusing(kind.launch())
         return self.open[engine]
 
     def context_options(self, profile, engine=None):
@@ -78,7 +81,7 @@ class Run:
     def __init__(self, browser, bundle, campaign, profile, gateway=None, engine=None):
         self.campaign = campaign
         self.profile = profile
-        self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, speech=campaign.needs_speech, door_flags=campaign.door_flags, store=campaign.store)
+        self.stack = Stack(bundle, step=campaign.step, gateway=gateway if campaign.needs_gateway else None, speech=campaign.needs_speech, endpoint_flags=campaign.endpoint_flags, store=campaign.store)
         self.engine, opts = browser.context_options(profile, engine)
         if opts.get("is_mobile"):
             opts["reduced_motion"] = "no-preference"
@@ -201,7 +204,7 @@ class Run:
                 if all(t["sealed"] for t in self.stack.turns(self.aria())):
                     return
             self.page.wait_for_timeout(100)
-        raise Failure("settle", "the door still had an open turn after %ds" % timeout)
+        raise Failure("settle", "the endpoint still had an open turn after %ds" % timeout)
 
 
 CONTROL = [(0x0, 0x8), (0xb, 0x1f), (0x7f, 0x9f), (0xad, 0xad), (0x61c, 0x61c), (0x180e, 0x180e), (0x200b, 0x200f), (0x2028, 0x202e), (0x2060, 0x206f), (0xfeff, 0xfeff), (0xfff9, 0xfffb)]
@@ -259,7 +262,7 @@ def check_always(run):
     truth = {t["id"]: t for t in run.stack.turns(run.aria())}
     ghost = [n for n in nos if n not in truth]
     if ghost:
-        raise Failure("phantom-turn", "turns the door never had: %s" % ghost)
+        raise Failure("phantom-turn", "turns the endpoint never had: %s" % ghost)
 
 
 def check_quiescent(run):
@@ -282,17 +285,17 @@ def check_quiescent(run):
     have = sorted([norm(PDF_BLOCK.sub("", t["inquiry"] or "")) for t in mine] + [norm(n["markdown"]) for t in mine for n in t["nodes"] if n["type"] == "steering"])
     want = sorted(norm(x["text"]) for x in sent)
     if not run.navigated() and have != want:
-        raise Failure("door-order", "the door holds %d prompts as turns or steering, the page sent %d" % (len(have), len(want)))
+        raise Failure("endpoint-order", "the endpoint holds %d prompts as turns or steering, the page sent %d" % (len(have), len(want)))
     for t in [] if run.navigated() else mine:
         d = drawn.get(t["id"])
         if d is None:
-            raise Failure("lost-turn", "turn %d (%s) is on the door and not on the page" % (t["id"], clip(t["inquiry"], 40)))
+            raise Failure("lost-turn", "turn %d (%s) is on the endpoint and not on the page" % (t["id"], clip(t["inquiry"], 40)))
         if d["said"] is not None and norm(d["said"]) != norm(shown(t["inquiry"])):
-            raise Failure("inquiry-text", "turn %d reads %s, the door has %s" % (t["id"], clip(d["said"], 60), clip(t["inquiry"], 60)))
+            raise Failure("inquiry-text", "turn %d reads %s, the endpoint has %s" % (t["id"], clip(d["said"], 60), clip(t["inquiry"], 60)))
         want_prose = sum(1 for n in t["nodes"] if n["type"] == "prose")
         want_think = sum(1 for n in t["nodes"] if n["type"] == "thinking")
         if d["prose"] != want_prose or d["thinking"] != want_think:
-            raise Failure("turn-nodes", "turn %d draws %d prose and %d thinking, the door has %d and %d" % (t["id"], d["prose"], d["thinking"], want_prose, want_think))
+            raise Failure("turn-nodes", "turn %d draws %d prose and %d thinking, the endpoint has %d and %d" % (t["id"], d["prose"], d["thinking"], want_prose, want_think))
     if run.campaign.extra_quiescent:
         run.campaign.extra_quiescent(run)
 
@@ -336,7 +339,7 @@ class Campaign:
     engines = ("chromium", "webkit")
     needs_gateway = False
     needs_speech = False
-    door_flags = ()
+    endpoint_flags = ()
     store = None
     init_script = None
     extra_quiescent = None

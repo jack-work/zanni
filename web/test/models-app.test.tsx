@@ -114,7 +114,7 @@ describe("the models view", () => {
     await waitFor(() => expect(modelRows()).toHaveLength(2));
   });
 
-  it("says so when the door will not show the catalog", async () => {
+  it("says so when the endpoint will not show the catalog", async () => {
     await attend({ denied: { "@models": "figaro: @models denied to this principal" } });
     await run("models");
     await waitFor(() => expect(pit().textContent).toMatch(/No model catalog: /));

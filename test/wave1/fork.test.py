@@ -6,7 +6,7 @@ followed to the end (live), names it in the status bar as `<handle> · <mantra>`
 with the web's own fork marks (11-21: plainly on a fork), and draws `⑂ <parent handle>` only on the head of the
 fork's first own turn. A fork at :N keeps turns 1..N-1.
 """
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
 
 from playwright.sync_api import sync_playwright
 
@@ -51,8 +51,8 @@ def open_pit(pg):
     pg.wait_for_selector(".zr-pit[data-snap='half']")
 
 
-def attend(pg, door, aria):
-    pg.goto(door.url + "#/gluck/" + aria)
+def attend(pg, endpoint, aria):
+    pg.goto(endpoint.url + "#/gluck/" + aria)
     until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
     pg.wait_for_selector(".nodi-turn")
     pg.wait_for_timeout(400)
@@ -82,7 +82,7 @@ def common(rep, at, f, parent, parent_label, turns, mark_turn, width):
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 fork tracking")
-    door = Door(bundle, 15)
+    endpoint = Endpoint(bundle, 15)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -91,7 +91,7 @@ def main():
                 pg = ctx.new_page()
 
                 def tail():
-                    attend(pg, door, MAIN)
+                    attend(pg, endpoint, MAIN)
                     open_pit(pg)
                     pg.locator("[data-action='tail-fork']").click()
                     wait_forked(pg, MAIN)
@@ -102,7 +102,7 @@ def main():
                 rep.run("%dpx: tail fork (:fork)" % width, tail)
 
                 def at_n():
-                    attend(pg, door, MAIN)
+                    attend(pg, endpoint, MAIN)
                     open_pit(pg)
                     pg.locator("[data-action='fork-at']").click()
                     pg.locator(".fw-forkat-form input").fill("5")
@@ -115,7 +115,7 @@ def main():
                 rep.run("%dpx: fork at N (:fork :5)" % width, at_n)
 
                 def at_n_prompt():
-                    attend(pg, door, MAIN)
+                    attend(pg, endpoint, MAIN)
                     open_pit(pg)
                     pg.locator("[data-action='fork-at']").click()
                     pg.locator(".fw-forkat-form input").fill("5")
@@ -127,13 +127,13 @@ def main():
                     f = pg.evaluate(FACTS_JS, MAIN)
                     rep.note("at 5 + prompt %d: %s" % (width, {k: f[k] for k in ("hash", "turns", "atEnd", "marks")}))
                     common(rep, "fork at :5 with a prompt %d" % width, f, MAIN, "zanni", [1, 2, 3, 4, 5], 5, width)
-                    sent = door.state()["sent"]
+                    sent = endpoint.state()["sent"]
                     rep.check(any(s["text"] == "what if we waited" and s["id"] == f["aria"] for s in sent), "the prompt went to the alternative: %s" % sent)
 
                 rep.run("%dpx: fork at N with a prompt (:fork :5 -- text)" % width, at_n_prompt)
 
                 def other():
-                    attend(pg, door, MAIN)
+                    attend(pg, endpoint, MAIN)
                     pg.locator(".zr-command").click(timeout=3000)
                     pg.locator(".zr-input").fill("fork " + LANE)
                     pg.keyboard.press("Enter")
@@ -146,7 +146,7 @@ def main():
                 ctx.close()
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

@@ -178,7 +178,7 @@
     },
     {
       "name": "a gateway that does not pass the method refuses once, in its own words, with no retry",
-      "door": {
+      "endpoint": {
         "gateway": "bridge: figaro.models.pick is not allowed"
       },
       "tap": "acme:quill-fast",
@@ -199,7 +199,7 @@
     },
     {
       "name": "a daemon refusal for a user who is not the owner is shown in the daemon's words",
-      "door": {
+      "endpoint": {
         "as": {
           "via": "edge-web",
           "principal": "user:guest",
@@ -227,7 +227,7 @@
     },
     {
       "name": "a user who is not the owner picks a provider the aria's box lists",
-      "door": {
+      "endpoint": {
         "as": {
           "via": "edge-web",
           "principal": "user:guest",
@@ -257,8 +257,70 @@
       }
     },
     {
+      "name": "option A: a web login named in the daemon's owner principals picks any listed provider, even one outside the aria's box",
+      "endpoint": {
+        "as": {
+          "via": "edge-web",
+          "principal": "user:boss@auth.example",
+          "box": "family",
+          "providers": [
+            "zeta"
+          ]
+        },
+        "owners": [
+          "user:boss@auth.example"
+        ]
+      },
+      "tap": "acme:quill-fast",
+      "action": "confirm",
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
+        "said": "Written: this figaro now uses acme quill-fast.",
+        "worn": "acme:quill-fast"
+      }
+    },
+    {
+      "name": "option A: owner principals name only that login, so another web user is still held to the box",
+      "endpoint": {
+        "as": {
+          "via": "edge-web",
+          "principal": "user:guest",
+          "box": "family",
+          "providers": [
+            "zeta"
+          ]
+        },
+        "owners": [
+          "user:boss@auth.example"
+        ]
+      },
+      "tap": "acme:quill-fast",
+      "action": "confirm",
+      "expect": {
+        "offered": true,
+        "question": "Use acme quill-fast for this figaro?",
+        "calls": [
+          {
+            "figaro_id": "c0ffee01c0ffee01c0ffee01c0ffee01",
+            "provider": "acme",
+            "model": "quill-fast"
+          }
+        ],
+        "said": "Refused: models pick: edge-web acts for user:guest, who is not the owner, so it may pick only a provider the aria's box lists, and c0ffee01c0ffee01c0ffee01c0ffee01 is in box family, whose providers (sandbox.boxes.family.providers) do not list it",
+        "worn": "acme:quill-1"
+      }
+    },
+    {
       "name": "while a pick is unanswered the bar says Asking, Use and Cancel are disabled, and more taps send nothing",
-      "door": {
+      "endpoint": {
         "hold": true
       },
       "tap": "acme:quill-fast",
@@ -280,7 +342,7 @@
     },
     {
       "name": "a pick that gets no answer in time is not called refused: a re-read says the figaro still wears its old model",
-      "door": {
+      "endpoint": {
         "hold": true,
         "callTimeoutMs": 80
       },
@@ -302,7 +364,7 @@
     },
     {
       "name": "a pick whose connection drops before the answer is not called refused: a re-read after reconnecting shows it was written",
-      "door": {
+      "endpoint": {
         "drop": true
       },
       "tap": "acme:quill-fast",
@@ -395,7 +457,7 @@
       "topic": "a plain form"
     }
   },
-  "door": [
+  "endpoint": [
     {
       "name": "the owner picks a listed pair",
       "params": {

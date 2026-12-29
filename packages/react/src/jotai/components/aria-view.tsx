@@ -11,15 +11,14 @@ import { routeFor } from "../lib/route";
 import { rosterAtom } from "../state/roster";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { speakingAtom } from "../state/audio";
-import { micCancelAtom } from "../state/mic";
 import { useVoice } from "./use-voice";
 import { linkAtom } from "../state/aria";
 import type { Attended } from "../state/route";
 import { Composer } from "./composer";
 import { CommandHelp } from "./command-help";
 import { Pit } from "./pit";
-import { InlineActions } from "./inline-actions";
 import { TurnActions } from "./turn-actions";
+import { MessageTap } from "./message-tap";
 
 const DEEP_LIMIT = 60;
 const FLASH_MS = 1800;
@@ -62,9 +61,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   const link = useAtomValue(linkAtom);
   const fork = useSetAtom(forkAtom);
   const speaking = useAtomValue(speakingAtom);
-  const cancelMic = useSetAtom(micCancelAtom);
   useVoice(attended);
-  useEffect(() => () => cancelMic(), [cancelMic]);
   const speakingHere = speaking && speaking.aria === aria ? speaking : null;
   const forking = useAtomValue(composerAtom(keyOf(attended.store, aria))).forking;
   const row = roster.rows.find((r) => r.id === aria);
@@ -162,12 +159,22 @@ export function AriaView({ attended }: { attended: Attended }) {
   const tree = useAtomValue(treeStateAtom);
   const transcript = useMemo(
     () => ({
-      actions: (turn: number, playable: boolean, inquiry: boolean) => <TurnActions turn={turn} playable={playable} inquiry={inquiry} />,
-      below: (kind: "input" | "prose", turn: number) => <InlineActions kind={kind} turn={turn} />,
+      actions: (turn: number) => <TurnActions turn={turn} />,
       nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
+      focusMessages: true,
     }),
     [tree],
   );
+  const turnsNow = useRef(turns);
+  turnsNow.current = turns;
+  const sourceOf = useCallback((turn: number, el: HTMLElement): string | null => {
+    const t = turnsNow.current.find((m) => m.turn === turn);
+    if (!t) return null;
+    if (el.matches(".nodi-said")) return t.input?.parts[Number(el.dataset.part)]?.text ?? null;
+    const node = Number(el.dataset.node);
+    const item = t.items.find((i) => i.kind === "prose" && i.node === node);
+    return item && item.kind === "prose" ? item.text : null;
+  }, []);
   const gone = link === "gone" || link === "refused";
   const pitClosed = useAtomValue(pitSnapAtom) === "closed";
   const fork_of = useAtomValue(forkOfAtom);
@@ -216,6 +223,7 @@ export function AriaView({ attended }: { attended: Attended }) {
               ])}
             </ol>
           </TranscriptContext>
+          <MessageTap listRef={turnsRef} hostRef={paneRef} sourceOf={sourceOf} />
           {note && <p className="fw-note">{note}</p>}
           {seekNote && (
             <p className="fw-note" role="status">

@@ -1188,10 +1188,10 @@
     248
    ]
   },
-  "door_in_bytes_per_turn": 23895,
-  "door_in_frames_per_turn": 56.7,
-  "door_out_bytes_per_turn": 0,
-  "door_out_frames_per_turn": 0.0,
+  "endpoint_in_bytes_per_turn": 23895,
+  "endpoint_in_frames_per_turn": 56.7,
+  "endpoint_out_bytes_per_turn": 0,
+  "endpoint_out_frames_per_turn": 0.0,
   "reply": "stream the run build please (thinking, prose, bash tool, prose)",
   "reply_bytes": 829,
   "turns": 200

@@ -8,13 +8,13 @@ from urllib.parse import urljoin, urlparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import HANG_MS, MAIN, STORE, Door, until
+from figchat_kit import HANG_MS, MAIN, STORE, Endpoint, reusing, until
 
 bundle = os.path.abspath(sys.argv[1])
 
-doors = []
+endpoints = []
 import atexit
-atexit.register(lambda: [d.stop() for d in doors])
+atexit.register(lambda: [d.stop() for d in endpoints])
 
 HEAD = """() => {
   const link = (sel) => { const n = document.querySelector(sel); return n ? { href: n.href, rel: n.getAttribute('rel'), sizes: n.getAttribute('sizes'), crossorigin: n.getAttribute('crossorigin') } : null; };
@@ -209,13 +209,15 @@ def old_install(ctx, pg):
     pg.wait_for_timeout(300)
     fresh = pg.evaluate("document.querySelector('.fw-status').getBoundingClientRect().height")
     assert fresh <= 30, "an app that starts below the status bar keeps a 28 px bar, no band: %s" % fresh
-    inset, band = 59, 44
+    inset = 59
+    band, lift = 44 / 2, inset / 2
     cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": inset, "bottom": 34, "left": 0, "right": 0}})
     pg.wait_for_timeout(300)
     got = pg.evaluate("""() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { t: b.top, b: b.bottom }; };
-      return { bar: r('.fw-status'), glyph: r('.fw-status-glyph'), body: r('.fw-body') }; }""")
+      return { bar: r('.fw-status'), glyph: r('.fw-status-glyph'), body: r('.fw-body'), input: r('.zr-input'), view: innerHeight }; }""")
     assert got["bar"]["t"] == 0, "the bar still starts at the top edge, under the clock: %s" % got
-    assert got["glyph"]["t"] >= inset + band, "an app drawn under the status bar (black-translucent, or an iOS that ignores the missing style) keeps its row below the blur band, which reaches about 105 px down: %s" % got
+    assert inset + band <= got["glyph"]["t"] <= inset + band + 8, "an app drawn under the status bar (black-translucent, or an iOS that ignores the missing style) starts its row half the 44 px frost band below the clock (chrome-half): %s" % got
+    assert abs(got["view"] - got["input"]["b"] - (34 - 14 + lift)) <= 1, "the input sits half the launch gap (one status bar) above where the home indicator's padding alone would put it (chrome-half): %s" % got
     assert abs(got["body"]["t"] - got["bar"]["b"]) <= 1, "the transcript starts where the bar ends: %s" % got
     rest = pg.evaluate("""() => { const b = (s) => document.querySelector(s).getBoundingClientRect().bottom;
       return { full: getComputedStyle(document.documentElement).getPropertyValue('--zr-full'), body: b('body'), shell: b('.zr-shell'), view: innerHeight }; }""")
@@ -278,8 +280,8 @@ def diag_text(pg):
 
 
 def diagnostics(engine, ctx, pg):
-    d = Door(bundle, 12, store=STORE)
-    doors.append(d)
+    d = Endpoint(bundle, 12, store=STORE)
+    endpoints.append(d)
     route = "#/" + STORE + "/" + MAIN
     violations = []
     pg.on("console", lambda m: violations.append(m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
@@ -328,12 +330,12 @@ def diagnostics(engine, ctx, pg):
 
 
 with sync_playwright() as p:
-    webkit = p.webkit.launch()
+    webkit = reusing(p.webkit.launch())
     phone = dict(p.devices["iPhone 15"])
     phone["viewport"] = {"width": 390, "height": 844}
     phone["screen"] = {"width": 390, "height": 844}
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     ctx = webkit.new_context(**phone)
     ctx.set_default_timeout(HANG_MS)
     pg = ctx.new_page()
@@ -346,8 +348,8 @@ with sync_playwright() as p:
     webkit.close()
 
     chromium = p.chromium.launch()
-    d = Door(bundle, 12)
-    doors.append(d)
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
     ctx = chromium.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
     ctx.set_default_timeout(HANG_MS)
     pg = ctx.new_page()

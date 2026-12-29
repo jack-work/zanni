@@ -19,8 +19,10 @@
       "figaro-forms": ["./node_modules/figaro-forms/dist/index.d.ts"],
       "figaro-forms/catalog": ["./node_modules/figaro-forms/dist/catalog.d.ts"],
       "figaro-forms/glyphs": ["./node_modules/figaro-forms/dist/glyphs.gen.d.ts"],
+      "figaro-forms/auth": ["./node_modules/figaro-forms/dist/auth/index.d.ts"],
       "figaro-forms/aria": ["./node_modules/figaro-forms/dist/aria/index.d.ts"],
       "figaro-forms/aria/jotai": ["./node_modules/figaro-forms/dist/aria/jotai.d.ts"],
+      "zanni-react/speech": ["../packages/react/src/speech.ts"],
       "zanni-react/jotai": ["../packages/react/src/jotai.ts"],
       "zanni-react/jotai/*": ["../packages/react/src/jotai/*"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]

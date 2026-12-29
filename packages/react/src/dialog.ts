@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+export const SKIP = ":not([data-skip-autofocus])";
+
 export const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 export interface DialogOptions {
@@ -36,7 +38,7 @@ export function useDialog(root: RefObject<HTMLElement | null>, onClose: () => vo
     if (!active) return;
     const before = document.activeElement as HTMLElement | null;
     const el = root.current;
-    const target = focusRoot ? el : el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>(FOCUSABLE.split(", ").map((f) => bodySelector + " " + f).join(", ")) ?? el?.querySelector<HTMLElement>(FOCUSABLE);
+    const target = focusRoot ? el : el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>(FOCUSABLE.split(", ").map((f) => bodySelector + " " + f + SKIP).join(", ")) ?? el?.querySelector<HTMLElement>(FOCUSABLE);
     if (autofocus.current?.() ?? true) target?.focus({ preventScroll: true });
     const self = { el };
     open.push(self);

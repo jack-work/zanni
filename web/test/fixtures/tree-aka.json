@@ -1,0 +1,1949 @@
+{
+ "about": "Other spellings of a person's name ('Also known as' on the tree card): for an invented family, what the card shows (each spelling and its source, in order) under the page's living-detail setting, the markup a spelling becomes, which inputs the generator refuses, and how a runtime tree's privacy sets living detail. Spellings show for a person shown dead by the public projection's own rule (stated living never; a death with a date or place; else an exact birth year over 110 years back) and, with living detail kept, for everyone. Synthetic names only.",
+ "cards": [
+  {
+   "name": "a deceased person's spellings show with living detail dropped, in order, each with its source",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Séamus Ó Cleitín, Sr",
+        "source": "parish register, 1901"
+       },
+       {
+        "name": "James Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de01",
+   "shown": [
+    [
+     "Séamus Ó Cleitín, Sr",
+     "parish register, 1901"
+    ],
+    [
+     "James Quillfin",
+     "census, 1911"
+    ]
+   ]
+  },
+  {
+   "name": "the same spellings show with living detail kept",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "James Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "livingDetail": true,
+   "person": "c0de01",
+   "shown": [
+    [
+     "James Quillfin",
+     "census, 1911"
+    ]
+   ]
+  },
+  {
+   "name": "a living person's spellings stay off when living detail is dropped (the names-relations page)",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de03",
+      "name": "Pádraig Ó Cleitín",
+      "given": "Pádraig",
+      "born": {
+       "date": "1990",
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Patrick Quillfin",
+        "source": "school roll"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de03"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de03",
+   "shown": []
+  },
+  {
+   "name": "a living person's spellings show when living detail is kept",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de03",
+      "name": "Pádraig Ó Cleitín",
+      "given": "Pádraig",
+      "born": {
+       "date": "1990",
+       "place": null
+      },
+      "died": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Patrick Quillfin",
+        "source": "school roll"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de03"
+      ]
+     }
+    ]
+   },
+   "livingDetail": true,
+   "person": "c0de03",
+   "shown": [
+    [
+     "Patrick Quillfin",
+     "school roll"
+    ]
+   ]
+  },
+  {
+   "name": "decomposed accents (NFD) are shown composed (NFC), so a fada is one character",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Séamus Ó Cleitín Óg",
+        "source": "his own signature, Ó Cleitín"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de01",
+   "shown": [
+    [
+     "Séamus Ó Cleitín Óg",
+     "his own signature, Ó Cleitín"
+    ]
+   ]
+  },
+  {
+   "name": "a spelling equal to the person's own name, or repeating an earlier one, is shown once at most",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Séamus Ó Cleitín",
+        "source": "census, 1901"
+       },
+       {
+        "name": "James Quillfin",
+        "source": "census, 1911"
+       },
+       {
+        "name": " James Quillfin ",
+        "source": "a letter"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de01",
+   "shown": [
+    [
+     "James Quillfin",
+     "census, 1911"
+    ]
+   ]
+  },
+  {
+   "name": "a spelling and its source are text, never markup",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Ó <b>Cleitín</b> & \"Co\"",
+        "source": "a ledger: 'Quillfin & Sons' <1902>"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de01",
+   "shown": [
+    [
+     "Ó <b>Cleitín</b> & \"Co\"",
+     "a ledger: 'Quillfin & Sons' <1902>"
+    ]
+   ],
+   "markup": "<span class=\"card-aka-name\">Ó &lt;b&gt;Cleitín&lt;/b&gt; &amp; &quot;Co&quot;</span> <span class=\"card-aka-source\">a ledger: &#39;Quillfin &amp; Sons&#39; &lt;1902&gt;</span>"
+  },
+  {
+   "name": "no aka key and an empty list give the same card as before, with no 'Also known as'",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": []
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "same": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de01",
+   "shown": []
+  },
+  {
+   "name": "80 accented characters fit",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ",
+        "source": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de01",
+   "shown": [
+    [
+     "ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ",
+     "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+    ]
+   ]
+  },
+  {
+   "name": "spellings follow the public rule for who is shown dead, not the page's own guess: parents with no dates of a child born 1890 stay possibly living, so theirs are off",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": "1890",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de11",
+   "shown": []
+  },
+  {
+   "name": "a birth year exactly given and over 110 years back shows a person dead, so the child born 1890 shows theirs",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": "1890",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de13",
+   "shown": [
+    [
+     "Owen Quillfin",
+     "census, 1911"
+    ]
+   ]
+  },
+  {
+   "name": "a full birth date over 110 years back counts as exact",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": "3 March 1890",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de13",
+   "shown": [
+    [
+     "Owen Quillfin",
+     "census, 1911"
+    ]
+   ]
+  },
+  {
+   "name": "'living: false' alone is not a death marker, so the spellings stay off",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "living": false,
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de11",
+   "shown": []
+  },
+  {
+   "name": "a qualified birth year is not exact, so the spellings stay off",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": "abt. 1880",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de11",
+   "shown": []
+  },
+  {
+   "name": "a ranged birth year is not exact, so the spellings stay off",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": "1880-1890",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de11",
+   "shown": []
+  },
+  {
+   "name": "a death marked only with '?' is an empty marker, so the spellings stay off",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "?",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de11",
+   "shown": []
+  },
+  {
+   "name": "a death with a date shows the spellings",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1931",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": false,
+   "person": "c0de11",
+   "shown": [
+    [
+     "Fiachra Quillfin",
+     "census, 1901"
+    ]
+   ]
+  },
+  {
+   "name": "with living detail kept, the possibly living show theirs too",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de11",
+      "name": "Fiachra Ó Cleitín",
+      "given": "Fiachra",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Fiachra Quillfin",
+        "source": "census, 1901"
+       }
+      ]
+     },
+     {
+      "id": "c0de12",
+      "name": "Nóra Ní Fhaoilbhéir",
+      "given": "Nóra",
+      "born": {
+       "date": null,
+       "place": null
+      }
+     },
+     {
+      "id": "c0de13",
+      "name": "Eoin Ó Cleitín",
+      "given": "Eoin",
+      "born": {
+       "date": "1890",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "Owen Quillfin",
+        "source": "census, 1911"
+       }
+      ]
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu2",
+      "partners": [
+       "c0de11",
+       "c0de12"
+      ],
+      "children": [
+       "c0de13"
+      ]
+     }
+    ]
+   },
+   "livingDetail": true,
+   "person": "c0de11",
+   "shown": [
+    [
+     "Fiachra Quillfin",
+     "census, 1901"
+    ]
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "name": "spellings that are not a list",
+   "error": "are not a list",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": {
+       "name": "James Quillfin",
+       "source": "census"
+      }
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "more than 20 spellings",
+   "error": "more than 20",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "James Quillfin 0",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 1",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 2",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 3",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 4",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 5",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 6",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 7",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 8",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 9",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 10",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 11",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 12",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 13",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 14",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 15",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 16",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 17",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 18",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 19",
+        "source": "census"
+       },
+       {
+        "name": "James Quillfin 20",
+        "source": "census"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a spelling without its source",
+   "error": "not a name and its source",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "James Quillfin"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a spelling with a field beyond name and source",
+   "error": "not a name and its source",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "James Quillfin",
+        "source": "census",
+        "lang": "ga"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "an empty spelling",
+   "error": "1 to 80",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "  ",
+        "source": "census"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a spelling longer than 80 characters (counted as characters, not bytes)",
+   "error": "1 to 80",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ",
+        "source": "census"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a source longer than 120 characters",
+   "error": "1 to 120",
+   "doc": {
+    "version": 1,
+    "people": [
+     {
+      "id": "c0de01",
+      "name": "Séamus Ó Cleitín",
+      "given": "Séamus",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1950",
+       "place": null
+      },
+      "aka": [
+       {
+        "name": "James Quillfin",
+        "source": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+       }
+      ]
+     },
+     {
+      "id": "c0de02",
+      "name": "Áine Ní Fhaoilbhéir",
+      "given": "Áine",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "1961",
+       "place": null
+      }
+     },
+     {
+      "id": "c0de04",
+      "name": "Brídín Ó Cleitín",
+      "given": "Brídín",
+      "born": {
+       "date": null,
+       "place": null
+      },
+      "died": {
+       "date": "2000",
+       "place": null
+      }
+     }
+    ],
+    "unions": [
+     {
+      "id": "c0deu1",
+      "partners": [
+       "c0de01",
+       "c0de02"
+      ],
+      "children": [
+       "c0de04"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "privacy": [
+  {
+   "name": "a living-detail tree is painted with living detail, so a living person's spellings show",
+   "privacy": "living-detail",
+   "livingDetail": true
+  },
+  {
+   "name": "a names-relations tree is painted without it, so they stay off",
+   "privacy": "names-relations",
+   "livingDetail": false
+  }
+ ],
+ "switch": {
+  "doc": {
+   "version": 1,
+   "people": [
+    {
+     "id": "c0de21",
+     "name": "Ciarán Ó Cleitín",
+     "given": "Ciarán",
+     "born": {
+      "date": "1840",
+      "place": null
+     },
+     "died": {
+      "date": "1911",
+      "place": null
+     },
+     "aka": [
+      {
+       "name": "Kieran Quillfin",
+       "source": "census, 1901"
+      }
+     ]
+    },
+    {
+     "id": "c0de22",
+     "name": "Máire Ní Fhaoilbhéir",
+     "given": "Máire",
+     "born": null,
+     "died": null
+    },
+    {
+     "id": "c0de23",
+     "name": "Róisín Ó Cleitín",
+     "given": "Róisín",
+     "born": null,
+     "died": null,
+     "aka": [
+      {
+       "name": "Rosheen Quillfin",
+       "source": "school roll"
+      }
+     ]
+    }
+   ],
+   "unions": [
+    {
+     "id": "c0deu3",
+     "partners": [
+      "c0de21",
+      "c0de22"
+     ],
+     "children": [
+      "c0de23"
+     ]
+    }
+   ]
+  },
+  "rows": [
+   {
+    "name": "through the tree menu, a names-relations tree keeps a possibly living person's spellings off",
+    "privacy": "names-relations",
+    "person": "Róisín Ó Cleitín",
+    "shown": []
+   },
+   {
+    "name": "through the tree menu, a names-relations tree still shows a dead person's",
+    "privacy": "names-relations",
+    "person": "Ciarán Ó Cleitín",
+    "shown": [
+     [
+      "Kieran Quillfin",
+      "census, 1901"
+     ]
+    ]
+   },
+   {
+    "name": "through the tree menu, a living-detail tree shows everyone's",
+    "privacy": "living-detail",
+    "person": "Róisín Ó Cleitín",
+    "shown": [
+     [
+      "Rosheen Quillfin",
+      "school roll"
+     ]
+    ]
+   }
+  ]
+ }
+}

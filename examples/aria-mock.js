@@ -355,20 +355,36 @@
       return s;
     }
 
+    function endlessProse(a, t, idx) {
+      var ps = pieces(LONG_REPLY), i = 0, at = 0;
+      var item = {
+        fn: function () {
+          var piece = ps[i % ps.length] + ps[(i + 1) % ps.length];
+          i += 2;
+          emit(a, t, [at === 0 ? { id: idx, set: { type: 'prose', role: 'output', markdown: piece } } : { id: idx, patch: { markdown: { at: at, del: 0, ins: piece } } }]);
+          at += ENC.encode(piece).length;
+          a.run.script.unshift(item);
+        },
+        wait: step
+      };
+      return item;
+    }
+
     function plan(a, t, text, attached) {
       if (stream && !/\[error\]/.test(text)) return benchPlan(a, t);
       var s = [], tool = /\[tool\]|run|test|check|build/i.test(text) && !/\[plain\]/.test(text);
-      var think = !/\[plain\]/.test(text), n = 0, idx, md = /\[md\]/.test(text), long = /\[long\]/.test(text);
+      var think = !/\[plain\]/.test(text), n = 0, idx, md = /\[md\]/.test(text), long = /\[long\]/.test(text), endless = /\[endless\]/.test(text);
       var forced = core.nextReply, forcedChunks = core.nextReplyChunks;
       core.nextReply = null;
-      if (md || long || forced != null) tool = false;
-      if (long || forced != null || /\[quiet\]/.test(text)) think = false;
+      if (md || long || endless || forced != null) tool = false;
+      if (long || endless || forced != null || /\[quiet\]/.test(text)) think = false;
       var call = 'call_live' + t.id;
       var gap = function (fn, ms) { s.push({ fn: fn, wait: ms == null ? step : ms }); };
       var seq = function (list) { list.forEach(function (f) { gap(f); }); };
       if (/\[error\]/.test(text)) { gap(function () { a.run.failure = 'error: gateway: HTTP 400: the fake model refused on purpose'; }); return s; }
       if (think) { idx = n++; seq(streamText(a, t, idx, 'thinking', THOUGHTS[t.id % THOUGHTS.length] + ' Then I will answer plainly and name the file.')); }
       idx = n++;
+      if (endless) { s.push(endlessProse(a, t, idx)); return s; }
       var said = attached.length ? 'I read ' + attached.map(function (h) { return h.name + (h.kind === 'pdf' ? ' (pdf, ' + h.pages + ' pages)' : ' (image)'); }).join(' and ') + '.' : '';
       seq(streamText(a, t, idx, 'prose', said || (forced != null ? forced : long ? LONG_REPLY : md ? MD_REPLY : tool ? 'Let me look.' : OPENERS[t.id % OPENERS.length] + BODIES[t.id % BODIES.length]), forced != null && forcedChunks ? forcedChunks : 2));
       if (tool) {
@@ -443,13 +459,25 @@
     }
 
     function listRows(req) {
-      var limit = Math.max(1, req.limit || 8), start = req.before ? Number(req.before) : 0;
-      var slice = core.order.slice(start, start + limit).map(function (id) {
+      var limit = Math.max(1, req.limit || (typeof req.query === 'string' ? 20 : 8)), start = req.before ? Number(req.before) : 0;
+      var ids = core.order, refused = 0;
+      if (typeof req.query === 'string') {
+        var bare = function (v) { return typeof v === 'string' ? v.toLowerCase().replace(/^@/, '') : ''; };
+        var terms = req.query.trim().toLowerCase().split(/\s+/).map(bare).filter(function (t, i, all) { return t && all.indexOf(t) === i; });
+        ids = core.order.filter(function (id) {
+          var r = core.arias[id].row;
+          var words = [r.handle, r.mantra, r.name].concat(r.roles || []).map(bare).join('\n');
+          return !core.denied[id] && terms.every(function (t) { return bare(id).indexOf(t) === 0 || bare(r.short).indexOf(t) === 0 || words.indexOf(t) >= 0; });
+        });
+        refused = Object.keys(core.denied).length;
+      }
+      var slice = ids.slice(start, start + limit).map(function (id) {
         var a = core.arias[id];
         return Object.assign({}, a.row, { message_count: a.turns.length, state: a.run ? 'active' : a.dormant ? 'dormant' : 'idle' });
       });
       var out = { figaros: slice };
-      if (start + limit < core.order.length) out.next_before = String(start + limit);
+      if (refused) out.refused = refused;
+      if (start + limit < ids.length) out.next_before = String(start + limit);
       return out;
     }
 
@@ -477,8 +505,10 @@
     }
 
     var methods = {
-      'angelus.hello': function (c, id) {
-        reply(c, id, { version: 1, capabilities: ['qua.images', 'unfollow', 'follow.channels'], node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'boss@edge.test' } });
+      'angelus.hello': function (c, id, p) {
+        if (p.version !== 1 && p.version !== 2) { fail(c, id, -32000, 'figaro: protocol version ' + p.version + ' is not spoken here (1 and 2 are)'); return; }
+        c.hello = p.version;
+        reply(c, id, { version: p.version, capabilities: ['qua.images', 'unfollow', 'follow.channels'], node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'boss@edge.test' } });
       },
       'figaro.form': function (c, id, p) {
         if (p.intrinsic === 'queue' && core.arias[p.figaro_id]) {
@@ -517,7 +547,8 @@
         var a = core.arias[p.figaro_id];
         if (!a) { fail(c, id, -32000, 'models pick: ' + p.figaro_id + ' is not an aria, and a model is picked only for an aria'); return; }
         var as = pick.as;
-        if (as && !(as.box && (as.providers || []).indexOf(p.provider) >= 0)) {
+        var owner = as && (pick.owners || []).indexOf(as.principal) >= 0;
+        if (as && !owner && !(as.box && (as.providers || []).indexOf(p.provider) >= 0)) {
           var where = as.box ? 'is in box ' + as.box + ', whose providers (sandbox.boxes.' + as.box + '.providers) do not list it' : 'is in no box';
           fail(c, id, -32000, 'models pick: ' + as.via + ' acts for ' + as.principal + ', who is not the owner, so it may pick only a provider the aria\'s box lists, and ' + p.figaro_id + ' ' + where);
           return;
@@ -615,8 +646,30 @@
         var names = ['opus5-ant', 'sonn5-kic', 'default'];
         reply(c, id, { default: 'sonn5-kic', names: names, outfits: names.map(function (n) { return { name: n, path: '/srv/demo/.config/figaro/outfits/' + n + '.toml', origin: 'user' }; }) });
       },
-      'figaro.list': function (c, id, p) { reply(c, id, listRows(p || {})); }
+      'figaro.list': function (c, id, p) {
+        var find = (p && typeof p.query === 'string' && o.find) || {};
+        if (find.refuse) { fail(c, id, -32020, find.refuse); return; }
+        var why = p && p.query !== undefined ? searchRefusal(p) : '';
+        if (why) { fail(c, id, -32020, why); return; }
+        if (find.page) p = Object.assign({}, p, { limit: Math.min(p.limit || 20, find.page) });
+        var late = find.delays && find.delays[p.query];
+        if (late) { timers.set(function () { reply(c, id, listRows(p || {})); }, late); return; }
+        reply(c, id, listRows(p || {}));
+      }
     };
+
+    function searchRefusal(p) {
+      var known = ['query', 'limit', 'before', 'global'];
+      for (var k in p) if (known.indexOf(k) < 0) return 'a search may not carry ' + k + '; it takes query, limit, before and global';
+      if (typeof p.query !== 'string') return 'query must be a string';
+      var q = p.query.trim();
+      if (!q) return 'query is empty';
+      if (q.length > 64) return 'query is over 64 characters (' + q.length + ')';
+      if (p.limit !== undefined && (typeof p.limit !== 'number' || p.limit % 1 || p.limit < 1)) return 'limit must be a positive integer';
+      if (p.limit > 50) return 'limit is over 50 (' + p.limit + ')';
+      if (!q.split(/\s+/).some(function (t) { return t.replace(/^@/, ''); })) return 'query has no term but @';
+      return '';
+    }
 
     function listedModel(provider, model) {
       var node = (core.forms['@models'] || {})[provider];
@@ -784,11 +837,34 @@
       };
     };
 
+    core.forget = function (id) {
+      if (!core.arias[id]) return false;
+      delete core.arias[id];
+      core.order = core.order.filter(function (x) { return x !== id; });
+      core.drop();
+      return true;
+    };
+
+    core.prompt = function (id, text) {
+      var a = core.arias[id];
+      if (!a || a.dormant) return false;
+      core.sent = (core.sent || []).concat([{ id: id, text: text, images: 0, attachments: [] }]);
+      if (a.run) a.queue.push(text);
+      else begin(a, text, []);
+      return true;
+    };
+
     core.drop = function () {
       var all = core.conns.splice(0);
       core.dropped += all.length;
       all.forEach(function (c) { c.open = false; c.sink.close(); });
       return all.length;
+    };
+
+    core.lapse = function () {
+      var told = core.conns.filter(function (c) { return c.hello === 2; });
+      told.forEach(function (c) { c.sink.text(JSON.stringify({ jsonrpc: '2.0', method: 'endpoint.lapsed', params: {} })); });
+      return told.length;
     };
 
     core.held = [];

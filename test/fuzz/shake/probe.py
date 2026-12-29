@@ -27,7 +27,7 @@ def main():
     bundle, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     rep = {}
-    st = Stack(bundle, step=15, door_flags=("--history", 600, "--page", 24000), store=STORE)
+    st = Stack(bundle, step=15, endpoint_flags=("--history", 600, "--page", 24000), store=STORE)
     try:
         with sync_playwright() as pw:
             for engine, opts in (("chromium", dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)), ("chromium-light", dict(viewport={"width": 390, "height": 844}, color_scheme="light"))):
@@ -64,12 +64,6 @@ def main():
                     r["fold_open_after_return"] = pg.evaluate("(t) => { const d = [...document.querySelectorAll('.nodi-turn[data-turn=\"' + t + '\"] details')]; return d.map(x => x.className.split(' ')[0] + ':' + x.open); }", tool["turn"])
                 r["at_end_px"] = pg.evaluate("() => { const s = " + sc + "; return Math.round(s.scrollHeight - s.clientHeight - s.scrollTop); }")
                 pg.screenshot(path=os.path.join(out, "after-latest.png"))
-                retr = pg.locator("[data-action=retranscribe]").last
-                retr.scroll_into_view_if_needed()
-                retr.click()
-                pg.wait_for_timeout(1500)
-                r["retranscribe_typed_note"] = pg.evaluate("() => [...document.querySelectorAll('.fw-inline-note, .fw-inline-heard')].map(e => e.textContent.slice(0, 120))")
-                pg.screenshot(path=os.path.join(out, "retranscribe.png"))
                 pg.goto(st.url + "#/" + STORE + "/" + MAIN + ":40")
                 pg.wait_for_timeout(4000)
                 r["seek_40"] = pg.evaluate("() => { const t = document.querySelector('.nodi-turn[data-turn=\"40\"]'); if (!t) return null; const s = " + sc + ".getBoundingClientRect(); const b = t.getBoundingClientRect(); return { top: Math.round(b.top - s.top), flash: t.hasAttribute('data-flash') }; }")

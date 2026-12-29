@@ -11,7 +11,7 @@ if (!out || process.argv.length > 3) {
 
 const vite = path.join('node_modules', '.bin', 'vite');
 const tsc = path.join('node_modules', '.bin', 'tsc');
-const REACT_ENTRIES = ['react', 'react-jotai'];
+const REACT_ENTRIES = ['react', 'react-speech', 'react-jotai'];
 const RUNTIME_ENTRIES = ['react', 'jsx-runtime', 'react-dom-client', 'figaro-forms-glyphs'];
 
 function run(cmd, args, env) {

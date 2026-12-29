@@ -15,7 +15,7 @@ const text = fs.readFileSync(file, 'utf8');
 const manifest = JSON.parse(text);
 const version = manifest.version;
 const names = {};
-for (const [bundle, mod] of [['react', 'zanni-react'], ['react-jotai', 'zanni-react/jotai']]) {
+for (const [bundle, mod] of [['react', 'zanni-react'], ['react-speech', 'zanni-react/speech'], ['react-jotai', 'zanni-react/jotai']]) {
   const src = fs.readFileSync(path.join(dir, bundle, version, 'index.js'), 'utf8');
   const e = /export\s*\{([^}]*)\}/.exec(src);
   if (!e) { process.stderr.write('zanni-react-exports: ' + bundle + '/index.js has no export list\n'); process.exit(1); }

@@ -111,9 +111,15 @@ with sync_playwright() as p:
     pg.locator(".bacchetta-boil input").check()
     assert pg.evaluate("remote.boiled") and logged(pg, "bacchetta:boil")[-1] == {"on": True}
 
+    assert pg.locator(".bacchetta-bar").get_attribute("aria-label") == "Show controls on the screen"
+    pg.evaluate("log.length = 0")
+    pg.locator(".bacchetta-bar").click()
+    assert controls(pg) == [["bar", 1]], "Controls asks the screen to show its controls"
+
+    assert pg.locator(".bacchetta-close").get_attribute("aria-label") == "Close remote"
     pg.evaluate("log.length = 0")
     pg.locator(".bacchetta-close").click()
-    assert controls(pg) == [["stop", None]] and not pg.evaluate("remote.shown")
+    assert controls(pg) == [] and not pg.evaluate("remote.shown"), "dismissing the remote hides it and never stops the screen"
     assert pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bacchetta-height')") == ""
 
     pg.evaluate("document.documentElement.style.setProperty('--filo-dock-height', '72px')")

@@ -6,19 +6,24 @@ import { zanniModules } from "./vite.zanni-modules";
 
 const assets = resolve(import.meta.dirname, "../assets");
 const pkg = resolve(import.meta.dirname, "../packages/react/src");
-const door = process.env.FIGCHAT_DOOR ?? "http://127.0.0.1:8099";
+const endpoint = process.env.FIGCHAT_ENDPOINT ?? "http://127.0.0.1:8099";
 
 export default defineConfig({
   base: "./",
+  define: {
+    __ZANNI_VERSION__: JSON.stringify(process.env.ZANNI_VERSION ?? "unknown"),
+    __FIG_REV__: JSON.stringify(process.env.FIG_REV ?? "unknown"),
+  },
   resolve: {
     alias: [
       { find: /^zanni-react\/jotai$/, replacement: resolve(pkg, "jotai.ts") },
       { find: /^zanni-react\/jotai\/(.+)$/, replacement: resolve(pkg, "jotai") + "/$1" },
+      { find: /^zanni-react\/speech$/, replacement: resolve(pkg, "speech.ts") },
       { find: /^zanni-react$/, replacement: resolve(pkg, "index.ts") },
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],
   },
-  plugins: [zanniModules(new Set(["nodi/nodi.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)))), react(), webAppManifest()],
+  plugins: [zanniModules(new Set(["nodi/nodi.js", "albero/albero.js", "strati/strati.js", "voce/voce.js", "figchat/speech.js", "../examples/aria-mock.js"].map((f) => resolve(assets, f)))), react(), webAppManifest()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
@@ -31,9 +36,9 @@ export default defineConfig({
   server: {
     fs: { allow: [resolve(import.meta.dirname, "..")] },
     proxy: {
-      "/rpc": { target: door, ws: true },
-      "/audio": { target: door, ws: true },
-      "/stt": { target: door },
+      "/rpc": { target: endpoint, ws: true },
+      "/audio": { target: endpoint, ws: true },
+      "/stt": { target: endpoint },
     },
   },
   test: {

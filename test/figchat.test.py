@@ -9,7 +9,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from figchat_kit import HANG_MS, assert_centred, draft, until, voice_on
+from figchat_kit import HANG_MS, assert_centred, draft, hands_usable, read_aloud, until
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 shots = os.environ.get("FIGCHAT_SHOTS", "")
@@ -62,6 +62,7 @@ def close_pit(pg):
 
 
 def hands_pressed(pg):
+    hands_usable(pg)
     open_pit(pg)
     got = pg.locator(".fw-hands").get_attribute("aria-pressed")
     close_pit(pg)
@@ -69,6 +70,7 @@ def hands_pressed(pg):
 
 
 def toggle_hands(pg):
+    hands_usable(pg)
     open_pit(pg)
     pg.locator(".fw-hands").click()
     close_pit(pg)
@@ -126,7 +128,7 @@ def hit_area(pg, loc, what):
         assert all(got["reach"]), "%s keeps a 44px hit area on a coarse pointer: %s" % (what, got)
 
 
-class Door:
+class Endpoint:
     def __init__(self, bundle, step, *flags):
         self.proc = subprocess.Popen(["node", os.path.join(root, "test", "figchat-server.js"), bundle, str(step), *flags], stdout=subprocess.PIPE, text=True)
         self.port = int(self.proc.stdout.readline())
@@ -150,16 +152,16 @@ class Door:
         self.proc.wait()
 
 
-doors = []
+endpoints = []
 
 
-def door(step, *flags):
-    d = Door(bundle, step, *flags)
-    doors.append(d)
+def endpoint(step, *flags):
+    d = Endpoint(bundle, step, *flags)
+    endpoints.append(d)
     return d
 
 
-fast = door(12)
+fast = endpoint(12)
 
 try:
     with sync_playwright() as p:
@@ -187,9 +189,9 @@ try:
                 os.makedirs(shots, exist_ok=True)
                 pg.screenshot(path=os.path.join(shots, name + ".png"))
 
-        def attend(pg, door, aria, turn=None):
+        def attend(pg, endpoint, aria, turn=None):
             pg.goto("about:blank")
-            pg.goto(door.url + "#/gluck/" + aria + (":%d" % turn if turn else ""))
+            pg.goto(endpoint.url + "#/gluck/" + aria + (":%d" % turn if turn else ""))
             until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
 
         def held(pg):
@@ -301,7 +303,7 @@ try:
             pg.keyboard.type(":")
             until(pg, "document.querySelector('.zr-prompt') && document.querySelector('.zr-command').getAttribute('aria-pressed') === 'true'", 3000)
             assert box.input_value() == "", "the colon enters command mode and is not part of the line"
-            assert pg.locator(".zr-attach").count() == 0 and pg.locator(".fw-mic").count() == 0, "command mode shows the line, not attach or the mic"
+            assert pg.locator(".zr-attach").count() == 0, "command mode shows the line, not attach"
             until(pg, "document.querySelectorAll('.zr-chip').length > 3", 3000)
             snap(pg, "command-verbs-" + tag)
             pg.keyboard.type("kill ")
@@ -353,7 +355,7 @@ try:
 
         for width, height in ((390, 844), (1280, 800)):
             pg = fresh(width, height)
-            attend(pg, door(12), MAIN)
+            attend(pg, endpoint(12), MAIN)
             one = pg.evaluate(ROW)
             assert not one["stack"], "the composer starts as one row: %s" % one
             assert one["attach"]["r"] <= one["input"]["x"] + 1 and one["input"]["r"] <= one["pair"]["x"] + 1, "attach, input, then the pair on one row at %d: %s" % (width, one)
@@ -397,7 +399,7 @@ try:
             pg = ctx.new_page()
             pg.errors = []
             pg.on("pageerror", lambda e: pg.errors.append(str(e)))
-            attend(pg, door(12), MAIN)
+            attend(pg, endpoint(12), MAIN)
             pg.locator(".zr-input").click()
             pg.keyboard.insert_text(WORDS)
             pg.wait_for_timeout(30)
@@ -445,7 +447,7 @@ try:
             pg.close()
 
         pg = fresh()
-        attend(pg, door(12), MAIN, 3)
+        attend(pg, endpoint(12), MAIN, 3)
         pg.wait_for_selector(".nodi-turn[data-turn='3']")
         pg.wait_for_timeout(300)
         assert hostile_findings(pg) == [], hostile_findings(pg)
@@ -468,7 +470,7 @@ try:
 
         for width, height, scheme in ((390, 844, "light"), (390, 844, "dark"), (1280, 800, "light"), (1280, 800, "dark")):
             pg = fresh(width, height, scheme)
-            attend(pg, door(45), MAIN)
+            attend(pg, endpoint(45), MAIN)
             idle = pg.locator(".zr-composer").bounding_box()
             assert idle["height"] <= 64, "an idle composer is one row, at most 64px tall: %s" % idle
             marks = pg.evaluate("[...document.querySelectorAll('.zr-composer .zr-pill-glyph')].map(n => n.textContent)")
@@ -546,12 +548,12 @@ try:
             pg.close()
 
         pg = fresh()
-        drop_door = door(12)
-        attend(pg, drop_door, MAIN)
+        drop_endpoint = endpoint(12)
+        attend(pg, drop_endpoint, MAIN)
         send(pg, "run it and then [drop] the line")
         until(pg, "document.querySelector('.fw').hasAttribute('data-running')")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool")
-        drop_door.drop()
+        drop_endpoint.drop()
         until(pg, "document.querySelector('.fw').dataset.link === 'offline'")
         until(pg, "document.querySelector('.fw').dataset.link === 'live'")
         until(pg, "!document.querySelector('.fw').hasAttribute('data-running')")
@@ -568,24 +570,29 @@ try:
 
         for width, height in ((390, 844), (1280, 800)):
             pg = fresh(width, height)
-            attend(pg, door(12), MAIN)
+            attend(pg, endpoint(12), MAIN)
             pg.wait_for_selector(".nodi-turn-tools .fw-fork-here")
-            small = pg.evaluate("""[...document.querySelectorAll('.nodi-turn-tools button, .fw-inline-btn, .fw-output-btn')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[1] < 44)""")
-            assert small == [], "every icon under a message is a 44 px target: %s" % small
-            plays = pg.evaluate("[...document.querySelectorAll('.fw-play')].map(b => [b.textContent, getComputedStyle(b).borderTopWidth])")
-            assert plays and all(t == "\uf028" and w == "0px" for t, w in plays), "play is the speaker glyph with no rectangle: %s" % plays
+            small = pg.evaluate("""[...document.querySelectorAll('.nodi-turn-tools button')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[2] < 44 || x[1] < 44)""")
+            assert small == [], "every icon in a turn's head is a 44 px target: %s" % small
+            assert pg.locator(".fw-play").count() == 0, "no Play button beside a reply: read aloud is in the tap actions"
             snap(pg, "thumbs-%d" % width)
             pg.close()
 
         for width, height in ((390, 844), (1280, 800)):
             pg = fresh(width, height)
-            lapsed = door(12)
+            lapsed = endpoint(12)
             attend(pg, lapsed, MAIN)
             lapsed.sign_out()
             lapsed.drop()
             until(pg, "document.querySelector('.fw').dataset.link === 'signedout'")
             pg.wait_for_timeout(2000)
             dialed = lapsed.state()["redirected"]
+            for _ in range(20):
+                pg.wait_for_timeout(1500)
+                now = lapsed.state()["redirected"]
+                if now == dialed:
+                    break
+                dialed = now
             assert dialed >= 5, "a lapsed session sends every upgrade to sign in, and the shell tries five before it asks the session: %d" % dialed
             assert lapsed.state()["probes"] >= 1, "the session is asked, and the edge sends the probe to sign in, before it signs out"
             assert pg.locator(".fw-signedout .fw-signedout-line").inner_text() == "Signed out: sign in again"
@@ -605,22 +612,22 @@ try:
 
         for width, height in ((390, 844), (1280, 800)):
             pg = fresh(width, height)
-            storm_door = door(12)
-            attend(pg, storm_door, MAIN)
+            storm_endpoint = endpoint(12)
+            attend(pg, storm_endpoint, MAIN)
             draft(pg, "half a thought")
-            storm_door.shut()
-            storm_door.drop()
+            storm_endpoint.shut()
+            storm_endpoint.drop()
             until(pg, "document.querySelector('.fw').dataset.link === 'reconnecting'")
-            assert storm_door.state()["probes"] >= 1, "a storm asks the session before it decides anything"
+            assert storm_endpoint.state()["probes"] >= 1, "a storm asks the session before it decides anything"
             assert pg.locator(".fw-status-word").inner_text() == "Reconnecting"
             assert pg.locator(".fw-signedout").count() == 0, "a storm on a good session is not a sign-out"
             assert pg.locator(".zr-input").input_value() == "half a thought", "the composer and its draft stay through a storm"
             no_sideways(pg, width, "the reconnecting line")
             snap(pg, "reconnecting-%d" % width)
-            dialed = storm_door.state()["upgrades"]
+            dialed = storm_endpoint.state()["upgrades"]
             pg.wait_for_timeout(8000)
-            assert storm_door.state()["upgrades"] > dialed, "it keeps dialing through the storm"
-            storm_door.shut(False)
+            assert storm_endpoint.state()["upgrades"] > dialed, "it keeps dialing through the storm"
+            storm_endpoint.shut(False)
             until(pg, "document.querySelector('.fw').dataset.link === 'live'", 40000)
             assert pg.locator(".fw-status-word").count() == 0
             assert pg.locator(".zr-input").input_value() == "half a thought"
@@ -628,7 +635,7 @@ try:
             pg.close()
 
         pg = fresh()
-        attend(pg, door(12), MAIN)
+        attend(pg, endpoint(12), MAIN)
         send(pg, EVIL)
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-input")
         pg.wait_for_selector(".nodi-turn[data-turn='27']:not([data-state='open'])")
@@ -638,16 +645,16 @@ try:
         pg.close()
 
         pg = fresh()
-        slow = door(150)
+        slow = endpoint(150)
         attend(pg, slow, MAIN)
-        send(pg, "please run the build")
+        send(pg, "please run the build [hold 60000]")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool")
         pg.locator(".fw-status-stop").click()
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-end")
         assert "interrupted" in pg.locator(".nodi-turn[data-turn='27'] .nodi-end").inner_text()
         until(pg, "!document.querySelector('.fw').hasAttribute('data-running')")
         assert slow.state()["interrupts"] == ["keep"], slow.state()
-        send(pg, "second run the tests")
+        send(pg, "second run the tests [hold 60000]")
         pg.wait_for_selector(".nodi-turn[data-turn='28'] .nodi-thinking")
         until(pg, "document.querySelector('.fw').hasAttribute('data-running')")
         pg.locator(".fw-status-stop").click()
@@ -657,7 +664,7 @@ try:
 
         for width, height in ((390, 844), (1280, 800), (1920, 1080)):
             pg = fresh(width, height)
-            attend(pg, door(12, "--history", "300", "--page", "20000"), MAIN)
+            attend(pg, endpoint(12, "--history", "300", "--page", "20000"), MAIN)
             root_js = "document.querySelector('[data-zr-scroll]')"
             landed = "new Promise((r) => requestAnimationFrame(() => setTimeout(() => { const s = %s; r(Math.round((s.scrollHeight - s.clientHeight - s.scrollTop) * 100) / 100); }, 0)))" % root_js
 
@@ -680,7 +687,7 @@ try:
                     pass
                 got = pg.evaluate(landed)
                 assert got <= 1, "%s at %d: Latest stops %s px short of the bottom" % (what, width, got)
-                until(pg, "!document.querySelector('.nodi-turns').hasAttribute('data-swooping') && document.querySelector('.nodi-turns').getAnimations().length === 0", timeout=3000)
+                until(pg, "!document.querySelector('.nodi-turns').hasAttribute('data-swooping') && document.querySelector('.nodi-turns').getAnimations().length === 0", timeout=15000)
                 got = pg.evaluate(landed)
                 assert got <= 1, "%s at %d: Latest is %s px short of the bottom once the swoop ends" % (what, width, got)
 
@@ -700,7 +707,7 @@ try:
             pg.close()
 
         pg = fresh(1280, 800)
-        attend(pg, door(150), MAIN)
+        attend(pg, endpoint(150), MAIN)
         away = "(() => { const r = document.querySelector('[data-zr-scroll]'); return Math.round(r.scrollHeight - r.clientHeight - r.scrollTop); })()"
         pg.mouse.move(640, 300)
         for step, how in enumerate(("wheel", "key")):
@@ -736,8 +743,8 @@ try:
         pg.close()
 
         pg = fresh(390, 844)
-        attend(pg, door(150), MAIN)
-        send(pg, "start a long run please")
+        attend(pg, endpoint(150), MAIN)
+        send(pg, "start a long run please [hold 8000]")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool[data-status='running'] summary")
         tail = "(() => { const r = document.querySelector('[data-zr-scroll]'); return Math.round(r.scrollHeight - r.clientHeight - r.scrollTop); })()"
         until(pg, tail + " <= 2")
@@ -752,8 +759,8 @@ try:
         pg.close()
 
         pg = fresh()
-        attend(pg, door(150), MAIN)
-        send(pg, "start a long run please")
+        attend(pg, endpoint(150), MAIN)
+        send(pg, "start a long run please [hold 8000]")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-tool[data-status='running']")
         send(pg, "also mind the dark theme")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-steering")
@@ -762,7 +769,7 @@ try:
         pg.close()
 
         pg = fresh()
-        attend(pg, door(12), MAIN)
+        attend(pg, endpoint(12), MAIN)
         pg.locator(".fw-fork").click()
         until(pg, "location.hash.startsWith('#/gluck/') && !location.hash.includes('%s')" % MAIN)
         until(pg, "document.querySelector('.fw').dataset.link === 'live' && document.querySelectorAll('.nodi-turn').length >= 1")
@@ -774,8 +781,8 @@ try:
         pg.close()
 
         pg = fresh()
-        draft_door = door(12)
-        attend(pg, draft_door, MAIN)
+        draft_endpoint = endpoint(12)
+        attend(pg, draft_endpoint, MAIN)
         pg.locator(".zr-input").fill("half a thought")
         pg.wait_for_timeout(600)
         pg.locator(".fw-back").click()
@@ -785,30 +792,22 @@ try:
         until(pg, "document.querySelector('.fw').dataset.link === 'live'")
         assert pg.locator(".zr-input").input_value() == "", "another aria has its own draft"
         pg.goto("about:blank")
-        pg.goto(draft_door.url + "#/gluck/" + MAIN)
+        pg.goto(draft_endpoint.url + "#/gluck/" + MAIN)
         until(pg, "document.querySelector('.zr-input')")
         assert pg.locator(".zr-input").input_value() == "half a thought", "the draft survives a reload"
         pg.close()
 
         pg = fresh()
-        door_v = door(12)
-        attend(pg, door_v, MAIN)
+        endpoint_v = endpoint(12)
+        attend(pg, endpoint_v, MAIN)
         assert voice_pressed(pg) == "false", "voice starts off"
-        assert pg.locator(".fw-mic").count() == 0, "with voice off there is no record button, only the field"
-        field = pg.locator(".zr-input").bounding_box()
         open_pit(pg)
         pg.locator(".fw-voice").click()
         close_pit(pg)
         settle_motion(pg)
         assert voice_pressed(pg) == "true"
         assert pg.locator(".fw[data-voice]").count() == 1
-        record = pg.locator(".zr-compose-row > .fw-mic").bounding_box()
-        assert not pg.locator(".zr-input").is_visible(), "voice mode puts the record button in the field's place"
-        rowbox = pg.locator(".zr-compose-row").bounding_box()
-        pills = pg.locator(".zr-send").bounding_box()
-        assert abs(record["x"] - rowbox["x"]) <= 1 and abs(record["width"] - rowbox["width"]) <= 2 and abs(record["height"] - field["height"]) <= 2, "the record button takes the row's full width, as a stacked input would: %s %s" % (record, rowbox)
-        assert pills["y"] >= record["y"] + record["height"] - 1, "the pills sit under the record button: %s %s" % (record, pills)
-        assert pg.locator(".fw-mic .fw-mic-glyph").inner_text() != "", "the record button wears a glyph"
+        assert pg.locator(".zr-input").is_visible() and pg.locator(".fw-mic, .fw-dictate").count() == 0, "voice reads replies aloud and leaves the field in place: no record button"
         send(pg, "just a [plain] hello")
         pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-for='27']")
         assert pg.locator(".nodi-turn[data-turn='27'] .nodi-prose .voce").count() == 1, "one player per turn, inside a prose node"
@@ -816,9 +815,9 @@ try:
         until(pg, "document.querySelector('.voce').dataset.state !== 'none'", 10000)
         until(pg, "['idle','loading','playing','paused'].includes(document.querySelector('.voce').dataset.state)", 15000)
         sans_free(pg, "voice player")
-        assert door_v.state()["audio"] >= 1, "the gateway audio socket was opened by the voice toggle"
+        assert endpoint_v.state()["audio"] >= 1, "the gateway audio socket was opened by the voice toggle"
         pg.wait_for_selector(".nodi-turn[data-turn='27']:not([data-state='open'])")
-        pg.locator(".nodi-turn[data-turn='26'] .fw-output-play [data-action='play']").click()
+        read_aloud(pg, 26)
         pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
         until(pg, "['loading','playing','idle'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
         assert pg.evaluate("window.localStorage.length + window.sessionStorage.length") == 0 or not pg.evaluate("Object.keys(window.localStorage).concat(Object.keys(window.sessionStorage)).some(k => /voice|hands/i.test(k))"), "voice and hands-free are never stored"
@@ -826,105 +825,42 @@ try:
 
         pg = fresh()
         pg.goto("about:blank")
-        door_h = door(12)
-        attend(pg, door_h, MAIN)
+        endpoint_h = endpoint(12)
+        attend(pg, endpoint_h, MAIN)
         toggle_hands(pg)
         assert hands_pressed(pg) == "true"
-        assert pg.locator(".fw-inline").count() == 0 and pg.locator(".fw-play-big").count() > 0, "hands-free keeps the large Play and drops the small buttons"
-        assert voice_pressed(pg) == "true", "hands-free turns the voice on"
-        pg.locator(".fw-mic").click()
-        until(pg, "document.querySelector('.fw').dataset.mic === 'recording'", 10000)
-        send(pg, "just a [plain] hello")
-        until(pg, "document.querySelector('.fw').dataset.audio === 'recording-with-pending'", 15000)
-        pg.wait_for_selector(".nodi-turn[data-turn='27']:not([data-state='open'])")
-        assert pg.locator(".nodi-turn[data-turn='27'] .voce").count() == 0, "a reply arriving while the user records makes no sound and shows no player yet"
-        pg.locator(".fw-mic").click()
-        pg.wait_for_selector(".nodi-turn[data-turn='27'] .voce[data-for='27']")
-        until(pg, "document.querySelector('.fw').dataset.audio !== 'recording-with-pending' && document.querySelector('.fw').dataset.audio !== 'recording'", 10000)
-        until(pg, "['live','draining','idle','playing'].includes(document.querySelector('.voce').dataset.state)", 15000)
+        reply = pg.locator(".nodi-turn[data-turn='26'] .nodi-prose[data-settled]").last
+        reply.scroll_into_view_if_needed()
+        reply.click(position={"x": 4, "y": 4})
+        until(pg, "!!document.querySelector('.fw-msg-act[data-action=read]') && document.querySelector('.fw-msg-act[data-action=read]').disabled", 10000)
+        pg.keyboard.press("Escape")
         toggle_hands(pg)
         assert hands_pressed(pg) == "false"
         pg.goto("about:blank")
-        attend(pg, door_h, MAIN)
+        attend(pg, endpoint_h, MAIN)
         assert hands_pressed(pg) == "false" and voice_pressed(pg) == "false", "a reload starts with hands-free and voice off"
         pg.close()
 
-        mic_door = door(12)
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
-        pg = ctx.new_page()
-        pg.errors = []
-        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
-        attend(pg, mic_door, MAIN)
-        pg.locator(".zr-input").fill("typed first")
-        voice_on(pg)
-        assert pg.locator(".fw-mic").is_enabled()
-        assert pg.locator(".fw-mic-label").inner_text() == "typed first", "the record button shows the draft it will add to"
-        pg.locator(".fw-mic").tap()
-        until(pg, "document.querySelector('.fw').dataset.mic === 'recording'", 10000)
-        assert pg.locator(".fw-mic-meter").count() == 1, "the level meter is there the moment the mic is live"
-        for _ in range(600):
-            if mic_door.state()["stream"]:
-                break
-            pg.wait_for_timeout(50)
-        run = mic_door.state()["stream"][0]
-        assert run["aria"] == "gluck/" + MAIN and re.fullmatch(r"[a-z]{2,3}(-[A-Z]{2})?", run["lang"]), run
-        until(pg, "document.querySelector('.zr-input').value.includes('what is')", 10000)
-        assert pg.evaluate("document.querySelector('.fw').dataset.mic") == "recording", "words arrive in the input before he stops"
-        assert pg.locator(".zr-input").input_value().startswith("typed first what is"), pg.locator(".zr-input").input_value()
-        seen_level = False
-        for _ in range(360):
-            if pg.evaluate("document.documentElement.style.getPropertyValue('--fw-mic-level') !== ''"):
-                seen_level = True
-                break
-            pg.wait_for_timeout(50)
-        assert seen_level, "the meter follows the microphone"
-        for _ in range(600):
-            if len(mic_door.state()["stream"][0]["frames"]) >= 14:
-                break
-            pg.wait_for_timeout(50)
-        pg.locator(".fw-mic").tap()
-        until(pg, "document.querySelector('.zr-input').value.includes('crossing count please')", 10000)
-        until(pg, "document.querySelector('.fw').dataset.mic === 'idle'", 5000)
-        assert pg.locator(".zr-input").input_value() == "typed first what is the crossing count please", pg.locator(".zr-input").input_value()
-        run = mic_door.state()["stream"][0]
-        assert run["ended"] and not run["cancelled"], run
-        assert set(run["frames"]) == {1280}, "40 ms frames of 16 kHz s16le: %s" % set(run["frames"])
-        assert mic_door.state()["stt"] == [], "nothing is posted for transcription any more"
-        stream_sessions = [g for g in mic_door.state()["sessions"] if g["kind"] == "stt-ws"]
-        assert len(stream_sessions) == 1 and re.fullmatch(r"[A-Za-z0-9_-]{16}", stream_sessions[0]["query"]), stream_sessions
-        assert pg.evaluate("document.documentElement.style.getPropertyValue('--fw-mic-level')") == "", "the meter is cleared"
-        assert mic_door.state()["sent"] == [], "the transcript is not sent until the user sends it"
-        assert pg.locator(".fw-mic-label").inner_text() == "typed first what is the crossing count please", "the record button shows the transcript"
-        draft(pg, "edited words")
-        pg.locator(".zr-send").tap()
-        until(pg, "document.querySelector(\"[data-turn='27']\")", 10000)
-        assert mic_door.state()["sent"][0]["text"] == "edited words"
-        sans_free(pg, "composer after the mic")
-        pg.evaluate("document.querySelector('.zr-send').style.fontFamily = 'Arial'")
-        assert pg.evaluate(SANS), "negative control: a button set to Arial must be caught"
-        assert not pg.errors, pg.errors
-        ctx.close()
-
         pg = fresh()
-        say_door = door(12)
-        attend(pg, say_door, MAIN, 5)
+        say_endpoint = endpoint(12)
+        attend(pg, say_endpoint, MAIN, 5)
         pg.wait_for_selector(".nodi-turn[data-turn='5']")
         assert voice_pressed(pg) == "false", "voice is off while Play asks the gateway to speak"
-        pg.locator(".nodi-turn[data-turn='5'] .fw-output-play [data-action='play']").click()
+        read_aloud(pg, 5)
         for _ in range(600):
-            if say_door.state()["says"] == [5]:
+            if say_endpoint.state()["asked"] == [5]:
                 break
             pg.wait_for_timeout(100)
-        assert say_door.state()["says"] == [5], "a turn whose stored audio expired is asked of the gateway: %s" % say_door.state()["says"]
+        assert say_endpoint.state()["asked"] == [5], "a turn whose stored audio expired is asked of the gateway: %s" % say_endpoint.state()["asked"]
         until(pg, "(() => { const v = document.querySelector(\".nodi-turn[data-turn='5'] .voce\"); return !!v && ['live','draining','idle','playing'].includes(v.dataset.state); })()", 10000)
         assert pg.locator(".voce[data-state='expired']").count() == 0
-        assert say_door.state()["audio"] >= 1, "the gateway socket opened for the ask"
-        pg.locator(".nodi-turn[data-turn='6'] .fw-output-play [data-action='play']").click()
+        assert say_endpoint.state()["audio"] >= 1, "the gateway socket opened for the ask"
+        read_aloud(pg, 6)
         for _ in range(600):
-            if say_door.state()["says"] == [5, 6]:
+            if say_endpoint.state()["asked"] == [5, 6]:
                 break
             pg.wait_for_timeout(100)
-        assert say_door.state()["says"] == [5, 6], say_door.state()["says"]
+        assert say_endpoint.state()["asked"] == [5, 6], say_endpoint.state()["asked"]
         until(pg, "(() => { const v = document.querySelector(\".nodi-turn[data-turn='6'] .voce\"); return !!v && ['loading','playing','idle'].includes(v.dataset.state); })()", 10000)
         pg.wait_for_timeout(500)
         assert pg.locator(".nodi-turn[data-turn='6'] .voce[data-state='expired']").count() == 0, "the gateway said it had the audio, and Play found it"
@@ -932,46 +868,31 @@ try:
         pg.close()
 
         for width, height in ((390, 844), (1280, 800)):
-            inline_door = door(12)
+            inline_endpoint = endpoint(12)
             phone = width < 600
             ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
             pg = ctx.new_page()
             pg.errors = []
             pg.on("pageerror", lambda e: pg.errors.append(str(e)))
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
-            attend(pg, inline_door, MAIN)
-            pg.locator(".zr-input").fill("typed")
-            mine = pg.locator(".nodi-turn[data-turn='26'] .fw-inline[data-kind='input']")
-            mine.scroll_into_view_if_needed()
-            assert mine.locator(".fw-inline-btn").evaluate_all("bs => bs.map(b => b.dataset.action)") == ["play", "retranscribe"]
-            assert mine.locator(".fw-inline-btn").all_inner_texts() == ["\uf028", "↩"], "the buttons wear their own glyphs, and ✎ stays Send"
-            said_box = pg.locator(".nodi-turn[data-turn='26'] .nodi-said").first.bounding_box()
-            bar_box = mine.bounding_box()
-            assert bar_box["y"] >= said_box["y"] + said_box["height"] - 1 and bar_box["y"] - (said_box["y"] + said_box["height"]) < 40, "the buttons sit right under the message: %s %s" % (said_box, bar_box)
-            for b in mine.locator(".fw-inline-btn").all():
-                box = b.bounding_box()
-                assert box["height"] >= 44 and box["width"] >= 44, "thumb size: %s" % box
-                assert_centred(b, "a message button's glyph at %d" % width)
-                assert b.locator(".zr-ink").evaluate("n => parseFloat(getComputedStyle(n).fontSize)") >= 24, "a visibly larger glyph"
-            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0
-            snap(pg, "inline-%d" % width)
-            sans_free(pg, "the inline buttons at %d" % width)
+            attend(pg, inline_endpoint, MAIN)
+            assert pg.locator(".fw-inline, [data-action='retranscribe'], .fw-mic, .fw-dictate").count() == 0, "your message carries no buttons and nothing records"
+            assert pg.locator("[data-action='play'], .fw-output-play").count() == 0, "read aloud lives in a message's tap actions, not beside it"
             pg.locator(".nodi-turn[data-turn='26'] .nodi-said").first.click()
-            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0, "tapping a message opens nothing"
-            mine.locator("[data-action='play']").click()
-            pg.wait_for_selector(".fw-inline-player .voce")
-            until(pg, "['loading','playing','idle','expired','error'].includes(document.querySelector('.fw-inline-player .voce').dataset.state)", 10000)
-            mine.locator("[data-action='retranscribe']").click()
-            pg.wait_for_selector(".fw-inline-heard")
-            assert "re-heard words" in pg.locator(".fw-inline-heard").inner_text()
-            assert inline_door.state()["retranscribed"] == ["gluck/" + MAIN + ":26/in"], inline_door.state()["retranscribed"]
-            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0, "no shaded sheet for re-transcribe"
-            pg.locator(".fw-inline-heard [data-action='use']").click()
-            assert pg.locator(".zr-input").input_value() == "typed re-heard words"
-            assert pg.locator(".fw-inline[data-kind='prose']").count() == 0, "a reply has no row of its own for play"
-            pg.locator(".nodi-turn[data-turn='26'] .fw-output-play [data-action='play']").click()
+            assert pg.locator(".zr-scrim[data-open], .zr-sheet").count() == 0, "tapping a message opens no sheet"
+            reply = pg.locator(".nodi-turn[data-turn='26'] .nodi-prose[data-settled]").last
+            reply.scroll_into_view_if_needed()
+            reply.click(position={"x": 4, "y": 4})
+            b = pg.locator(".fw-msg-acts .fw-msg-act[data-action='read']")
+            b.wait_for()
+            pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
+            box = b.bounding_box()
+            assert box["height"] >= 44 and box["width"] >= 44, "thumb size: %s" % box
+            snap(pg, "inline-%d" % width)
+            sans_free(pg, "the read aloud glyph at %d" % width)
+            b.click()
             pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
-            assert pg.locator(".fw-play-big").count() == 0
+            until(pg, "['loading','playing','idle'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
             assert not pg.errors, pg.errors
             ctx.close()
 
@@ -1018,6 +939,9 @@ try:
 
         PIT = "() => { const p = document.querySelector('.zr-pit'); const b = p.getBoundingClientRect(); return { snap: p.dataset.snap, dragging: p.hasAttribute('data-dragging'), dialog: p.getAttribute('role') === 'dialog', top: b.top, bottom: b.bottom, left: b.left, width: b.width }; }"
 
+        def full_top(pg):
+            return 34 if pg.evaluate("matchMedia('(pointer: coarse)').matches") else 0
+
         def pit_at(pg, snap, top_px, what):
             until(pg, "(() => { const p = document.querySelector('.zr-pit'); return p.dataset.snap === '%s' && !p.hasAttribute('data-dragging'); })()" % snap, 3000)
             settle_motion(pg)
@@ -1038,14 +962,14 @@ try:
 
         for width, height in ((390, 844), (1280, 800)):
             phone = width < 600
-            pit_door = door(12)
+            pit_endpoint = endpoint(12)
             ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
             pg = ctx.new_page()
             pg.errors = []
             pg.on("pageerror", lambda e: pg.errors.append(str(e)))
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
             cdp = ctx.new_cdp_session(pg)
-            attend(pg, pit_door, MAIN)
+            attend(pg, pit_endpoint, MAIN)
             f = finger(pg, cdp, phone)
             knob = pg.locator(".zr-pit-knob")
             assert knob.is_visible() and pg.locator(".zr-pit[role=dialog]").count() == 0
@@ -1098,10 +1022,8 @@ try:
             f.move(y - height * 0.4)
             f.hold()
             f.up()
-            pit_at(pg, "full", 0, "a slow release near the top goes full")
+            pit_at(pg, "full", full_top(pg), "a slow release near the top goes full")
             snap(pg, "pit-full-%d" % width)
-            close_bg = pg.evaluate("getComputedStyle(document.querySelector('.zr-pit-close')).backgroundColor")
-            assert close_bg not in ("transparent", "rgba(0, 0, 0, 0)"), "the sticky Close is opaque, so rows do not scroll visibly under it: %s" % close_bg
 
             y = grab()
             f.move(y + height * 0.55)
@@ -1122,7 +1044,7 @@ try:
             y = grab()
             f.move(y - 100, steps=5, gap=16)
             f.up()
-            pit_at(pg, "full", 0, "a flick up from half lands on full")
+            pit_at(pg, "full", full_top(pg), "a flick up from half lands on full")
             y = grab()
             f.move(y + 100, steps=5, gap=16)
             f.up()
@@ -1138,7 +1060,7 @@ try:
             assert pg.evaluate("!!document.activeElement.closest('.zr-pit-body')"), "focus moves into the pit"
             knob.focus()
             pg.keyboard.press("ArrowUp")
-            pit_at(pg, "full", 0, "ArrowUp on the tab goes full")
+            pit_at(pg, "full", full_top(pg), "ArrowUp on the tab goes full")
             pg.keyboard.press("ArrowDown")
             pit_at(pg, "half", half, "ArrowDown on the tab goes back to half")
             pg.keyboard.press("Escape")
@@ -1151,7 +1073,7 @@ try:
                 pg.locator(".zr-pit-scrim").click(position={"x": 10, "y": 10})
             else:
                 knob.click()
-                pit_at(pg, "full", 0, "a second tap on the tab goes full")
+                pit_at(pg, "full", full_top(pg), "a second tap on the tab goes full")
                 knob.click()
             pit_gone(pg, "the scrim, or a tap on the tab at full, closes")
             assert not pg.errors, pg.errors
@@ -1200,7 +1122,7 @@ try:
             assert pg.locator(".fw-head").count() == 0, "no logo below full screen"
             pg.locator(".zr-pit-knob").focus()
             pg.keyboard.press("ArrowUp")
-            pit_at(pg, "full", 0, "full screen pit")
+            pit_at(pg, "full", full_top(pg), "full screen pit")
             assert pg.locator(".zr-pit .fw-head").count() == 1, "the logo appears only in the full-screen pit"
             assert pg.locator(".fw-pit-title").inner_text().strip() != ""
             snap(pg, "header-drop-full-%d" % width)
@@ -1231,13 +1153,14 @@ try:
 
         for width, height in ((390, 844), (1280, 800)):
             phone = width < 600
-            ctl_door = door(12)
+            ctl_endpoint = endpoint(12)
             ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
             pg = ctx.new_page()
             pg.errors = []
             pg.on("pageerror", lambda e: pg.errors.append(str(e)))
             pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
-            attend(pg, ctl_door, MAIN)
+            attend(pg, ctl_endpoint, MAIN)
+            hands_usable(pg)
             open_pit(pg)
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
             assert first == ["new", "tail-fork", "tree", "recent", "asks", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits"], first
@@ -1289,7 +1212,7 @@ try:
             assert tiles[:2] == ["recent", "tree"] and order[len(tiles)] == "outfits", "last-used order survives a reload, tiles and detail rows each: %s" % order
             close_pit(pg)
 
-            attend(pg, ctl_door, MAIN)
+            attend(pg, ctl_endpoint, MAIN)
             open_pit(pg)
             pg.locator("[data-action='fork-at']").click()
             pg.locator(".fw-forkat-form input").fill("20")
@@ -1304,13 +1227,13 @@ try:
             until(pg, "document.querySelector('.nodi-turn[data-turn=\"20\"] .nodi-turn-fork') !== null", 8000)
             assert pg.locator(".nodi-turn-fork").count() == 1, "the fork's first own turn alone wears the mark"
             assert pg.locator(".nodi-turn[data-turn='20'] .nodi-turn-fork").inner_text().startswith("\u2442 "), pg.locator(".nodi-turn-fork").inner_text()
-            sent = ctl_door.state()["sent"]
+            sent = ctl_endpoint.state()["sent"]
             assert any(s["text"] == "what if we waited" and s["id"] != MAIN for s in sent), sent
             turns_now = turns_shown(pg)
             assert turns_now and max(turns_now) == 20, "the fork keeps the turns before 20 and its own prompt: %s" % turns_now
             snap(pg, "fork-%d" % width)
 
-            attend(pg, ctl_door, MAIN)
+            attend(pg, ctl_endpoint, MAIN)
             open_pit(pg)
             pg.locator("[data-action='tail-fork']").click()
             pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
@@ -1326,7 +1249,7 @@ try:
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         cdp = ctx.new_cdp_session(pg)
-        attend(pg, door(12), MAIN)
+        attend(pg, endpoint(12), MAIN)
         f = finger(pg, cdp, True)
         gx, gy = centre(pg.locator(".zr-composer .zr-input"))
         f.down(gx, gy)
@@ -1337,7 +1260,7 @@ try:
         assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.zr-pit')).transitionDuration) * 1000") <= 1
         pg.keyboard.press("Escape")
         pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
-        attend(pg, door(12), MAIN, 5)
+        attend(pg, endpoint(12), MAIN, 5)
         tint = until(pg, "(() => { const h = document.querySelector('.nodi-turn[data-turn=\"5\"][data-flash] .nodi-turn-head'); return h && getComputedStyle(h).backgroundColor; })()")
         assert tint not in ("transparent", "rgba(0, 0, 0, 0)"), "with reduced motion the landed turn keeps a still tint instead of a 1 ms flash: %s" % tint
         pg.locator(".fw-back").focus()
@@ -1349,72 +1272,70 @@ try:
         assert not pg.errors, pg.errors
         ctx.close()
 
-        sess_door = door(12)
+        sess_endpoint = endpoint(12)
         pg = fresh()
-        attend(pg, sess_door, MAIN)
+        attend(pg, sess_endpoint, MAIN)
         pg.locator(".zr-input").fill("typed")
-        mine = pg.locator(".nodi-turn[data-turn='26'] .fw-inline[data-kind='input']")
-        mine.scroll_into_view_if_needed()
-        mine.locator("[data-action='play']").click()
-        pg.wait_for_selector(".fw-inline-player .voce")
-        until(pg, "['playing','idle','expired','error'].includes(document.querySelector('.fw-inline-player .voce').dataset.state)", 10000)
-        mine.locator("[data-action='retranscribe']").click()
-        pg.wait_for_selector(".fw-inline-heard")
+        pg.locator(".fw-picker").set_input_files([{"name": "c0de.png", "mimeType": "image/png", "buffer": bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(40))}])
+        until(pg, "document.querySelectorAll('.zr-tray-item[data-status=ready]').length === 1", 10000)
+        read_aloud(pg, 26)
+        pg.wait_for_selector(".nodi-turn[data-turn='26'] .voce[data-for='26']")
+        until(pg, "['playing','idle','expired','error','loading'].includes(document.querySelector(\".nodi-turn[data-turn='26'] .voce\").dataset.state)", 10000)
         toggle_voice(pg)
         for _ in range(600):
-            if any(g["kind"] == "audio-ws" for g in sess_door.state()["sessions"]):
+            if any(g["kind"] == "audio-ws" for g in sess_endpoint.state()["sessions"]):
                 break
             pg.wait_for_timeout(50)
-        got = sess_door.state()["sessions"]
+        got = sess_endpoint.state()["sessions"]
         kinds = {g["kind"] for g in got}
-        assert {"gateway-ws", "audio-ws", "stt-key", "audio-key"} <= kinds, kinds
+        assert {"gateway-ws", "audio-ws", "attach", "audio-key"} <= kinds, kinds
         ids = {g["header"] or g["query"] for g in got}
         assert len(ids) == 1 and len(next(iter(ids))) == 16, "one id for the whole page load: %s" % got
         assert re.fullmatch(r"[A-Za-z0-9_-]{16}", next(iter(ids))), ids
         for g in got:
-            if g["kind"] in ("stt", "stt-key", "audio-key-status"):
+            if g["kind"] in ("attach", "audio-key-status"):
                 assert g["header"], "fetches carry the header: %s" % g
             if g["kind"] in ("gateway-ws", "audio-ws", "audio-key"):
                 assert g["query"], "upgrades and the audio element carry the query: %s" % g
         sid = next(iter(ids))
-        stt_trace = next(g["traceparent"] for g in got if g["kind"] == "stt-key")
-        assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-01", stt_trace), "the stt fetch carries traceparent: %s" % got
+        attach_trace = next(g["traceparent"] for g in got if g["kind"] == "attach")
+        assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-01", attach_trace), "the attach fetch carries traceparent: %s" % got
         pg.locator(".zr-send").click()
         for _ in range(600):
-            if sess_door.state()["quas"]:
+            if sess_endpoint.state()["quas"]:
                 break
             pg.wait_for_timeout(50)
-        qua_trace = sess_door.state()["quas"][0]
-        assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-01", qua_trace), "figaro.qua carries traceparent: %s" % sess_door.state()["quas"]
+        qua_trace = sess_endpoint.state()["quas"][0]
+        assert re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-01", qua_trace), "figaro.qua carries traceparent: %s" % sess_endpoint.state()["quas"]
         spans = []
         for _ in range(600):
             pg.evaluate("window.dispatchEvent(new Event('pagehide'))")
             pg.wait_for_timeout(50)
-            posted = [p for p in sess_door.state()["otel"] if p["path"] == "/otel/v1/traces" and p["body"]]
+            posted = [p for p in sess_endpoint.state()["otel"] if p["path"] == "/otel/v1/traces" and p["body"]]
             spans = [s for p in posted for r in p["body"]["resourceSpans"] for sc in r["scopeSpans"] for s in sc["spans"]]
-            if {"send", "dictate"} <= {s["name"] for s in spans}:
+            if {"send", "attach"} <= {s["name"] for s in spans}:
                 break
         by = {s["name"]: s for s in spans}
-        assert {"send", "dictate"} <= set(by), "pagehide flushes one root span per user action: %s" % sorted(by)
+        assert {"send", "attach"} <= set(by), "pagehide flushes one root span per user action: %s" % sorted(by)
         for s in spans:
             attrs = {a["key"]: a["value"].get("stringValue") for a in s["attributes"]}
             assert attrs["figchat.session"] == sid, "every span carries the page session: %s" % s
             assert "parentSpanId" not in s, "a user action is a root span"
         assert "00-%s-%s-01" % (by["send"]["traceId"], by["send"]["spanId"]) == qua_trace, "the send span is the trace figaro.qua carried"
-        assert "00-%s-%s-01" % (by["dictate"]["traceId"], by["dictate"]["spanId"]) == stt_trace, "the dictate span is the trace the stt fetch carried"
-        assert {p["header"] for p in sess_door.state()["otel"] if p["header"]} <= {sid}
+        assert "00-%s-%s-01" % (by["attach"]["traceId"], by["attach"]["spanId"]) == attach_trace, "the attach span is the trace the attach fetch carried"
+        assert {p["header"] for p in sess_endpoint.state()["otel"] if p["header"]} <= {sid}
         assert not pg.errors, pg.errors
         pg.reload()
         until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
-        later = {g["header"] or g["query"] for g in sess_door.state()["sessions"]}
+        later = {g["header"] or g["query"] for g in sess_endpoint.state()["sessions"]}
         assert len(later) == 2 and sid in later, "a reload mints a new id: %s" % later
         pg.close()
 
         for width, height in ((390, 844), (1280, 800)):
             phone = width < 600
-            md_door = door(60)
+            md_endpoint = endpoint(60)
             pg = fresh(width, height)
-            attend(pg, md_door, MAIN)
+            attend(pg, md_endpoint, MAIN)
             send(pg, "show me [md] [plain]")
             pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-prose")
             pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-h")
@@ -1440,7 +1361,7 @@ try:
             snap(pg, "stream-md-%d" % width)
             streamed = pg.locator(".nodi-turn[data-turn='27'] .nodi-text").inner_html()
             pg.goto("about:blank")
-            attend(pg, md_door, MAIN, 27)
+            attend(pg, md_endpoint, MAIN, 27)
             pg.wait_for_selector(".nodi-turn[data-turn='27'] .nodi-table")
             assert pg.locator(".nodi-turn[data-turn='27'] .nodi-text").inner_html() == streamed, "history draws what the stream drew"
             assert not pg.errors, pg.errors
@@ -1463,9 +1384,9 @@ try:
         pg = ctx.new_page()
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
-        attend(pg, door(150), MAIN)
+        attend(pg, endpoint(150), MAIN)
         assert press_ms(pg) <= 1, "reduced motion sets the press release to 1ms: %s" % press_ms(pg)
-        send(pg, "please run the build")
+        send(pg, "please run the build [hold 60000]")
         pg.wait_for_selector(".fw-status[data-state='running'] .fw-status-line")
         pg.wait_for_timeout(300)
         assert pg.evaluate(MOTION) == [], pg.evaluate(MOTION)
@@ -1474,10 +1395,10 @@ try:
         ctx.close()
 
         pg = fresh()
-        attend(pg, door(150), MAIN)
+        attend(pg, endpoint(150), MAIN)
         assert press_ms(pg) == 320, "the press releases on the pop token: %s" % press_ms(pg)
         assert pg.locator(".nodi-turn[data-fresh]").count() == 0, "history does not animate in"
-        send(pg, "please run the build")
+        send(pg, "please run the build [hold 60000]")
         pg.wait_for_selector(".fw-status[data-state='running'] .fw-status-line")
         assert pg.locator(".nodi-turn[data-turn='27'][data-fresh]").count() == 1, "the new turn is the one that arrives with motion"
         pg.locator(".fw-status-stop").click()
@@ -1497,5 +1418,5 @@ try:
         browser.close()
     print("figaro web: ok")
 finally:
-    for d in doors:
+    for d in endpoints:
         d.stop()

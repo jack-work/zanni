@@ -1,16 +1,18 @@
-import { httpDoor } from "./edit/door";
-import type { Door, Probe } from "./edit/model";
+import { httpEndpoint } from "./edit/endpoint";
+import { onDevHost } from "./hosts";
+import type { Endpoint, Probe } from "./edit/model";
 import type { Family } from "./island";
 
 export interface TreeView {
   readonly head: HTMLElement | null;
   pick: ((id: string) => boolean) | null;
   drawn: (() => void) | null;
-  repaint(next: Family, cards: readonly Element[], sub: string): void;
+  repaint(next: Family, cards: readonly Element[], sub: string, fresh?: boolean): void;
+  canonical: boolean;
+  leaveEdit: (() => Promise<void>) | null;
   redraw(): void;
 }
 
-const MOCK_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+\.kelliher\.dev)$/;
 const EDITING = "tree-editing";
 
 export const LOGIN = (back: string) =>
@@ -19,18 +21,19 @@ export const LOGOUT = (back: string) =>
   `https://login.kelliher.info/logout?rd=${encodeURIComponent(back)}`;
 
 export function mockAsked(loc: Location = location): boolean {
-  return (
-    new URLSearchParams(loc.search).get("edit") === "mock" &&
-    (loc.protocol === "file:" || MOCK_HOSTS.test(loc.hostname))
-  );
+  return new URLSearchParams(loc.search).get("edit") === "mock" && onDevHost(loc);
 }
 
-async function doorFor(): Promise<Door | null> {
+export function treesMockAsked(loc: Location = location): boolean {
+  return new URLSearchParams(loc.search).get("trees") === "mock" && onDevHost(loc);
+}
+
+async function endpointFor(): Promise<Endpoint | null> {
   if (mockAsked()) return (await import("./edit/mock-page")).pageMock();
   const meta = document.querySelector<HTMLMetaElement>('meta[name="tree-edit-base"]');
   if (!meta) return null;
   const base = meta.content === "/" ? "" : meta.content;
-  return httpDoor({ base, login: LOGIN, logout: LOGOUT, here: () => location.href });
+  return httpEndpoint({ base, login: LOGIN, logout: LOGOUT, here: () => location.href });
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -83,18 +86,19 @@ export function showEditing(on: boolean): void {
 }
 
 export async function bootAuth(view: TreeView): Promise<void> {
-  const door = await doorFor();
-  if (!door) return;
-  const probe = await door.me();
+  const endpoint = await endpointFor();
+  if (!endpoint) return;
+  const probe = await endpoint.me();
   let bundle: Promise<typeof import("./edit/editor")> | null = null;
   const load = () => (bundle ??= import("./edit/editor"));
   const control = authControl(probe, (on) => {
-    void load().then((m) => (on ? m.enter(view, door, probe) : m.leave(view)));
+    void load().then((m) => (on ? m.enter(view, endpoint, probe) : m.leave(view)));
   });
   if (!control || !view.head) return;
+  view.leaveEdit = async () => (await load()).leave(view);
   view.head.append(control);
   document.documentElement.classList.add("tree-signed-" + probe.state);
   const editor = probe.state === "in" && probe.me.editor;
-  if (door.name === "mock" && editor) await (await load()).paint(view, door);
-  if (editor && sessionStorage.getItem(EDITING)) await (await load()).enter(view, door, probe);
+  if (endpoint.name === "mock" && editor) await (await load()).paint(view, endpoint);
+  if (editor && sessionStorage.getItem(EDITING)) await (await load()).enter(view, endpoint, probe);
 }

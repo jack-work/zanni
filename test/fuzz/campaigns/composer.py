@@ -197,10 +197,10 @@ class Composer(Campaign):
             end -= 1
         sent = run.stack.state()["sent"]
         if len(sent) <= before:
-            raise Failure("send-lost", "sent %s and the door never saw it" % clip(run.typed))
+            raise Failure("send-lost", "sent %s and the endpoint never saw it" % clip(run.typed))
         got = sent[-1]["text"]
         if got != run.typed and got != want:
-            raise Failure("sent-text", "typed %s, the door got %s" % (clip(run.typed), clip(got)))
+            raise Failure("sent-text", "typed %s, the endpoint got %s" % (clip(run.typed), clip(got)))
         run.typed = ""
         run.page.wait_for_timeout(50)
         if run.page.locator(".zr-tray-item[data-status='ready']").count():

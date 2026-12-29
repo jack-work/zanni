@@ -8,7 +8,7 @@ import datetime
 import json
 import os
 
-from kit import FIXTURES, Door, Report, bundle_arg, fixture, until
+from kit import FIXTURES, Endpoint, Report, bundle_arg, fixture, until
 
 from playwright.sync_api import sync_playwright
 
@@ -60,7 +60,7 @@ def main():
     rep = Report("wave1 asks pit")
     orders = fixture("orders.json")
     want = expected_ids(orders["orders"])
-    door = Door(bundle, 15, orders=os.path.join(FIXTURES, "orders.json"))
+    endpoint = Endpoint(bundle, 15, orders=os.path.join(FIXTURES, "orders.json"))
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -72,7 +72,7 @@ def main():
                 ctx = browser.new_context(**opts)
                 ctx.add_init_script(FREEZE)
                 pg = ctx.new_page()
-                pg.goto(door.url + "#/gluck/" + MAIN)
+                pg.goto(endpoint.url + "#/gluck/" + MAIN)
                 until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                 pg.wait_for_selector(".zr-pit-knob")
                 pg.locator(".zr-pit-knob").focus()
@@ -134,7 +134,7 @@ def main():
                     o = moved["orders"]["cellar-inventory"]
                     o["stages"]["ready"] = "2026-11-23T21:00:00-05:00"
                     o["state"] = "ready"
-                    door.set_orders(moved)
+                    endpoint.set_orders(moved)
                     until(pg, "document.querySelector('.fw-ask[data-id=cellar-inventory] .fw-ask-stage').textContent.includes('ready')", 5000)
                     ids = pg.evaluate(ROWS)
                     got = [r["id"] for r in ids]
@@ -148,7 +148,7 @@ def main():
             rep.run("the pit follows the form", live)
             browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     rep.finish()
 
 

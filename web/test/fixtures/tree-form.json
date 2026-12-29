@@ -1,0 +1,796 @@
+{
+  "synthetic": true,
+  "about": "The tree page reading one tree form through the figaro endpoint (option A, anonymous read and listen). shape: the form state, as the seed writes it, and the tree the painter gets. client: a mock endpoint holding forms, the edits another client makes, and what the page shows. endpoint silent: the socket never opens. patienceMs: how long the page waits before saying so. asked: which URLs turn the form path on, checked against the page's one dev-host matcher (shared with the edit and trees mocks); {dev} and {prod} stand for the deployed dev and production domains, which the fixture guard keeps out of fixtures. cardLines: a painted card's line must carry that text (the page paints living people's details: the tree's privacy is living-detail).",
+  "shape": [
+    {
+      "name": "children follow their order keys and partners are a membership map",
+      "form": {
+        "meta": {
+          "schema": 1,
+          "subject": "import the sample"
+        },
+        "people": {
+          "ash": {
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "born": {
+              "date": "~1890",
+              "place": "Saltmere"
+            }
+          },
+          "bel": {
+            "name": "Bel Wren",
+            "given": "Bel"
+          },
+          "cor": {
+            "name": "Cor Wren"
+          },
+          "dov": {
+            "name": "Dov Wren"
+          }
+        },
+        "unions": {
+          "u1": {
+            "partners": {
+              "ash": true,
+              "bel": true
+            },
+            "children": {
+              "dov": {
+                "order": 1
+              },
+              "cor": {
+                "order": 2
+              }
+            }
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": "~1890",
+              "place": "Saltmere"
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": "Bel",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "cor",
+            "name": "Cor Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "dov",
+            "name": "Dov Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "u1",
+            "partners": [
+              "ash",
+              "bel"
+            ],
+            "children": [
+              "dov",
+              "cor"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "fields the painter does not use stay out, and a member who is not a person is dropped",
+      "form": {
+        "people": {
+          "eli": {
+            "name": "Eli Fern",
+            "notes": "a private note",
+            "sources": {
+              "s1": true
+            },
+            "sex": "f"
+          }
+        },
+        "unions": {
+          "u2": {
+            "partners": {
+              "eli": true,
+              "ghost": true
+            },
+            "children": {
+              "ghost": {
+                "order": 1
+              }
+            }
+          }
+        },
+        "sources": {
+          "s1": {
+            "kind": "letter",
+            "note": "kept in a box"
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "eli",
+            "name": "Eli Fern",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "u2",
+            "partners": [
+              "eli"
+            ],
+            "children": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a collection's members are a membership map",
+      "form": {
+        "people": {
+          "ash": {
+            "name": "Ash Wren"
+          },
+          "bel": {
+            "name": "Bel Wren"
+          }
+        },
+        "unions": {},
+        "collections": {
+          "c1": {
+            "title": "Letters",
+            "kind": "set",
+            "members": {
+              "bel": true,
+              "ash": true
+            }
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [],
+        "collections": [
+          {
+            "title": "Letters",
+            "kind": "set",
+            "root": null,
+            "members": [
+              "ash",
+              "bel"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "living-detail passes through: a living person's dates and stated living reach the painter",
+      "form": {
+        "people": {
+          "ash": {
+            "name": "Ash Wren",
+            "living": true,
+            "born": {
+              "date": "1990",
+              "place": "Saltmere"
+            }
+          },
+          "bel": {
+            "name": "Bel Wren",
+            "living": false,
+            "born": {
+              "date": "1901"
+            },
+            "died": {
+              "date": "1980",
+              "place": "Fenwick"
+            }
+          }
+        },
+        "unions": {}
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": null,
+            "family": null,
+            "living": true,
+            "born": {
+              "date": "1990",
+              "place": "Saltmere"
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": null,
+            "family": null,
+            "living": false,
+            "born": {
+              "date": "1901",
+              "place": null
+            },
+            "died": {
+              "date": "1980",
+              "place": "Fenwick"
+            }
+          }
+        ],
+        "unions": []
+      }
+    },
+    {
+      "name": "other spellings come over in their order keys, each as name and source; entries without both are dropped, and none means no aka",
+      "form": {
+        "meta": {
+          "schema": 1,
+          "subject": "spellings"
+        },
+        "people": {
+          "ash": {
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "aka": {
+              "k2": {
+                "name": "Ais Ó Dreoilín",
+                "source": "parish register",
+                "order": 2
+              },
+              "k1": {
+                "name": "Asher Wren",
+                "source": "census",
+                "order": 1
+              },
+              "k3": {
+                "name": "no source",
+                "order": 3
+              }
+            }
+          },
+          "bel": {
+            "name": "Bel Wren",
+            "given": "Bel",
+            "family": "Wren",
+            "aka": [
+              {
+                "name": "Béil Ní Dhreoilín",
+                "source": "her own signature"
+              }
+            ]
+          },
+          "cor": {
+            "name": "Cor Wren",
+            "given": "Cor",
+            "family": "Wren",
+            "aka": {}
+          }
+        },
+        "unions": {
+          "u1": {
+            "partners": {
+              "ash": true,
+              "bel": true
+            },
+            "children": {
+              "cor": {
+                "order": 1
+              }
+            }
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "ash",
+            "name": "Ash Wren",
+            "given": "Ash",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            },
+            "aka": [
+              {
+                "name": "Asher Wren",
+                "source": "census"
+              },
+              {
+                "name": "Ais Ó Dreoilín",
+                "source": "parish register"
+              }
+            ]
+          },
+          {
+            "id": "bel",
+            "name": "Bel Wren",
+            "given": "Bel",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            },
+            "aka": [
+              {
+                "name": "Béil Ní Dhreoilín",
+                "source": "her own signature"
+              }
+            ]
+          },
+          {
+            "id": "cor",
+            "name": "Cor Wren",
+            "given": "Cor",
+            "family": "Wren",
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "u1",
+            "partners": [
+              "ash",
+              "bel"
+            ],
+            "children": [
+              "cor"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the live seed's shape: only meta, people and unions (no sources), people by name and given, partners a membership map, children by order including a later fractional insert",
+      "form": {
+        "meta": {
+          "schema": 1,
+          "subject": "import the sample tree"
+        },
+        "people": {
+          "w1": {
+            "name": "Orrin Fenwhistle",
+            "given": "Orrin"
+          },
+          "w2": {
+            "name": "Maud Fenwhistle",
+            "given": "Maud"
+          },
+          "w3": {
+            "name": "Tamsin Fenwhistle",
+            "given": "Tamsin"
+          },
+          "w0": {
+            "name": "Fenwhistle"
+          },
+          "w5": {
+            "name": "Ivo Fenwhistle",
+            "given": "Ivo"
+          }
+        },
+        "unions": {
+          "v1": {
+            "partners": {
+              "w1": true,
+              "w2": true
+            },
+            "children": {
+              "w5": {
+                "order": 2
+              },
+              "w3": {
+                "order": 1
+              },
+              "w0": {
+                "order": 1.5
+              }
+            }
+          },
+          "v2": {
+            "partners": {
+              "w3": true
+            },
+            "children": {}
+          }
+        }
+      },
+      "tree": {
+        "version": 1,
+        "people": [
+          {
+            "id": "w0",
+            "name": "Fenwhistle",
+            "given": null,
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w1",
+            "name": "Orrin Fenwhistle",
+            "given": "Orrin",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w2",
+            "name": "Maud Fenwhistle",
+            "given": "Maud",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w3",
+            "name": "Tamsin Fenwhistle",
+            "given": "Tamsin",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          },
+          {
+            "id": "w5",
+            "name": "Ivo Fenwhistle",
+            "given": "Ivo",
+            "family": null,
+            "living": null,
+            "born": {
+              "date": null,
+              "place": null
+            },
+            "died": {
+              "date": null,
+              "place": null
+            }
+          }
+        ],
+        "unions": [
+          {
+            "id": "v1",
+            "partners": [
+              "w1",
+              "w2"
+            ],
+            "children": [
+              "w3",
+              "w0",
+              "w5"
+            ]
+          },
+          {
+            "id": "v2",
+            "partners": [
+              "w3"
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ],
+  "client": [
+    {
+      "name": "the page reads the form once and paints it as a new tree",
+      "ref": "@c0ffee0001",
+      "forms": {
+        "@c0ffee0001": "sample"
+      },
+      "edits": [],
+      "paints": [
+        {
+          "title": "Wren",
+          "people": 3,
+          "fresh": true
+        }
+      ],
+      "line": "Live from the tree form, version 1.",
+      "failed": false,
+      "cardLines": {
+        "Ash Wren": "b. 1990, Saltmere"
+      }
+    },
+    {
+      "name": "another client's edit repaints in place, keeping the camera",
+      "ref": "@c0ffee0001",
+      "forms": {
+        "@c0ffee0001": "sample"
+      },
+      "edits": [
+        [
+          [
+            "people",
+            "cor",
+            "name"
+          ],
+          "Cor Wren the Younger"
+        ]
+      ],
+      "paints": [
+        {
+          "title": "Wren",
+          "people": 3,
+          "fresh": true
+        },
+        {
+          "title": "Wren",
+          "people": 3,
+          "fresh": false,
+          "named": "Cor Wren the Younger"
+        }
+      ],
+      "line": "Live from the tree form, version 2.",
+      "failed": false
+    },
+    {
+      "name": "a form the anonymous principal may not read keeps the page's own copy and says why",
+      "ref": "@c0ffee0002",
+      "forms": {
+        "@c0ffee0002": "sample"
+      },
+      "denied": {
+        "@c0ffee0002": "figaro: read on @c0ffee0002 denied to this principal"
+      },
+      "edits": [],
+      "paints": [],
+      "line": "The tree form could not be read (figaro: read on @c0ffee0002 denied to this principal), so the page's own copy is shown.",
+      "failed": true
+    },
+    {
+      "name": "an unknown form answers not found, and the page keeps its own copy",
+      "ref": "@c0ffee0003",
+      "forms": {},
+      "edits": [],
+      "paints": [],
+      "line": "The tree form could not be read (figaro: aria @c0ffee0003 not found), so the page's own copy is shown.",
+      "failed": true
+    },
+    {
+      "name": "an endpoint that never answers leaves the page's own copy and says so",
+      "ref": "@c0ffee0001",
+      "forms": {},
+      "endpoint": "silent",
+      "patienceMs": 30,
+      "edits": [],
+      "paints": [],
+      "line": "The tree form is not answering yet, so the page's own copy is shown.",
+      "failed": false
+    }
+  ],
+  "sample": {
+    "meta": {
+      "schema": 1,
+      "subject": "import the sample"
+    },
+    "people": {
+      "ash": {
+        "name": "Ash Wren",
+        "given": "Ash",
+        "born": {
+          "date": "1990",
+          "place": "Saltmere"
+        },
+        "living": true
+      },
+      "bel": {
+        "name": "Bel Wren",
+        "given": "Bel"
+      },
+      "cor": {
+        "name": "Cor Wren",
+        "given": "Cor"
+      }
+    },
+    "unions": {
+      "u1": {
+        "partners": {
+          "ash": true,
+          "bel": true
+        },
+        "children": {
+          "cor": {
+            "order": 1
+          }
+        }
+      }
+    }
+  },
+  "asked": [
+    {
+      "name": "a dev tree host with a form id reads that form",
+      "url": "https://tree.{dev}/?form=@c0ffee0001",
+      "expect": "@c0ffee0001"
+    },
+    {
+      "name": "any dev site host may ask for the mock",
+      "url": "https://fig.{dev}/?form=mock",
+      "expect": "mock"
+    },
+    {
+      "name": "the local preview server counts as dev",
+      "url": "http://127.0.0.1:4173/?form=mock",
+      "expect": "mock"
+    },
+    {
+      "name": "the production tree host never enters form mode",
+      "url": "https://tree.{prod}/?form=@c0ffee0001",
+      "expect": null
+    },
+    {
+      "name": "other production hosts never enter form mode",
+      "url": "https://fig.{prod}/?form=mock",
+      "expect": null
+    },
+    {
+      "name": "a host that only ends like the dev domain is not dev",
+      "url": "https://tree.{dev}.example.org/?form=mock",
+      "expect": null
+    },
+    {
+      "name": "a nested dev subdomain is not a dev site host",
+      "url": "https://a.tree.{dev}/?form=mock",
+      "expect": null
+    },
+    {
+      "name": "a malformed id is ignored",
+      "url": "https://tree.{dev}/?form=c0ffee0001",
+      "expect": null
+    },
+    {
+      "name": "no flag, no form",
+      "url": "https://tree.{dev}/",
+      "expect": null
+    }
+  ]
+}

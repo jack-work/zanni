@@ -12,7 +12,8 @@ WebKit, at 390x844 and 1280x800.
 """
 import json
 
-from kit import Door, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, until
+from figchat_kit import reusing
 
 from playwright.sync_api import sync_playwright
 
@@ -95,13 +96,13 @@ def open_pit(pg):
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 glyph centring")
-    door = Door(bundle, 15)
+    endpoint = Endpoint(bundle, 15)
     worst = {}
     try:
         with sync_playwright() as p:
             for engine_name in ("chromium", "webkit"):
                 engine = getattr(p, engine_name)
-                browser = engine.launch()
+                browser = reusing(engine.launch())
                 for width, height in ((390, 844), (1280, 800)):
                     ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
                     pg = ctx.new_page()
@@ -119,7 +120,7 @@ def main():
                             rep.check(abs(m["ix"]) <= tol and abs(m["iy"]) <= tol, "%s %s: %s %r glyph %r ink off centre by dx=%.2f dy=%.2f px (font %s)" % (where, view, m["kind"], m["name"], m["glyph"], m["ix"], m["iy"], m["font"]))
 
                     def aria_view():
-                        pg.goto(door.url + "#/gluck/" + MAIN)
+                        pg.goto(endpoint.url + "#/gluck/" + MAIN)
                         until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                         pg.wait_for_selector(".zr-pill")
                         pg.wait_for_timeout(600)
@@ -128,7 +129,7 @@ def main():
                     rep.run(where + ": composer pills and side tree", aria_view)
 
                     def list_view():
-                        pg.goto(door.url + "#/")
+                        pg.goto(endpoint.url + "#/")
                         until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
                         open_pit(pg)
                         pg.locator(".zr-pit-row[data-action='tree']").click()
@@ -139,7 +140,7 @@ def main():
                     rep.run(where + ": list rows", list_view)
 
                     def pit_view():
-                        pg.goto(door.url + "#/gluck/" + MAIN)
+                        pg.goto(endpoint.url + "#/gluck/" + MAIN)
                         until(pg, "document.querySelector('.fw').dataset.link === 'live'", 15000)
                         open_pit(pg)
                         pg.wait_for_timeout(400)
@@ -149,7 +150,7 @@ def main():
                     ctx.close()
                 browser.close()
     finally:
-        door.stop()
+        endpoint.stop()
     print(json.dumps(worst, ensure_ascii=False, indent=0)[:6000])
     rep.finish()
 

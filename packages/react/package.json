@@ -3,11 +3,13 @@
   "version": "0.32.1",
   "private": true,
   "type": "module",
-  "description": "zanni's React components. The root entry is state-free; zanni-react/jotai binds them to figaro-forms.",
+  "description": "zanni's React components. The root entry is state-free; zanni-react/jotai binds them to figaro-forms. zanni-react/speech is the microphone and the voice player, free of both and of React.",
   "exports": {
     ".": "./src/index.ts",
     "./jotai": "./src/jotai.ts",
-    "./styles.css": "./src/zanni-react.css"
+    "./speech": "./src/speech.ts",
+    "./styles.css": "./src/zanni-react.css",
+    "./stage.css": "./src/stage.css"
   },
   "peerDependencies": {
     "react": "^19",

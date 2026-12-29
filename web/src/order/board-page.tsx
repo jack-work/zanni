@@ -457,7 +457,7 @@ export function BoardPage({ open }: { open: string | undefined }) {
       />
       <main className="ord-main ord-board" tabIndex={-1}>
         {!client ? (
-          <p className="ord-note">No door to figaro.</p>
+          <p className="ord-note">There is no connection to figaro.</p>
         ) : link === "signedout" ? (
           <SignedOut client={client} />
         ) : link === "closed" && !tree?.ready ? (

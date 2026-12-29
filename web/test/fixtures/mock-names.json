@@ -1,5 +1,5 @@
 {
-  "note": "How the fake door resolves @<name> the way the daemon's formNamed does: a role carrying the name wins over a form carrying it; of the holders, those the principal may not read are not counted; a holder that may be read by the principal but cannot be loaded refuses the name; one readable holder answers with its id, two are refused, none falls through to not found. The orders form answers to ordersName, the name the pages bind (default figchat-orders), whatever name the loaded orders fixture carries. A case may override any key of the base world.",
+  "note": "How the fake endpoint resolves @<name> the way the daemon's formNamed does: a role carrying the name wins over a form carrying it; of the holders, those the principal may not read are not counted; a holder that may be read by the principal but cannot be loaded refuses the name; one readable holder answers with its id, two are refused, none falls through to not found. The orders form answers to ordersName, the name the pages bind (default figchat-orders), whatever name the loaded orders fixture carries. A case may override any key of the base world.",
   "world": {
     "forms": {
       "@c0deab1ec0deab1ec0deab1ec0deab1e": { "name": "asks-answers" },

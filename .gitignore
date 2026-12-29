@@ -4,11 +4,13 @@ web/node_modules
 web/dist
 __pycache__/
 web/dist-react
+web/dist-react-speech
 web/dist-react-jotai
 web/dist-types
 web/dist-runtime
 web/test-results
 web/dist-order
 web/dist-asks
+web/dist-speech
 __pycache__/
 web/dist-tree

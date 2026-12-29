@@ -6,7 +6,7 @@ description: zanni-react, the React component package under packages/react. Read
 # zanni-react
 
 One package, one version (the zanni version). `zanni-react` is state-free: components take props and callbacks, peer
-dependency react only. `zanni-react/jotai` binds them to figaro-forms and Jotai: the state atoms, the audio session, mic and voice hub, and the bound components. `zanni-react/styles.css` is the CSS.
+dependency react only. `zanni-react/jotai` binds them to figaro-forms and Jotai: the state atoms, the voice hub, and the bound components. `zanni-react/speech` is the microphone and the voice player, for a page with or without a figaro. `zanni-react/styles.css` is the CSS.
 
 | export | what |
 |---|---|
@@ -18,13 +18,13 @@ dependency react only. `zanni-react/jotai` binds them to figaro-forms and Jotai:
 | `ActionBar`, `Fold` | hover-reveal per-row actions (always on the last row and on touch); a details with a spring-height body |
 | `Tree` | the pager's formView in a browser: one row per `formNode` (`key: value` leaves aligned per parent, `name (N)  child · labels` closed, `name (N)` open, indented by depth with a disclosure caret (`.zr-tree-disclosure`) and no guide characters, no header; rows may carry a `role`, a `mantra` and a `here` mark, each with `data-tone`), a cursor row with j/k/u/d/gg/G (and ^N ^P PageDown PageUp, e ^E ^Y scroll without the cursor), `l` open, `h` close or climb, Enter toggles or calls `onActivate`; with `onEdit`, `c` or a tap on a leaf calls it instead; `keys` hands any other key (`^x` for ctrl chords) and the cursor row to the caller; `/` finds as the pager's `/` does (fzf's scoring over each row's path and the leaves of its `row`, `'exact ^prefix suffix$ !not k:key v:value` terms; ^N ^P or the arrows step the hits, Tab flattens, Enter keeps the hit and opens its parents, Esc returns the cursor); the finder is the lazy `tree-find` chunk, fetched when the pointer is not coarse; `treeRows` is the pure walk |
 | `Pit`, `PitList`, `PitRow` | the drawer whose head is the composer or a bare tab, dragged by transform to closed, half (on a screen at least `PIT_HALF_MIN` tall) or full, and its rows |
-| `TurnView`, `ProseView`, `ToolView`, `ThinkingView`, `WorkGroup`, `TranscriptContext` | the nodi transcript as React; the context carries two app hooks: open the message sheet, per-turn actions. A tool item draws from `label`, `head`, `body` and `diff` (nodi reads `head_arg` and `body_arg` out of the node's args, partial JSON included). A `TurnModel` with `deltas` wears the `Δ` head button and its table |
+| `TurnView`, `ProseView`, `ToolView`, `ThinkingView`, `WorkGroup`, `TranscriptContext` | the nodi transcript as React; the context carries app hooks: per-turn actions, what to draw under a reply (`below`) and `nameOf`, the name an aria id is shown by. A tool item draws from `label`, `head`, `body` and `diff` (nodi reads `head_arg` and `body_arg` out of the node's args, partial JSON included). A `TurnModel` with `deltas` wears the `Δ` head button and its table |
 | `deltaRowsOf`, `cellLine`, `keyColumns`, `valueLines` | the pager's form-delta rows from a turn's or node's `formDeltas` (pure; `forked` drops the fork's birth keys) and their cells, key width and open lines |
 | `useTranscriptScroll`, `LatestPill`, `swoop` | the one owner of the transcript's scroll: it holds whether the reader is pinned to the end, windows the turns around the reader (turns far above and below are one spacer each), and is the only writer of the scroll root's `scrollTop`. The reader lets go on a wheel up, a downward drag, an up key or a scroll away from the end, and is pinned again by Latest, by `toEnd`, or by scrolling to within `NEAR_BOTTOM` of the end. While pinned, every commit and every resize puts the view on the end. `latest(list)` pins, moves the window to the last turns, scrolls to the end once they are measured, and swoops the list in; `reveal(turn)` moves the window to a turn and scrolls it to the top once it is mounted; a prepend of older turns shifts the view by their height so the reader keeps their place. `watchScroll` listens where the root's scroll events fire (the window for the page, the element otherwise) |
 | `nodi`, work helpers | the framework-free nodi module and the pure grouping and timing functions |
 | `Glyph` | a glyph centred by its ink box rather than its advance box, so VT323 and fallback faces centre alike in a pill, a pit row or a button: drawn once per font and glyph on a canvas, its ink read back, the offset held as a zero-length `translate` animation, which the edge CSP lets through where a style attribute or an inserted rule is refused |
 | `Pill`, `PillPair` | a small round glyph button named by `aria-label` (optional `pressed`, `disabled`, `title`), and a joined pair of them; `Composer` takes `attach`, `command` and `sendGlyph` and lays them out |
-| `Composer` | the message box: attach, input and the command and send pair on one row until the draft outgrows the row, then the input takes the full width with the pills under it, and goes back when the draft is empty. The change is applied once and played as a FLIP on transform alone (reduced motion snaps), on the same textarea, so focus and the keyboard stay. A slot for the mic; writes its height to a CSS variable. For a line that is not a message it takes `prompt` (a glyph left of the input), `hints` (drawn above the row), `onEscape`, `onTab` (a Tab with no Shift) and `enterRuns` (Enter submits on a coarse pointer too) |
+| `Composer` | the message box: attach, input and the command and send pair on one row until the draft outgrows the row, then the input takes the full width with the pills under it, and goes back when the draft is empty. The change is applied once and played as a FLIP on transform alone (reduced motion snaps), on the same textarea, so focus and the keyboard stay. It writes its height to a CSS variable. For a line that is not a message it takes `prompt` (a glyph left of the input), `hints` (drawn above the row), `onEscape`, `onTab` (a Tab with no Shift) and `enterRuns` (Enter submits on a coarse pointer too) |
 | `Tray` | the composer's attachment chips: name, kind and size, uploading, ready or failed (the failure text replaces the size), a remove button that does not take focus; the `Composer`'s `tray` slot draws it above the row |
 | `Hints` | completion chips (a chip that cannot run is dashed and carries its reason as its title; picking one does not take focus from the input) over a usage line, or a refusal in its place |
 | `QueueBoard` | the deploy pipeline as a board: one row per commit (short sha, repo, ref), one column per `deploy.step` (queue, review, merge, build, dev deploy, prod deploy, cut), each cell the duration and outcome (ok, fail, skip; empty when the step never ran) with site, unit, actor, cand and box in its tooltip, and per step (and per `phase`, when figscope reports one, as a sub-column keyed step plus phase) a head of count, failure rate, p50 and p95. Controlled: `data` is figscope's `/api/deploys` body, `env` (dev, prod) and `since` (24h, 7d, 14d) are toggles that call `onEnv` and `onSince`; `sinceOf` turns a window into the RFC3339 the route wants |
@@ -40,31 +40,33 @@ figaro web resolves the package by alias to `packages/react/src` (vite.config.ts
 nix build cover both.
 
 ## Served bundle
-`packages.zanni-react` (flake output) builds both entries to immutable versioned files, the version being `assets/manifest.json`'s:
+`packages.zanni-react` (flake output) builds the three entries to immutable versioned files, the version being `assets/manifest.json`'s:
 
 ```
 $out/react/<version>/{index.js,index.css,index.d.ts,parla.css,SHA256SUMS}
-$out/react-jotai/<version>/{index.js,index.css,index.d.ts,pcm-worklet.js,SHA256SUMS}
+$out/react-speech/<version>/{index.js,index.css,index.d.ts,pcm-worklet.js,SHA256SUMS}
+$out/react-jotai/<version>/{index.js,index.css,index.d.ts,SHA256SUMS}
 $out/runtime/<version>/{react.js,jsx-runtime.js,react-dom-client.js,figaro-forms-glyphs.js,SHA256SUMS}
 ```
 
 Serving contract for the backend (`gateway.spain-upkeep`):
 
-- Route `/zanni/react/<version>/` to `$out/react/<version>/` and `/zanni/react-jotai/<version>/` to `$out/react-jotai/<version>/`. Both live under the one package output, so the version directories of every release can sit side by side.
+- Route `/zanni/react/<version>/` to `$out/react/<version>/`, `/zanni/react-speech/<version>/` to `$out/react-speech/<version>/` and `/zanni/react-jotai/<version>/` to `$out/react-jotai/<version>/`. All live under the one package output, so the version directories of every release can sit side by side.
 - A version directory never changes once published: `Cache-Control: private, max-age=31536000, immutable` (private because the site sits behind login), no revalidation, no other path serves the same bytes. A new version is a new directory. Serve `.js` as `text/javascript`, `.css` as `text/css`, `SHA256SUMS` as `text/plain`, `index.d.ts` as `text/plain`.
-- Same origin only. The edge CSP stays `script-src 'self'`; no file contains inline script or style, a `data:` or `blob:` module, `eval` or `new Function` (`checks.zanni-react` fails the build otherwise). `pcm-worklet.js` is a file beside `index.js` because an audio worklet module is a script and `data:` is refused; the jotai bundle loads it as `new URL("pcm-worklet.js", import.meta.url)`, so it must stay in the same directory as `index.js`.
+- Same origin only. The edge CSP stays `script-src 'self'`; no file contains inline script or style, a `data:` or `blob:` module, `eval` or `new Function` (`checks.zanni-react` fails the build otherwise). `pcm-worklet.js` is a file beside `index.js` because an audio worklet module is a script and `data:` is refused; the speech bundle loads it as `new URL("pcm-worklet.js", import.meta.url)`, so it must stay in the same directory as `index.js`.
 - `SHA256SUMS` is `sha256sum -c` format over the other files of its directory.
-- `runtime/<version>/` is the same-origin ESM a host without a bundler maps the bare imports to: `react.js` (React, one copy, named exports and a default), `jsx-runtime.js`, `react-dom-client.js` (createRoot, hydrateRoot; it imports `react` and carries no second React), and `figaro-forms-glyphs.js`, built from the same pins as the page's own `package-lock.json`. The files are production builds with no imports among them except react-dom-client's `react`. Served under the same rules as the other directories, at `/zanni/runtime/<version>/`.
+- `runtime/<version>/` is the same-origin ESM a host without a bundler maps the bare imports to: `react.js` (React, one copy, named exports and a default), `jsx-runtime.js`, `react-dom-client.js` (createRoot, hydrateRoot, and react-dom's createPortal and flushSync; it imports `react` and carries no second React). Map both `react-dom` and `react-dom/client` to it: flushSync works only from the copy that renders the page. The last is `figaro-forms-glyphs.js`, built from the same pins as the page's own `package-lock.json`. The files are production builds with no imports among them except react-dom-client's `react`. Served under the same rules as the other directories, at `/zanni/runtime/<version>/`.
 - The route serves nothing else: jotai, figaro-forms (beyond its glyphs) and react-dom's other entries are not in the bundles and not served here.
 
 Externals, resolved by the page's import map (one React per page, one trace and one voice hub):
 
 | bundle | bare imports it leaves |
 |---|---|
-| `react` | `react`, `react/jsx-runtime`, `figaro-forms/glyphs` |
-| `react-jotai` | `react`, `react/jsx-runtime`, `react-dom`, `jotai`, `figaro-forms/aria`, `figaro-forms/aria/jotai`, `figaro-forms/catalog`, `zanni-react` |
+| `react` | `react`, `react/jsx-runtime`, `react-dom`, `figaro-forms/glyphs` |
+| `react-speech` | none |
+| `react-jotai` | `react`, `react/jsx-runtime`, `react-dom`, `jotai`, `figaro-forms/aria`, `figaro-forms/aria/jotai`, `figaro-forms/catalog`, `zanni-react`, `zanni-react/speech` |
 
-`react-jotai` imports the core as `zanni-react` rather than copying it, so map `zanni-react` to the core bundle's `index.js` of the same version.
+`react-jotai` imports the core as `zanni-react` and the sound as `zanni-react/speech` rather than copying them, so map both to the `index.js` of the same version. Two copies of the speech entry would be two owners of the page's audio.
 
 Import map (see `examples/react-bundle.html`; `examples/shell.html` maps React to `/zanni/runtime/<version>/`):
 
@@ -78,11 +80,21 @@ Import map (see `examples/react-bundle.html`; `examples/shell.html` maps React t
 
 An inline import map is a script to the CSP: `script-src 'self'` refuses it unless the policy also carries its hash (`'sha256-...'` over the exact text between the tags), and external import maps are not supported by browsers. A page that cannot carry the hash bundles `zanni-react` through its own bundler from the same files.
 
-Styles: link `index.css` of the core beside the page's z2 token and control CSS, and `parla.css` of the core as well if the page renders `FigaroSays` (it needs the z2 tokens and the fontpack faces, see [parla](parla.md)); `react-jotai/<version>/index.css` is empty and exists so both directories have the same shape. Types: `index.d.ts` is a script file of ambient module declarations (`zanni-react`, and `zanni-react/jotai`, which refers to the core's declarations, so load both); add them to a TypeScript project with `/// <reference path>` or `include`. The manifest's `react` entry lists every export of each bundle under `bundle.exports`, and `checks.zanni-react` fails when it differs from the built files.
+Styles: link `index.css` of the core beside the page's z2 token and control CSS, and `parla.css` of the core as well if the page renders `FigaroSays` (it needs the z2 tokens and the fontpack faces, see [parla](parla.md)); `index.css` of `react-speech` and `react-jotai` is empty and exists so all directories have the same shape. Types: `index.d.ts` is a script file of ambient module declarations (`zanni-react`, `zanni-react/speech`, and `zanni-react/jotai`, which refers to the declarations of the other two, so load all three); add them to a TypeScript project with `/// <reference path>` or `include`. The manifest's `react` entry lists every export of each bundle under `bundle.exports`, and `checks.zanni-react` fails when it differs from the built files.
+
+## zanni-react/speech
+The parts of a page that hears or speaks, without React, Jotai, figaro-forms or any telemetry (`web/test/react/boundary.test.ts` fails when it reaches for more, `zanni-react-check` when its bundle imports anything).
+
+| export | what |
+|---|---|
+| `browserMedia`, `canRecord`, `micFault` | what this browser offers, whether it can record, and a refused or missing microphone in words |
+| `openAudio`, `captureFrames` | the audio context, to be opened in the tap itself, and the microphone as 40 ms frames of 16 kHz mono s16le with a level, through `pcm-worklet.js`. The page asks for the stream, owns it and stops its tracks |
+| `AudioSession`, `setPlatformSession` | the one writer of `navigator.audioSession.type`: `playback` while a clip sounds, `play-and-record` while recording, `auto` when both are over. A page makes one and hands `setPlatformSession` in |
+| `voce` | the [voce](voce.md) player: live PCM and stored clips |
 
 ## zanni-react/jotai
 `AriaView`, `StatusBar`, `BoundPit`, `TurnActions` and the atoms behind them (`bootAtom`,
-`routeAtom`, `rosterAtom`, `composerAtom`, `draftAtom`, `audioSessionAtom`, `micAtom`, `pitViewAtom` and the rest). Needs jotai
+`routeAtom`, `rosterAtom`, `composerAtom`, `draftAtom`, `audioSessionAtom`, `pitViewAtom` and the rest). Needs jotai
 and figaro-forms 0.14 (both peer dependencies of this entry only). figaro web is `app.tsx`, `main.tsx` and `styles/`: it mounts
 these under `.fw` and styles the `fw-*` hooks. `web/test/react/boundary.test.ts` fails if the root entry imports jotai or
 figaro-forms values, or if shipped code carries a comment.
@@ -100,11 +112,11 @@ Attachments: `lib/attach.ts` (limits, `uploadFile`, the size and kind words) is 
 (`attachmentsAtom`), uploads one file at a time (`addFilesAtom`), and gives `sendAtom` the ids (`readyIdsAtom`, which uploads
 again what the gateway is about to forget). `bootAtom` carries `attachUrl` (`data-attach`, default `attach`).
 
-Voice and trace code is the app's: `jotai/audio` holds `PlayerIsland`, `speech` and `voce` and their types, `jotai/telemetry` holds the session id and the spans, and this entry exports only `configureTraces`, `traceDial` and `sessionUrl` from them.
+Voice and trace code is the app's: `jotai/audio` holds `speech` and its types, `jotai/telemetry` holds the session id and the spans, and this entry exports only `configureTraces`, `traceDial` and `sessionUrl` from them.
 
-Browser spans: `telemetry/trace.ts` makes one root span per user action (`beginAction` or `traced`: send, speak, dictate, fork, attach), service
+Browser spans: `telemetry/trace.ts` makes one root span per user action (`beginAction` or `traced`: send, speak, fork, create, attach), service
 `figaro-web`, attributes `figchat.session`, `figchat.action` and `figaro.aria`, never text, params or URLs. `traceDial` wraps the
-door's dial and stamps the latest action's W3C `traceparent` into `figaro.qua` params; `traceHeaders` does the same for the stt, audio
+endpoint's dial and stamps the latest action's W3C `traceparent` into `figaro.qua` params; `traceHeaders` does the same for the audio
 key and attach fetches, next to `X-Figchat-Session`. Failures become an error span and a log record carrying only `error.type` and the
 status. `configureTraces(base)` (`data-otel`, default `otel`, resolved against the page, so `/chat/otel/v1/traces` and `/v1/logs`)
 batches every 10 s, on `pagehide` and when the page hides (sendBeacon, else keepalive fetch), keeps at most 512 of each, and gives up
