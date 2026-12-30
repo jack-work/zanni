@@ -130,6 +130,7 @@ map.fit();
 - `glideTo(id, least)` moves the camera to a card, zooming in to `least` if it is
   further out; `bringIn(box)` moves it only as far as the box needs to be seen;
   `fitAll()` is what the Fit button does.
+- `stand({ zoom, x, y })` puts the camera there at once, as if a hand had moved it;
 - `fit()` fits now, `scheduleFit()` on the next frame (call it after a redraw);
   `clear()` empties the sheet; `detach()` removes every listener.
 - The helpers it builds with, for a consumer's own elements: `el`, `svg`,

@@ -20,6 +20,7 @@ import {
   useCalmTree,
   type Fresh,
   type FreshRows,
+  type PictureStand,
   type Places,
   type TreeItem,
   type TreeNodeData,
@@ -219,7 +220,34 @@ const VIEWS: readonly (readonly [View, string])[] = [
 
 const always = () => true;
 
+const NO_FOLDS: ReadonlyMap<string, boolean> = new Map();
+
 const FIGARO = /^[0-9a-f]{32}$/;
+
+function useOwnHash(): string {
+  const base = useAtomValue(frameAtom)?.base;
+  const hash = useAtomValue(hashAtom);
+  const own = useRef(hash);
+  if (base === undefined || hash.startsWith(base)) own.current = hash;
+  return own.current;
+}
+
+interface Left {
+  readonly hash: string;
+  readonly stand: PictureStand | undefined;
+  readonly folds: ReadonlyMap<string, boolean>;
+}
+
+let leftAt: Left | undefined;
+
+const HANG_FLIES_MS = 260;
+
+type Sides = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+const HANG_EDGE = 12;
+
+const crosses = (a: Sides, b: Sides): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 interface Aside {
   readonly focus: string | undefined;
@@ -255,7 +283,7 @@ function World({ client }: { client: AriaClient }) {
   const store = useStore();
   const frame = useAtomValue(frameAtom);
   const setHash = useSetAtom(hashAtom);
-  const place = parsePlace(inFrame(useAtomValue(hashAtom), frame?.base));
+  const place = parsePlace(inFrame(useOwnHash(), frame?.base));
   const at = place?.root ?? EVERYTHING;
   const forms = useMemo(() => formsOf(client, store), [client, store]);
   const url = useAtomValue(answerUrlAtom);
@@ -322,7 +350,7 @@ function World({ client }: { client: AriaClient }) {
 }
 
 function Board({ source, at, foreign, book, forms }: BoardProps) {
-  const hash = useAtomValue(hashAtom);
+  const hash = useOwnHash();
   const setHash = useSetAtom(hashAtom);
   const link = useAtomValue(linkAtom);
   const client = useAtomValue(orderClientAtom);
@@ -352,7 +380,17 @@ function Board({ source, at, foreign, book, forms }: BoardProps) {
   const branch = whole ? undefined : branchOf(all, root);
   const roots = useMemo(() => (branch ? [branch] : all), [branch, all]);
   const asks = useMemo(() => nodes.filter((n) => n.state.word.startsWith(ASKS)), [nodes]);
-  const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [back] = useState(() => (leftAt?.hash === hash ? leftAt : undefined));
+  const [chosen, setChosen] = useState(back?.folds ?? NO_FOLDS);
+  const leaving = useRef<Left>({ hash, stand: undefined, folds: chosen });
+  leaving.current = { hash, stand: undefined, folds: chosen };
+  const standing = useRef<PictureStand | undefined>(back?.stand);
+  useLayoutEffect(
+    () => () => {
+      leftAt = { ...leaving.current, stand: picture.current?.stand() };
+    },
+    [],
+  );
 
   const { plan } = shot;
   const wanted = place?.view ?? keptView();
@@ -408,13 +446,37 @@ function Board({ source, at, foreign, book, forms }: BoardProps) {
   useEffect(() => {
     if (node === undefined || !there) return;
     if (focused) source.open(node);
+    else if (standing.current) standing.current = undefined;
     else picture.current?.show(node);
   }, [node, there, root, focused, source]);
   useEffect(() => {
     if (hang.pending === undefined || hang.under === undefined) return;
     const room = box.current?.getBoundingClientRect();
     const bar = box.current?.querySelector(".com-hang")?.getBoundingClientRect();
-    if (!room || !bar || bar.width < room.width * 0.9) return;
+    if (!room || !bar) return;
+    if (bar.width < room.width * 0.9) {
+      const { left, right, height } = bar;
+      const bottom = room.bottom - HANG_EDGE;
+      const low = { left, right, bottom, top: bottom - height };
+      const clock = setTimeout(() => {
+        const cards = [hang.under, hang.pending].flatMap((id) => {
+          const card = box.current?.querySelector(
+            `.zr-tp-sheet [data-role="${CSS.escape(id ?? "")}"]`,
+          );
+          return card ? [card.getBoundingClientRect()] : [];
+        });
+        const el = box.current?.querySelector(".com-hang");
+        el?.toggleAttribute(
+          "data-high",
+          cards.some((card) => crosses(card, low)),
+        );
+        picture.current?.bringOut(
+          [hang.under, hang.pending].flatMap((id) => id ?? []),
+          0,
+        );
+      }, HANG_FLIES_MS);
+      return () => clearTimeout(clock);
+    }
     picture.current?.bringOut([hang.under, hang.pending], bar.bottom - room.top - 8);
   }, [hang.pending, hang.under, hang.said]);
   const family = plan !== undefined;
@@ -518,6 +580,7 @@ function Board({ source, at, foreign, book, forms }: BoardProps) {
           onTidy={focus ? () => setAside(NOT_ASIDE) : () => book.tidy(Object.keys(own))}
           plan={look ? look.plan : plan}
           dress={look?.dress}
+          start={hash === back?.hash ? back.stand : undefined}
           onReturn={focus ? takeBack : book.forget}
           pending={hang.pending}
           mayHang={hang.mayHang}

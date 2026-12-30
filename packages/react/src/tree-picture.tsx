@@ -14,6 +14,14 @@ export interface TreePictureHandle {
   show(id: string): void;
   fit(): void;
   bringOut(ids: readonly string[], covered: number): void;
+  stand(): PictureStand | undefined;
+}
+
+export interface PictureStand {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly zoom: number;
 }
 
 export interface PictureDress {
@@ -39,6 +47,7 @@ export interface TreePictureProps {
   readonly layout?: PictureLayout;
   readonly plan?: PicturePlan;
   readonly dress?: (id: string) => PictureDress | undefined;
+  readonly start?: PictureStand;
   readonly ref?: Ref<TreePictureHandle>;
 }
 
@@ -63,6 +72,7 @@ interface Sheet {
   readonly cards: HTMLElement;
   scheduleFit(): void;
   fitAll(): void;
+  stand(to: Point & { readonly zoom: number }): void;
   glideTo(id: string, least?: number): void;
   bringIn(box: Omit<Box, "id">): void;
   detach(): void;
@@ -227,7 +237,7 @@ function nearestTo(sheet: Sheet, chosen: string | undefined, stays: ReadonlySet<
 }
 
 export default function TreePicture(props: TreePictureProps) {
-  const { roots, label, chosen, fresh, open, places = NO_PLACES, onTidy, pending, layout = "auto", plan, dress, ref } = props;
+  const { roots, label, chosen, fresh, open, places = NO_PLACES, onTidy, pending, layout = "auto", plan, dress, start, ref } = props;
   const host = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const gauge = useRef<HTMLDivElement>(null);
@@ -551,7 +561,11 @@ export default function TreePicture(props: TreePictureProps) {
       const was = cameraOf(sheet);
       const tall = homely ? Math.max(laid.height, sheet.viewport.clientHeight - 24) : laid.height;
       const slid = sheet.show({ ...laid, height: tall, nodes: [...laid.nodes, ...inLists.values()], own: laid, inLists, segments: [], junctions: [], edges: [] }, goes ? undefined : still);
-      if (goes) sheet.fitAll();
+      const first = before || !start ? undefined : laid.byId.get(start.id);
+      if (first && start) {
+        touched.current = true;
+        sheet.stand({ zoom: start.zoom, x: start.x - first.x * start.zoom, y: start.y - first.y * start.zoom });
+      } else if (goes) sheet.fitAll();
       const is = cameraOf(sheet);
       const shift = goes ? HOME : slid;
       seatCards(sheet.cards, laid.nodes.map((n) => (cards.get(n.id) as Kept).card));
@@ -646,6 +660,14 @@ export default function TreePicture(props: TreePictureProps) {
       for (const { node, depth } of trail) if (!at.open(node, depth)) at.onToggle(node, true);
     },
     fit: () => sheet?.fitAll(),
+    stand() {
+      const laid = sheet?.graph()?.own;
+      const id = laid && nearestTo(sheet as Sheet, now.current.props.chosen, new Set(laid.byId.keys()));
+      const box = id === undefined ? undefined : laid?.byId.get(id);
+      if (!sheet || !box) return undefined;
+      const { x, y, zoom } = cameraOf(sheet);
+      return { id: box.id, x: x + box.x * zoom, y: y + box.y * zoom, zoom };
+    },
     bringOut(ids, covered) {
       const boxes = ids.flatMap((id) => sheet?.graph()?.nodes.find((n) => n.id === id) ?? []);
       if (!sheet || boxes.length === 0) return;

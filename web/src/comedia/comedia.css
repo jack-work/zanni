@@ -121,6 +121,10 @@
   color: var(--z-ink);
   box-shadow: 0 0.6rem 1.6rem -0.8rem var(--z-shadow);
 }
+.com-hang[data-high] {
+  top: 12px;
+  bottom: auto;
+}
 .com-hang p {
   margin: 0 0 8px;
   overflow-wrap: anywhere;

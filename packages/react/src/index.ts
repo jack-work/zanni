@@ -19,7 +19,7 @@ export type { TreeDrawing, TreeViewProps } from "./tree-view";
 export { TREE_NODES_MAX, nestItems, trailTo } from "./tree-source";
 export type { TreeAction, TreeDetail, TreeFace, TreeFact, TreeInput, TreeItem, TreeLook, TreeNote, TreeOutcome, TreeSection, TreeSnapshot, TreeSource, TreeStanding, TreeTone, TreeWord } from "./tree-source";
 export { default as TreePicture } from "./tree-picture";
-export type { Knot, PictureDress, PictureLayout, PicturePlan, Planned, Places, TreePictureHandle, TreePictureProps } from "./tree-picture";
+export type { Knot, PictureDress, PictureLayout, PicturePlan, PictureStand, Planned, Places, TreePictureHandle, TreePictureProps } from "./tree-picture";
 export { useRowWindow } from "./row-window";
 export type { TreeProps } from "./tree";
 export type { TreeNodeData, TreeRowData } from "./tree-rows";
