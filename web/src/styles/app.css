@@ -776,3 +776,5 @@ body.fw-page {
   .fw-status-order::after { content: ""; position: absolute; inset: 0 0 auto; height: 44px; }
 }
 .fw-order-count { color: var(--accent-ink); }
+.fw-pane > .com-broke { margin: calc(var(--fw-top) + 24px) var(--fw-edge-r) 24px var(--fw-edge-l); }
+.fw-pane > .com-broke a { color: var(--accent-ink); }

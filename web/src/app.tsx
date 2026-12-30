@@ -1,6 +1,7 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
 import { useViewport } from "zanni-react";
+import { Caught } from "./comedia/caught";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
@@ -14,10 +15,14 @@ const Diag = lazy(() => import("./diag"));
 const OrderPlace = lazy(() => import("./order-place"));
 
 function Order() {
+  const chat = useAtomValue(chatHashAtom);
+  const back = <a href={chat}>Back to the chat</a>;
   return (
-    <Suspense fallback={<p className="fw-note">Opening Order.</p>}>
-      <OrderPlace />
-    </Suspense>
+    <Caught what="Order" again={chat} onAgain={() => window.location.reload()} also={back}>
+      <Suspense fallback={<p className="fw-note">Opening Order.</p>}>
+        <OrderPlace />
+      </Suspense>
+    </Caught>
   );
 }
 
