@@ -277,6 +277,7 @@ export class VoiceHub {
       src: this.deps.audioSrc,
       status: this.deps.audioStatus,
       label: feed.input ? "Spoken message" : "Spoken reply",
+      compact: true,
       change: (state) => {
         settleSpeakFor(state);
         this.deps.session.clip(this.active(feed), ACTIVE.has(state));

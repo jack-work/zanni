@@ -194,6 +194,7 @@ def main():
                 say(pg, "just a [plain] hello")
                 pg.wait_for_selector(".voce[data-state='live'], .voce[data-state='draining']", timeout=15000)
                 pg.wait_for_timeout(300)
+                pg.locator(".voce .voce-toggle").first.click()
                 pg.locator(".voce .voce-play").first.click()
                 pg.wait_for_timeout(1200)
 

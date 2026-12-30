@@ -267,6 +267,8 @@
   var BUSY = ['live', 'draining', 'loading', 'playing'];
   var ACTIONS = { live: 'Stop', draining: 'Stop', loading: 'Pause', playing: 'Pause' };
 
+  var popoverId = 0;
+
   function create(doc, opts) {
     opts = opts || {};
     var win = doc.defaultView;
@@ -313,6 +315,34 @@
     var note = el('span', 'voce-note');
     note.setAttribute('role', 'status');
     box.append(button, track, time, note);
+
+    if (opts.compact) {
+      box.classList.add('voce-compact');
+      var panel = el('div', 'voce-popover');
+      panel.id = 'voce-controls-' + (++popoverId);
+      panel.setAttribute('popover', 'auto');
+      panel.setAttribute('role', 'group');
+      panel.setAttribute('aria-label', opts.label || 'Audio controls');
+      panel.append(button, track, time);
+      var halt = el('button', 'voce-halt');
+      halt.type = 'button';
+      halt.textContent = 'Stop';
+      halt.addEventListener('click', function () {
+        if (state === 'live' || state === 'draining' || pending) stop();
+        else { pause(); seekTo(0); }
+      });
+      panel.append(halt);
+      var toggle = el('button', 'voce-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('popovertarget', panel.id);
+      toggle.setAttribute('aria-label', 'Audio controls');
+      toggle.setAttribute('aria-controls', panel.id);
+      toggle.setAttribute('aria-expanded', 'false');
+      panel.addEventListener('beforetoggle', function (event) {
+        toggle.setAttribute('aria-expanded', String(event.newState === 'open'));
+      });
+      box.append(toggle, note, panel);
+    }
 
     function position() {
       if (state === 'live' || state === 'draining') return live ? live.elapsed() : 0;

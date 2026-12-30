@@ -49,6 +49,10 @@ the page is hidden, and the next gesture's `unlock` resumes it.
 
 Only one player sounds at a time: starting one pauses or stops the other.
 
+`compact: true` shows a small speaker sign in place of the strip. A tap on it
+opens the controls in a popover; another tap on it, a tap outside or Escape
+closes them, and the sound goes on. fig uses it for every spoken message.
+
 ## Live path
 
 - The first frame starts 120 ms after it arrives (`JITTER`); each later frame
