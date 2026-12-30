@@ -220,8 +220,8 @@ A push is Apple's declarative JSON (`web_push: 8030`, `notification` with
   `/chat/notify-worker.js`, scope `/chat/`. It handles push and tap and nothing
   else: no `fetch`, no cache, so it never stands between a reader and a new fig.
   `away: [tag]` in a push closes those notifications. A tap moves an open page or
-  opens one, at an address under the worker's scope or on the sites `order.` and
-  `approvals.` beside it; any other address opens fig. A push that `stands_out`
+  opens one, at an address under the worker's scope or on another site of the same
+  domain; any other address opens fig. A push that `stands_out`
   stays until it is touched. No notification carries a button.
 
 The worker's update: the browser compares the file, byte for byte, on a load of

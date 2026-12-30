@@ -43,12 +43,13 @@ async function onPush(said) {
 
 function allowed(navigate) {
   const home = new URL(self.registration.scope);
-  const beside = (name) => home.protocol + "//" + home.host.replace(/^[^.]+/, name) + "/";
-  const open = [home.href, beside("order"), beside("approvals")];
+  const beside = home.host.slice(home.host.indexOf("."));
   try {
     const to = new URL(navigate, home);
     if (to.username || to.password) return home.href;
-    if (open.some((site) => to.href.startsWith(site))) return to.href;
+    if (to.href.startsWith(home.href)) return to.href;
+    const other = to.host !== home.host && to.host.endsWith(beside);
+    if (other && to.protocol === home.protocol) return to.href;
   } catch {
     return home.href;
   }
