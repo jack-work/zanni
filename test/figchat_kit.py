@@ -714,16 +714,18 @@ def away(pg):
     return posts
 
 
-def settle(pg, cap_ms=2500, every_ms=50):
-    """Waits until fig has no timer or frame live, up to cap_ms; audio and media are left to the row and retire to judge."""
+def settle(pg, cap_ms=2500, every_ms=50, quiet_ms=400):
+    """Waits until fig has had no timer or frame live for quiet_ms, up to cap_ms; audio and media are left to the row and retire to judge.
+    A drawer that shuts lets go of its forms a moment later, and each of them keeps one timer of a second."""
     first = pg.evaluate("window.__leakNow ? window.__leakNow() : null")
     if first is None:
         return {"waited_ms": 0, "drained": {}, "live": None}
-    now, waited = first, 0
-    while any(now[k] for k in SETTLES) and waited < cap_ms:
+    now, waited, quiet = first, 0, 0
+    while quiet < quiet_ms and waited < cap_ms:
         pg.wait_for_timeout(every_ms)
         waited += every_ms
         now = pg.evaluate("window.__leakNow()")
+        quiet = 0 if any(now[k] for k in SETTLES) else quiet + every_ms
     return {"waited_ms": waited, "drained": {k: first[k] - now[k] for k in first if isinstance(first[k], int) and first[k] > now[k]}, "live": now}
 
 
