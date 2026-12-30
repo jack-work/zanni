@@ -107,4 +107,24 @@ describe("the calls", () => {
     await expect(overHttp("repo/")("repos")).rejects.toThrow(words);
     globalThis.fetch = before;
   });
+
+  it("takes keel's null for an empty list", async () => {
+    const calls = new RepoCalls(async () => ({ files: null, entries: null, refs: null }));
+    expect((await calls.span("mill", "a...b")).files).toEqual([]);
+    expect((await calls.tree("mill", "a")).entries).toEqual([]);
+    expect((await calls.refs("mill")).refs).toEqual([]);
+  });
+
+  it("asks a real address, and reads a sign-in page in the way as signed out", async () => {
+    const before = globalThis.fetch;
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: string) => {
+      asked.push(url);
+      return { ok: false, status: 0, type: "opaqueredirect" };
+    }) as unknown as typeof fetch;
+    const calls = new RepoCalls(overHttp("/repo/api"));
+    await expect(calls.span("jack-zanni", "master...lane/a")).rejects.toThrow("signed out");
+    expect(asked).toEqual(["/repo/api/r/jack-zanni/span?span=master...lane%2Fa"]);
+    globalThis.fetch = before;
+  });
 });

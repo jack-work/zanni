@@ -24,6 +24,8 @@ import { Reading, useAsked } from "./reading";
 import { ROOT, changesTree, filesTree, pathOf } from "./repo-tree";
 
 const OPEN_MOST = 60;
+const BRANCHES_MOST = 30;
+const TRIED_MOST = 6;
 const NOWHERE: Places = {};
 
 const go = (hash: string): void => {
@@ -42,14 +44,16 @@ function CommitLine({ commit }: { commit: Commit }) {
 }
 
 function Branches({ id, refs, at }: { id: string; refs: Refs; at: string }) {
+  const [all, setAll] = useState(false);
   const own = refs.refs
     .filter((r) => r.kind === "branch")
     .sort((a, b) => (b.time ?? 0) - (a.time ?? 0));
+  const shown = all ? own : own.slice(0, BRANCHES_MOST);
   return (
     <section>
       <h3>{plural(own.length, "branch", "branches")}</h3>
       <ul className="rep-branches">
-        {own.map((r) => (
+        {shown.map((r) => (
           <li key={r.name} aria-current={headOf(at) === r.name ? "true" : undefined}>
             <b>{r.name}</b>
             <span className="rep-where">
@@ -68,6 +72,11 @@ function Branches({ id, refs, at }: { id: string; refs: Refs; at: string }) {
           </li>
         ))}
       </ul>
+      {shown.length < own.length && (
+        <button type="button" className="com-btn" onClick={() => setAll(true)}>
+          {"Show the other " + (own.length - shown.length)}
+        </button>
+      )}
     </section>
   );
 }
@@ -87,10 +96,17 @@ function Repositories({ list }: { list: readonly RepoInfo[] }) {
   );
 }
 
-const newest = (refs: Refs): string | undefined =>
-  [...refs.refs]
-    .filter((r) => r.kind === "branch" && r.name !== refs.branch)
-    .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))[0]?.name;
+async function newestWork(calls: RepoCalls, id: string): Promise<string> {
+  const { branch, refs } = await calls.refs(id);
+  const others = refs
+    .filter((r) => r.kind === "branch" && r.name !== branch)
+    .sort((a, b) => (b.time ?? 0) - (a.time ?? 0));
+  for (const { name } of others.slice(0, TRIED_MOST)) {
+    const span = await calls.span(id, spanOf(branch, name)).catch(() => undefined);
+    if (span && span.files.length > 0) return spanOf(branch, name);
+  }
+  return branch;
+}
 
 export default function RepoApp() {
   const hash = useAtomValue(hashAtom);
@@ -101,9 +117,9 @@ export default function RepoApp() {
   const { id } = place;
   const refs = useAsked("refs " + id, id ? () => calls.refs(id) : undefined);
   const known = refs.look === "here" ? refs.got : undefined;
-  const latest = known && newest(known);
-  const first = known && (latest ? spanOf(known.branch, latest) : known.branch);
-  const at = place.at || first || "";
+  const alone = id !== "" && place.at === "";
+  const first = useAsked("first " + id + alone, alone ? () => newestWork(calls, id) : undefined);
+  const at = place.at || (first.look === "here" ? first.got : "");
   const repo = repos.look === "here" ? repos.got.find((r) => r.id === id) : undefined;
   const failed = [repos, refs].find((a) => a.look === "failed");
   return (

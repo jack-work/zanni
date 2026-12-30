@@ -62,6 +62,7 @@ export interface Sides {
 export type Get = (path: string) => Promise<unknown>;
 
 const WORDS: Record<number, string> = {
+  0: "You are signed out. Sign in again and reload.",
   401: "You are signed out. Sign in again and reload.",
   403: "This is closed to you.",
   404: "It is not here, or it is closed to you.",
@@ -84,10 +85,19 @@ export class RepoCalls {
   constructor(private readonly get: Get) {}
 
   repos = () => this.ask<readonly RepoInfo[]>("repos");
-  refs = (id: string) => this.of<Refs>(id, "refs", {});
-  tree = (id: string, rev: string) => this.of<Tree>(id, "tree", { rev });
+  refs = async (id: string): Promise<Refs> => {
+    const got = await this.of<Refs>(id, "refs", {});
+    return { ...got, refs: got.refs ?? [] };
+  };
+  tree = async (id: string, rev: string): Promise<Tree> => {
+    const got = await this.of<Tree>(id, "tree", { rev });
+    return { ...got, entries: got.entries ?? [] };
+  };
   file = (id: string, rev: string, path: string) => this.of<FileText>(id, "file", { rev, path });
-  span = (id: string, span: string) => this.of<Span>(id, "span", { span });
+  span = async (id: string, span: string): Promise<Span> => {
+    const got = await this.of<Span>(id, "span", { span });
+    return { ...got, files: got.files ?? [] };
+  };
   diff = (id: string, span: string, path: string, from?: string) =>
     this.of<Sides>(id, "diff", { span, path, ...(from && { from }) });
 
