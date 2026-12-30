@@ -158,7 +158,9 @@ function Board({ calls, id, at, node, title, refs, madeUp, list, trouble }: Boar
   const path = item ? pathOf(item.id) : "";
   const there = item !== undefined;
   useEffect(() => {
-    if (there) picture.current?.show(node);
+    if (!there) return;
+    setFolds((was) => new Map([...was, ...[...above].map((up) => [up, true] as const)]));
+    picture.current?.show(node);
   }, [there, node]);
 
   const choose = (to: string) => {
@@ -249,6 +251,11 @@ function Board({ calls, id, at, node, title, refs, madeUp, list, trouble }: Boar
       ) : (
         <p className="com-note">{why}</p>
       )}
+      {roots.length > 0 && node && !there && (
+        <p className="com-note rep-missing" role="status">
+          {(pathOf(node) || node) + " is not in " + (span ? "these changes." : "these files.")}
+        </p>
+      )}
       {roots.length > 0 && nodes.length === 1 && <p className="com-note">Nothing changed.</p>}
     </div>
   );
@@ -271,6 +278,11 @@ function Board({ calls, id, at, node, title, refs, madeUp, list, trouble }: Boar
         </>
       ) : (
         <div className="rep-reading">
+          <p className="com-acts">
+            <a className="com-btn rep-link" href={repoHash()}>
+              All repositories
+            </a>
+          </p>
           <h2>{title}</h2>
           {commit && <CommitLine commit={commit} />}
           {changes.look === "here" && changes.got.head && (

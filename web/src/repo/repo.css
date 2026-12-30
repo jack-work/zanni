@@ -57,6 +57,7 @@
 .rep-branches li[aria-current] b {
   color: var(--accent-ink);
 }
+.rep-link,
 .rep-branches a {
   display: inline-flex;
   align-items: center;
@@ -147,4 +148,17 @@
     padding: 0;
     overflow: hidden;
   }
+}
+.rep-missing {
+  position: absolute;
+  inset: 12px 12px auto;
+  z-index: 2;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 10px 14px;
+  border: 1px solid var(--z-warn);
+  background: var(--z-ground);
+  color: var(--z-ink);
+  overflow-wrap: anywhere;
 }

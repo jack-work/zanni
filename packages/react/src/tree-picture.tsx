@@ -119,6 +119,7 @@ const BRIEF = 320;
 const NEAR = 0.85;
 const CLEAR_ENOUGH = 0.7;
 const BESIDE = 90;
+const AIM_MS = 700;
 const EDGE = 16;
 const FIRST_KIDS = 3;
 const NO_PLACES: Places = {};
@@ -269,6 +270,7 @@ export default function TreePicture(props: TreePictureProps) {
   const unfolded = useRef<string | undefined>(undefined);
   const wanted = useRef<string | undefined>(undefined);
   const touched = useRef(false);
+  const aimed = useRef({ id: "", until: 0 });
   const offsets = useRef<Offsets>(NO_OFFSETS);
   const flight = useRef<Flight | undefined>(undefined);
   const frame = useRef(0);
@@ -276,6 +278,10 @@ export default function TreePicture(props: TreePictureProps) {
   const cover = useRef(0);
   const home = useRef<string | undefined>(undefined);
   const again = () => setTurn((n) => n + 1);
+  const aimAgain = (on: Sheet) => {
+    const { id, until } = aimed.current;
+    if (now.current.props.listsAtLeft && performance.now() < until && on.graph()?.inLists.has(id)) aim(on, id);
+  };
   const elementOf = (id: string): HTMLElement | undefined => {
     const card = kept.current.get(id)?.card;
     if (card) return card;
@@ -465,11 +471,14 @@ export default function TreePicture(props: TreePictureProps) {
     host.current?.append(mounted.viewport);
     tools.current?.replaceChildren(...mounted.controls);
     setSheet(mounted);
+    const sized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => aimAgain(mounted));
+    sized?.observe(mounted.viewport);
     document.fonts?.addEventListener("loadingdone", measureAnew);
     return () => {
       document.fonts?.removeEventListener("loadingdone", measureAnew);
       cancelAnimationFrame(frame.current);
       flight.current = undefined;
+      sized?.disconnect();
       mounted.detach();
       mounted.viewport.remove();
     };
@@ -615,6 +624,7 @@ export default function TreePicture(props: TreePictureProps) {
     }
     keep.current = undefined;
     if (wanted.current !== undefined && (laid.byId.has(wanted.current) || inLists.has(wanted.current))) light(sheet, wanted.current);
+    else if (!rest) aimAgain(sheet);
   }, [sheet, shape, places, plan, held, look, turn]);
 
   useLayoutEffect(() => {
@@ -647,15 +657,19 @@ export default function TreePicture(props: TreePictureProps) {
     if (laid && !lifted.current) lines.current?.draw(laid, offsets.current, chosen, pending);
   }, [sheet, chosen, turn, pending]);
 
-  const light = (on: Sheet, id: string) => {
-    wanted.current = undefined;
-    touched.current = true;
+  const aim = (on: Sheet, id: string) => {
     const list = now.current.props.listsAtLeft && on.graph()?.inLists.get(id);
     const own = list && [...kept.current.values()].find((one) => one.lines.some((l) => l.id === id))?.box;
     const { zoom } = cameraOf(on);
     const seenWhole = list && own && (list.x + list.width - own.x) * zoom <= on.viewport.clientWidth - 2 * EDGE;
     if (list && own && zoom >= CLEAR_ENOUGH) on.bringIn({ x: seenWhole ? own.x : list.x, width: seenWhole ? Infinity : list.width, y: list.y - BESIDE, height: list.height + 2 * BESIDE });
     else on.glideTo(id, NEAR);
+  };
+  const light = (on: Sheet, id: string) => {
+    wanted.current = undefined;
+    touched.current = true;
+    aimed.current = { id, until: performance.now() + AIM_MS };
+    aim(on, id);
     const card = elementOf(id);
     if (!card) return;
     card.classList.remove("zr-tp-lit");
