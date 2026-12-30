@@ -288,6 +288,30 @@ def listen_hidden(page, wire, setup):
     assert page.evaluate(STATE)["words"] == SAID["firm"]
 
 
+def listen_quiet(page, wire, setup):
+    page.evaluate("""() => { const real = window.setTimeout; window.setTimeout = (fn, ms, ...rest) => { if (ms === 180000) window.__quiet = fn; return real(fn, ms, ...rest); }; }""")
+    line = recording(page, wire)
+    wire.tell(line, type="final", text=SAID["firm"], offset_ms=0)
+    eventually(page, "firm words", lambda: SAID["firm"] in page.evaluate(STATE)["words"])
+    page.evaluate("window.__quiet()")
+    eventually(page, "the end is said", lambda: line["said"] == ["end"])
+    closed(page, wire)
+    wire.tell(line, type="done", text=SAID["firm"])
+    eventually(page, "why it stopped", lambda: page.evaluate(STATE)["note"] == "Stopped after 3 minutes without a new word. The words are kept.")
+    assert page.evaluate(STATE)["words"] == SAID["firm"]
+    fits(page)
+    if SHOTS:
+        page.screenshot(path=os.path.join(SHOTS, "%s-quiet.png" % setup["engine"]))
+    tap(page, "Go on")
+    eventually(page, "a second line", lambda: len(wire.words) == 2)
+    wire.tell(wire.words[1], type="ready")
+    eventually(page, "it listens again", lambda: page.evaluate(STATE)["live"] == 1 and page.evaluate(STATE)["note"] == "Listening.")
+    tap(page, "Stop")
+    wire.tell(wire.words[1], type="done", text=SAID["pale"])
+    eventually(page, "both words", lambda: page.evaluate(STATE)["words"] == SAID["firm"] + "\n\n" + SAID["pale"])
+    closed(page, wire)
+
+
 def listen_lost(page, wire, setup):
     line = recording(page, wire)
     wire.tell(line, type="partial", text=SAID["pale"], offset_ms=0)
@@ -440,6 +464,7 @@ ROWS = [
     ("live words, copy, one tap", listen_live, True, "speech"),
     ("both sides say it when nothing is connected", nothing_connected, False, "speech"),
     ("a hidden page", listen_hidden, True, "speech"),
+    ("three minutes without a word, and on again", listen_quiet, True, "speech"),
     ("a lost connection", listen_lost, True, "speech"),
     ("an M4A goes whole", listen_m4a, True, "speech"),
     ("three parts, a jump, a speed, stop", speak, True, "speech="),
@@ -503,7 +528,7 @@ def run_row(browser, setup, name, row, connected, query):
         if row not in OTHER_LINES:
             eventually(page, "every line closed", lambda: lines_closed(page, wire))
         assert page.evaluate(STATE)["live"] == 0, "the row leaves a live microphone track"
-        csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and row in (listen_live, speak) and x.startswith("style-src"))]
+        csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and row in (listen_live, listen_quiet, speak) and x.startswith("style-src"))]
         assert not errors and not csp and not crashed, (errors, csp, crashed)
         print("ok   %s: %s (%.1f s)" % (setup["engine"], name, time.time() - t0), flush=True)
         page.close()

@@ -9,6 +9,7 @@ export const WARN_MS = 30000;
 export const SPARE_MS = 5000;
 export const FINISH_WAIT_MS = 25000;
 export const FINISH_SLOW_MS = 5000;
+export const QUIET_MS = 3 * 60000;
 export const READY_WAIT_MS = 15000;
 const BYTES_PER_MS = 32;
 const NEARLY_OVER = "This recording ends in half a minute. "
@@ -35,6 +36,7 @@ export interface ListenSnapshot {
   readonly heardMs: number;
   readonly totalMs: number;
   readonly note: string;
+  readonly quiet: boolean;
 }
 
 export type Opened = { readonly frames: readonly ArrayBuffer[] } | { readonly text: string };
@@ -98,10 +100,13 @@ export class LiveWords {
   private waiting: unknown;
   private pumping: unknown;
   private slow: unknown;
+  private silence: unknown;
   private readonly listeners = new Set<() => void>();
 
   constructor(private readonly deps: LiveWordsDeps) {
-    this.current = { state: this.resting(), firm: "", pale: "", heardMs: 0, totalMs: 0, note: "" };
+    this.current = {
+      state: this.resting(), firm: "", pale: "", heardMs: 0, totalMs: 0, note: "", quiet: false,
+    };
   }
 
   readonly snapshot = (): ListenSnapshot => this.current;
@@ -144,6 +149,7 @@ export class LiveWords {
       }
       this.graph = graph;
       this.set({ state: "recording" });
+      this.newWord();
     }).catch((err: unknown) => {
       if (token === this.token) this.fail(micFault(err));
     });
@@ -198,7 +204,7 @@ export class LiveWords {
   clear(): void {
     if (this.current.state !== "idle" && this.current.state !== "unsupported") return;
     this.before = "";
-    this.set({ firm: "", pale: "", heardMs: 0, totalMs: 0, note: "" });
+    this.set({ firm: "", pale: "", heardMs: 0, totalMs: 0, note: "", quiet: false });
   }
 
   private begin(state: ListenState): number {
@@ -211,7 +217,7 @@ export class LiveWords {
     this.why = "";
     this.ready = false;
     this.ending = false;
-    this.set({ state, pale: "", heardMs: 0, totalMs: 0, note: "" });
+    this.set({ state, pale: "", heardMs: 0, totalMs: 0, note: "", quiet: false });
     return ++this.token;
   }
 
@@ -236,6 +242,17 @@ export class LiveWords {
     if (this.socket?.readyState === 1) this.socket.send(JSON.stringify({ type }));
   }
 
+  private newWord(): void {
+    this.deps.clearTimeout(this.silence);
+    if (this.current.state !== "recording") return;
+    const token = this.token;
+    this.silence = this.deps.setTimeout(() => {
+      if (token !== this.token || this.current.state !== "recording") return;
+      this.set({ quiet: true });
+      this.stop(kept("Stopped after 3 minutes without a new word.", this.words()));
+    }, QUIET_MS);
+  }
+
   private wait(): void {
     const token = this.token;
     this.deps.clearTimeout(this.waiting);
@@ -245,6 +262,7 @@ export class LiveWords {
   }
 
   private closeMicrophone(): void {
+    this.deps.clearTimeout(this.silence);
     if (!this.unwatch) return;
     this.unwatch();
     this.unwatch = null;
@@ -362,10 +380,15 @@ export class LiveWords {
       this.queued = 0;
       if (this.ending) this.say("end");
     } else if (frame.type === "partial") {
-      this.partial = (frame.text ?? "").trim();
+      const words = (frame.text ?? "").trim();
+      if (words && words !== this.partial) this.newWord();
+      this.partial = words;
       this.set({ pale: this.partial });
     } else if (frame.type === "final") {
-      if (frame.text?.trim()) this.finals.push(frame.text.trim());
+      if (frame.text?.trim()) {
+        this.finals.push(frame.text.trim());
+        this.newWord();
+      }
       this.partial = "";
       this.set({ firm: this.firm(this.words()), pale: "" });
     } else if (frame.type === "done") this.finish(frame.text ?? "");
