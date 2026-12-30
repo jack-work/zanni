@@ -67,6 +67,20 @@ describe("a field of a form", () => {
     expect(writes(core)).toHaveLength(3);
   });
 
+  it("gives way to the next field at the first tap, and is written", async () => {
+    const core = show({ title: "Old", count: 7 });
+    await open("title", "New");
+    const next = value("count");
+    fireEvent.pointerDown(next);
+    fireEvent.focusOut(field("title"), { relatedTarget: null });
+    expect(field("title"), "the page does not move under the finger").toBeTruthy();
+    fireEvent.pointerUp(next);
+    fireEvent.click(next);
+    expect(field("count")).toBeTruthy();
+    await waitFor(() => expect(core.forms[F]).toEqual({ title: "New", count: 7 }));
+    expect(writes(core)).toHaveLength(1);
+  });
+
   it("is not written when it is taken back, unchanged or not of its kind", async () => {
     const core = show({ title: "Old", count: 7 });
     await open("title", "New");

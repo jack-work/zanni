@@ -12,6 +12,7 @@ const LONG = 80;
 const OPEN_MOST = 8;
 const DEEPEST = 6;
 const KEYBOARD_MS = 350;
+const TAP_MS = 400;
 const CONFLICT = "conflict";
 const NEW_FIELD = "a new field";
 
@@ -54,22 +55,34 @@ function useLeaving(box: { readonly current: HTMLElement | null }, leave: () => 
   useEffect(() => {
     const own = (e: Event) => !!box.current && e.composedPath().includes(box.current);
     let inside = false;
+    let pressing = false;
+    let clock: ReturnType<typeof setTimeout> | undefined;
     const down = (e: Event) => {
+      clearTimeout(clock);
       inside = own(e);
+      pressing = !inside;
+    };
+    const letGo = () => {
+      clearTimeout(clock);
+      clock = setTimeout(() => (pressing = false), TAP_MS);
     };
     const elsewhere = (e: Event) => {
-      if (!own(e)) now.current();
+      if (!own(e) && !(pressing && e.type === "focusin")) now.current();
     };
     const blur = (e: FocusEvent) => {
-      if (own(e) && !inside && e.relatedTarget === null && document.hasFocus()) now.current();
+      if (own(e) && !inside && !pressing && e.relatedTarget === null && document.hasFocus()) now.current();
       inside = false;
     };
     document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", letGo, true);
+    document.addEventListener("pointercancel", letGo, true);
     document.addEventListener("click", elsewhere, true);
     document.addEventListener("focusin", elsewhere, true);
     document.addEventListener("focusout", blur, true);
     return () => {
       document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", letGo, true);
+      document.removeEventListener("pointercancel", letGo, true);
       document.removeEventListener("click", elsewhere, true);
       document.removeEventListener("focusin", elsewhere, true);
       document.removeEventListener("focusout", blur, true);
