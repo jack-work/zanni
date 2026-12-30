@@ -196,6 +196,7 @@
 .zr-tp-line[data-tone="waiting"] .zr-tp-title { font-weight: 600; }
 .zr-tp [data-kind="folder"] .zr-tp-title { color: var(--z-ink); font-weight: 400; }
 .zr-tp .zr-tp-line.ordine-picked { outline: 2px solid var(--ordine-accent-ink); outline-offset: -2px; }
+.zr-tp .zr-tp-lately { background: color-mix(in srgb, var(--ordine-accent) 12%, var(--ordine-ground)); box-shadow: inset 4px 0 0 var(--ordine-accent); }
 .zr-tp-line[data-held] { opacity: 0.35; }
 .zr-tp-line[data-loose] { outline: 2px dashed var(--ordine-accent-ink); outline-offset: -2px; }
 .zr-tp .zr-tp-home { outline: 2px dashed var(--ordine-accent); outline-offset: 3px; }

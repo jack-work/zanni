@@ -33,6 +33,7 @@ export interface TreePictureProps {
   readonly roots: readonly TreeNodeData[];
   readonly label: string;
   readonly chosen?: string;
+  readonly lately?: string;
   readonly fresh?: FreshRows;
   readonly open: (node: TreeNodeData, depth: number) => boolean;
   readonly onToggle: (node: TreeNodeData, open: boolean) => void;
@@ -247,7 +248,7 @@ function nearestTo(sheet: Sheet, chosen: string | undefined, stays: ReadonlySet<
 }
 
 export default function TreePicture(props: TreePictureProps) {
-  const { roots, label, chosen, fresh, open, places = NO_PLACES, onTidy, pending, layout = "auto", plan, dress, start, ref } = props;
+  const { roots, label, chosen, lately, fresh, open, places = NO_PLACES, onTidy, pending, layout = "auto", plan, dress, start, ref } = props;
   const host = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const gauge = useRef<HTMLDivElement>(null);
@@ -639,6 +640,7 @@ export default function TreePicture(props: TreePictureProps) {
       for (const li of one.card.querySelectorAll<HTMLElement>(".zr-tp-line")) {
         const own = li.dataset.role as string;
         li.classList.toggle("ordine-picked", own === chosen);
+        li.classList.toggle("zr-tp-lately", own === lately && own !== chosen);
         li.querySelector(".ordine-pick")?.setAttribute("aria-pressed", String(own === chosen));
         const line = fresh?.get(own)?.kind;
         if (line) li.dataset.fresh = line;
@@ -650,7 +652,7 @@ export default function TreePicture(props: TreePictureProps) {
       if (news) one.card.dataset.fresh = news;
       else delete one.card.dataset.fresh;
     }
-  }, [sheet, shape, turn, chosen, fresh]);
+  }, [sheet, shape, turn, chosen, lately, fresh]);
 
   useLayoutEffect(() => {
     const laid = sheet?.graph()?.own;

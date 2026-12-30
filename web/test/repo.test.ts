@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseOf, headOf, isSpan, parseRepo, repoHash, spanOf } from "../src/repo/address";
+import { baseOf, headOf, isSpan, mayBeCalled, meantBy, parseRepo, repoHash, saidFor, shortName, spanOf } from "../src/repo/address";
 import { RepoCalls, overHttp, type Tree } from "../src/repo/calls";
 import { diffRows, onlyNear, type Row } from "../src/repo/lines";
 import { theMill } from "../src/repo/mill";
@@ -14,6 +14,33 @@ describe("the address of a repository", () => {
     ["mill", spanOf("main", "lane/brake"), "file:src/a b.ts"],
   ])("comes back as it went: %s %s %s", (id, at, node) => {
     expect(parseRepo(repoHash(id, at, node))).toEqual({ id, at, node });
+  });
+
+  it.each([
+    ["#/repo/mill/refs/scratch/lane/brake", "refs/scratch/lane/brake", ""],
+    ["#/repo/mill/refs%2Fdev%2Fbrake/file%3Asrc%2Fa.ts", "refs/dev/brake", "file:src/a.ts"],
+    ["#/repo/mill/lane/repo/file:src/a.ts", "lane/repo", "file:src/a.ts"],
+    ["#/repo/mill/main...lane/brake/top:", "main...lane/brake", "top:"],
+    ["#/repo/mill/files:lane/brake/", "files:lane/brake", ""],
+  ])("takes a name with its slashes as written: %s", (hash, at, node) => {
+    expect(parseRepo(hash)).toEqual({ id: "mill", at, node });
+    expect(parseRepo(repoHash("mill", at, node))).toEqual({ id: "mill", at, node });
+  });
+
+  it.each([
+    ["lane/brake", "main...lane/brake"],
+    ["main", "main"],
+    ["files:lane/brake", "lane/brake"],
+    ["lane/scales...lane/brake", "lane/scales...lane/brake"],
+  ])("reads %s as %s, and writes it so", (said, meant) => {
+    expect(meantBy(said, "main")).toBe(meant);
+    expect(saidFor(meant, "main")).toBe(said);
+  });
+
+  it("looks for a bare lane where lanes lie, and names it short", () => {
+    expect(mayBeCalled("brake")).toEqual(["refs/scratch/lane/brake", "refs/scratch/brake", "refs/dev/brake"]);
+    expect(mayBeCalled("refs/dev/brake")).toEqual([]);
+    expect(["refs/scratch/lane/brake", "refs/dev/brake", "main"].map(shortName)).toEqual(["lane/brake", "dev/brake", "main"]);
   });
 
   it("leaves the addresses of the tree alone, and tells a span from a branch", () => {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Change, FileText, RepoCalls } from "./calls";
-import { baseOf, headOf, isSpan } from "./address";
+import { baseOf, headOf, isSpan, shortName } from "./address";
 import { diffRows, linesOf, onlyNear } from "./lines";
 import { saidOf } from "./repo-tree";
 
@@ -107,7 +107,7 @@ export function Reading({ calls, id, at, path, change }: ReadingProps) {
       <p className="rep-where">
         {[folder || "at the top", change && saidOf(change).word].filter(Boolean).join(", ")}
         {change?.renamedFrom && ", was " + change.renamedFrom}
-        {span && ", " + headOf(at) + " against " + baseOf(at)}
+        {span && ", " + shortName(headOf(at)) + " against " + shortName(baseOf(at))}
       </p>
       {span ? (
         sides.look !== "here" ? (

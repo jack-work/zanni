@@ -1,7 +1,7 @@
 import type { TreeItem, TreeWord } from "zanni-react";
 import type { Change, Span, Tree } from "./calls";
 
-export const ROOT = "repo";
+export const ROOT = "top:";
 export const fileId = (path: string): string => "file:" + path;
 export const dirId = (path: string): string => "dir:" + path;
 export const pathOf = (id: string): string => (id.startsWith("file:") ? id.slice(5) : "");
