@@ -251,6 +251,7 @@ interface Left {
 }
 
 let leftAt: Left | undefined;
+let leftOrder: readonly string[] = [];
 
 const HANG_FLIES_MS = 260;
 const SEARCH_MOST_MS = 8000;
@@ -313,6 +314,7 @@ function World({ client }: { client: AriaClient }) {
     },
     [forms, placeUrl],
   );
+  const [order] = useState(leftOrder);
   const everything = useMemo(
     () =>
       new FormsSource(
@@ -320,11 +322,20 @@ function World({ client }: { client: AriaClient }) {
         forms.roles,
         (_roots, read, now, before, opened) => {
           awaitPlaces(read);
-          return everythingTree(forms.arias(), read, now, opened, before);
+          const drawn = before?.nodes.map((n) => n.id) ?? [];
+          const stood = [...new Set([...order, ...drawn])];
+          return everythingTree(forms.arias(), read, now, opened, stood);
         },
         answer,
       ),
-    [forms, answer, awaitPlaces],
+    [forms, answer, awaitPlaces, order],
+  );
+  useEffect(
+    () => () => {
+      const drawn = everything.snapshot().nodes.map((n) => n.id);
+      leftOrder = [...new Set([...order, ...drawn])];
+    },
+    [everything, order],
   );
   const shot = useSyncExternalStore(everything.subscribe, everything.snapshot);
   const items = useMemo(() => new Map(shot.nodes.map((n) => [n.id, n])), [shot.nodes]);
