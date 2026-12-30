@@ -223,8 +223,9 @@ not in atoms.
 
 ## What the app does
 
-- State: the bound form as the same Tree; a tap or `c` on a value opens Set and
-  Unset, and Set a key adds one, all through figaro-forms' `boundFormWriterOf`.
+- State: the bound form as the same Tree; a tap or `c` on a value opens the
+  field editor Order uses too (`form-fields.tsx`), and Set a key adds one, whose
+  name may be a path with dots. An edit over a newer value is refused and shown.
   The daemon refuses `system.*`, `runtime.*`, `name` and `role-name`, and the
   pit shows its reason.
 - List: the topology Tree, the pager's `l` (`:ls`) and not `figaro ls`: the

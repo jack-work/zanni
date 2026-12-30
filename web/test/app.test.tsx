@@ -604,48 +604,54 @@ describe("the state pit writes", () => {
     await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='mantra']")).toBeTruthy());
   };
 
+  const sets = () => (core as MockCore & { sets?: { keys: string[] }[] }).sets ?? [];
+
   it("sets the mantra from a tap on its value, and the tree shows the new one", async () => {
     await openState();
     fireEvent.click(document.querySelector(".zr-tree-row[data-id='mantra']")!);
-    const box = screen.getByRole("textbox", { name: "Value" }) as HTMLTextAreaElement;
-    expect(box.value.startsWith('"')).toBe(true);
+    const box = screen.getByRole("textbox", { name: "mantra" }) as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(box);
     fireEvent.change(box, { target: { value: "Edited from the web" } });
-    fireEvent.click(screen.getByRole("button", { name: "Set" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='mantra']")?.textContent).toContain("Edited from the web"));
-    expect((core as MockCore & { sets?: { keys: string[] }[] }).sets?.[0]?.keys).toEqual(["mantra"]);
+    expect(sets()[0]?.keys).toEqual(["mantra"]);
   });
 
-  it("Unset asks once more, naming the key, before it drops the value", async () => {
+  it("asks once more before it removes a value, and can put it back", async () => {
     await openState();
     fireEvent.click(document.querySelector(".zr-tree-row[data-id='mantra']")!);
-    fireEvent.click(screen.getByRole("button", { name: "Unset" }));
-    expect((core as MockCore & { sets?: unknown[] }).sets ?? []).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Unset mantra?" }));
-    await waitFor(() => expect((core as MockCore & { sets?: { keys: string[] }[] }).sets?.[0]?.keys).toEqual(["mantra"]));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(sets()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove it, yes" }));
+    await waitFor(() => expect(sets()[0]?.keys).toEqual(["mantra"]));
+    fireEvent.click(await screen.findByRole("button", { name: "Put it back" }));
+    await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='mantra']")).toBeTruthy());
   });
 
-  it("shows the refusal when a reserved key is tried, and keeps the editor open", async () => {
+  it("shows the refusal when a reserved key is tried, and keeps the words", async () => {
     await openState();
     fireEvent.click(screen.getByRole("button", { name: "Set a key" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Key" }), { target: { value: "system.model" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Value" }), { target: { value: "x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Set" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/^system\.model is read-only here: /));
-    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Key" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Name of the new field" }), { target: { value: "system.wheel" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Value of the new field" }), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/system/));
+    expect((screen.getByRole("textbox", { name: "Value of the new field" }) as HTMLTextAreaElement).value).toBe("x");
   });
 
-  it("reads the value as JSON when it parses and as a string when it does not, as the pager does", async () => {
+  it("puts a new key under its path with dots, and never over one that is there", async () => {
     await openState();
-    fireEvent.click(screen.getByRole("button", { name: "Set a key" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Key" }), { target: { value: "count" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Value" }), { target: { value: "42" } });
-    fireEvent.click(screen.getByRole("button", { name: "Set" }));
-    await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='count'] .zr-tree-value")?.textContent).toBe("42"));
-    fireEvent.click(document.querySelector(".zr-tree-row[data-id='count']")!);
-    expect((screen.getByRole("textbox", { name: "Value" }) as HTMLTextAreaElement).value).toBe("42");
-    fireEvent.change(screen.getByRole("textbox", { name: "Value" }), { target: { value: "forty two" } });
-    fireEvent.click(screen.getByRole("button", { name: "Set" }));
-    await waitFor(() => expect(document.querySelector(".zr-tree-row[data-id='count'] .zr-tree-value")?.textContent).toBe('"forty two"'));
+    const add = (name: string, value: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Set a key" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Name of the new field" }), { target: { value: name } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Value of the new field" }), { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    };
+    add("wheel.count", "42");
+    await waitFor(() => expect(sets()[0]?.keys).toEqual(["wheel.count"]));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Set a key" })).toBeTruthy());
+    add("wheel.count", "43");
+    expect(screen.getByRole("alert").textContent).toBe("There is a field of this name already.");
+    expect(sets()).toHaveLength(1);
   });
 
   it("opens the editor on c over a leaf, and Escape returns to the tree", async () => {
@@ -655,8 +661,7 @@ describe("the state pit writes", () => {
     let guard = 0;
     while (tree.querySelector("[data-cursor]")?.getAttribute("data-id") !== "mantra" && guard++ < 20) fireEvent.keyDown(tree, { key: "j" });
     fireEvent.keyDown(tree, { key: "c" });
-    expect(screen.getByRole("textbox", { name: "Value" })).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Value" }), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "mantra" }), { key: "Escape" });
     expect(screen.getByRole("tree", { name: "Bound form" })).toBeTruthy();
   });
 });

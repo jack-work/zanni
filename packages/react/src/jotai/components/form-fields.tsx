@@ -1,12 +1,12 @@
 import { equal, getAt, isObject, type EditResult, type Json, type JsonObject, type Path, type Refusal, type Replica } from "figaro-forms";
-import type { AriaClient } from "figaro-forms/aria";
+import type { AriaClient, BoundFormState } from "figaro-forms/aria";
 import { boundFormAtom } from "figaro-forms/aria/jotai";
 import { refusalOf } from "figaro-forms/auth";
 import { useAtomValue } from "jotai";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { unsavedOf, type Unsaved, type UnsavedEdits } from "../lib/unsaved";
 import { Button } from "../../button";
-import { draftIn, FIELD_KINDS, holdsSecret, isSecretKey, kindOf, nameProblem, readDraft, tellRefusal, withHeld, type FieldKind } from "../lib/form-edit";
+import { draftIn, FIELD_KINDS, holdsSecret, isSecretKey, kindOf, nameProblem, pathProblem, readDraft, tellRefusal, withHeld, type FieldKind } from "../lib/form-edit";
 
 const LONG = 80;
 const OPEN_MOST = 8;
@@ -281,11 +281,12 @@ interface FieldProps {
   readonly path: Path;
   readonly value: Json | undefined;
   readonly onHold: (name: string, on: boolean) => void;
+  readonly start?: boolean;
 }
 
-function Field({ desk, path, value, onHold }: FieldProps) {
+function Field({ desk, path, value, onHold, start = false }: FieldProps) {
   const name = path[path.length - 1] as string;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(start);
   const kept = useSyncExternalStore(desk.unsaved.subscribe, () => desk.unsaved.at(desk.form, path));
   const setKept = (edit: Kept | undefined) => (edit ? desk.keep(path, edit) : desk.unsaved.drop(desk.form, path));
   const [saving, setSaving] = useState(0);
@@ -429,11 +430,17 @@ function Field({ desk, path, value, onHold }: FieldProps) {
   );
 }
 
-function AddField({ desk, path, part }: RowsProps) {
+interface AddProps extends RowsProps {
+  readonly start?: boolean;
+  readonly deep?: boolean;
+  readonly onEnd?: () => void;
+}
+
+function AddField({ desk, path, part, start = false, deep = false, onEnd }: AddProps) {
   const drawer = "new in " + desk.form;
   const [left] = useState(() => desk.unsaved.at(drawer, [...path, NEW_FIELD]));
   const words = left ? (JSON.parse(left.draft) as { name: string; draft: string }) : { name: "", draft: "" };
-  const [open, setOpen] = useState(left !== undefined);
+  const [open, setOpen] = useState(start || left !== undefined);
   const [name, setName] = useState(words.name);
   const [kind, setKind] = useState<FieldKind>(left?.kind ?? "text");
   const [draft, setDraft] = useState(words.draft);
@@ -469,6 +476,7 @@ function AddField({ desk, path, part }: RowsProps) {
     setKind("text");
     setDraft("");
     setWhy("");
+    onEnd?.();
   };
   if (!open) {
     return (
@@ -479,12 +487,14 @@ function AddField({ desk, path, part }: RowsProps) {
   }
   const add = async () => {
     const key = name.trim();
-    const bad = nameProblem(key, part) || shutBy(desk, [...path, key]);
+    const to = [...path, ...(deep ? key.split(".") : [key])];
+    const taken = deep && getAt(part, to.slice(path.length)) !== undefined ? "There is a field of this name already." : "";
+    const bad = deep ? pathProblem(key) || shutBy(desk, to) || taken : nameProblem(key, part) || shutBy(desk, to);
     if (bad) return setWhy(bad);
     const read = readDraft(kind, draft);
     if (!read.ok) return setWhy(read.why);
     setBusy(true);
-    const got = await desk.set([...path, key], read.value as Json);
+    const got = await desk.set(to, read.value as Json);
     const told = got.ok ? "" : tellRefusal(got.refusal).said + " " + tellRefusal(got.refusal).why;
     if (!there.current) return got.ok ? undefined : keep(told);
     setBusy(false);
@@ -610,14 +620,11 @@ async function write(client: AriaClient, form: string, edit: (r: Replica) => Pro
   }
 }
 
-export function FormFields({ client, form, title, note, origin, at, rule, always }: FormFieldsProps) {
-  const state = useAtomValue(boundFormAtom(client, form));
-  const [open, setOpen] = useState(true);
-  const root = state.root;
-  const base = at?.(root) ?? [];
-  const part = getAt(root, base);
+type DeskWish = Pick<FormFieldsProps, "origin" | "rule" | "always">;
+
+function deskOf(client: AriaClient, form: string, state: BoundFormState, { origin, rule, always }: DeskWish): Desk {
   const unsaved = unsavedOf(client);
-  const desk: Desk = {
+  return {
     origin,
     form,
     unsaved,
@@ -628,6 +635,15 @@ export function FormFields({ client, form, title, note, origin, at, rule, always
     set: (path, value) => write(client, form, (r) => r.set(path, value)),
     unset: (path) => write(client, form, (r) => r.unset(path)),
   };
+}
+
+export function FormFields({ client, form, title, note, origin, at, rule, always }: FormFieldsProps) {
+  const state = useAtomValue(boundFormAtom(client, form));
+  const [open, setOpen] = useState(true);
+  const root = state.root;
+  const base = at?.(root) ?? [];
+  const part = getAt(root, base);
+  const desk = deskOf(client, form, state, { origin, rule, always });
   const fields = isObject(part) ? part : undefined;
   const waits = state.phase !== "ready" && Object.keys(fields ?? {}).length === 0;
   const away = !waits && (state.phase !== "ready" || state.freshness === "stale");
@@ -645,5 +661,37 @@ export function FormFields({ client, form, title, note, origin, at, rule, always
       {open && state.access?.mode === "read" && <p className="zr-ff-note">You may read this form, not change it.</p>}
       {open && !waits && fields && <Rows key={keyOf(base)} desk={desk} path={base} part={fields} />}
     </section>
+  );
+}
+
+interface OneProps {
+  readonly client: AriaClient;
+  readonly form: string;
+  readonly onDone: () => void;
+}
+
+export function FormField({ client, form, path, onDone }: OneProps & { readonly path: Path }) {
+  const state = useAtomValue(boundFormAtom(client, form));
+  const held = useRef(false);
+  const hold = (_name: string, on: boolean) => {
+    if (held.current && !on) onDone();
+    held.current = on;
+  };
+  return (
+    <div className="zr-ff">
+      <Field desk={deskOf(client, form, state, {})} path={path} value={getAt(state.root, path)} onHold={hold} start />
+      <Button size="compact" variant="quiet" onClick={onDone}>
+        Back to the form
+      </Button>
+    </div>
+  );
+}
+
+export function NewField({ client, form, onDone }: OneProps) {
+  const state = useAtomValue(boundFormAtom(client, form));
+  return (
+    <div className="zr-ff">
+      <AddField desk={deskOf(client, form, state, {})} path={[]} part={state.root} start deep onEnd={onDone} />
+    </div>
   );
 }

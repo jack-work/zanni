@@ -8,7 +8,7 @@ import { ModelsView } from "./models";
 import { OlderArias } from "./older";
 import { QueueView } from "./queue-view";
 import { TopologyTree, FormTree } from "./tree-view";
-import { FormEdit, type FormEditTarget } from "./form-edit";
+import { FormField, NewField } from "./form-fields";
 import { turnsAtom, linkAtom } from "../state/aria";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
@@ -19,7 +19,7 @@ import type { PitView } from "../lib/pit-rows";
 import { focusViewStart } from "../lib/pit-focus";
 
 function StateView() {
-  const [editing, setEditing] = useState<FormEditTarget | undefined>(undefined);
+  const [editing, setEditing] = useState<string | undefined>(undefined);
   const link = useAtomValue(linkAtom);
   const store = useAtomValue(storeNameAtom);
   const attended = useAtomValue(attendedAtom);
@@ -44,16 +44,17 @@ function StateView() {
           </div>
         ))}
       </dl>
-      {attended && !editing && <FormTree root={bound?.root} autoFocus onEdit={(path) => setEditing({ path })} />}
-      {attended && editing && <FormEdit attended={attended} root={bound?.root} target={editing} onDone={() => setEditing(undefined)} />}
+      {attended && editing === undefined && <FormTree root={bound?.root} autoFocus onEdit={setEditing} />}
+      {attended && editing && <FormField client={attended.client} form={attended.aria} path={editing.split(".")} onDone={() => setEditing(undefined)} />}
+      {attended && editing === "" && <NewField client={attended.client} form={attended.aria} onDone={() => setEditing(undefined)} />}
       {bound?.error ? (
         <p className="fw-note">{"State is not available: " + bound.error}</p>
       ) : (
         attended &&
-        !editing && (
+        editing === undefined && (
           <div className="fw-new-actions">
             <p className="fw-note">Tap a value, or c on it, to change it.</p>
-            <Button variant="quiet" onClick={() => setEditing({ path: "", fresh: true })}>
+            <Button variant="quiet" onClick={() => setEditing("")}>
               Set a key
             </Button>
           </div>
