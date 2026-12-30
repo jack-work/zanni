@@ -46,6 +46,7 @@ export interface TreePictureProps {
   readonly pending?: string;
   readonly layout?: PictureLayout;
   readonly plan?: PicturePlan;
+  readonly listsAtLeft?: boolean;
   readonly dress?: (id: string) => PictureDress | undefined;
   readonly start?: PictureStand;
   readonly ref?: Ref<TreePictureHandle>;
@@ -113,8 +114,12 @@ const WIDE: Look = { width: 212, seat: 212, indent: 24, readable: 0.8, list: { c
 const NARROW: Look = { width: 256, seat: 256, indent: 18, readable: 0.9, list: { column: 336, line: 42, most: 1, zoom: 0.9 } };
 const HOMELY: Look = { width: 236, seat: 236, indent: 20, readable: 1, list: { column: 320, line: 34, most: 4, zoom: 1 } };
 const PERSON = 196;
+const BROAD = 300;
 const BRIEF = 320;
 const NEAR = 0.85;
+const CLEAR_ENOUGH = 0.7;
+const BESIDE = 90;
+const EDGE = 16;
 const FIRST_KIDS = 3;
 const NO_PLACES: Places = {};
 const NO_OFFSETS: Offsets = new Map();
@@ -179,6 +184,10 @@ function wear(sheet: Sheet, card: HTMLElement, said: Said) {
     pick.append(el);
     return el;
   };
+  if (said.kind === "folder") {
+    const steps = said.title.match(/[^/]+\/?/g) ?? [];
+    card.querySelector(".ordine-name")?.replaceChildren(...steps.flatMap((step) => [step, sheet.el("wbr")]));
+  }
   if (listed(said.kind)) {
     if (said.open !== undefined) add(String(said.open), "zr-tp-count");
     if (said.now) add(said.now + " now", "zr-tp-now");
@@ -481,7 +490,7 @@ export default function TreePicture(props: TreePictureProps) {
     const cards = new Map<string, Kept>();
     const measure: { readonly kept: Kept; readonly card: HTMLElement }[] = [];
     const plain = (kind: string | undefined) => (kind === "seat" ? look.seat : kind === "person" ? PERSON : look.width);
-    const widths = new Map(cardRows.map((c, i) => [c.id, dress?.(c.id)?.width ?? (c.lines.length > 0 ? (faces[i] as Said).columns * look.list.column : plain(c.row.item?.face?.kind))]));
+    const widths = new Map(cardRows.map((c, i) => [c.id, dress?.(c.id)?.width ?? (c.lines.length > 0 ? (faces[i] as Said).columns * look.list.column : c.row.item?.face?.wide ? BROAD : plain(c.row.item?.face?.kind))]));
     const widthOf = (id: string) => widths.get(id) ?? look.width;
     cardRows.forEach(({ row }, i) => {
       const said = faces[i] as Dressed;
@@ -641,7 +650,12 @@ export default function TreePicture(props: TreePictureProps) {
   const light = (on: Sheet, id: string) => {
     wanted.current = undefined;
     touched.current = true;
-    on.glideTo(id, NEAR);
+    const list = now.current.props.listsAtLeft && on.graph()?.inLists.get(id);
+    const own = list && [...kept.current.values()].find((one) => one.lines.some((l) => l.id === id))?.box;
+    const { zoom } = cameraOf(on);
+    const seenWhole = list && own && (list.x + list.width - own.x) * zoom <= on.viewport.clientWidth - 2 * EDGE;
+    if (list && own && zoom >= CLEAR_ENOUGH) on.bringIn({ x: seenWhole ? own.x : list.x, width: seenWhole ? Infinity : list.width, y: list.y - BESIDE, height: list.height + 2 * BESIDE });
+    else on.glideTo(id, NEAR);
     const card = elementOf(id);
     if (!card) return;
     card.classList.remove("zr-tp-lit");

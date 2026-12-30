@@ -234,6 +234,7 @@ function Board({ calls, id, at, node, title, refs, madeUp, list, trouble }: Boar
           roots={roots}
           chosen={item?.id}
           open={open}
+          listsAtLeft
           onToggle={toggle}
           onChoose={choose}
           places={places}

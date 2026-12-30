@@ -79,7 +79,7 @@ const sizeOf = (bytes: number): string =>
 
 export function filesTree(title: string, at: string, tree: Tree): TreeItem[] {
   const state: TreeWord = { word: at, tone: "active" };
-  const top: TreeItem = { id: ROOT, title, state, face: { kind: "seat" } };
+  const top: TreeItem = { id: ROOT, title, state, face: { kind: "seat", wide: true } };
   const leaves = tree.entries.map((e): Leaf => {
     const word = e.mode === "link" ? "a link" : e.mode === "module" ? "another repository" : "file";
     return { path: e.path, state: { word, tone: "idle" }, who: e.mode ? word : sizeOf(e.size) };
@@ -114,7 +114,7 @@ export function changesTree(title: string, base: string, span: Span): TreeItem[]
     title,
     state: { word, tone: "active" },
     who: counts,
-    face: { kind: "seat" },
+    face: { kind: "seat", wide: true },
   };
   const leaves = span.files.map((c): Leaf => {
     const who = c.binary ? "binary" : countsOf(c.additions, c.deletions);
