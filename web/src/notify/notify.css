@@ -21,5 +21,5 @@
 .fw-notify .zr-pit-row[aria-pressed="true"] .zr-pit-row-meta { color: var(--accent-ink); }
 .fw-notify-sign { color: var(--accent-ink); }
 .fw-notify-night { display: flex; gap: var(--z-space-4, 12px); }
-.fw-notify-night .fw-field { flex: 1; }
-.fw-notify-night input { min-height: 44px; }
+.fw-notify-night .fw-field { flex: 1; min-width: 0; }
+.fw-notify-night input { box-sizing: border-box; width: 100%; min-height: 44px; }

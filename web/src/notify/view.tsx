@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Glyph, PitList, PitRow, warnGlyph } from "zanni-react";
 import { notifyCalls, type Night, type Notify, type NotifyCalls } from "./calls";
 import { can, deviceName, forget, idOf, subscribe, subscribed, type Can } from "./phone";
@@ -53,6 +53,15 @@ function ThisDevice(p: {
 }
 
 function NightTimes({ night, onNight }: { night: Night; onNight: (night: Night) => void }) {
+  const typed = useRef<Partial<Night>>({});
+  const save = () => {
+    const next = { ...night, ...typed.current };
+    typed.current = {};
+    if (next.from !== night.from || next.to !== night.to) onNight(next);
+  };
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(() => () => latest.current(), []);
   const time = (at: "from" | "to", label: string) => (
     <label className="fw-field">
       <span className="fw-field-label">{label}</span>
@@ -60,10 +69,10 @@ function NightTimes({ night, onNight }: { night: Night; onNight: (night: Night) 
         key={night[at]}
         type="time"
         defaultValue={night[at]}
-        onBlur={(e) => {
-          const said = e.target.value;
-          if (said && said !== night[at]) onNight({ ...night, [at]: said });
+        onChange={(e) => {
+          typed.current = { ...typed.current, [at]: e.target.value || night[at] };
         }}
+        onBlur={save}
       />
     </label>
   );

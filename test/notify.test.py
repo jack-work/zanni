@@ -69,8 +69,8 @@ def picture(pg, name):
 
 def fits(pg, what):
     still(pg, 200)
-    wide = pg.evaluate("""() => { const b = document.querySelector('.zr-pit-body'); return { over: b.scrollWidth - b.clientWidth, low: [...b.querySelectorAll('button, input')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().height < 43.5).map((n) => n.textContent || n.type), cut: [...b.querySelectorAll('.fw-notify .zr-pit-row-label')].filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent) }; }""")
-    assert wide["over"] <= 0 and not wide["low"] and not wide["cut"], "%s: nothing is cut, wider than the drawer or too low for a finger: %s" % (what, wide)
+    wide = pg.evaluate("""() => { const b = document.querySelector('.zr-pit-body'); return { over: b.scrollWidth - b.clientWidth, low: [...b.querySelectorAll('button, input')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().height < 43.5).map((n) => n.textContent || n.type), past: [...b.querySelectorAll('.fw-notify-night input')].filter((n) => n.getBoundingClientRect().right > b.querySelector('.fw-notify').getBoundingClientRect().right + 0.5).length, cut: [...b.querySelectorAll('.fw-notify .zr-pit-row-label')].filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent) }; }""")
+    assert wide["over"] <= 0 and not wide["low"] and not wide["cut"] and not wide["past"], "%s: nothing is cut, wider than the drawer or too low for a finger: %s" % (what, wide)
 
 
 def start(p, engine, direct=False, device="iPhone 14", size=None, **more):
@@ -169,6 +169,14 @@ def the_worker(p):
     state = tell(d, {})["state"]
     assert state["night"]["on"] and state["night"]["from"] == "23:30" and "zone" in state["night"], state["night"]
     assert [k["on"] for k in state["kinds"]] == [True, False, True], state["kinds"]
+    pg.get_by_label("From").fill("21:15")
+    pg.keyboard.press("Escape")
+    for _ in range(100):
+        if tell(d, {})["state"]["night"]["from"] == "21:15":
+            break
+        pg.wait_for_timeout(50)
+    else:
+        raise AssertionError("a time typed and left with Escape is kept")
     tell(d, {"state": {"devices": state["devices"] + [OTHER]}})
     pg.reload()
     until(pg, "document.querySelector('.fw').dataset.link === 'live'")
@@ -294,6 +302,9 @@ def an_iphone(p):
         pg.get_by_role("button", name="Ring once now").wait_for()
         assert pg.evaluate("navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then((r) => r.length) : 0") == 0, "where the page itself can subscribe, no worker comes to the phone"
         fits(pg, "home screen at %d" % size["width"])
+        pg.locator("[data-action=night]").click()
+        pg.get_by_label("From").wait_for()
+        fits(pg, "the night on the home screen at %d" % size["width"])
         picture(pg, "6-home-screen-%d" % size["width"])
         browser.close()
     print("ok   webkit: on the home screen it subscribes without a worker")
