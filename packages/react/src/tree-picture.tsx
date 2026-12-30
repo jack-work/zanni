@@ -271,6 +271,8 @@ export default function TreePicture(props: TreePictureProps) {
   const unfolded = useRef<string | undefined>(undefined);
   const wanted = useRef<string | undefined>(undefined);
   const touched = useRef(false);
+  const lastChosen = useRef(chosen);
+  if (chosen !== undefined) lastChosen.current = chosen;
   const aimed = useRef({ id: "", until: 0 });
   const offsets = useRef<Offsets>(NO_OFFSETS);
   const flight = useRef<Flight | undefined>(undefined);
@@ -457,7 +459,11 @@ export default function TreePicture(props: TreePictureProps) {
         const x = Math.min(...boxes.map((b) => b.x));
         return { x, width: Math.max(...boxes.map((b) => b.x + b.width)) - x };
       },
-      anchor: () => now.current.props.chosen ?? now.current.rows[0]?.id,
+      anchor: () => {
+        const last = lastChosen.current;
+        const stands = last !== undefined && mounted.graph()?.nodes.some((n) => n.id === last);
+        return now.current.props.chosen ?? (stands ? last : now.current.rows[0]?.id);
+      },
       grab,
       onCamera: ({ held }: { held: boolean }) => {
         touched.current ||= held;
