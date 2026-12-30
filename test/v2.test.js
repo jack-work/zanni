@@ -9,7 +9,7 @@ const { _cellKey: key, _compare: cmp } = globalThis.z2;
 const td = (t, v) => ({ textContent: t, dataset: v == null ? {} : { v } });
 assert.strictEqual(key(td("1,234")), 1234);
 assert.strictEqual(key(td("—")), null);
-assert.strictEqual(key(td("barr")), "barr");
+assert.strictEqual(key(td("oak1")), "oak1");
 assert.strictEqual(key(td("display", "7")), 7, "data-v wins over the text");
 const vals = [3, null, 10, "b", 1, "a"];
 const asc = vals.slice().sort((a, b) => cmp(a, b, 1));
