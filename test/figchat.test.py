@@ -1155,6 +1155,7 @@ try:
             phone = width < 600
             ctl_endpoint = endpoint(12)
             ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
+            ctx.add_init_script("if (location.pathname === '/chat/') localStorage.setItem('fw.notify.here', 'yes')")
             pg = ctx.new_page()
             pg.errors = []
             pg.on("pageerror", lambda e: pg.errors.append(str(e)))
@@ -1162,7 +1163,6 @@ try:
             attend(pg, ctl_endpoint, MAIN)
             hands_usable(pg)
             open_pit(pg)
-            pg.wait_for_selector(".zr-pit-row[data-action=notify]")
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
             assert first == ["new", "tail-fork", "tree", "recent", "order", "queue", "voice", "hands-free", "notify", "state", "fork-at", "models", "outfits"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()
@@ -1189,7 +1189,6 @@ try:
             until(pg, "location.hash.includes('%s')" % LANE, 5000)
             until(pg, "document.querySelector('.fw').dataset.link === 'live'", 8000)
             open_pit(pg)
-            pg.wait_for_selector(".zr-pit-row[data-action=notify]")
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
             assert first[0] == "tree", "the row used last comes first: %s" % first
             pg.locator("[data-action='recent']").click()

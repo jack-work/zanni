@@ -113,7 +113,8 @@ function OneOpening({ children }: { children: ReactNode }) {
   const offered = useAtomValue(handsFreeUsableAtom);
   const live = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const { order } = useAtomValue(bootAtom);
-  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id !== "hands-free" || offered || live)), used));
+  const notifyHere = useAtomValue(notifyHereAtom);
+  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id === "notify" ? notifyHere : r.id !== "hands-free" || offered || live)), used));
   return <RowsAtOpening.Provider value={rows}>{children}</RowsAtOpening.Provider>;
 }
 
@@ -208,8 +209,7 @@ function ControlList() {
   const toggleVoice = useSetAtom(toggleVoiceAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const handsFreeUsable = useAtomValue(handsFreeUsableAtom);
-  const notifyHere = useAtomValue(notifyHereAtom);
-  const rows = withLiveSession(useContext(RowsAtOpening), handsFree).filter((r) => r.id !== "notify" || notifyHere);
+  const rows = withLiveSession(useContext(RowsAtOpening), handsFree);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);

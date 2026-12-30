@@ -54,9 +54,34 @@ def attend(pg, d):
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
 
 
+TILE = ".fw-controls [data-action=notify]"
+PLACES = "() => [...document.querySelectorAll('.fw-pit .zr-pit-row')].map((n) => { const b = n.getBoundingClientRect(); return [n.dataset.action, Math.round(b.x), Math.round(b.y), Math.round(b.width)]; })"
+
+
+def known(pg):
+    until(pg, "localStorage.getItem('fw.notify.here') === 'yes'")
+
+
+def shut(pg):
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+    until(pg, "!document.querySelector('.fw-controls')")
+
+
+def second_opening(pg):
+    """The first opening of the drawer asks the host; the tile stands from the next one on."""
+    knob = pg.locator(".zr-pit-knob")
+    knob.click()
+    known(pg)
+    if pg.locator(TILE).count() == 0:
+        shut(pg)
+        knob.click()
+    pg.locator(TILE).wait_for()
+
+
 def open_view(pg):
-    pg.locator(".zr-pit-knob").click()
-    pg.locator(".fw-controls [data-action=notify]").click()
+    second_opening(pg)
+    pg.locator(TILE).click()
     pg.wait_for_selector(".zr-pit[role=dialog][aria-label=Notifications]")
 
 
@@ -109,7 +134,7 @@ def question(d, tag="@f0#1", title="Which way first?", **more):
 
 def ring(ctx, pg, d, said, want):
     push(ctx, pg, d, said)
-    for _ in range(100):
+    for _ in range(HANG_MS // 50):
         got = pg.evaluate(SHOWN)
         if want(got):
             return got
@@ -252,6 +277,7 @@ def the_worker(p):
 
 def behind_order(p):
     browser, ctx, pg, d = start(p, "chromium")
+    pg.add_init_script("localStorage.setItem('fw.notify.here', 'yes')")
     attend(pg, d)
     pg.evaluate("location.hash = '#/order'")
     until(pg, "document.querySelectorAll('.zr-pit').length === 2")
@@ -264,9 +290,6 @@ def behind_order(p):
     assert len(calls) == 2 and pg.locator(".fw-notify").count() == 1, "the chat's drawer behind Order does not open the place a second time: %s" % calls
     browser.close()
     print("ok   chromium: over Order the place opens once")
-
-
-TILE = ".fw-controls [data-action=notify]"
 
 
 def a_host_without(p):
@@ -289,8 +312,22 @@ def a_host_without(p):
     tell(d, {"absent": False})
     pg.reload()
     until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+    held = []
+    pg.route("**/chat/notify/", lambda r: held.append(r))
+    pg.locator(".zr-pit-knob").click()
+    still(pg, 400)
+    before = pg.evaluate(PLACES)
+    while not held:
+        pg.wait_for_timeout(20)
+    held[0].continue_()
+    known(pg)
+    still(pg, 400)
+    assert pg.evaluate(PLACES) == before, "an answer that comes while the drawer is open moves nothing under a finger"
+    pg.unroute("**/chat/notify/")
+    shut(pg)
     pg.locator(".zr-pit-knob").click()
     pg.locator(TILE).wait_for()
+    assert [r[0] for r in pg.evaluate(PLACES)] != [r[0] for r in before], "the next opening has the tile"
     pg.reload()
     until(pg, "document.querySelector('.fw').dataset.link === 'live'")
     tell(d, {"down": True})
@@ -304,8 +341,7 @@ def a_host_without(p):
 def no_answer(p):
     browser, ctx, pg, d = start(p, "chromium")
     attend(pg, d)
-    pg.locator(".zr-pit-knob").click()
-    pg.locator(TILE).wait_for()
+    second_opening(pg)
     tell(d, {"down": True})
     pg.locator(TILE).click()
     pg.get_by_role("alert").wait_for()
@@ -331,7 +367,7 @@ def an_iphone(p):
         browser, ctx, pg, d = start(p, "webkit", direct=True, size=size)
         tell(d, {"state": {"devices": [OTHER]}})
         attend(pg, d)
-        pg.locator(".zr-pit-knob").click()
+        second_opening(pg)
         assert pg.evaluate("(() => { const n = document.querySelector('[data-action=notify] .zr-pit-row-label'); return n.scrollWidth <= n.clientWidth; })()"), "the tile's word is whole at %d" % size["width"]
         picture(pg, "5-drawer-%d" % size["width"])
         pg.locator(".fw-controls [data-action=notify]").click()

@@ -202,8 +202,9 @@ when it opens.
 The drawer's Notifications tile opens `web/src/notify/view.tsx`, loaded only then.
 `data-notify` on `#app` names the server's base (`notify/`, so `/chat/notify/`);
 a host without the attribute has no tile. The first opening of the drawer asks that
-address once in a page's life (`here.ts`): a 200 is remembered on the device and shows
-the tile, from then on at once; a 404 hides it; anything else leaves it as it was. fig's
+address once in a page's life (`here.ts`): a 200 is remembered on the device, a 404
+forgets it, anything else leaves it as it was. The tile stands or not from the next
+opening on: tiles never move while the drawer is open. fig's
 start asks nothing, no worker is registered, and the device's own question comes only from Turn on.
 `calls.ts` is the server's half as the page knows it, `phone.ts` the browser's.
 The page gets the public key and the devices' names, never a subscription back;
