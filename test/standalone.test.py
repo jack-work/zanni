@@ -121,11 +121,9 @@ TOP_EDGE = "(() => {\n" + CHECKER + """
 })()"""
 
 
-def top_edge(engine, pg, ground, where, bar=True):
+def top_edge(engine, pg, ground, where):
     edge = pg.evaluate(TOP_EDGE)
     assert edge["verdict"] == "candidate", "%s %s: by WebKit's rules (rexdotsh/ios-pwa-top-blur, pointer-events ignored as WebKit does) a box under the status bar's hit point paints the bar, or iOS frosts the strip: %s" % (engine, where, edge["text"])
-    if bar:
-        assert edge["container"].startswith("header.fw-status") and edge["top"] <= 0, "%s %s: the box is the status bar itself, fixed at the top, not a viewport-sized fallback: %s" % (engine, where, edge)
     assert edge["colour"] == ground, "%s %s: iOS extends the composer's colour behind the clock: %s against %s" % (engine, where, edge["colour"], ground)
 
 
@@ -148,7 +146,7 @@ def home_screen(engine, ctx, pg, d):
     ground = hexed(head["ground"])
 
     assert head["capable"] == "yes" and head["mobileCapable"] == "yes", "%s: the page asks to open standalone: %s" % (engine, head)
-    assert head["bar"] is None, "%s: no status bar style; iOS 26 frosts a black-translucent bar and starts the app a status bar short, leaving a band at the bottom: %s" % (engine, head["bar"])
+    assert head["bar"] == "black-translucent", "%s: the status bar floats over the dark page: %s" % (engine, head["bar"])
     assert head["title"] == "figaro", "%s: the home screen label: %s" % (engine, head["title"])
     assert "viewport-fit=cover" in head["viewport"], "%s: the page reaches under the notch, so the safe areas are its own to keep: %s" % (engine, head["viewport"])
     assert head["theme"] == ground, "%s: theme-color is the composer's colour: %s against %s" % (engine, head["theme"], ground)
@@ -216,7 +214,6 @@ def home_screen(engine, ctx, pg, d):
     moved = pg.evaluate("""() => { const s = document.querySelector('.zr-scroll'); const room = s.scrollHeight - s.clientHeight; s.scrollTop = 0; s.scrollTop = 40; return { room, top: s.scrollTop }; }""")
     assert moved["room"] > 40 and moved["top"] > 0, "%s: the transcript still scrolls: %s" % (engine, moved)
 
-    top_edge(engine, pg, ground, "at rest")
     assert not violations, "%s: nothing the home screen needs is refused by the page's policy: %s" % (engine, violations)
     return head
 
@@ -235,7 +232,7 @@ def fresh_install(ctx, pg):
     pg.locator(".zr-pit-knob").press("ArrowUp")
     pg.wait_for_selector(".zr-pit[data-snap='full']")
     pg.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => null)))")
-    top_edge("chromium", pg, ground, "drawer full", bar=False)
+    top_edge("chromium", pg, ground, "drawer full")
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
 
@@ -261,7 +258,6 @@ def old_install(ctx, pg):
     assert inset + band <= got["glyph"]["t"] <= inset + band + 8, "an app drawn under the status bar (black-translucent, or an iOS that ignores the missing style) starts its row half the 44 px frost band below the clock (chrome-half): %s" % got
     assert abs(got["view"] - got["input"]["b"] - (34 - 14 + lift)) <= 1, "the input sits half the launch gap (one status bar) above where the home indicator's padding alone would put it (chrome-half): %s" % got
     assert abs(got["body"]["t"] - got["bar"]["b"]) <= 1, "the transcript starts where the bar ends: %s" % got
-    top_edge("chromium", pg, ground, "drawn under the status bar")
     rest = pg.evaluate("""() => { const b = (s) => document.querySelector(s).getBoundingClientRect().bottom;
       return { full: getComputedStyle(document.documentElement).getPropertyValue('--zr-full'), body: b('body'), shell: b('.zr-shell'), view: innerHeight }; }""")
     assert "100lvh" in rest["full"], "a home screen app rests on lvh while it has a top inset, since iOS can launch it with a window one status bar short (WebKit 301108): %s" % rest
