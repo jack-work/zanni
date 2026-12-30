@@ -237,7 +237,7 @@ export function AriaView({ attended }: { attended: Attended }) {
           </div>
         )}
       </div>
-      <Pit head={gone ? undefined : <Composer attended={attended} toBottom={toEnd} />} />
+      <Pit chat head={gone ? undefined : <Composer attended={attended} toBottom={toEnd} />} />
       <CommandHelp />
     </section>
   );

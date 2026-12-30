@@ -9,7 +9,9 @@ const waitingAtom = atom((get) => {
   const client = get(clientAtom);
   if (!client) return 0;
   const indexes = rolesOf(get(treeAtom(client))).filter((r) => r.name.startsWith(INDEX_NAME));
-  return indexes.reduce((n, r) => n + waitingIn(get(boundFormAtom(client, formId(r.id))).root), 0);
+  const forms = indexes.map((r) => get(boundFormAtom(client, formId(r.id))));
+  if (forms.some((f) => !f.ready && f.phase !== "failed" && f.phase !== "gone")) return 0;
+  return forms.reduce((n, f) => n + waitingIn(f.root), 0);
 });
 
 export default function OrderCount() {

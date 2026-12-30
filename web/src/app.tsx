@@ -60,8 +60,8 @@ export function App() {
   const order = useAtomValue(inOrderAtom);
   const keepChat = useSetAtom(chatHashAtom);
   useEffect(() => {
-    if (attended) keepChat(window.location.hash);
-  }, [attended, keepChat]);
+    if (attended && !order) keepChat(window.location.hash);
+  }, [attended, order, keepChat]);
   useViewport();
   const [diag, setDiag] = useDiagSwitch();
   const phase = useSyncExternalStore(
@@ -91,14 +91,17 @@ export function App() {
       {!order && <StatusBar />}
       <div className="fw-body">
         <div className="fw-pane">
-          {order && link !== "signedout" ? <Order />
-            : attended ? <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
-            : route?.aria ? <NoStore store={route.store} />
-            : link === "signedout" ? <SignedOut /> : <ListHint />}
+          {order && (link === "signedout" ? <SignedOut /> : <Order />)}
+          {attended ? (
+            <div className="fw-chat" inert={order} data-behind={order ? "" : undefined}>
+              <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
+            </div>
+          ) : !order && (route?.aria ? <NoStore store={route.store} />
+            : link === "signedout" ? <SignedOut /> : <ListHint />)}
         </div>
       </div>
       <NewFigaro />
-      {!attended && <BoundPit />}
+      {(order || !attended) && <BoundPit />}
       {diag && (
         <Suspense fallback={null}>
           <Diag onClose={() => setDiag(false)} />

@@ -241,6 +241,7 @@ interface Left {
 let leftAt: Left | undefined;
 
 const HANG_FLIES_MS = 260;
+const SEARCH_MOST_MS = 8000;
 
 type Sides = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 
@@ -277,6 +278,7 @@ interface BoardProps {
   readonly foreign: boolean;
   readonly book: PlaceBook;
   readonly forms: Forms;
+  readonly lost?: boolean;
 }
 
 function World({ client }: { client: AriaClient }) {
@@ -333,23 +335,42 @@ function World({ client }: { client: AriaClient }) {
     FIGARO.test(named) &&
     shot.standing !== "loading" &&
     !items.has(named);
+  const { of, done } = everything.progress();
+  const [tired, setTired] = useState(false);
   useEffect(() => {
-    if (!lost || named === undefined) return;
-    const seat = [...forms.arias().nodes.values()].find(
-      (n) => n.target === named && items.has(n.id),
-    );
+    if (!lost) return;
+    const clock = setTimeout(() => setTired(true), SEARCH_MOST_MS);
+    return () => {
+      clearTimeout(clock);
+      setTired(false);
+    };
+  }, [lost]);
+  const seat = lost
+    ? [...forms.arias().nodes.values()].find((n) => n.target === named && items.has(n.id))
+    : undefined;
+  const missing = lost && (seat !== undefined || tired || done >= of);
+  useEffect(() => {
+    if (!missing || named === undefined) return;
     const [root, node] = seat ? [EVERYTHING, seat.id] : [named, named];
     window.history.replaceState(null, "", placeHash(root, node, "focus", false, frame?.base));
     setHash(window.location.hash);
-  }, [lost, named, items, forms, frame, setHash]);
+  }, [missing, named, seat, frame, setHash]);
   return other ? (
     <Board key={at} source={other} at={at} foreign book={book} forms={forms} />
   ) : (
-    <Board key="everything" source={everything} at={at} foreign={false} book={book} forms={forms} />
+    <Board
+      key="everything"
+      source={everything}
+      at={at}
+      foreign={false}
+      book={book}
+      forms={forms}
+      lost={lost}
+    />
   );
 }
 
-function Board({ source, at, foreign, book, forms }: BoardProps) {
+function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
   const hash = useOwnHash();
   const setHash = useSetAtom(hashAtom);
   const link = useAtomValue(linkAtom);
@@ -570,7 +591,9 @@ function Board({ source, at, foreign, book, forms }: BoardProps) {
   const drawn = shown.current;
   const canvas = (
     <div ref={box} className="com-canvas" data-standing={shot.standing}>
-      {roots.length > 0 && drawn ? (
+      {lost ? (
+        <p className="com-note">Looking for its place.</p>
+      ) : roots.length > 0 && drawn ? (
         <TreePicture
           key={root + " " + view}
           ref={picture}

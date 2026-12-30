@@ -20,11 +20,36 @@ hashAtom.onMount = (set) => {
   return () => window.removeEventListener("hashchange", read);
 };
 
-export const routeAtom = atom<Route | null>((get) => parseRoute(get(hashAtom)));
-
 export const inOrderAtom = atom((get) => inOrder(get(hashAtom)));
 
-export const chatHashAtom = atom("#/");
+const CHAT_KEY = "fw.chat";
+
+const keptChat = (): string => {
+  try {
+    return window.sessionStorage.getItem(CHAT_KEY) || "#/";
+  } catch {
+    return "#/";
+  }
+};
+
+const chatBase = atom<string | undefined>(undefined);
+
+export const chatHashAtom = atom(
+  (get) => get(chatBase) ?? keptChat(),
+  (_get, set, hash: string) => {
+    set(chatBase, hash);
+    try {
+      window.sessionStorage.setItem(CHAT_KEY, hash);
+    } catch {
+      return;
+    }
+  },
+);
+
+export const routeAtom = atom<Route | null>((get) => {
+  const hash = get(hashAtom);
+  return parseRoute(inOrder(hash) ? (get(chatBase) ?? "") : hash);
+});
 
 export const goAtom = atom(null, (_get, set, to: { store: string; aria?: string; turn?: number } | null) => {
   window.location.hash = to ? routeFor(to.store, to.aria, to.turn) : "#/";
