@@ -1,10 +1,10 @@
-import { applyRoot, getAt, type Json, type JsonObject } from "figaro-forms";
+import { getAt, type Json, type JsonObject } from "figaro-forms";
 import {
-  canBeDrawn,
   newKinId,
   obj,
   OLDER,
   patchOf,
+  tears,
   UNDRAWN,
   type KinChange,
   type Write,
@@ -149,7 +149,7 @@ function wrongIn(root: JsonObject, person: string, kind: BitKind, id: string, wo
 
 function changed(root: JsonObject, writes: readonly Write[], person: string): KinChange {
   const patch = patchOf(root, writes);
-  if (!patch || !canBeDrawn(applyRoot(patch, root))) return { why: UNDRAWN };
+  if (!patch || tears(patch, root)) return { why: UNDRAWN };
   return { patch, person };
 }
 

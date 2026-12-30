@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { createStore, Provider } from "jotai";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { bornIn, canBeDrawn, kinChange, putBack, removedIn, wedIn, type KinAsk } from "../src/comedia/family-acts";
-import { familyTree, kinId } from "../src/comedia/family";
+import { bornIn, kinChange, putBack, removedIn, tears, wedIn, type KinAsk } from "../src/comedia/family-acts";
+import { familyTree, faultsIn, holesIn, kinId } from "../src/comedia/family";
 import { KinPanel, type LastKin } from "../src/comedia/kin-panel";
 import { mock } from "./mock";
 
@@ -69,7 +69,8 @@ describe("a change of the family", () => {
   const refused: [string, KinAsk, RegExp][] = [
     ["without a name", { act: "child", person: head, name: "  " }, /name first/],
     ["a couple that is one already", { act: "tie", person: head, other: wife }, /already/],
-    ["somebody with himself", { act: "tie", person: head, other: head }, /alone/],
+    ["somebody with himself", { act: "tie", person: head, other: head }, /somebody else/],
+    ["a brother with a sister, unasked", { act: "tie", person: first, other: second }, /brothers or sisters/],
     ["a parent with a child", { act: "tie", person: head, other: first }, /descends/],
     ["a child with a parent", { act: "tie", person: second, other: head }, /descends/],
     ["somebody who is gone", { act: "tie", person: head, other: "nobody" }, /not in the tree/],
@@ -134,6 +135,50 @@ describe("a change of the family", () => {
     expect("why" in made && made.why).toMatch(/Somebody else/);
   });
 
+  it("brother and sister are tied when he is sure", () => {
+    expect(wedIn(done({ act: "tie", person: first, other: second, sure: true }).root, first).some((u) => u.partners.includes(second))).toBe(true);
+  });
+
+  const hollow = () => {
+    const added = done({ act: "child", person: head, name: "Orla", union: couple.id });
+    const theirs = done({ act: "child", person: added.person, name: "Finn" }, added.root);
+    return { back: inverse(added.patch), orla: added.person, finn: theirs.person, root: theirs.root };
+  };
+
+  it("taking back is seen to tear the tree when others were added under it meanwhile", () => {
+    const { back, root: now } = hollow();
+    expect(tears(back, now)).toBe(true);
+    expect(tears(inverse(done({ act: "child", person: head, name: "Una", union: couple.id }).patch), done({ act: "child", person: head, name: "Una", union: couple.id }).root)).toBe(false);
+  });
+
+  it("a tree with a hole is drawn all the same, the hole and the loose ones named, and is mended step by step", () => {
+    const { back, orla, finn, root: now } = hollow();
+    const torn = applyRoot(back, now);
+    expect([...holesIn(torn)]).toEqual([orla]);
+    const form = "@7e1a0000000000000000000000000006";
+    const drawn = familyTree(form, torn);
+    const fault = (id: string, from = drawn) => from.nodes.find((n) => n.id === kinId(form, id))?.tags?.[0]?.word;
+    expect(drawn.nodes).toHaveLength(doc.people.length + 2);
+    expect([fault(orla), fault(finn), fault(head)]).toEqual(["missing", "not tied to the tree", undefined]);
+    expect(drawn.plan!(() => ({ width: 196, height: 70 })).at.size).toBe(drawn.nodes.length);
+
+    const named = done({ act: "mend", person: orla, name: "Orla" }, torn).root;
+    const whole = done({ act: "born", person: orla, other: head, union: couple.id }, named).root;
+    expect(faultsIn(whole)).toBe(1);
+    expect(bornIn(whole, orla)?.id).toBe(couple.id);
+    expect(familyTree(form, whole).nodes.some((n) => n.tags)).toBe(false);
+    expect(faultsIn(done({ act: "clear", person: orla }, torn).root)).toBeLessThan(faultsIn(torn));
+  });
+
+  it("the nameless who were removed are told apart by whose child or partner they were", () => {
+    const nameless = doc.people.filter((p) => /^[\s?]*$/.test(String((p as { name?: string }).name ?? "")) && why({ act: "remove", person: p.id }) === "").map((p) => p.id);
+    expect(nameless.length).toBeGreaterThan(1);
+    const both = nameless.slice(0, 2).reduce<JsonObject>((r, person) => done({ act: "remove", person }, r).root, root);
+    const list = removedIn(both);
+    expect(list.map((r) => r.name)).toEqual(["Name not recorded", "Name not recorded"]);
+    for (const r of list) expect(r.parents.length + r.partners.length).toBeGreaterThan(0);
+  });
+
   it("a tree drawn after it is the new one, though its people are the same", () => {
     const form = "@7e1a0000000000000000000000000009";
     const lone = doc.people.filter((p) => wedIn(root, p.id).length === 0).map((p) => p.id);
@@ -143,7 +188,7 @@ describe("a change of the family", () => {
     expect(now.people).toBe(root.people);
     expect(facts(root)).not.toContain("married to");
     expect(facts(now)).toContain("married to");
-    expect(canBeDrawn(now)).toBe(true);
+    expect(faultsIn(now)).toBe(1);
   });
 });
 
@@ -192,6 +237,20 @@ describe("the pane of a person", () => {
     fireEvent.click(await findByRole("button", { name: "Take it back" }));
     await waitFor(() => expect(names()).not.toContain("Orla"), { timeout: 3000 });
     expect(core.forms[F]).toEqual(root);
+  });
+});
+
+describe("the pane does not offer what is always refused", () => {
+  it("Untie stands only where one of the two still belongs to the tree", async () => {
+    const outside = pane(head);
+    await outside.findByRole("button", { name: "Remove" });
+    expect(outside.queryByRole("button", { name: "Untie" })).toBeNull();
+    cleanup();
+    const lone = doc.people.map((p) => p.id).filter((p) => wedIn(root, p).length === 0 && bornIn(root, p));
+    const pair = lone.flatMap((a) => lone.map((b) => [a, b] as const)).find(([a, b]) => a !== b && why({ act: "tie", person: a, other: b }) === "")!;
+    const inside = pane(pair[0], done({ act: "tie", person: pair[0], other: pair[1] }).root);
+    fireEvent.click(await inside.findByRole("button", { name: "Untie" }));
+    expect((await inside.findByRole("group", { name: "Which family" })).textContent).toMatch(/^from /);
   });
 });
 

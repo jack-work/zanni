@@ -9,10 +9,10 @@ import {
   type JsonObject,
   type Patch,
 } from "figaro-forms";
-import { renderSite } from "../../../bin/tree-site.mjs";
-import { familyDoc } from "./family";
+import { familyDoc, faultsIn, holesIn, NAMELESS } from "./family";
 
-export type KinAct = "partner" | "child" | "parent" | "tie" | "untie" | "remove";
+export type KinAct =
+  "partner" | "child" | "parent" | "tie" | "born" | "untie" | "remove" | "mend" | "clear";
 
 export interface Union {
   readonly id: string;
@@ -27,10 +27,12 @@ export interface KinAsk {
   readonly other?: string;
   readonly union?: string;
   readonly leaver?: string;
+  readonly sure?: boolean;
 }
 
 export type KinChange =
-  { readonly patch: Patch; readonly person: string } | { readonly why: string };
+  | { readonly patch: Patch; readonly person: string }
+  | { readonly why: string; readonly sure?: true };
 
 export const obj = (v: unknown): JsonObject => (isObject(v as Json) ? (v as JsonObject) : {});
 
@@ -81,14 +83,8 @@ export function newKinId(letter: "p" | "u"): string {
   return letter + [...four].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function canBeDrawn(root: JsonObject): boolean {
-  try {
-    renderSite(familyDoc(root), { asOf: new Date().getFullYear(), livingDetail: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const tears = (patch: Patch, root: JsonObject): boolean =>
+  faultsIn(applyRoot(patch, root)) > faultsIn(root);
 
 function into(
   root: JsonObject,
@@ -106,32 +102,53 @@ export interface Removed {
   readonly at: string;
   readonly who: string;
   readonly name: string;
-  readonly from: readonly string[];
+  readonly parents: readonly string[];
+  readonly partners: readonly string[];
+  readonly tie: boolean;
   readonly what?: string;
 }
 
-const nameIn = (root: JsonObject, id: string): string => {
-  const { name } = obj(obj(root.people)[id]);
-  return typeof name === "string" ? name : "";
+const named = (person: unknown): string => {
+  const { name } = obj(person);
+  return typeof name !== "string" || /^[\s?]*$/.test(name)
+    ? NAMELESS
+    : name.replace(/^\?\s+|\s+\?$/g, "");
 };
+
+export function nameIn(root: JsonObject, id: string): string {
+  const own = obj(root.people)[id];
+  const gone = Object.values(obj(root.removed)).find((v) => obj(v).who === id && obj(v).person);
+  return named(own ?? obj(gone).person);
+}
 
 export function removedIn(root: JsonObject): readonly Removed[] {
   return Object.entries(obj(root.removed))
     .map(([id, v]) => {
       const { at, who, person, unions, what } = obj(v);
-      const name = obj(person).name ?? nameIn(root, String(who));
-      const from = Object.values(obj(unions)).flatMap((u) => Object.keys(obj(obj(u).partners)));
+      const own = String(who ?? "");
+      const families = Object.values(obj(unions)).map((u) => ({
+        ups: Object.keys(obj(obj(u).partners)),
+        downs: Object.keys(obj(obj(u).children)),
+      }));
+      const others = (ids: readonly string[]) => ids.filter((p) => p !== own);
       return {
         id,
         at: String(at ?? ""),
-        who: String(who ?? ""),
-        name: String(name),
-        from: person ? [] : from.filter((p) => p !== who),
+        who: own,
+        name: person ? named(person) : nameIn(root, own),
+        parents: families.filter((f) => f.downs.includes(own)).flatMap((f) => f.ups),
+        partners: families.filter((f) => f.ups.includes(own)).flatMap((f) => others(f.ups)),
+        tie: person === undefined && unions !== undefined,
         ...(typeof what === "string" && { what }),
       };
     })
     .sort((a, b) => (a.at < b.at ? 1 : -1));
 }
+
+const placesOf = (root: JsonObject, id: string): readonly string[] =>
+  unionsIn(root)
+    .filter((u) => u.partners.includes(id) || u.children.includes(id))
+    .map((u) => u.id);
 
 const stays = (map: unknown, but: string): readonly string[] =>
   Object.keys(obj(map)).filter((id) => id !== but);
@@ -155,7 +172,8 @@ function takeOut(
     const { partners, children } = obj(unions[id]);
     const left = stays(partners, who);
     const kids = stays(children, who);
-    if (kids.length === 0 && left.length < 2) writes.push([["unions", id], undefined]);
+    const empty = left.length === 0 || (kids.length === 0 && left.length < 2);
+    if (empty) writes.push([["unions", id], undefined]);
     else {
       const side = Object.hasOwn(obj(partners), who) ? "partners" : "children";
       writes.push([["unions", id, side, who], undefined]);
@@ -171,7 +189,7 @@ function takeOut(
   writes.push([["removed", makeId("u")], note]);
   const patch = patchOf(root, writes);
   if (!patch) return { why: UNDRAWN };
-  if (canBeDrawn(applyRoot(patch, root))) return { patch, person: who };
+  if (!tears(patch, root)) return { patch, person: who };
   return {
     why: whole
       ? "Others hang on this person, and without them the tree falls apart. Remove those first."
@@ -221,7 +239,7 @@ export function putBack(root: JsonObject, entry: string): KinChange {
   }
   writes.push([["removed", entry], undefined]);
   const patch = patchOf(root, writes);
-  if (!patch || !canBeDrawn(applyRoot(patch, root))) {
+  if (!patch || tears(patch, root)) {
     return { why: "The one it hung on is not in the tree any more. Put that person back first." };
   }
   return { patch, person: who };
@@ -236,10 +254,19 @@ export function kinChange(
   const { act, person } = ask;
   const people = obj(root.people);
   const unions = obj(root.unions);
+  if (act === "clear") {
+    return takeOut(root, person, placesOf(root, person), false, makeId, at);
+  }
+  if (act === "mend") {
+    const again = ask.name?.trim().normalize("NFC") ?? "";
+    if (!again) return { why: "Write a name first." };
+    if (!holesIn(root).has(person)) return { why: "This person is in the tree again." };
+    const patch = patchOf(root, [[["people", person], { name: again, order: nextOrder(people) }]]);
+    return patch ? { patch, person } : { why: UNDRAWN };
+  }
   if (!Object.hasOwn(people, person)) return { why: "This person is not in the tree any more." };
   if (act === "remove") {
-    const own = [...wedIn(root, person), ...[bornIn(root, person)].filter((u) => u !== undefined)];
-    return takeOut(root, person, own.map((u) => u.id), true, makeId, at);
+    return takeOut(root, person, placesOf(root, person), true, makeId, at);
   }
   if (act === "untie") {
     const couple = wedIn(root, person).find((u) => u.id === ask.union && u.partners.length > 1);
@@ -247,29 +274,42 @@ export function kinChange(
     return takeOut(root, ask.leaver ?? person, [couple.id], false, makeId, at);
   }
   const name = ask.name?.trim().normalize("NFC") ?? "";
-  if (act !== "tie" && !name) return { why: "Write a name first." };
+  const joins = act === "tie" || act === "born";
+  if (!joins && !name) return { why: "Write a name first." };
   if (ask.union !== undefined && !Object.hasOwn(unions, ask.union)) {
     return { why: "This family was changed meanwhile. Choose again." };
   }
-  const other = act === "tie" ? ask.other : makeId("p");
+  const other = joins ? ask.other : makeId("p");
   if (!other) return { why: "Choose the other one first." };
-  if (act === "tie") {
+  if (joins) {
     if (!Object.hasOwn(people, other)) return { why: "The other one is not in the tree any more." };
-    if (other === person) return { why: "Nobody is a couple alone." };
+    if (other === person) return { why: "Choose somebody else." };
     if (wedIn(root, person).some((u) => u.partners.includes(other))) {
       return { why: "These two are a couple already." };
     }
     if (isAbove(root, person, other) || isAbove(root, other, person)) {
       return { why: "One of them descends from the other." };
     }
+    const parents = bornIn(root, person)?.partners ?? [];
+    if (act === "born" && parents.length > 0) {
+      return { why: "The parents are in the tree already." };
+    }
+    const kin = bornIn(root, other)?.partners ?? [];
+    if (act === "tie" && !ask.sure && parents.some((p) => kin.includes(p))) {
+      return { why: "These two are brothers or sisters. Tie them all the same?", sure: true };
+    }
   }
   const writes: Write[] = [];
-  if (act !== "tie") writes.push([["people", other], { name, order: nextOrder(people) }]);
+  if (!joins) writes.push([["people", other], { name, order: nextOrder(people) }]);
   const start = (partners: readonly string[], children: readonly string[]): Write => [
     ["unions", makeId("u")],
     { order: nextOrder(unions), partners: tied(partners), children: tied(children) },
   ];
-  if (act === "child") {
+  if (act === "born") {
+    const write = ask.union ? into(root, ask.union, "children", person) : start([other], [person]);
+    if (!write) return { why: OLDER };
+    writes.push(write);
+  } else if (act === "child") {
     const write = ask.union ? into(root, ask.union, "children", other) : start([person], [other]);
     if (!write) return { why: OLDER };
     writes.push(write);
@@ -291,7 +331,7 @@ export function kinChange(
     writes.push(write);
   }
   const patch = patchOf(root, writes);
-  if (!patch || !canBeDrawn(applyRoot(patch, root))) {
+  if (!patch || tears(patch, root)) {
     return { why: UNDRAWN };
   }
   return { patch, person: other };

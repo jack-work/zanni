@@ -382,3 +382,4 @@
 .com-bit-edit label { display: flex; flex-direction: column; gap: 4px; }
 .com-bit-edit .zr-input { resize: vertical; }
 .com-bits .zr-ff-add { min-height: 44px; }
+.com-kin .com-kin-hole { margin-bottom: 12px; }

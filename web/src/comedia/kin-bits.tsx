@@ -3,6 +3,7 @@ import type { AriaClient } from "figaro-forms/aria";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "zanni-react";
 import { unsavedOf } from "zanni-react/jotai/lib/unsaved";
+import { useAboveKeyboard } from "./above-keyboard";
 import type { KinChange } from "./family-acts";
 import {
   BITS,
@@ -80,12 +81,13 @@ function BitEditor(props: EditorProps) {
     there.current = true;
     unsaved.drop(desk, path);
     first.current?.focus({ preventScroll: true });
-    box.current?.scrollIntoView?.({ block: "nearest" });
     return () => {
       there.current = false;
       leaving.current();
     };
   }, []);
+
+  useAboveKeyboard(box, true, [why]);
 
   const done = () => {
     over.current = true;
