@@ -172,6 +172,9 @@ counts as open while a field has focus and the visual viewport is at least
 home indicator's padding. If iOS scrolled the document to reveal the field, it
 is put back at the top before the shell is pinned (a band the keyboard's height
 between composer and keyboard otherwise, MashellHan/mymausbot 1542).
+The drawer is lifted over the keyboard by its transform and not by its `bottom`:
+at full height the two changes cancel and it stands still, at half it glides, and
+at rest (`data-rest`) it follows the keyboard at once.
 
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
