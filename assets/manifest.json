@@ -562,7 +562,7 @@
       "requires": ["v2"],
       "bundle": {
         "package": "packages.zanni-react",
-        "path": "/zanni/react/<version>/",
+        "path": "/zanni/react/<version>-<hash>/",
         "example": "examples/react-bundle.html",
         "exports": {
           "zanni-react": [

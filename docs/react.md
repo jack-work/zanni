@@ -40,22 +40,25 @@ figaro web resolves the package by alias to `packages/react/src` (vite.config.ts
 nix build cover both.
 
 ## Served bundle
-`packages.zanni-react` (flake output) builds the three entries to immutable versioned files, the version being `assets/manifest.json`'s:
+`packages.zanni-react` (flake output) builds the three entries and the runtime to immutable directories. An `<address>` is the version of `assets/manifest.json`, a dash, and the first 12 hex digits of the sha256 of the directory's `SHA256SUMS` (`0.64.0-1a2b3c4d5e6f`), so a changed byte always changes the path, with or without a new version, and each directory has its own:
 
 ```
-$out/react/<version>/{index.js,index.css,index.d.ts,parla.css,SHA256SUMS}
-$out/react-speech/<version>/{index.js,index.css,index.d.ts,pcm-worklet.js,SHA256SUMS}
-$out/react-jotai/<version>/{index.js,index.css,index.d.ts,SHA256SUMS}
-$out/runtime/<version>/{react.js,jsx-runtime.js,react-dom-client.js,figaro-forms-glyphs.js,SHA256SUMS}
+$out/react/<address>/{index.js,index.css,index.d.ts,parla.css,SHA256SUMS}
+$out/react-speech/<address>/{index.js,index.css,index.d.ts,pcm-worklet.js,SHA256SUMS}
+$out/react-jotai/<address>/{index.js,index.css,index.d.ts,SHA256SUMS}
+$out/runtime/<address>/{react.js,jsx-runtime.js,react-dom-client.js,figaro-forms-glyphs.js,SHA256SUMS}
+$out/manifest.json
 ```
+
+`manifest.json` holds the version and the path of each directory: `{ "version": "0.64.0", "paths": { "react": "react/0.64.0-1a2b3c4d5e6f", ... } }`. A site reads it when it is built and writes `/zanni/` + `paths.react` + `/index.js` into its import map. Never write an address by hand, and do not serve `manifest.json` as immutable.
 
 Serving contract for the backend (`gateway.spain-upkeep`):
 
-- Route `/zanni/react/<version>/` to `$out/react/<version>/`, `/zanni/react-speech/<version>/` to `$out/react-speech/<version>/` and `/zanni/react-jotai/<version>/` to `$out/react-jotai/<version>/`. All live under the one package output, so the version directories of every release can sit side by side.
-- A version directory never changes once published: `Cache-Control: private, max-age=31536000, immutable` (private because the site sits behind login), no revalidation, no other path serves the same bytes. A new version is a new directory. Serve `.js` as `text/javascript`, `.css` as `text/css`, `SHA256SUMS` as `text/plain`, `index.d.ts` as `text/plain`.
+- Route `/zanni/<path>/` to `$out/<path>/` for each of the four paths. A matcher for an address is `[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?-[0-9a-f]{12}`. The directories of every release can sit side by side.
+- A directory never changes once published: `Cache-Control: private, max-age=31536000, immutable` (private because the site sits behind login), no revalidation. New bytes or a new version are a new directory. Serve `.js` as `text/javascript`, `.css` as `text/css`, `SHA256SUMS` as `text/plain`, `index.d.ts` as `text/plain`.
 - Same origin only. The edge CSP stays `script-src 'self'`; no file contains inline script or style, a `data:` or `blob:` module, `eval` or `new Function` (`checks.zanni-react` fails the build otherwise). `pcm-worklet.js` is a file beside `index.js` because an audio worklet module is a script and `data:` is refused; the speech bundle loads it as `new URL("pcm-worklet.js", import.meta.url)`, so it must stay in the same directory as `index.js`.
 - `SHA256SUMS` is `sha256sum -c` format over the other files of its directory.
-- `runtime/<version>/` is the same-origin ESM a host without a bundler maps the bare imports to: `react.js` (React, one copy, named exports and a default), `jsx-runtime.js`, `react-dom-client.js` (createRoot, hydrateRoot, and react-dom's createPortal and flushSync; it imports `react` and carries no second React). Map both `react-dom` and `react-dom/client` to it: flushSync works only from the copy that renders the page. The last is `figaro-forms-glyphs.js`, built from the same pins as the page's own `package-lock.json`. The files are production builds with no imports among them except react-dom-client's `react`. Served under the same rules as the other directories, at `/zanni/runtime/<version>/`.
+- `runtime/<address>/` is the same-origin ESM a host without a bundler maps the bare imports to: `react.js` (React, one copy, named exports and a default), `jsx-runtime.js`, `react-dom-client.js` (createRoot, hydrateRoot, and react-dom's createPortal and flushSync; it imports `react` and carries no second React). Map both `react-dom` and `react-dom/client` to it: flushSync works only from the copy that renders the page. The last is `figaro-forms-glyphs.js`, built from the same pins as the page's own `package-lock.json`. The files are production builds with no imports among them except react-dom-client's `react`. Served under the same rules as the other directories, at `/zanni/runtime/<address>/`.
 - The route serves nothing else: jotai, figaro-forms (beyond its glyphs) and react-dom's other entries are not in the bundles and not served here.
 
 Externals, resolved by the page's import map (one React per page, one trace and one voice hub):
@@ -68,14 +71,14 @@ Externals, resolved by the page's import map (one React per page, one trace and 
 
 `react-jotai` imports the core as `zanni-react` and the sound as `zanni-react/speech` rather than copying them, so map both to the `index.js` of the same version. Two copies of the speech entry would be two owners of the page's audio.
 
-Import map (see `examples/react-bundle.html`; `examples/shell.html` maps React to `/zanni/runtime/<version>/`):
+Import map (see `examples/react-bundle.html`; `examples/shell.html` maps React to `/zanni/runtime/<address>/`):
 
 ```
 { "imports": {
   "react": "/vendor/react/index.js",
   "react/jsx-runtime": "/vendor/react/jsx-runtime.js",
   "figaro-forms/glyphs": "/vendor/figaro-forms/glyphs.js",
-  "zanni-react": "/zanni/react/<version>/index.js" } }
+  "zanni-react": "/zanni/react/<address>/index.js" } }
 ```
 
 An inline import map is a script to the CSP: `script-src 'self'` refuses it unless the policy also carries its hash (`'sha256-...'` over the exact text between the tags), and external import maps are not supported by browsers. A page that cannot carry the hash bundles `zanni-react` through its own bundler from the same files.

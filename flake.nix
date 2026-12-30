@@ -416,23 +416,30 @@
           node bin/zanni-react-check $bundle
           cp -r $bundle poisoned
           chmod -R u+w poisoned
-          v=$(ls poisoned/react)
-          printf '%s' 'document.body.innerHTML = "<script>x</script>";' >> poisoned/react/$v/index.js
+          at() { node -p 'JSON.parse(fs.readFileSync(process.argv[1] + "/manifest.json")).paths[process.argv[2]]' $bundle $1; }
+          react=$(at react) runtime=$(at runtime) jotai=$(at react-jotai)
+          printf '%s' 'document.body.innerHTML = "<script>x</script>";' >> poisoned/$react/index.js
           if node bin/zanni-react-check poisoned 2> err; then echo "an inline script went through"; exit 1; fi
           grep -q "does not match SHA256SUMS" err
           grep -q "carries a script tag" err
+          cp -r $bundle reused
+          chmod -R u+w reused
+          printf '\n' >> reused/$react/index.js
+          (cd reused/$react && sha256sum $(cut -c67- SHA256SUMS) > sums && mv sums SHA256SUMS)
+          if node bin/zanni-react-check reused 2> err; then echo "changed bytes kept their public path"; exit 1; fi
+          grep -q "$react does not carry the hash of its bytes" err
           cp -r $bundle poisoned-runtime
           chmod -R u+w poisoned-runtime
-          printf '%s' 'eval("1");' >> poisoned-runtime/runtime/$v/react.js
+          printf '%s' 'eval("1");' >> poisoned-runtime/$runtime/react.js
           if node bin/zanni-react-check poisoned-runtime 2> err; then echo "an eval in the runtime went through"; exit 1; fi
           grep -q "runtime/react.js does not match SHA256SUMS" err
           grep -q "runtime/react.js carries eval" err
           cp -r $bundle poisoned-notice
           chmod -R u+w poisoned-notice
-          printf '%s\n' 'altered' > poisoned-notice/react/$v/KaTeX-LICENSE.txt
+          printf '%s\n' 'altered' > poisoned-notice/$react/KaTeX-LICENSE.txt
           if node bin/zanni-react-check poisoned-notice 2> err; then echo "an altered KaTeX notice went through"; exit 1; fi
           grep -q "react KaTeX notice differs" err
-          rm poisoned-notice/react-jotai/$v/KaTeX-LICENSE.txt
+          rm poisoned-notice/$jotai/KaTeX-LICENSE.txt
           if node bin/zanni-react-check poisoned-notice 2> err; then echo "a missing KaTeX notice went through"; exit 1; fi
           grep -q "react-jotai holds .*expected .*KaTeX-LICENSE.txt" err
           touch $out

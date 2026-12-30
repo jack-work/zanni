@@ -21,18 +21,18 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUNDLE = os.path.abspath(sys.argv[1])
 SHOTS = os.environ.get("SHELL_SHOTS", "")
-VERSION = json.load(open(os.path.join(ROOT, "assets/manifest.json")))["version"]
+PATHS = json.load(open(os.path.join(BUNDLE, "manifest.json")))["paths"]
 TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".woff2": "font/woff2", ".json": "application/json"}
 
 
 def page_for_version():
     html = open(os.path.join(ROOT, "examples/shell.html")).read()
     old = re.search(r'<script type="importmap">(.*?)</script>', html, re.S).group(1)
-    new = re.sub(r"/(react|runtime)/\d+\.\d+\.\d+/", lambda m: "/%s/%s/" % (m.group(1), VERSION), old)
+    new = re.sub(r"/(react|runtime)/\d+\.\d+\.\d+/", lambda m: "/%s/" % PATHS[m.group(1)], old)
     digest = base64.b64encode(hashlib.sha256(new.encode()).digest()).decode()
     html = html.replace(old, new)
     html = re.sub(r"'sha256-[^']+'", "'sha256-%s'" % digest, html)
-    return re.sub(r"/zanni/react/\d+\.\d+\.\d+/index\.css", "/zanni/react/%s/index.css" % VERSION, html).encode()
+    return re.sub(r"/zanni/react/\d+\.\d+\.\d+/index\.css", "/zanni/%s/index.css" % PATHS["react"], html).encode()
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
