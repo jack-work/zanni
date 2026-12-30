@@ -267,6 +267,8 @@ interface Aside {
   readonly places: Places;
 }
 
+const treeOf = new Map<string, string>();
+
 const NOT_ASIDE: Aside = { focus: undefined, places: {} };
 
 function useWidth(box: { readonly current: HTMLElement | null }): number {
@@ -447,6 +449,7 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
     window.location.hash = placeHash(to, at, how === "focus" ? how : undefined, pane, frame?.base);
     setHash(window.location.hash);
   };
+  const see = (id: string) => go(treeOf.get(id) ?? EVERYTHING, id, view, true);
   const turn = (to: View) => {
     keepView(to);
     if (to !== view)
@@ -475,6 +478,7 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
   const seen = useRef<FreshRows>(NO_NEWS);
   seen.current = newsIn(roots, open, fresh, seen.current);
   const item = node === undefined ? undefined : items.get(node);
+  if (item && !lost) treeOf.set(item.id, home);
   const there = item !== undefined;
   const focused = focus !== undefined;
   useEffect(() => {
@@ -647,7 +651,7 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
       )}
       {fault && <Broke what="The newest state" why={fault} />}
       {hang.bar}
-      {client && <UnsavedNote client={client} node={item?.id ?? ""} onSee={(id) => go(home, id)} />}
+      {client && <UnsavedNote client={client} node={item?.id ?? ""} onSee={see} />}
       {trouble && (
         <p className="com-kept" role="status">
           {"Places are kept on this device only. " + trouble}

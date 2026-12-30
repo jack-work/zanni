@@ -126,6 +126,7 @@ function changes(a: Files, b: Files) {
 
 function answer(call: string, query: URLSearchParams): unknown {
   const [base = "", head = ""] = (query.get("span") ?? "").split("...").map(named);
+  if (query.has("span") && !(branches[base] && branches[head])) return undefined;
   const [a, b] = [branches[base]?.files ?? {}, branches[head]?.files ?? {}];
   const path = query.get("path") ?? "";
   if (call === "span")
