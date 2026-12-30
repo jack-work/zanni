@@ -1,5 +1,6 @@
 import {
   applyRoot,
+  deleteAt,
   isObject,
   setAt,
   tryMerge,
@@ -10,7 +11,7 @@ import {
 import { renderSite } from "../../../bin/tree-site.mjs";
 import { familyDoc } from "./family";
 
-export type KinAct = "partner" | "child" | "parent" | "tie";
+export type KinAct = "partner" | "child" | "parent" | "tie" | "untie" | "remove";
 
 export interface Union {
   readonly id: string;
@@ -24,6 +25,7 @@ export interface KinAsk {
   readonly name?: string;
   readonly other?: string;
   readonly union?: string;
+  readonly leaver?: string;
 }
 
 export type KinChange =
@@ -47,19 +49,22 @@ function isAbove(root: JsonObject, high: string, low: string): boolean {
   return high !== low && seen.has(high);
 }
 
+const OLDER = "This family is written in an older way and can not be changed.";
+const UNDRAWN = "The tree could not be drawn with this, so it is not saved.";
+
 const nextOrder = (map: unknown): number =>
   Object.values(obj(map)).reduce<number>((most, v) => {
     const { order } = obj(v);
     return typeof order === "number" ? Math.max(most, order + 1) : most;
   }, Object.keys(obj(map)).length);
 
-type Write = readonly [readonly string[], Json];
+type Write = readonly [readonly string[], Json | undefined];
 
 function patchOf(root: JsonObject, writes: readonly Write[]): Patch | undefined {
   let at = root;
   let all: Patch | undefined;
   for (const [path, value] of writes) {
-    const one = setAt(at, path, value);
+    const one = value === undefined ? deleteAt(at, path) : setAt(at, path, value);
     all = all ? tryMerge(all, one) : one;
     if (!all) return undefined;
     at = applyRoot(one, at);
@@ -95,11 +100,145 @@ function into(
   return [["unions", union, side, id], { order: nextOrder(was) }];
 }
 
-export function kinChange(root: JsonObject, ask: KinAsk, makeId = newKinId): KinChange {
+export interface Removed {
+  readonly id: string;
+  readonly at: string;
+  readonly who: string;
+  readonly name: string;
+  readonly from: readonly string[];
+}
+
+const nameIn = (root: JsonObject, id: string): string => {
+  const { name } = obj(obj(root.people)[id]);
+  return typeof name === "string" ? name : "";
+};
+
+export function removedIn(root: JsonObject): readonly Removed[] {
+  return Object.entries(obj(root.removed))
+    .map(([id, v]) => {
+      const { at, who, person, unions } = obj(v);
+      const name = obj(person).name ?? nameIn(root, String(who));
+      const from = Object.values(obj(unions)).flatMap((u) => Object.keys(obj(obj(u).partners)));
+      return {
+        id,
+        at: String(at ?? ""),
+        who: String(who ?? ""),
+        name: String(name),
+        from: person ? [] : from.filter((p) => p !== who),
+      };
+    })
+    .sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+
+const stays = (map: unknown, but: string): readonly string[] =>
+  Object.keys(obj(map)).filter((id) => id !== but);
+
+function takeOut(
+  root: JsonObject,
+  who: string,
+  touched: readonly string[],
+  whole: boolean,
+  makeId: (letter: "p" | "u") => string,
+  at: string,
+): KinChange {
+  const unions = obj(root.unions);
+  const was = Object.fromEntries(touched.map((id) => [id, unions[id] as Json]));
+  const older = Object.values(was).some((u) =>
+    [obj(u).partners, obj(u).children].some((side) => Array.isArray(side)),
+  );
+  if (older) return { why: OLDER };
+  const writes: Write[] = [];
+  for (const id of touched) {
+    const { partners, children } = obj(unions[id]);
+    const left = stays(partners, who);
+    const kids = stays(children, who);
+    if (kids.length === 0 && left.length < 2) writes.push([["unions", id], undefined]);
+    else {
+      const side = Object.hasOwn(obj(partners), who) ? "partners" : "children";
+      writes.push([["unions", id, side, who], undefined]);
+    }
+  }
+  if (whole) writes.push([["people", who], undefined]);
+  const note = {
+    at,
+    who,
+    unions: was,
+    ...(whole && { person: obj(root.people)[who] as Json }),
+  };
+  writes.push([["removed", makeId("u")], note]);
+  const patch = patchOf(root, writes);
+  if (!patch) return { why: UNDRAWN };
+  if (canBeDrawn(applyRoot(patch, root))) return { patch, person: who };
+  return {
+    why: whole
+      ? "Others hang on this person, and without them the tree falls apart. Remove those first."
+      : "Then one of the two would stand outside the tree. Remove that person instead.",
+  };
+}
+
+export function putBack(root: JsonObject, entry: string): KinChange {
+  const kept = obj(obj(root.removed)[entry]);
+  const who = String(kept.who ?? "");
+  const people = obj(root.people);
+  const unions = obj(root.unions);
+  if (!who) return { why: "This is put back already." };
+  const whole = kept.person !== undefined;
+  if (!whole && !Object.hasOwn(people, who)) {
+    return { why: "One of the two is not in the tree any more. Put that person back first." };
+  }
+  const writes: Write[] = [];
+  if (whole) writes.push([["people", who], kept.person as Json]);
+  const here = (id: string) => id === who || Object.hasOwn(people, id);
+  for (const [id, v] of Object.entries(obj(kept.unions))) {
+    const { partners, children, ...rest } = obj(v);
+    const side = Object.hasOwn(obj(partners), who) ? "partners" : "children";
+    if (Object.hasOwn(unions, id)) {
+      const now = obj(obj(unions[id])[side]);
+      if (Object.hasOwn(now, who)) continue;
+      if (side === "partners" && Object.keys(now).length > 1) {
+        return { why: "Somebody else stands in this place now." };
+      }
+      const own = obj(side === "partners" ? partners : children)[who];
+      writes.push([["unions", id, side, who], own]);
+      continue;
+    }
+    const still = (map: unknown, born: boolean) =>
+      Object.fromEntries(
+        Object.entries(obj(map)).filter(([p]) => here(p) && !(born && bornIn(root, p))),
+      );
+    const again = { ...rest, partners: still(partners, false), children: still(children, true) };
+    const pair = Object.keys(again.partners);
+    const kids = Object.keys(again.children);
+    if (pair.length === 0 || (pair.length < 2 && kids.length === 0)) continue;
+    writes.push([["unions", id], again]);
+  }
+  writes.push([["removed", entry], undefined]);
+  const patch = patchOf(root, writes);
+  if (!patch || !canBeDrawn(applyRoot(patch, root))) {
+    return { why: "The one it hung on is not in the tree any more. Put that person back first." };
+  }
+  return { patch, person: who };
+}
+
+export function kinChange(
+  root: JsonObject,
+  ask: KinAsk,
+  makeId = newKinId,
+  at = new Date().toISOString(),
+): KinChange {
   const { act, person } = ask;
   const people = obj(root.people);
   const unions = obj(root.unions);
   if (!Object.hasOwn(people, person)) return { why: "This person is not in the tree any more." };
+  if (act === "remove") {
+    const own = [...wedIn(root, person), ...[bornIn(root, person)].filter((u) => u !== undefined)];
+    return takeOut(root, person, own.map((u) => u.id), true, makeId, at);
+  }
+  if (act === "untie") {
+    const couple = wedIn(root, person).find((u) => u.id === ask.union && u.partners.length > 1);
+    if (!couple) return { why: "Choose from whom first." };
+    return takeOut(root, ask.leaver ?? person, [couple.id], false, makeId, at);
+  }
   const name = ask.name?.trim().normalize("NFC") ?? "";
   if (act !== "tie" && !name) return { why: "Write a name first." };
   if (ask.union !== undefined && !Object.hasOwn(unions, ask.union)) {
@@ -125,13 +264,13 @@ export function kinChange(root: JsonObject, ask: KinAsk, makeId = newKinId): Kin
   ];
   if (act === "child") {
     const write = ask.union ? into(root, ask.union, "children", other) : start([person], [other]);
-    if (!write) return { why: "This family is written in an older way and can not be changed." };
+    if (!write) return { why: OLDER };
     writes.push(write);
   } else if (act === "parent") {
     const from = bornIn(root, person);
     if (from && from.partners.length > 1) return { why: "Both parents are in the tree already." };
     const write = from ? into(root, from.id, "partners", other) : start([other], [person]);
-    if (!write) return { why: "This family is written in an older way and can not be changed." };
+    if (!write) return { why: OLDER };
     writes.push(write);
   } else {
     const joined = wedIn(root, person).find((u) => u.id === ask.union);
@@ -141,12 +280,12 @@ export function kinChange(root: JsonObject, ask: KinAsk, makeId = newKinId): Kin
     const write = ask.union
       ? into(root, ask.union, "partners", other)
       : start([person, other], []);
-    if (!write) return { why: "This family is written in an older way and can not be changed." };
+    if (!write) return { why: OLDER };
     writes.push(write);
   }
   const patch = patchOf(root, writes);
   if (!patch || !canBeDrawn(applyRoot(patch, root))) {
-    return { why: "The tree could not be drawn with this, so it is not saved." };
+    return { why: UNDRAWN };
   }
   return { patch, person: other };
 }

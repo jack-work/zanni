@@ -153,9 +153,11 @@ interface PaneProps {
   readonly source: FormsSource;
   readonly node: string;
   readonly onNode: (id: string) => void;
+  readonly last: LastKin | undefined;
+  readonly onLast: (last: LastKin | undefined) => void;
 }
 
-function LivePane({ source, node, onNode }: PaneProps) {
+function LivePane({ source, node, onNode, last, onLast }: PaneProps) {
   const shot = useSyncExternalStore(source.subscribe, source.snapshot);
   const client = useAtomValue(orderClientAtom);
   const store = useStore();
@@ -173,7 +175,6 @@ function LivePane({ source, node, onNode }: PaneProps) {
     const inside = form?.look === "ready" ? issueAt(node)(form.root as JsonObject) : [];
     return inside.length > 0 ? inside : ["august"];
   };
-  const [last, setLast] = useState<LastKin>();
   const kin = node.startsWith(KIN);
   const spots = client && !kin ? spotsOf(node, formsOf(client, store), work, own) : [];
   return (
@@ -200,7 +201,7 @@ function LivePane({ source, node, onNode }: PaneProps) {
           node={node}
           items={shot.nodes}
           last={last}
-          onLast={setLast}
+          onLast={onLast}
           onNode={onNode}
         />
       )}
@@ -506,6 +507,7 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
       Object.fromEntries(Object.entries(places).filter(([id]) => id.startsWith(KIN) === family)),
     [places, family],
   );
+  const [last, setLast] = useState<LastKin>();
   const [aside, setAside] = useState(NOT_ASIDE);
   if (aside.focus !== undefined && aside.focus !== focus?.node) setAside(NOT_ASIDE);
   const drawnAside = useMemo(() => {
@@ -644,7 +646,13 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
           </button>
         ))}
       </p>
-      <LivePane source={source} node={item.id} onNode={(id) => go(root, id)} />
+      <LivePane
+        source={source}
+        node={item.id}
+        onNode={(id) => go(root, id)}
+        last={last}
+        onLast={setLast}
+      />
     </>
   );
   return (

@@ -333,3 +333,20 @@
   border-left: 3px solid var(--z-ok);
   background: color-mix(in srgb, var(--z-ok) 10%, transparent);
 }
+.com-kin-removed { margin: 24px 0 0; }
+.com-kin-removed summary {
+  min-height: 36px;
+  font: 400 1.125rem / 36px var(--ord-mono);
+  color: var(--z-muted);
+  cursor: pointer;
+}
+.com-kin-removed ul { margin: 0; padding: 0; list-style: none; }
+.com-kin-removed li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--z-rule);
+}
+.com-kin-removed time { font: 400 1.0625rem / 1 var(--ord-mono); color: var(--z-muted); }

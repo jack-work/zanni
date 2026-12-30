@@ -7,7 +7,17 @@ import { Button, type TreeItem } from "zanni-react";
 import { tellRefusal } from "zanni-react/jotai/lib/form-edit";
 import type { FieldRule } from "zanni-react/jotai/components/form-fields";
 import type { Place } from "../order/drawn";
-import { bornIn, kinChange, wedIn, type KinAct, type Union } from "./family-acts";
+import {
+  bornIn,
+  kinChange,
+  putBack,
+  removedIn,
+  wedIn,
+  type KinAct,
+  type KinChange,
+  type Removed,
+  type Union,
+} from "./family-acts";
 import { kinId } from "./family";
 import { Fields } from "./fields";
 import { Hits, matching } from "./find";
@@ -43,6 +53,8 @@ const ACTS: Record<KinAct, { readonly button: string; readonly go: string }> = {
   child: { button: "Add a child", go: "Add" },
   parent: { button: "Add a parent", go: "Add" },
   tie: { button: "Tie to somebody here", go: "Tie" },
+  untie: { button: "Untie", go: "Untie" },
+  remove: { button: "Remove", go: "Remove" },
 };
 
 export interface LastKin {
@@ -84,6 +96,7 @@ export function KinPanel(props: KinPanelProps) {
   const nameOf = (id: string) => titles.get(kinId(form, id)) ?? "";
   const wed = wedIn(root, person);
   const alone = wed.filter((u) => u.partners.length === 1 && u.children.length > 0);
+  const couples = wed.filter((u) => u.partners.length > 1);
   const childless = (bornIn(root, person)?.partners.length ?? 0) < 2;
   const choices: readonly (readonly [string, string])[] =
     act === "child"
@@ -92,14 +105,25 @@ export function KinPanel(props: KinPanelProps) {
         : []
       : act === "partner" || act === "tie"
         ? alone.map((u) => [u.id, "also parent of " + and(u.children.map(nameOf))] as const)
-        : [];
+        : act === "untie"
+          ? couples.flatMap(partings)
+          : [];
   const offered =
-    choices.length > 0 && act !== "child"
+    choices.length > 0 && (act === "partner" || act === "tie")
       ? ([...choices, ["", "no parent of them"]] as const)
       : choices;
   const union =
     family ?? (act === "child" ? wed[0]?.id : choices[0]?.[0]) ?? "";
 
+  function partings(u: Union): (readonly [string, string])[] {
+    const from = u.partners.find((p) => p !== person) as string;
+    if (u.children.length === 0) return [[u.id + " " + person, "from " + nameOf(from)]];
+    const kids = u.children.length > 1 ? "the children stay with " : "the child stays with ";
+    return [from, person].map((leaver) => {
+      const keeper = leaver === from ? person : from;
+      return [u.id + " " + leaver, "from " + nameOf(from) + "; " + kids + nameOf(keeper)] as const;
+    });
+  }
   function withWhom(u: Union): string {
     const others = u.partners.filter((p) => p !== person).map(nameOf);
     return others.length > 0 ? "with " + and(others) : "alone";
@@ -129,21 +153,59 @@ export function KinPanel(props: KinPanelProps) {
       client.forms.release(form);
     }
   };
-  const send = async () => {
-    if (!act || busy) return;
-    const made = kinChange(root, { act, person, name, other, ...(union && { union }) });
-    if ("why" in made) return setWhy(made.why);
+  const write = async (made: KinChange & { readonly patch: Patch }): Promise<boolean> => {
+    setWhy("");
     setBusy(true);
     const bad = await edit(made.patch);
     setBusy(false);
-    if (bad) return setWhy(bad);
+    setWhy(bad);
+    return bad === "";
+  };
+  const nearest = (id: string): string | undefined =>
+    [
+      ...wedIn(root, id).flatMap((u) => u.partners),
+      ...(bornIn(root, id)?.partners ?? []),
+      ...wedIn(root, id).flatMap((u) => u.children),
+    ].find((p) => p !== id);
+  const toldOf = (one: Removed): string => {
+    const name = one.name || "Name not recorded";
+    return one.from.length > 0 ? name + " with " + and(one.from.map(nameOf)) : name;
+  };
+  const removed = removedIn(root);
+  const send = async () => {
+    if (!act || busy) return;
+    const [tie = "", leaver] = union.split(" ");
+    const made = kinChange(root, {
+      act,
+      person,
+      name,
+      other,
+      ...(tie && { union: tie }),
+      ...(leaver && { leaver }),
+    });
+    if ("why" in made) return setWhy(made.why);
+    const near = act === "remove" ? nearest(person) : undefined;
+    if (!(await write(made))) return;
     const said =
       act === "tie"
         ? nameOf(person) + " and " + nameOf(made.person) + " are a couple now."
-        : name.trim() + " is in the tree.";
+        : act === "untie"
+          ? "They are not a couple any more."
+          : act === "remove"
+            ? nameOf(person) + " is removed."
+            : name.trim() + " is in the tree.";
     onLast({ said, back: inverse(made.patch) });
     pick(undefined);
-    if (act !== "tie") onNode(kinId(form, made.person));
+    if (near) onNode(kinId(form, near));
+    else if (act !== "tie" && act !== "untie") onNode(kinId(form, made.person));
+  };
+  const restore = async (one: Removed) => {
+    if (busy) return;
+    const made = putBack(root, one.id);
+    if ("why" in made) return setWhy(made.why);
+    if (!(await write(made))) return;
+    onLast({ said: toldOf(one) + " is put back.", back: inverse(made.patch) });
+    onNode(kinId(form, made.person));
   };
   const takeBack = async () => {
     if (!last || busy) return;
@@ -186,7 +248,7 @@ export function KinPanel(props: KinPanelProps) {
       <section className="com-kin" aria-label="Family">
         <p className="com-acts">
           {(Object.keys(ACTS) as KinAct[])
-            .filter((a) => a !== "parent" || childless)
+            .filter((a) => (a !== "parent" || childless) && (a !== "untie" || couples.length > 0))
             .map((a) => (
               <button
                 key={a}
@@ -215,7 +277,9 @@ export function KinPanel(props: KinPanelProps) {
               pick(undefined);
             }}
           >
-            {other ? (
+            {act === "remove" ? (
+              <p>{"Takes " + nameOf(person) + " out of the tree. It can be put back later."}</p>
+            ) : act === "untie" ? null : other ? (
               <p>
                 {nameOf(person) + " and " + nameOf(other)}{" "}
                 <button type="button" className="com-btn" onClick={() => setOther(undefined)}>
@@ -275,6 +339,29 @@ export function KinPanel(props: KinPanelProps) {
         )}
       </section>
       <Fields client={client} node={node} spots={[spot]} />
+      {removed.length > 0 && (
+        <details className="com-kin-removed">
+          <summary>{"Removed: " + removed.length}</summary>
+          <ul>
+            {removed.map((one) => (
+              <li key={one.id}>
+                <span>
+                  {toldOf(one)} <time dateTime={one.at}>{one.at.slice(0, 10)}</time>
+                </span>
+                <button
+                  type="button"
+                  className="com-btn"
+                  aria-label={"Put back " + toldOf(one)}
+                  disabled={busy}
+                  onClick={() => void restore(one)}
+                >
+                  Put back
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </>
   );
 }

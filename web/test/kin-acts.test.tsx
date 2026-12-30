@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createStore, Provider } from "jotai";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { bornIn, canBeDrawn, kinChange, wedIn, type KinAsk } from "../src/comedia/family-acts";
+import { bornIn, canBeDrawn, kinChange, putBack, removedIn, wedIn, type KinAsk } from "../src/comedia/family-acts";
 import { familyTree, kinId } from "../src/comedia/family";
 import { KinPanel, type LastKin } from "../src/comedia/kin-panel";
 import { mock } from "./mock";
@@ -77,6 +77,61 @@ describe("a change of the family", () => {
   ];
   it.each(refused)("is refused: %s", (_name, ask, said) => {
     expect(why(ask)).toMatch(said);
+  });
+
+  const day = (r: JsonObject, entry = removedIn(r)[0]!.id) => {
+    const made = putBack(r, entry);
+    if ("why" in made) throw new Error(made.why);
+    return applyRoot(made.patch, r);
+  };
+  const plain = (r: JsonObject) => ({ people: r.people, unions: r.unions });
+  const leaf = doc.people.find((p) => wedIn(root, p.id).length === 0 && bornIn(root, p.id))!.id;
+
+  it("somebody removed is out of the tree and out of every family, and can be put back a day later", () => {
+    const gone = done({ act: "remove", person: leaf }).root;
+    expect(JSON.stringify([gone.people, gone.unions])).not.toContain(`"${leaf}"`);
+    expect(removedIn(gone)).toHaveLength(1);
+    expect(plain(day(gone))).toEqual(plain(root));
+    expect(removedIn(day(gone))).toHaveLength(0);
+  });
+
+  it("what was changed in between stays when somebody is put back", () => {
+    const gone = done({ act: "remove", person: leaf }).root;
+    const more = done({ act: "child", person: head, name: "Orla", union: couple.id }, gone);
+    const back = day(more.root);
+    expect(back.people).toHaveProperty(more.person);
+    expect(bornIn(back, leaf)?.id).toBe(bornIn(root, leaf)?.id);
+  });
+
+  it("somebody added by mistake can be removed, with what was written about him since", () => {
+    const added = done({ act: "partner", person: leaf, name: "Orla" });
+    const people = added.root.people as Record<string, JsonObject>;
+    const later = { ...added.root, people: { ...people, [added.person]: { ...people[added.person]!, born: { place: "Saltmere" } } } } as JsonObject;
+    const gone = done({ act: "remove", person: added.person }, later).root;
+    expect(plain(gone)).toEqual(plain(root));
+    expect(plain(day(gone))).toEqual(plain(later));
+  });
+
+  it("a couple is untied and tied again as it was", () => {
+    const tied = done({ act: "tie", person: leaf, other: doc.people.map((p) => p.id).find((o) => why({ act: "tie", person: leaf, other: o }) === "")! }).root;
+    const union = wedIn(tied, leaf)[0]!.id;
+    const free = done({ act: "untie", person: leaf, union, leaver: leaf }, tied).root;
+    expect(plain(free)).toEqual(plain(root));
+    expect(plain(day(free))).toEqual(plain(tied));
+  });
+
+  it("nobody is removed or untied on whom others hang", () => {
+    expect(why({ act: "remove", person: first })).toMatch(/Others hang/);
+    expect(why({ act: "untie", person: head, union: couple.id, leaver: wife })).toMatch(/outside the tree/);
+  });
+
+  it("a tie is not put back when one of the two is gone, nor a partner where another stands", () => {
+    const one = done({ act: "parent", person: head, name: "Una" });
+    const two = done({ act: "parent", person: head, name: "Bran" }, one.root);
+    const less = done({ act: "remove", person: two.person }, two.root).root;
+    const other = done({ act: "parent", person: head, name: "Cormac" }, less).root;
+    const made = putBack(other, removedIn(other)[0]!.id);
+    expect("why" in made && made.why).toMatch(/Somebody else/);
   });
 
   it("a tree drawn after it is the new one, though its people are the same", () => {
