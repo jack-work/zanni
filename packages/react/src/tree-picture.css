@@ -228,6 +228,11 @@
   20%, 40% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ordine-accent) 30%, transparent); }
 }
 
+.zr-tp .zr-tp-far .ordine-command { stroke: var(--ordine-accent); stroke-width: 2px; stroke-dasharray: 2 6; }
+.zr-tp .zr-tp-far .ordine-junction { fill: var(--ordine-accent); }
+.zr-tp .zr-tp-far-lit .ordine-command { stroke: var(--ordine-accent-ink); stroke-width: 3px; }
+.zr-tp .zr-tp-far-lit .ordine-junction { fill: var(--ordine-accent-ink); }
+
 .zr-tp-gauge { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
 .zr-tp-tools {
   position: absolute;

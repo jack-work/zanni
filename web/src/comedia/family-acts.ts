@@ -262,7 +262,10 @@ export function putBack(root: JsonObject, entry: string): KinChange {
     const again = { ...rest, partners: still(partners, false), children: still(children, true) };
     const pair = Object.keys(again.partners);
     const kids = Object.keys(again.children);
-    if (pair.length === 0 || (pair.length < 2 && kids.length === 0)) continue;
+    if (pair.length === 0 || (pair.length < 2 && kids.length === 0)) {
+      if (whole) continue;
+      return { why: "The other one is not in the tree any more. Put that person back first." };
+    }
     writes.push([["unions", id], again]);
   }
   writes.push([["removed", entry], undefined]);

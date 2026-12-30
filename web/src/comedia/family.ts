@@ -202,6 +202,11 @@ function draw(form: string, root: Root): Drawn {
   const faults = faultsOf(root);
   const record = new Map(doc.people.map((p) => [p.id as string, p]));
   const sound = { ...doc, unions: soundUnions(doc, faults) };
+  const strays = doc.unions.flatMap((u, i) =>
+    u.children
+      .filter((c) => !sound.unions[i]?.children.includes(c))
+      .flatMap((c) => u.partners.filter((p) => p !== c).map((p) => [p, c] as const)),
+  );
   const islands = islandsOf(sound).map((ids) => islandSite(ids, sound));
   if (islands.length === 0) return unreadable(form);
   const idOf = (person: string) => kinId(form, person);
@@ -254,7 +259,7 @@ function draw(form: string, root: Root): Drawn {
       details.set(idOf(person), () => ({ facts, sections: [] }));
     }
   }
-  return { nodes, details, spots, plan: planOf(islands, idOf), left: 0, nextAt: Infinity };
+  return { nodes, details, spots, plan: planOf(islands, strays, idOf), left: 0, nextAt: Infinity };
 }
 
 function unreadable(form: string): Drawn {

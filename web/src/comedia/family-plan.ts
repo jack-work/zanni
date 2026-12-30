@@ -99,20 +99,22 @@ function islandLayout({ map, far: apart }: Island) {
   const seated = own.map((h, i) =>
     beside.has(hubs[i] as Hub) ? h : { ...h, sources: h.sources.slice(0, 1) },
   );
-  const far = (h: Hub): Knot => ({
+  const farther = own
+    .filter((_, i) => !beside.has(hubs[i] as Hub))
+    .map((h) => farKnot("far " + h.id, h.sources[0] as string, h.sources[1] as string));
+  const plain = (h: Hub): Knot => ({
     id: h.id,
     ups: h.sources,
     downs: h.targets,
     joint: [],
     legs: [],
-    far: true,
+    loose: true,
   });
   return (sizeOf: (id: string) => Omit<Sized, "id">): Laid => {
     const nodes = graph.nodes.map((n) => ({ ...n, ...sizeOf(n.id) }));
     try {
       const laid = strati.layout({ nodes, hubs: seated }, options);
-      const knots = own.map((h, i): Knot => {
-        if (!beside.has(hubs[i] as Hub)) return far(h);
+      const knots = seated.map((h): Knot => {
         const legs = laid.edges.filter((e) => e.from === h.id);
         return {
           id: h.id,
@@ -122,15 +124,25 @@ function islandLayout({ map, far: apart }: Island) {
           legs: legs.map((e) => e.points),
         };
       });
-      return { at: new Map(laid.nodes.map((n) => [n.id, n])), knots };
+      return { at: new Map(laid.nodes.map((n) => [n.id, n])), knots: [...knots, ...farther] };
     } catch {
-      return { at: plainRows(map, nodes), knots: own.map(far) };
+      return { at: plainRows(map, nodes), knots: [...seated.map(plain), ...farther] };
     }
   };
 }
 
+const farKnot = (id: string, a: string, b: string): Knot => ({
+  id,
+  ups: [a, b],
+  downs: [],
+  joint: [],
+  legs: [],
+  far: true,
+});
+
 export function planOf(
   islands: readonly Island[],
+  strays: readonly (readonly [string, string])[],
   idOf: (person: string) => string,
 ): PicturePlan {
   const layouts = islands.map(islandLayout);
@@ -158,6 +170,7 @@ export function planOf(
         });
       }
     });
+    strays.forEach(([a, b], i) => knots.push(farKnot("stray " + i, idOf(a), idOf(b))));
     return { at, knots };
   };
 }

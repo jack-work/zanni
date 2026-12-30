@@ -222,6 +222,10 @@ export function KinPanel(props: KinPanelProps) {
     return one.tie ? one.name + ", no longer " + and(kin) : [one.name, ...kin].join(", ");
   };
   const [refused, setRefused] = useState<{ readonly id: string; readonly said: string }>();
+  const refusal = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (refused) refusal.current?.scrollIntoView?.({ block: "nearest" });
+  }, [refused]);
   const removed = removedIn(root);
   const send = async () => {
     if (!act || busy) return;
@@ -470,7 +474,7 @@ export function KinPanel(props: KinPanelProps) {
                   Put back
                 </button>
                 {refused?.id === one.id && (
-                  <p className="zr-act-said" role="alert" data-ok="false">
+                  <p ref={refusal} className="zr-act-said" role="alert" data-ok="false">
                     {refused.said}
                   </p>
                 )}

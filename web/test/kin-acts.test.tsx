@@ -66,6 +66,7 @@ describe("a change of the family", () => {
     }
   });
 
+  const AT_ = "2026-12-30T12:00:00Z";
   const refused: [string, KinAsk, RegExp][] = [
     ["without a name", { act: "child", person: head, name: "  " }, /name first/],
     ["a couple that is one already", { act: "tie", person: head, other: wife }, /already/],
@@ -124,6 +125,16 @@ describe("a change of the family", () => {
   it("nobody is removed or untied on whom others hang", () => {
     expect(why({ act: "remove", person: first })).toMatch(/Others hang/);
     expect(why({ act: "untie", person: head, union: couple.id, leaver: wife })).toMatch(/outside the tree/);
+  });
+
+  it("a couple untied is not said to be put back while the other one is gone", () => {
+    const tied = done({ act: "partner", person: leaf, name: "Orla" });
+    const other = done({ act: "partner", person: tied.person, name: "Finn" }, tied.root);
+    const union = wedIn(other.root, tied.person).find((u) => u.partners.includes(other.person))!.id;
+    const free = applyRoot({ object: { Update: { unions: { object: { Delete: { [union]: (other.root.unions as JsonObject)[union]! } } }, people: { object: { Delete: { [other.person]: (other.root.people as JsonObject)[other.person]! } } } } } }, other.root);
+    const listed = { ...free, removed: { r: { at: AT_, who: tied.person, unions: { [union]: (other.root.unions as JsonObject)[union]! } } } } as JsonObject;
+    const change = putBack(listed, "r");
+    expect("why" in change && change.why).toMatch(/other one is not in the tree/);
   });
 
   it("a tie is not put back when one of the two is gone, nor a partner where another stands", () => {

@@ -2,6 +2,7 @@ import { applyRoot, inverse, type JsonObject, type Patch } from "figaro-forms";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { layPicture } from "../../packages/react/src/tree-picture-layout";
+import { wayBetween } from "../../packages/react/src/tree-picture-way";
 import { birthsOf, kinChange, putBack, removedIn, tears, unionsIn, wedIn, type KinAct, type KinAsk } from "../src/comedia/family-acts";
 import { familyDoc, faultsIn, faultsOf, familyTree, holesIn, islandsOf, kinId } from "../src/comedia/family";
 import { inCircle, linksOf } from "../src/comedia/family-doc";
@@ -32,6 +33,17 @@ function faultOfPicture(r: JsonObject): string {
     if (boxes.slice(i + 1).some((b) => a.x < b.x + WIDE && b.x < a.x + WIDE && a.y < b.y + TALL && b.y < a.y + TALL)) return "a card lies over another";
   }
   const tied = new Set([...laid.knots!.values()].flatMap((k) => k.ups.flatMap((u) => [...k.ups, ...k.downs].map((d) => u + d))));
+  for (const k of laid.knots!.values()) {
+    if (!k.far) continue;
+    const [a, b] = k.ups.map((id) => laid.byId.get(id)!);
+    const way = wayBetween(a!, b!, boxes);
+    if (!way) return "a long line finds no way between the cards";
+    const touches = (p: { x: number; y: number }, c: typeof a) => (p.x === c!.x || p.x === c!.x + WIDE) && p.y > c!.y && p.y < c!.y + TALL;
+    if (!touches(way[0]!, a) || !touches(way.at(-1)!, b)) return "a long line ends beside its card";
+    const legs = way.slice(1).map((q, i) => [way[i]!, q] as const);
+    if (legs.some(([p, q]) => p.x !== q.x && p.y !== q.y)) return "a long line runs aslant";
+    if (legs.some(([p, q]) => boxes.some((c) => Math.max(p.x, q.x) > c.x && Math.min(p.x, q.x) < c.x + WIDE && Math.max(p.y, q.y) > c.y && Math.min(p.y, q.y) < c.y + TALL))) return "a long line runs behind a card";
+  }
   const born = new Set<string>();
   for (const u of unionsIn(r)) {
     const kids = u.children.filter((c) => !faultsOf(r).twice.has(c) && !faultsOf(r).circle.has(c));
@@ -134,6 +146,20 @@ function mendings(r: JsonObject): KinAsk[] {
 }
 
 const steps = (r: JsonObject): JsonObject[] => mendings(r).map((ask) => kinChange(r, ask)).flatMap((c) => ("patch" in c ? [applyRoot(c.patch, r)] : []));
+
+it("a child of two families has a line to both", () => {
+  const twice = structuredClone(root) as any;
+  const child = people.find((p) => wedIn(root, p).length === 0 && birthsOf(root, p).length > 0)!;
+  const one = doc.unions.find((u) => u.children.includes(child))!;
+  const stranger = doc.unions.find((u) => u !== one && u.partners.length === 2)!;
+  twice.unions[stranger.id].children[child] = { order: 9 };
+  const { plan, nodes } = familyTree(F, twice);
+  const far = plan!(() => ({ width: WIDE, height: TALL })).knots.filter((k) => k.far).map((k) => k.ups);
+  const later = doc.unions.indexOf(stranger) > doc.unions.indexOf(one) ? stranger : one;
+  expect(far).toEqual(later.partners.map((p) => [kinId(F, p), kinId(F, child)]));
+  expect(nodes.find((n) => n.id === kinId(F, child))?.tags?.map((t) => t.word)).toContain("child of two families");
+  expect(faultOfPicture(twice)).toBe("");
+});
 
 describe("writes that cross", () => {
   let torn = 0;

@@ -371,7 +371,7 @@
   border-top: 1px solid var(--z-rule);
 }
 .com-kin-removed li { flex-wrap: wrap; }
-.com-kin-removed li p { flex: 1 0 100%; margin: 0; }
+.com-kin-removed li p { flex: 1 0 100%; margin: 0; scroll-margin: 16px; }
 .com-kin-removed time { font: 400 1.0625rem / 1 var(--ord-mono); color: var(--z-muted); }
 .com-bits { margin: 20px 0 0; }
 .com-bits h3 {
