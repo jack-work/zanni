@@ -329,21 +329,50 @@
 
 .filo-gap { flex: 1 1 auto; }
 
-.filo-volume { display: inline-flex; align-items: center; }
+.filo-volume { position: relative; display: inline-flex; align-items: center; }
 
-.filo-level {
-  width: 0;
-  opacity: 0;
-  margin: 0;
-  accent-color: var(--filo-accent);
-  transition: width 0.15s ease, opacity 0.15s ease;
+.filo-sound-box {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+  border: 1px solid var(--filo-line);
+  background: var(--filo-ground);
+}
+.filo-sound-box[hidden] { display: none; }
+.filo-sound-left { left: auto; right: 0; }
+.filo-volume .filo-icon {
+  width: max(16px, calc(var(--filo-icon) * 0.5));
+  height: max(16px, calc(var(--filo-icon) * 0.5));
 }
 
-.filo-volume:hover .filo-level,
-.filo-volume:focus-within .filo-level { width: 80px; opacity: 1; margin: 0 8px 0 2px; }
-
-@media (hover: none) {
-  .filo-level { display: none; }
+.filo-level {
+  width: 96px;
+  height: var(--filo-hit);
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: linear-gradient(var(--filo-muted), var(--filo-muted)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.filo-level::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--filo-accent);
+}
+.filo-level::-moz-range-thumb {
+  width: 10px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--filo-accent);
 }
 
 .filo-menu,

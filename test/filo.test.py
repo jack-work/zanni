@@ -73,6 +73,50 @@ def play(pg):
     pg.wait_for_function(f"!{MEDIA}.paused")
 
 
+def sound(pg, tap):
+    box, speaker = pg.locator(".filo-sound-box"), pg.locator(".filo-sound")
+    press = speaker.tap if tap else speaker.click
+    away = pg.touchscreen.tap if tap else pg.mouse.click
+    quiet = pg.evaluate(f"{MEDIA}.paused")
+    assert box.is_hidden(), "the volume waits behind the speaker"
+    pg.mouse.move(*centre(speaker))
+    assert box.is_hidden(), "the pointer over the speaker opens nothing"
+    press()
+    assert box.is_visible() and speaker.get_attribute("aria-expanded") == "true"
+    b, width = box.bounding_box(), pg.viewport_size["width"]
+    assert b["x"] >= 0 and b["x"] + b["width"] <= width and b["y"] >= 0, f"on screen: {b}"
+    assert b["width"] <= 172 and b["height"] <= 48, f"small: {b}"
+    pg.locator(".filo-level").fill("0.4")
+    assert pg.evaluate(f"{MEDIA}.volume") == 0.4 and box.is_visible()
+    press()
+    assert box.is_hidden() and speaker.get_attribute("aria-expanded") == "false"
+    press()
+    away(5, pg.viewport_size["height"] - 5)
+    assert box.is_hidden(), "a tap outside the player closes it"
+    press()
+    away(*centre(pg.locator(".filo-title")))
+    assert box.is_hidden(), "a tap elsewhere on the player closes it"
+    assert pg.evaluate(f"{MEDIA}.paused") == quiet, "and does no more than that"
+    press()
+    pg.locator(".filo-mute").focus()
+    pg.keyboard.press("Escape")
+    assert box.is_hidden() and pg.evaluate("document.activeElement.className").endswith("filo-sound")
+    press()
+    pg.locator("#field").focus()
+    pg.evaluate("document.activeElement.blur()")
+    pg.keyboard.press("Escape")
+    assert box.is_hidden(), "Escape closes it from anywhere"
+    press()
+    pg.locator(".filo-more").tap() if tap else pg.locator(".filo-more").click()
+    assert box.is_hidden() and pg.evaluate("document.querySelector('.filo-menu').hidden") is False
+    pg.keyboard.press("Escape")
+
+
+def centre(loc):
+    b = loc.bounding_box()
+    return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+
 def pause(pg):
     pg.evaluate(f"{MEDIA}.pause()")
     pg.wait_for_function(f"{MEDIA}.paused")
@@ -623,6 +667,22 @@ with sync_playwright() as p:
     assert not lk.evaluate("document.querySelector('audio.filo-background')") and not lk.evaluate("player.background"), "no background, no handoff"
     flip(lk, "visible")
     lk.close()
+
+    for query, view in (("", (1000, 760)), ("?kind=audio", (1000, 760)), ("?kind=audio", (820, 1180)), ("", (390, 844)), ("?docked=1&title=x&kind=audio", (1000, 760))):
+        tap = view[0] < 1000
+        loud = b.new_page(viewport={"width": view[0], "height": view[1]}, has_touch=tap, is_mobile=tap)
+        loud.on("pageerror", lambda e: errors.append(str(e)))
+        ready(loud, query)
+        sound(loud, tap)
+        loud.close()
+
+    fixed = b.new_page(viewport={"width": 820, "height": 1180}, has_touch=True)
+    fixed.add_init_script("Object.defineProperty(HTMLMediaElement.prototype, 'volume', { get: () => 1, set() {} })")
+    ready(fixed, "?kind=audio")
+    fixed.locator(".filo-mute").tap()
+    assert fixed.evaluate(f"{MEDIA}.muted"), "where the page may not set the volume the speaker mutes at once"
+    assert fixed.locator(".filo-sound").count() == 0 and fixed.locator(".filo-level").count() == 0
+    fixed.close()
 
     assert not errors, errors
     b.close()

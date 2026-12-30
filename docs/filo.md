@@ -119,6 +119,10 @@ chapter drop out of the row.
 Hiding is opacity with `pointer-events: none`, never `display` or
 `visibility`, so focus survives it and a hidden bar takes no tap.
 
+The volume is a small speaker sign. A tap opens mute and the level above it;
+another tap on it, a tap elsewhere or Escape closes them. Where the page may not
+set the volume (iOS), the sign mutes at once.
+
 Audio has no picture to cover, so it is a card that never hides: title,
 chapter, scrubber, elapsed and remaining, and a row of volume, -10, play, +10
 and the menu.
