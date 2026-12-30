@@ -617,6 +617,29 @@ describe("the state pit writes", () => {
     expect(sets()[0]?.keys).toEqual(["mantra"]);
   });
 
+  it("edits a key that has a dot in its name, and makes no second one beside it", async () => {
+    await openState();
+    const aria = "c0ffee01".repeat(4);
+    const world = core as MockCore & { arias: Record<string, { edited?: object }>; formOf(id: string): { releases?: object }; pushForm(id: string): void };
+    act(() => {
+      world.arias[aria]!.edited = { ...world.formOf(aria), releases: { "v0.6.4": "cut" } };
+      world.pushForm(aria);
+    });
+    const row = async (at: string) => {
+      await waitFor(() => expect(document.querySelector(`.zr-tree-row[data-id='${at}']`)).toBeTruthy());
+      return document.querySelector(`.zr-tree-row[data-id='${at}']`)!;
+    };
+    const branch = await row("releases");
+    if (branch.getAttribute("aria-expanded") === "false") fireEvent.click(branch);
+    fireEvent.click(await row("releases.v0.6.4"));
+    const box = screen.getByRole("textbox", { name: "v0.6.4" }) as HTMLTextAreaElement;
+    expect(box.value).toBe("cut");
+    fireEvent.change(box, { target: { value: "live" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sets()).toHaveLength(1));
+    expect(world.formOf(aria).releases).toEqual({ "v0.6.4": "live" });
+  });
+
   it("asks once more before it removes a value, and can put it back", async () => {
     await openState();
     fireEvent.click(document.querySelector(".zr-tree-row[data-id='mantra']")!);

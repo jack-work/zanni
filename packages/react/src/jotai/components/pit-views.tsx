@@ -1,4 +1,5 @@
 import { Button, PitList, PitRow, glyphs, useCoarsePointer } from "../../index";
+import { resolve, type Path } from "figaro-forms";
 import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
 import { EFFORT_KEY, FORKED_FROM_KEY, valueAt } from "../lib/pit-rows";
@@ -19,7 +20,7 @@ import type { PitView } from "../lib/pit-rows";
 import { focusViewStart } from "../lib/pit-focus";
 
 function StateView() {
-  const [editing, setEditing] = useState<string | undefined>(undefined);
+  const [editing, setEditing] = useState<Path>();
   const link = useAtomValue(linkAtom);
   const store = useAtomValue(storeNameAtom);
   const attended = useAtomValue(attendedAtom);
@@ -44,9 +45,9 @@ function StateView() {
           </div>
         ))}
       </dl>
-      {attended && editing === undefined && <FormTree root={bound?.root} autoFocus onEdit={setEditing} />}
-      {attended && editing && <FormField client={attended.client} form={attended.aria} path={editing.split(".")} onDone={() => setEditing(undefined)} />}
-      {attended && editing === "" && <NewField client={attended.client} form={attended.aria} onDone={() => setEditing(undefined)} />}
+      {attended && editing === undefined && <FormTree root={bound?.root} autoFocus onEdit={(at) => setEditing(resolve(bound?.root, at))} />}
+      {attended && editing && editing.length > 0 && <FormField client={attended.client} form={attended.aria} path={editing} onDone={() => setEditing(undefined)} />}
+      {attended && editing?.length === 0 && <NewField client={attended.client} form={attended.aria} onDone={() => setEditing(undefined)} />}
       {bound?.error ? (
         <p className="fw-note">{"State is not available: " + bound.error}</p>
       ) : (
@@ -54,7 +55,7 @@ function StateView() {
         editing === undefined && (
           <div className="fw-new-actions">
             <p className="fw-note">Tap a value, or c on it, to change it.</p>
-            <Button variant="quiet" onClick={() => setEditing("")}>
+            <Button variant="quiet" onClick={() => setEditing([])}>
               Set a key
             </Button>
           </div>
