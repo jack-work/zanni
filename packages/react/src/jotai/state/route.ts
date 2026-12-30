@@ -2,7 +2,7 @@ import { atom } from "jotai";
 import { flushSync } from "react-dom";
 import type { AriaClient } from "figaro-forms/aria";
 import { transition } from "../../index";
-import { parseRoute, routeFor, type Route } from "../lib/route";
+import { inOrder, parseRoute, routeFor, type Route } from "../lib/route";
 import { bootAtom } from "./boot";
 
 const hashAtom = atom(typeof window === "undefined" ? "" : window.location.hash);
@@ -21,6 +21,10 @@ hashAtom.onMount = (set) => {
 };
 
 export const routeAtom = atom<Route | null>((get) => parseRoute(get(hashAtom)));
+
+export const inOrderAtom = atom((get) => inOrder(get(hashAtom)));
+
+export const chatHashAtom = atom("#/");
 
 export const goAtom = atom(null, (_get, set, to: { store: string; aria?: string; turn?: number } | null) => {
   window.location.hash = to ? routeFor(to.store, to.aria, to.turn) : "#/";

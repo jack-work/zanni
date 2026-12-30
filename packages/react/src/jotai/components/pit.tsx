@@ -14,7 +14,8 @@ import { openNewFigaroAtom } from "../state/new-figaro";
 import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSearchingAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom } from "../state/pit";
 import { attendedRowAtom } from "../state/roster";
 import { attendedAtom } from "../state/route";
-import { Component, Suspense, createContext, lazy, useContext, useEffect, useState, type ReactNode } from "react";
+import { ORDER_HASH } from "../lib/route";
+import { Component, Suspense, createContext, lazy, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { focusViewStart } from "../lib/pit-focus";
 
 const loadViews = () => import("./pit-views");
@@ -112,7 +113,8 @@ function OneOpening({ children }: { children: ReactNode }) {
   const used = useAtomValue(pitUsedAtom);
   const offered = useAtomValue(handsFreeUsableAtom);
   const live = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => r.id !== "hands-free" || offered || live), used));
+  const { order } = useAtomValue(bootAtom);
+  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id !== "hands-free" || offered || live)), used));
   return <RowsAtOpening.Provider value={rows}>{children}</RowsAtOpening.Provider>;
 }
 
@@ -176,6 +178,17 @@ export function Pit({ head }: { head?: ReactNode }) {
   );
 }
 
+function OrderLabel({ word, Count }: { word: string; Count: ComponentType }) {
+  return (
+    <>
+      {word}
+      <Suspense fallback={null}>
+        <Count />
+      </Suspense>
+    </>
+  );
+}
+
 function ControlList() {
   const setSnap = useSetAtom(pitSnapAtom);
   const setView = useSetAtom(pitViewAtom);
@@ -198,6 +211,7 @@ function ControlList() {
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);
   const live = link === "live";
+  const Count = useAtomValue(bootAtom).order?.Count;
 
   const meta: Partial<Record<PitRowId, string>> = {
     state: valueAt(bound?.root, EFFORT_KEY) ?? "",
@@ -223,6 +237,10 @@ function ControlList() {
     "fork-at": () => setView("fork-at"),
     tree: () => setView("tree"),
     recent: () => setView("recent"),
+    order: () => {
+      setSnap("closed");
+      window.location.hash = ORDER_HASH;
+    },
     asks: () => setView("asks"),
     queue: () => setView("queue"),
     models: () => setView("models"),
@@ -236,7 +254,7 @@ function ControlList() {
     <PitRow
       key={r.id}
       glyph={r.tile ? "" : r.glyph}
-      label={r.tile ?? r.label}
+      label={r.id === "order" && Count ? <OrderLabel word={r.label} Count={Count} /> : (r.tile ?? r.label)}
       meta={r.tile ? undefined : meta[r.id]}
       action={r.id}
       className={r.id === "voice" ? "fw-voice" : r.id === "hands-free" ? "fw-hands" : "fw-pit-act"}

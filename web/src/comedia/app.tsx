@@ -31,6 +31,7 @@ import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { answerAt, post } from "../order/answer";
 import {
   answerUrlAtom,
+  frameAtom,
   hashAtom,
   linkAtom,
   moveUrlAtom,
@@ -51,7 +52,7 @@ import { Find, Hits } from "./find";
 import { useHang } from "./hang";
 import { PlaceBook, placesForm } from "./places";
 import { dressOf, focusOn, planOf } from "./focus";
-import { EVERYTHING, keepView, keptView, parsePlace, placeHash, type View } from "./route";
+import { EVERYTHING, inFrame, keepView, keptView, parsePlace, placeHash, type View } from "./route";
 import { Theme } from "./theme";
 import "./comedia.css";
 
@@ -203,6 +204,8 @@ const VIEWS: readonly (readonly [View, string])[] = [
 
 const always = () => true;
 
+const FIGARO = /^[0-9a-f]{32}$/;
+
 interface Aside {
   readonly focus: string | undefined;
   readonly places: Places;
@@ -230,11 +233,14 @@ interface BoardProps {
   readonly at: string;
   readonly foreign: boolean;
   readonly book: PlaceBook;
+  readonly forms: Forms;
 }
 
 function World({ client }: { client: AriaClient }) {
   const store = useStore();
-  const place = parsePlace(useAtomValue(hashAtom));
+  const frame = useAtomValue(frameAtom);
+  const setHash = useSetAtom(hashAtom);
+  const place = parsePlace(inFrame(useAtomValue(hashAtom), frame?.base));
   const at = place?.root ?? EVERYTHING;
   const forms = useMemo(() => formsOf(client, store), [client, store]);
   const url = useAtomValue(answerUrlAtom);
@@ -277,14 +283,30 @@ function World({ client }: { client: AriaClient }) {
       answer,
     );
   }, [forms, foreign, at, answer, awaitPlaces]);
+  const named = place?.node;
+  const lost =
+    at === EVERYTHING &&
+    named !== undefined &&
+    FIGARO.test(named) &&
+    shot.standing !== "loading" &&
+    !items.has(named);
+  useEffect(() => {
+    if (!lost || named === undefined) return;
+    const seat = [...forms.arias().nodes.values()].find(
+      (n) => n.target === named && items.has(n.id),
+    );
+    const [root, node] = seat ? [EVERYTHING, seat.id] : [named, named];
+    window.history.replaceState(null, "", placeHash(root, node, "focus", false, frame?.base));
+    setHash(window.location.hash);
+  }, [lost, named, items, forms, frame, setHash]);
   return other ? (
-    <Board key={at} source={other} at={at} foreign book={book} />
+    <Board key={at} source={other} at={at} foreign book={book} forms={forms} />
   ) : (
-    <Board key="everything" source={everything} at={at} foreign={false} book={book} />
+    <Board key="everything" source={everything} at={at} foreign={false} book={book} forms={forms} />
   );
 }
 
-function Board({ source, at, foreign, book }: BoardProps) {
+function Board({ source, at, foreign, book, forms }: BoardProps) {
   const hash = useAtomValue(hashAtom);
   const setHash = useSetAtom(hashAtom);
   const link = useAtomValue(linkAtom);
@@ -307,7 +329,8 @@ function Board({ source, at, foreign, book }: BoardProps) {
   }, [kept, hang.pending]);
   const items = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const all = useMemo(() => nestItems(nodes), [nodes]);
-  const place = parsePlace(hash);
+  const frame = useAtomValue(frameAtom);
+  const place = parsePlace(inFrame(hash, frame?.base));
   const root = at === EVERYTHING || foreign ? at : (idIn(items, at) ?? at);
   const whole = root === EVERYTHING || foreign;
   const home = foreign ? at : EVERYTHING;
@@ -334,7 +357,7 @@ function Board({ source, at, foreign, book }: BoardProps) {
     [focus, width],
   );
   const go = (to: string, at?: string, how: View = view, pane = shows) => {
-    window.location.hash = placeHash(to, at, how === "focus" ? how : undefined, pane);
+    window.location.hash = placeHash(to, at, how === "focus" ? how : undefined, pane, frame?.base);
     setHash(window.location.hash);
   };
   const turn = (to: View) => {
@@ -416,13 +439,24 @@ function Board({ source, at, foreign, book }: BoardProps) {
       ]);
     }
     if (seat && !item.id.startsWith("@")) acts.push(["Its seat", () => go(home, seat)]);
+    const figaro = item.id.startsWith("@") ? forms.arias().nodes.get(item.id)?.target : item.id;
+    if (frame && figaro && forms.arias().nodes.has(figaro) && FIGARO.test(figaro))
+      acts.unshift(["Open its chat", () => window.location.assign(frame.chatOf(figaro))]);
     if (!plan) acts.push(["Copy id", () => void navigator.clipboard?.writeText(form)]);
   }
   const up = whole ? undefined : trailTo(items, root).at(-1);
 
   const bar = (
     <div className="com-bar">
-      <a className="com-mark" href={placeHash(EVERYTHING)}>
+      {frame && (
+        <a className="com-chats" href={frame.back()} aria-label="Back to the chat">
+          Chat
+        </a>
+      )}
+      <a
+        className="com-mark"
+        href={placeHash(EVERYTHING, undefined, undefined, false, frame?.base)}
+      >
         order
       </a>
       {root !== EVERYTHING && (
@@ -450,7 +484,7 @@ function Board({ source, at, foreign, book }: BoardProps) {
           ))}
         </div>
       )}
-      <Theme />
+      {!frame && <Theme />}
       <Status link={link} />
     </div>
   );
@@ -525,6 +559,7 @@ function Board({ source, at, foreign, book }: BoardProps) {
       drawer={asks.length > 0 && <Hits items={asks} onPick={(id) => go(home, id)} />}
       drawerTitle={plural(asks.length, "question waits", "questions wait")}
       storage="comedia"
+      framed={frame !== undefined}
     />
   );
 }

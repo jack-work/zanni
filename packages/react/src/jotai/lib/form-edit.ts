@@ -25,7 +25,7 @@ export function pathProblem(path: string): string {
   return "";
 }
 
-const UNSETTLED = new Set(["invalid", "unavailable", "closed", "refused"]);
+const UNSETTLED = new Set(["invalid", "unavailable", "closed", "refused", "conflict"]);
 
 export function refusalLine(path: string, r: { kind: string; reason: string } | undefined): string {
   if (!r) return "";

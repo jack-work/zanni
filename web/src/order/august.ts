@@ -186,21 +186,17 @@ function detailOf(p: Placed, now: number, texts: Texts = NO_TEXTS): TreeDetail {
   add("said", str(proof.where));
   const sections: TreeSection[] = [];
   const praxis = Object.values(obj(issue.praxis)).map(obj);
-  const praxisNotes = praxis.map(
-    (x): TreeNote => ({
-      head: [actorName(x.by), when(x.at)].filter(Boolean).join(", "),
-      text: "On the evidence of " + textOf(obj(x.evidence), texts, "value"),
-      nodes: list(x.made),
-    }),
-  );
+  const praxisNotes = praxis.map((x): TreeNote => ({
+    head: [actorName(x.by), when(x.at)].filter(Boolean).join(", "),
+    text: "On the evidence of " + textOf(obj(x.evidence), texts, "value"),
+    nodes: list(x.made),
+  }));
   if (praxisNotes.length > 0) sections.push({ title: "Broken up", notes: praxisNotes });
   const comments = Object.values(obj(issue.comments)).map(obj);
-  const said = comments.map(
-    (c): TreeNote => ({
-      head: [actorName(c.by), when(c.at)].filter(Boolean).join(", "),
-      text: textOf(c, texts),
-    }),
-  );
+  const said = comments.map((c): TreeNote => ({
+    head: [actorName(c.by), when(c.at)].filter(Boolean).join(", "),
+    text: textOf(c, texts),
+  }));
   if (said.length > 0) sections.push({ title: "Comments", notes: said });
   const text = textOf(issue, texts);
   return { ...(text && { text }), facts, sections };
@@ -296,11 +292,7 @@ export function augustTree(
   return drawn.done(left);
 }
 
-function drawing(
-  all: ReadonlyMap<string, Placed>,
-  now: number,
-  formOf: (p: Placed) => string,
-) {
+function drawing(all: ReadonlyMap<string, Placed>, now: number, formOf: (p: Placed) => string) {
   const works = new Map<string, Work>();
   const nodes: TreeItem[] = [];
   const details = new Map<string, (now: number) => TreeDetail>();
@@ -483,17 +475,37 @@ function drawIssues(got: Gathered, drawn: Drawing, byOwner: boolean): void {
   const all = [...got.all.values()];
   const indexed = (p: Placed) => got.entries.get(p.id)?.index ?? "";
   const placeOf = (p: Placed): number =>
-    list(got.entries.get(p.parent ?? "")?.value.children).map(refId).indexOf(p.id);
-  const roots = sorted(all.filter((p) => p.parent === undefined), rankOf);
-  const kids = sorted(all.filter((p) => p.parent !== undefined), placeOf);
+    list(got.entries.get(p.parent ?? "")?.value.children)
+      .map(refId)
+      .indexOf(p.id);
+  const roots = sorted(
+    all.filter((p) => p.parent === undefined),
+    rankOf,
+  );
+  const kids = sorted(
+    all.filter((p) => p.parent !== undefined),
+    placeOf,
+  );
   if (byOwner) {
     for (const form of new Set([...roots.map(indexed), ...got.queues.keys()])) {
       const queue = got.queues.get(form);
-      if (queue) drawn.nodes.push(headOf(queue, all.filter((p) => indexed(p) === form)));
+      if (queue)
+        drawn.nodes.push(
+          headOf(
+            queue,
+            all.filter((p) => indexed(p) === form),
+          ),
+        );
     }
   }
   for (const p of roots) drawn.add(p, byOwner ? queueId(indexed(p)) : undefined);
   for (const p of kids) drawn.add(p);
+}
+
+export function waitingIn(root: Readonly<Record<string, unknown>>): number {
+  const issues = Object.values(obj(obj(root.august_index).issues)).map(obj);
+  const waits = issues.filter((i) => i.type === "QUESTION" && i.state !== "CLOSED");
+  return waits.filter((i) => i.state !== "REVIEW" && i.state !== "CLAIMED").length;
 }
 
 function drawQuestions(got: Gathered, drawn: Drawing): void {

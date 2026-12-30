@@ -1,0 +1,18 @@
+.ord-status {
+  flex: none;
+  padding: 0 var(--z-space-3, 8px);
+  border: 1px solid var(--z-line);
+  border-radius: 999px;
+  font: 400 1.0625rem / 1.5 var(--ord-mono);
+  letter-spacing: 0.04em;
+  color: var(--z-muted);
+}
+.ord-status[data-link="live"] { color: var(--z-ok); border-color: currentColor; }
+.ord-status[data-link="connecting"], .ord-status[data-link="offline"] {
+  color: var(--z-warn);
+  border-color: currentColor;
+}
+.ord-status[data-link="signedout"], .ord-status[data-link="closed"] {
+  color: var(--z-fail);
+  border-color: currentColor;
+}

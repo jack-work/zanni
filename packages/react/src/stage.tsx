@@ -5,6 +5,7 @@ import { useLinger } from "./motion";
 import { useViewport } from "./viewport";
 
 export interface StageProps {
+  readonly framed?: boolean;
   readonly canvas: ReactNode;
   readonly bar?: ReactNode;
   readonly pane?: ReactNode;
@@ -106,8 +107,8 @@ function followPointer(ev: ReactPointerEvent<HTMLElement>, pull: Pull): void {
   window.addEventListener("pointercancel", end);
 }
 
-export function Stage({ bar, canvas, pane, paneTitle, paneKey, paneLabel, drawer, drawerTitle = "More", onClosePane, storage = "zr-stage", className }: StageProps) {
-  useViewport();
+export function Stage({ bar, canvas, pane, paneTitle, paneKey, paneLabel, drawer, drawerTitle = "More", onClosePane, storage = "zr-stage", className, framed = false }: StageProps) {
+  useViewport(!framed);
   const narrow = useMedia(STAGE_NARROW);
   const stage = useRef<HTMLDivElement | null>(null);
   const paneEl = useRef<HTMLElement | null>(null);
@@ -341,6 +342,7 @@ export function Stage({ bar, canvas, pane, paneTitle, paneKey, paneLabel, drawer
   return (
     <div
       ref={stage}
+      data-framed={framed ? "" : undefined}
       className={["zr-stage", className].filter(Boolean).join(" ")}
       data-narrow={narrow ? "" : undefined}
       data-pane={open ? (narrow ? snap : "side") : undefined}

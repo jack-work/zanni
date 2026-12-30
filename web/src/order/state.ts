@@ -19,6 +19,14 @@ import { orderHash, parseOrderRoute, type OrderRoute } from "./queue";
 
 export const orderClientAtom = atom<AriaClient | null>(null);
 
+export interface Frame {
+  readonly base: string;
+  readonly chatOf: (aria: string) => string;
+  readonly back: () => string;
+}
+
+export const frameAtom = atom<Frame | undefined>(undefined);
+
 export const orderHomeAtom = atom("");
 
 export const mapHrefAtom = atom("");

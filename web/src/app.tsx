@@ -4,11 +4,22 @@ import { useViewport } from "zanni-react";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  handsFreeAtom, handsFreeUsableAtom, landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
+  chatHashAtom,
+  handsFreeAtom, handsFreeUsableAtom, inOrderAtom,
+  landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
   SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
+const OrderPlace = lazy(() => import("./order-place"));
+
+function Order() {
+  return (
+    <Suspense fallback={<p className="fw-note">Opening Order.</p>}>
+      <OrderPlace />
+    </Suspense>
+  );
+}
 
 function ListHint() {
   return (
@@ -46,6 +57,11 @@ export function App() {
   useEffect(() => {
     if (landing && link === "live") void land();
   }, [landing, link === "live"]);
+  const order = useAtomValue(inOrderAtom);
+  const keepChat = useSetAtom(chatHashAtom);
+  useEffect(() => {
+    if (attended) keepChat(window.location.hash);
+  }, [attended, keepChat]);
   useViewport();
   const [diag, setDiag] = useDiagSwitch();
   const phase = useSyncExternalStore(
@@ -56,7 +72,7 @@ export function App() {
     <div
       className="fw zr-shell"
       data-link={link}
-      data-route={kind}
+      data-route={order ? "order" : kind}
       data-running={running ? "" : undefined}
       data-voice={voice ? "" : undefined}
       data-audio={phase}
@@ -72,10 +88,11 @@ export function App() {
             : hands.capture.gap
       }
     >
-      <StatusBar />
+      {!order && <StatusBar />}
       <div className="fw-body">
         <div className="fw-pane">
-          {attended ? <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
+          {order && link !== "signedout" ? <Order />
+            : attended ? <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
             : route?.aria ? <NoStore store={route.store} />
             : link === "signedout" ? <SignedOut /> : <ListHint />}
         </div>

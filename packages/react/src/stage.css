@@ -14,6 +14,7 @@
   color: var(--z-ink);
 }
 .zr-stage *, .zr-stage *::before, .zr-stage *::after { box-sizing: border-box; }
+.zr-stage[data-framed] { top: 0; height: 100%; }
 .zr-stage[data-pane="side"] {
   grid-template-columns: minmax(0, 1fr) min(var(--zr-stage-pane), max(280px, 100% - 280px));
 }

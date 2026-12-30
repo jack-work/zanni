@@ -767,3 +767,19 @@ body.fw-page {
   .nodi-prose, .nodi-said { transition: none; }
   .fw-main > .fw-msg-acts { animation: none; }
 }
+.fw-status-order {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 32px;
+  margin-right: -8px;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+@media (pointer: coarse) {
+  .fw-status-order { min-width: 44px; margin-right: -14px; }
+  .fw-status-order::after { content: ""; position: absolute; inset: 0 0 auto; height: 44px; }
+}
+.fw-order-count { color: var(--accent-ink); }
