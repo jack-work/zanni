@@ -87,93 +87,24 @@ def slots(head, t):
     return out
 
 
-def palettes(t):
-    stage, ink = t["stage"], t["stage-ink"]
+def palette(t):
     return {
-        "stage": {
-            "head": {"paper": t["paper"], "paper2": t["paper-2"], "mid": t["stage-muted"], "shade": t["muted"], "ink": t["ink"], "stage": t["stage"]},
-            "ground": (stage, mixed(stage, ink, 0.05)),
-            "ring": (t["gold-bright"], t["gold"]),
-            "field": t["paper"],
-        },
-        "oro": {
-            "head": {
-                "paper": t["gold-bright"],
-                "paper2": mixed(t["gold-bright"], t["gold"], 0.3),
-                "mid": t["gold"],
-                "shade": t["oxblood"],
-                "ink": mixed(t["oxblood"], t["stage"], 0.6),
-                "stage": t["stage"],
-            },
-            "ground": (stage, mixed(stage, ink, 0.05)),
-            "ring": (t["oxblood"], t["gold"]),
-            "field": t["gold-bright"],
-        },
-        "velvet": {
-            "head": {"paper": t["paper"], "paper2": t["paper-2"], "mid": t["stage-muted"], "shade": t["muted"], "ink": t["ink"], "stage": t["stage"]},
-            "ground": (stage, mixed(stage, ink, 0.05)),
-            "ring": (t["gold-bright"], t["gold"]),
-            "field": t["oxblood"],
-        },
-        "paper": {
-            "head": {"paper": t["paper"], "paper2": t["paper-2"], "mid": t["stage-muted"], "shade": t["muted"], "ink": t["ink"], "stage": t["stage"]},
-            "ground": (t["paper"], t["paper"]),
-            "ring": (t["stage"], t["gold"]),
-            "field": t["paper"],
-        },
-        "natural": {
-            "head": {"paper": t["paper"], "paper2": t["paper-2"], "mid": t["stage-muted"], "shade": t["muted"], "ink": t["ink"], "stage": t["stage"]},
-            "ground": (stage, mixed(stage, ink, 0.05)),
-            "ring": (t["gold-bright"], t["gold"]),
-            "field": t["paper"],
-        },
-        "kanagawa": {
-            "head": {
-                "paper": hexrgb("#DCD7BA"),
-                "paper2": hexrgb("#C8C093"),
-                "mid": hexrgb("#938AA9"),
-                "shade": hexrgb("#54546D"),
-                "ink": hexrgb("#2A2A37"),
-                "stage": hexrgb("#16161D"),
-            },
-            "ground": (hexrgb("#1F1F28"), hexrgb("#2A2A37")),
-            "ring": (hexrgb("#E6C384"), hexrgb("#C0A36E")),
-            "field": hexrgb("#DCD7BA"),
-        },
+        "head": {"paper": t["paper"], "paper2": t["paper-2"], "mid": t["stage-muted"], "shade": t["muted"], "ink": t["ink"], "stage": t["stage"]},
+        "ground": (t["stage"], mixed(t["stage"], t["stage-ink"], 0.05)),
+        "ring": t["gold-bright"],
     }
 
 
-OPTIONS = {
-    1: {"name": "proscenium", "label": "proscenium arch", "design": "arch", "palette": "stage"},
-    2: {"name": "oro", "label": "oro: full bleed", "design": "bleed", "palette": "oro"},
-    3: {"name": "kanagawa", "label": "kanagawa arch", "design": "arch", "palette": "kanagawa"},
-    4: {"name": "silhouette", "label": "silhouette on the stage", "design": "head", "palette": "stage", "flat": False},
-    5: {"name": "silhouette-velvet", "label": "silhouette on velvet", "design": "head", "palette": "velvet", "flat": True},
-    6: {"name": "silhouette-paper", "label": "silhouette on paper", "design": "head", "palette": "paper", "flat": True},
-    7: {"name": "square", "label": "the whole square, bled", "design": "bleed", "palette": "natural"},
-}
-DEFAULT_OPTION = 4
-
-ARCH_RADIUS = 13
-ARCH_SPAN = 30
-ARCH_REACH = 21.5
+CROSS = ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))
+BLOCK = tuple((x, y) for x in (-1, 0, 1) for y in (-1, 0, 1))
 
 
-def inside_arch(px, py, grow):
-    if py > CELLS + grow or abs(px - CELLS / 2) > CELLS / 2 + grow:
-        return False
-    if py >= ARCH_RADIUS:
-        return True
-    left, right = ARCH_RADIUS, CELLS - ARCH_RADIUS
-    if px < left:
-        return (px - left) ** 2 + (py - ARCH_RADIUS) ** 2 <= (ARCH_RADIUS + grow) ** 2
-    if px > right:
-        return (px - right) ** 2 + (py - ARCH_RADIUS) ** 2 <= (ARCH_RADIUS + grow) ** 2
-    return py >= -grow
+def grown(cells, by):
+    return {(x + dx, y + dy) for x, y in cells for dx, dy in by}
 
 
-def inside_square(px, py, grow):
-    return -grow <= px <= CELLS + grow and -grow <= py <= CELLS + grow
+def shrunk(cells, by):
+    return {(x, y) for x, y in cells if all((x + dx, y + dy) in cells for dx, dy in by)}
 
 
 def backdrop(grid):
@@ -187,75 +118,50 @@ def backdrop(grid):
     return seen
 
 
-def silhouette(grid):
+def bust(grid):
     gone = backdrop(grid)
-    body = {(x, y) for y in range(CELLS) for x in range(CELLS) if (x, y) not in gone}
-    ring1 = {(x + dx, y + dy) for x, y in body for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1))} - body
-    ring2 = {(x + dx, y + dy) for x, y in ring1 | body for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1))} - body - ring1
-    return body, ring1, ring2
+    drawn = {(x, y): grid[y][x] for y in range(CELLS) for x in range(CELLS) if (x, y) not in gone}
+    standing = set(drawn) | {(x, CELLS - 1 + below) for x, y in drawn if y == CELLS - 1 for below in (1, 2, 3)}
+    closed = shrunk(grown(standing, BLOCK), BLOCK) | standing
+    whole = {(x, y) for x, y in closed if y < CELLS}
+    whole = {(x, y) for x, y in whole if y == CELLS - 1 or sum((x + dx, y + dy) in whole for dx, dy in CROSS) > 2}
+    return {(x, y): drawn.get((x, y), "mid" if (x + y) % 3 else "paper2") for x, y in whole}
 
 
-def silhouette_centre(grid):
-    body, _, ring2 = silhouette(grid)
-    cells = body | ring2
+def bounds(cells):
     xs, ys = [x for x, _ in cells], [y for _, y in cells]
-    return (min(xs) + max(xs) + 1) / 2, (min(ys) + max(ys) + 1) / 2
+    return min(xs), min(ys), max(xs) + 1, max(ys) + 1
 
 
-def silhouette_reach(grid):
-    cx, cy = silhouette_centre(grid)
-    body, _, ring2 = silhouette(grid)
-    return max(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 for x, y in body | ring2) + 0.7
+def centre(cells):
+    left, top, right, bottom = bounds(cells)
+    return (left + right) / 2, (top + bottom) / 2
 
 
-def art_painter(option, grid, pal):
-    colours = pal["head"]
-    ring = pal["ring"]
-    if option["design"] == "head":
-        body, ring1, ring2 = silhouette(grid)
+def edge(head):
+    return grown(head, BLOCK) - set(head)
 
-        def paint_head(cx, cy):
-            if (cx, cy) in body:
-                return colours[grid[cy][cx]]
-            if (cx, cy) in ring1:
-                return ring[0]
-            if (cx, cy) in ring2:
-                return ring[1]
-            return None
-        return paint_head
-    inside = inside_arch if option["design"] == "arch" else inside_square
+
+def art_painter(head, pal):
+    ring = edge(head)
 
     def paint(cx, cy):
-        px, py = cx + 0.5, cy + 0.5
-        if inside(px, py, 0):
-            return colours[grid[cy][cx]]
-        if inside(px, py, 1):
-            return ring[0]
-        if inside(px, py, 2):
-            return ring[1]
-        return None
+        if (cx, cy) in head:
+            return pal["head"][head[cx, cy]]
+        return pal["ring"] if (cx, cy) in ring else None
     return paint
 
 
-def layout(option, size, purpose, grid=None):
-    if option["design"] == "head":
-        if purpose == "maskable":
-            cell = int(0.4 * size / silhouette_reach(grid))
-        else:
-            cell = round(0.82 * size / 30)
-        cx, cy = silhouette_centre(grid)
+def layout(head, size, purpose):
+    cells = set(head) | edge(head)
+    left, _, right, _ = bounds(cells)
+    cx, cy = centre(cells)
+    if purpose == "maskable":
+        reach = max(((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5 for x, y in cells) + 0.75
+        cell = int(0.4 * size / reach)
         return cell, round(size / 2 - cx * cell), round(size / 2 - cy * cell)
-    if option["design"] == "arch":
-        if purpose == "maskable":
-            cell = int(0.4 * size / ARCH_REACH)
-        else:
-            cell = round(0.82 * size / ARCH_SPAN)
-    else:
-        if purpose == "maskable":
-            cell = int(0.4 * size / (CELLS / 2 * 2 ** 0.5))
-        else:
-            cell = -(-size // CELLS)
-    return cell, (size - CELLS * cell) // 2, (size - CELLS * cell) // 2
+    cell = round(0.86 * size / (right - left))
+    return cell, round(size / 2 - cx * cell), size - CELLS * cell
 
 
 def png(width, height, rows, palette=None):
@@ -263,10 +169,7 @@ def png(width, height, rows, palette=None):
         body = kind + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-    if palette is None and len(rows[0]) == width * 4:
-        header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-        extra = b""
-    elif palette is None:
+    if palette is None:
         header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
         extra = b""
     else:
@@ -274,24 +177,6 @@ def png(width, height, rows, palette=None):
         extra = chunk(b"PLTE", b"".join(bytes(c) for c in palette))
     raw = b"".join(b"\x00" + row for row in rows)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + extra + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-
-
-def masked(size, rows):
-    n, steps = 5.0, 4
-    out = []
-    for y, row in enumerate(rows):
-        line = bytearray()
-        for x in range(size):
-            hit = 0
-            for sy in range(steps):
-                for sx in range(steps):
-                    u = ((x + (sx + 0.5) / steps) / size - 0.5) * 2
-                    v = ((y + (sy + 0.5) / steps) / size - 0.5) * 2
-                    if abs(u) ** n + abs(v) ** n <= 1:
-                        hit += 1
-            line += row[x * 3 : x * 3 + 3] + bytes([round(255 * hit / (steps * steps))])
-        out.append(bytes(line))
-    return out
 
 
 def render(width, height, cell, ox, oy, paint):
@@ -308,30 +193,25 @@ def render(width, height, cell, ox, oy, paint):
     return rows
 
 
-def icon(option, pal, grid, size, purpose, mask=False):
-    cell, ox, oy = layout(option, size, purpose, grid)
-    art = art_painter(option, grid, pal)
+def icon(head, pal, size, purpose):
+    cell, ox, oy = layout(head, size, purpose)
+    art = art_painter(head, pal)
     ground = pal["ground"]
-    bleed = option["design"] == "bleed" or option.get("flat", False)
 
     def paint(cx, cy):
-        colour = art(cx, cy)
-        if colour is not None:
-            return colour
-        return pal["field"] if bleed else ground[(cx + cy) & 1]
-    rows = render(size, size, cell, ox, oy, paint)
-    return png(size, size, masked(size, rows) if mask else rows)
+        return art(cx, cy) or ground[(cx + cy) & 1]
+    return png(size, size, render(size, size, cell, ox, oy, paint))
 
 
-def splash(option, pal, grid, width, height, ratio):
-    art = art_painter(option, grid, pal)
+def splash(head, pal, width, height, ratio):
+    art = art_painter(head, pal)
     ground = pal["ground"]
     dither = 3 * ratio
     cell = 2 * dither
-    mid = silhouette_centre(grid) if option["design"] == "head" else (CELLS / 2, CELLS / 2)
+    mid = centre(set(head) | edge(head))
     left = (round(width / 2 - mid[0] * cell)) // dither * dither
     top = (round(height * 0.46 - mid[1] * cell)) // dither * dither
-    colours = sorted(set(list(pal["head"].values()) + list(pal["ring"]) + list(ground)))
+    colours = sorted(set(list(pal["head"].values()) + [pal["ring"]] + list(ground)))
     index = {c: i for i, c in enumerate(colours)}
     reach = 4
     rows, cache = [], {}
@@ -367,41 +247,17 @@ def write(path, data):
 
 def main():
     ap = argparse.ArgumentParser(description="Draw the home screen icons and launch images from the 26 px head.")
-    ap.add_argument("--option", type=int, choices=sorted(OPTIONS), default=DEFAULT_OPTION)
-    ap.add_argument("--out", help="write the shipped set (icons, splash/) for --option under OUT")
-    ap.add_argument("--mock", help="write every option's icon under the iOS mask shape (a superellipse, n=5) under DIR")
-    ap.add_argument("--preview", help="write every option's icons and one launch image under DIR")
+    ap.add_argument("--out", required=True, help="write the icons and splash/ under OUT")
     args = ap.parse_args()
-    if not args.out and not args.preview and not args.mock:
-        ap.error("give --out, --preview or --mock")
     t = tokens()
-    grid = slots(read_head(), t)
-    pals = palettes(t)
-    if args.out:
-        option = OPTIONS[args.option]
-        pal = pals[option["palette"]]
-        write(os.path.join(args.out, "apple-touch-icon.png"), icon(option, pal, grid, 180, "any"))
-        write(os.path.join(args.out, "icon-192.png"), icon(option, pal, grid, 192, "any"))
-        write(os.path.join(args.out, "icon-512.png"), icon(option, pal, grid, 512, "any"))
-        write(os.path.join(args.out, "icon-maskable-512.png"), icon(option, pal, grid, 512, "maskable"))
-        for d in devices():
-            w, h = d["w"] * d["ratio"], d["h"] * d["ratio"]
-            write(os.path.join(args.out, "splash", "%dx%d.png" % (w, h)), splash(option, pal, grid, w, h, d["ratio"]))
-    if args.mock:
-        for n, option in OPTIONS.items():
-            pal = pals[option["palette"]]
-            write(os.path.join(args.mock, "option-%d.png" % n), icon(option, pal, grid, 180, "any", True))
-        labels = [o["label"] + (" (default)" if n == DEFAULT_OPTION else "") for n, o in sorted(OPTIONS.items())]
-        write(os.path.join(args.mock, "options.json"), (json.dumps(labels, indent=2) + "\n").encode())
-    if args.preview:
-        for n, option in OPTIONS.items():
-            pal = pals[option["palette"]]
-            stem = os.path.join(args.preview, "option-%d-%s" % (n, option["name"]))
-            write(stem + "-180.png", icon(option, pal, grid, 180, "any"))
-            write(stem + "-192.png", icon(option, pal, grid, 192, "any"))
-            write(stem + "-512.png", icon(option, pal, grid, 512, "any"))
-            write(stem + "-maskable-512.png", icon(option, pal, grid, 512, "maskable"))
-            write(stem + "-launch-1170x2532.png", splash(option, pal, grid, 1170, 2532, 3))
+    head, pal = bust(slots(read_head(), t)), palette(t)
+    write(os.path.join(args.out, "apple-touch-icon.png"), icon(head, pal, 180, "any"))
+    write(os.path.join(args.out, "icon-192.png"), icon(head, pal, 192, "any"))
+    write(os.path.join(args.out, "icon-512.png"), icon(head, pal, 512, "any"))
+    write(os.path.join(args.out, "icon-maskable-512.png"), icon(head, pal, 512, "maskable"))
+    for d in devices():
+        w, h = d["w"] * d["ratio"], d["h"] * d["ratio"]
+        write(os.path.join(args.out, "splash", "%dx%d.png" % (w, h)), splash(head, pal, w, h, d["ratio"]))
 
 
 if __name__ == "__main__":
