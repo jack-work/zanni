@@ -1,6 +1,5 @@
 import { attachmentsAtom, commandAtom, draftAtom, keyOf } from "zanni-react/jotai";
 import { pitSnapAtom, pitViewAtom } from "../../packages/react/src/jotai/state/pit";
-import orders from "../test/fixtures/orders.json";
 import { STORE, clientOf, go, type MockCore, type Scene, type Store } from "./stage";
 
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -45,7 +44,7 @@ async function running(core: MockCore, store: Store, text: string): Promise<void
   await clientOf(store).qua(aria(core), text);
 }
 
-function open(snap: "half" | "full", view: "list" | "state" | "tree" | "asks" | "queue" | "recent" | "outfits" = "list"): (core: MockCore, store: Store) => void {
+function open(snap: "half" | "full", view: "list" | "state" | "tree" | "queue" | "recent" | "outfits" = "list"): (core: MockCore, store: Store) => void {
   return (_core, store) => {
     store.set(pitSnapAtom, snap);
     store.set(pitViewAtom, view);
@@ -173,16 +172,6 @@ export const scenes: Scene[] = [
       await client.qua(forked.alternative, "[plain] carry on from here");
       while (core.running(forked.alternative)) await pause(20);
       go(forked.alternative);
-    },
-  },
-  {
-    name: "asks",
-    frame: "phone",
-    note: "the asks list in the drawer",
-    setup: (core, store) => {
-      core.setOrders(orders);
-      go(aria(core));
-      open("full", "asks")(core, store);
     },
   },
   {

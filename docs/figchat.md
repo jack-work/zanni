@@ -242,22 +242,11 @@ not in atoms.
   `F` toggles half and full; `x` says "press x again to kill <handle>" and a
   second `x` asks the endpoint, which the delegated gateway refuses, and the
   refusal is shown; `X` kills at once, as the pager's does. A bare root creates an aria and attends it with the pit on the Tree.
-- Asks: the pit's Asks view lists the boss's orders, read from the orders form
-  by its name, `@figchat-orders` (`ASKS_FORM` in
-  `packages/react/src/jotai/state/asks.ts`), through `boundFormAtom`; the
-  daemon resolves the name and figaro-forms binds to the id it answers with. Each `orders.<id>` is an object with `text`, `owner`,
-  `from`, `lane`, `tag`, `box`, `note`, `state` and `stages`, a map from
-  stage to an ISO time. The stages run filed, lane, ready, cut, live,
-  validated; the old states `new`, `taken` and `shipped` read as filed, lane
-  and live, and `filed` stands in for `stages.filed` when that is absent. An
-  order's stage is the furthest of its latest stamped stage and its `state`.
-  Rows sort by stage, then oldest filed first, then id. A row shows the stage's
-  glyph, the text, the owner ("no owner" when empty), the stage, "asked <age>
-  ago", and how long it sat in each stage it passed ("waited 2h for lane · in
-  lane 40m"); the open stage counts up to now, validated does not. A tap opens
-  the facts that are set and each stage's time. Ages tick once a minute. The
-  pit's nav shows the number of orders, validated ones included. The fold is
-  `lib/asks.ts`, tested in `web/test/asks.test.ts`.
+- Order: a tile in the drawer, with the number of questions that wait, opens the
+  page of `docs/order-trees.md` inside fig at `#/order`, on fig's own connection
+  and loaded only then (`web/src/order-place.tsx`). The sign at the right of the
+  status bar shows the attended figaro's place in it, `Open its chat` in the pane
+  leads back. No store may be called `order`.
 - Forks: after one the alternative is attended (`#/<store>/<alt>`, no turn), the
   transcript is the alternative's own history followed to its end, the status bar
   names it by handle and mantra, and there is no banner and no fork glyph there.

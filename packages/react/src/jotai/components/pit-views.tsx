@@ -3,7 +3,6 @@ import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
 import { EFFORT_KEY, FORKED_FROM_KEY, valueAt } from "../lib/pit-rows";
 import { PHASE_WORDS, labelOf } from "../lib/roster";
-import { AsksView } from "./asks";
 import { ModelsView } from "./models";
 import { OlderArias } from "./older";
 import { QueueView } from "./queue-view";
@@ -215,7 +214,6 @@ export default function PitViews({ view }: { view: PitView }) {
       {view === "fork-at" && <ForkAtView />}
       {view === "tree" && <TreeView />}
       {view === "recent" && <RecentView />}
-      {view === "asks" && <AsksView />}
       {view === "queue" && <QueueView />}
       {view === "models" && <ModelsView />}
       {view === "outfits" && <OutfitsView />}

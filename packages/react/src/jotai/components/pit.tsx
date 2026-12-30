@@ -2,7 +2,6 @@ import { Pit as ZPit, PitList, PitRow, glyphs, onTopDialog, shortId, useCoarsePo
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { PIT_ROWS, EFFORT_KEY, byLastUsed, valueAt, type PitRowId, type PitRowSpec, type PitView } from "../lib/pit-rows";
 import { MODEL_KEY } from "../lib/models";
-import { useAsks } from "./asks";
 import { ControlStatus } from "./control-status";
 import { FigaroSearch } from "./figaro-search";
 import { linkAtom } from "../state/aria";
@@ -13,7 +12,7 @@ import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
 import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSearchingAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom } from "../state/pit";
 import { attendedRowAtom } from "../state/roster";
-import { attendedAtom } from "../state/route";
+import { attendedAtom, inOrderAtom } from "../state/route";
 import { ORDER_HASH } from "../lib/route";
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { focusViewStart } from "../lib/pit-focus";
@@ -89,7 +88,6 @@ const TITLES: Record<PitView, string> = {
   "fork-at": "Fork at turn",
   tree: "Tree",
   recent: "Recent",
-  asks: "Asks",
   queue: "Queue",
   models: "Models",
   outfits: "Outfits",
@@ -101,7 +99,6 @@ const FACE: Record<PitView, string> = {
   "fork-at": glyphs.fork,
   tree: glyphs["pit.troupe"],
   recent: glyphs["pit.form"],
-  asks: glyphs["pit.form"],
   queue: glyphs["pit.queue"],
   models: glyphs["pit.models"],
   outfits: glyphs["pit.models"],
@@ -122,8 +119,10 @@ function withLiveSession(rows: readonly PitRowSpec[], live: boolean): readonly P
   return !live || rows.some((r) => r.id === "hands-free") ? rows : [...rows, ...PIT_ROWS.filter((r) => r.id === "hands-free")];
 }
 
-export function Pit({ head }: { head?: ReactNode }) {
-  const [snap, setSnap] = useAtom(pitSnapAtom);
+export function Pit({ head, chat = false }: { head?: ReactNode; chat?: boolean }) {
+  const [asked, setSnap] = useAtom(pitSnapAtom);
+  const behind = useAtomValue(inOrderAtom) && chat;
+  const snap = behind ? "closed" : asked;
   const [view, setView] = useAtom(pitViewAtom);
   const searching = useAtomValue(pitSearchingAtom);
   const { mark } = useAtomValue(bootAtom);
@@ -201,7 +200,6 @@ function ControlList() {
   const recent = useAtomValue(recentStateAtom);
   const queue = useAtomValue(queueStateAtom);
   const row = useAtomValue(attendedRowAtom);
-  const asks = useAsks();
   const voice = useAtomValue(voiceAtom);
   const toggleVoice = useSetAtom(toggleVoiceAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
@@ -217,7 +215,6 @@ function ControlList() {
     state: valueAt(bound?.root, EFFORT_KEY) ?? "",
     tree: tree?.nodes.size ? String(tree.nodes.size) : "",
     recent: recent?.rows.length ? String(recent.rows.length) : "",
-    asks: asks.asks.length ? String(asks.asks.length) : "",
     queue: queue?.rows.length ? String(queue.rows.length) : "",
     models: valueAt(bound?.root, MODEL_KEY) ?? "",
     outfits: row?.outfit_name ?? "",
@@ -241,7 +238,6 @@ function ControlList() {
       setSnap("closed");
       window.location.hash = ORDER_HASH;
     },
-    asks: () => setView("asks"),
     queue: () => setView("queue"),
     models: () => setView("models"),
     outfits: () => setView("outfits"),
