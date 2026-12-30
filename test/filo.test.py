@@ -543,7 +543,7 @@ with sync_playwright() as p:
     ph2.wait_for_timeout(250)
     narrow = ph2.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect(); const box = r('.filo');
       return { art: Math.round(r('.filo-art').width), above: r('.filo-art').bottom <= r('.filo-title').top, h: Math.round(r('.filo-wave').height),
-        inside: [...document.querySelectorAll('.filo-wave, .filo-remaining, .filo-fwd-big, .filo-extras')].every(n => { const q = n.getBoundingClientRect(); return q.right <= box.right + 0.5 && q.left >= box.left - 0.5 }) } }""")
+        inside: [...document.querySelectorAll('.filo-wave, .filo-remaining, .filo-fwd-big, .filo-extras')].filter(n => n.getClientRects().length).every(n => { const q = n.getBoundingClientRect(); return q.right <= box.right + 0.5 && q.left >= box.left - 0.5 }) } }""")
     assert narrow == {"art": 140, "above": True, "h": 56, "inside": True}, f"a phone stacks a 140px art over the text and fits the box, got {narrow}"
     ph2.close()
     pg.evaluate("player.setItem({title: 'next', waveform: null})")
