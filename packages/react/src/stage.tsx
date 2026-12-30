@@ -16,6 +16,7 @@ export interface StageProps {
   readonly drawerTitle?: ReactNode;
   readonly onClosePane?: () => void;
   readonly storage?: string;
+  readonly paneWidth?: number;
   readonly className?: string;
 }
 
@@ -107,13 +108,13 @@ function followPointer(ev: ReactPointerEvent<HTMLElement>, pull: Pull): void {
   window.addEventListener("pointercancel", end);
 }
 
-export function Stage({ bar, canvas, pane, paneTitle, paneKey, paneLabel, drawer, drawerTitle = "More", onClosePane, storage = "zr-stage", className, framed = false }: StageProps) {
+export function Stage({ bar, canvas, pane, paneTitle, paneKey, paneLabel, drawer, drawerTitle = "More", onClosePane, storage = "zr-stage", paneWidth = STAGE_PANE.rest, className, framed = false }: StageProps) {
   useViewport(!framed);
   const narrow = useMedia(STAGE_NARROW);
   const stage = useRef<HTMLDivElement | null>(null);
   const paneEl = useRef<HTMLElement | null>(null);
   const drawerEl = useRef<HTMLElement | null>(null);
-  const [width, setWidth] = useSize(storage + ".pane", STAGE_PANE.rest);
+  const [width, setWidth] = useSize(storage + ".pane", paneWidth);
   const [height, setHeight] = useSize(storage + ".drawer", STAGE_DRAWER.rest);
   const [drawn, setDrawn] = useState(false);
   const [sizing, setSizing] = useState(false);
@@ -373,7 +374,7 @@ export function Stage({ bar, canvas, pane, paneTitle, paneKey, paneLabel, drawer
               tabIndex={0}
               onPointerDown={pullEdge}
               onKeyDown={edgeKey}
-              onDoubleClick={() => setWidth(STAGE_PANE.rest, true)}
+              onDoubleClick={() => setWidth(paneWidth, true)}
             />
           )}
           <div className="zr-stage-head" onPointerDown={pullSheet}>

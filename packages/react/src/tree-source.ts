@@ -16,8 +16,9 @@ export interface TreeLook {
 }
 
 export interface TreeFace {
-  readonly kind: "seat" | "figaro" | "queue" | "issue" | "question" | "person";
+  readonly kind: "seat" | "figaro" | "queue" | "issue" | "question" | "person" | "folder" | "file";
   readonly open?: number;
+  readonly counted?: string;
   readonly now?: number;
   readonly done?: number;
   readonly of?: number;

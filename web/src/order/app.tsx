@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { Suspense, lazy, useMemo, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTick } from "zanni-react";
 import { BoardPage } from "./board-page";
@@ -6,6 +6,7 @@ import { EntrySheet } from "./entry-sheet";
 import { TreeApp } from "./tree-app";
 import { Comedia } from "../comedia/app";
 import { parsePlace } from "../comedia/route";
+import { parseRepo } from "../repo/address";
 import { useRoleQueue } from "./role-queue";
 import { namerOf } from "./roles";
 import { scoped, type PageContext } from "./rows";
@@ -24,6 +25,7 @@ import {
   type Page,
 } from "./state";
 
+const RepoApp = lazy(() => import("../repo/app"));
 const LOADING = "Loading…";
 const ENTRY_GONE = "This entry has left the live queue.";
 const NOT_HERE = "This form is not in this command.";
@@ -103,6 +105,12 @@ function EntryRoute() {
 export function App() {
   const hash = useAtomValue(hashAtom);
   const tree = useAtomValue(treeRouteAtom);
+  if (parseRepo(hash))
+    return (
+      <Suspense fallback={<p className="com-note">Reading.</p>}>
+        <RepoApp />
+      </Suspense>
+    );
   if (parsePlace(hash)) return <Comedia />;
   return tree ? <TreeApp /> : <LiveApp />;
 }

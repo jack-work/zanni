@@ -5,7 +5,7 @@ import { useMedia } from "./lib/media";
 import type { FreshRows } from "./tree-calm";
 import { treeRows, type TreeNodeData, type TreeRowData } from "./tree-rows";
 import { linesIn, morphInside, moveCard, sameLaid, seatCards, type Kept, type Lines, type Offsets } from "./tree-picture-draw";
-import { columnsFor, drawList, gatherLists, linesWithin, type CardRow, type Held, type ListLook } from "./tree-picture-list";
+import { columnsFor, drawList, gatherLists, linesWithin, listed, type CardRow, type Held, type ListLook } from "./tree-picture-list";
 import { branchOf, coveredBy, layPicture, ranksOf, stayingPut, type Box, type Laid, type PictureLayout, type PicturePlan, type Places, type Point } from "./tree-picture-layout";
 
 export type { Knot, PictureLayout, PicturePlan, Places, Planned } from "./tree-picture-layout";
@@ -145,7 +145,7 @@ function saidOf({ row, lines }: CardRow, columns: number) {
   const pressing = (counted ? undefined : item?.tags?.find((t) => t.tone === "bad")?.word) ?? item?.fault;
   return {
     title: item?.title ?? row.label,
-    line: item?.face?.open === undefined ? [item?.state.word, item?.who].filter(Boolean).join("  ") : "open",
+    line: item?.face?.open === undefined ? [item?.state.word, item?.who].filter(Boolean).join("  ") : (item.face.counted ?? "open"),
     pressing,
     tone: item?.state.tone ?? "idle",
     color: item?.look?.color,
@@ -179,7 +179,7 @@ function wear(sheet: Sheet, card: HTMLElement, said: Said) {
     pick.append(el);
     return el;
   };
-  if (said.kind === "queue") {
+  if (listed(said.kind)) {
     if (said.open !== undefined) add(String(said.open), "zr-tp-count");
     if (said.now) add(said.now + " now", "zr-tp-now");
     if (said.lines.length > 0) card.append(drawList(sheet.el, said.lines, said.columns));
@@ -370,7 +370,7 @@ export default function TreePicture(props: TreePictureProps) {
         const branch = new Set([...branchOf(laid, id)].filter((one) => !left.has(one)));
         land(mounted);
         for (const one of branch) kept.current.get(one)?.card.classList.add("zr-tp-lifted");
-        const home = up !== undefined && now.current.nodes.get(id)?.node.item?.face && now.current.nodes.get(up)?.node.item?.face?.kind === "queue" ? up : undefined;
+        const home = up !== undefined && now.current.nodes.get(id)?.node.item?.face && listed(now.current.nodes.get(up)?.node.item?.face?.kind) ? up : undefined;
         lifted.current = { id, branch, home, stay: stays };
         touched.current = true;
         if (touch && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
@@ -471,7 +471,7 @@ export default function TreePicture(props: TreePictureProps) {
     const worn = dress?.(c.id);
     const wanted = columnsFor(c.lines.length, look.list, window.innerHeight);
     const said = saidOf(c, worn ? Math.min(wanted, Math.max(1, Math.floor(worn.width / look.list.column))) : wanted);
-    const brief = worn?.size === "small" && worn.width < BRIEF && said.kind !== "queue";
+    const brief = worn?.size === "small" && worn.width < BRIEF && !listed(said.kind);
     return { ...said, ...(homely && { head: false }), ...(brief && { line: c.row.item?.state.word ?? "" }), dress: worn };
   });
   const shape = JSON.stringify([way, held, cardRows.map((c, i) => [c.id, c.parent, faces[i], c.row.item?.look])]);
