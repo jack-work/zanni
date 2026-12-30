@@ -7,6 +7,12 @@ export interface OrderPlace {
   readonly placeOf: (aria: string) => string;
 }
 
+export interface NotifyPlace {
+  readonly View: ComponentType;
+  readonly known: boolean;
+  readonly ask: () => Promise<boolean>;
+}
+
 export interface Boot {
   readonly stores: Readonly<Record<string, AriaClient>>;
   readonly store: string;
@@ -16,7 +22,16 @@ export interface Boot {
   readonly mark: string;
   readonly landing?: boolean;
   readonly order?: OrderPlace;
-  readonly Notify?: ComponentType;
+  readonly notify?: NotifyPlace;
 }
 
 export const bootAtom = atom<Boot>({ stores: {}, store: "local", audioUrl: "audio", sttUrl: "stt", mark: "" });
+
+const notifyAnswer = atom<boolean | undefined>(undefined);
+
+export const notifyHereAtom = atom((get) => get(notifyAnswer) ?? get(bootAtom).notify?.known ?? false);
+
+export const askNotifyHereAtom = atom(null, async (get, set) => {
+  const { notify } = get(bootAtom);
+  if (notify) set(notifyAnswer, await notify.ask());
+});

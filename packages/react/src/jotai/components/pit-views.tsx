@@ -204,7 +204,7 @@ function OutfitsView() {
 }
 
 export default function PitViews({ view }: { view: PitView }) {
-  const { Notify } = useAtomValue(bootAtom);
+  const { notify } = useAtomValue(bootAtom);
   const coarse = useCoarsePointer();
   useEffect(() => {
     const now = document.activeElement;
@@ -219,7 +219,7 @@ export default function PitViews({ view }: { view: PitView }) {
       {view === "queue" && <QueueView />}
       {view === "models" && <ModelsView />}
       {view === "outfits" && <OutfitsView />}
-      {view === "notify" && Notify && <Notify />}
+      {view === "notify" && notify && <notify.View />}
     </>
   );
 }

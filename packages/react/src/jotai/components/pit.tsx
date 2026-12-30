@@ -7,7 +7,7 @@ import { FigaroSearch } from "./figaro-search";
 import { linkAtom } from "../state/aria";
 import { toggleVoiceAtom, voiceAtom } from "../state/audio";
 import { askHandsFreeOfferAtom, handsFreeAtom, handsFreeLive, handsFreeUsableAtom, toggleHandsFreeAtom } from "../state/hands-free";
-import { bootAtom } from "../state/boot";
+import { askNotifyHereAtom, bootAtom, notifyHereAtom } from "../state/boot";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
 import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSearchingAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom } from "../state/pit";
@@ -112,8 +112,8 @@ function OneOpening({ children }: { children: ReactNode }) {
   const used = useAtomValue(pitUsedAtom);
   const offered = useAtomValue(handsFreeUsableAtom);
   const live = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const { order, Notify } = useAtomValue(bootAtom);
-  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id === "notify" ? Notify !== undefined : r.id !== "hands-free" || offered || live)), used));
+  const { order } = useAtomValue(bootAtom);
+  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id !== "hands-free" || offered || live)), used));
   return <RowsAtOpening.Provider value={rows}>{children}</RowsAtOpening.Provider>;
 }
 
@@ -132,10 +132,12 @@ export function Pit({ head, chat = false }: { head?: ReactNode; chat?: boolean }
   const own = useAtomValue(attendedFactsAtom);
   const closed = snap === "closed";
   const askOffer = useSetAtom(askHandsFreeOfferAtom);
+  const askNotifyHere = useSetAtom(askNotifyHereAtom);
   useEffect(() => {
-    if (closed) setView("list");
-    else loadViews().catch(() => {});
-  }, [closed, setView]);
+    if (closed) return setView("list");
+    loadViews().catch(() => {});
+    void askNotifyHere();
+  }, [closed, setView, askNotifyHere]);
   useEffect(() => {
     if (!closed && attended) askOffer(keyOf(attended.store, attended.aria));
   }, [closed, attended, askOffer]);
@@ -206,7 +208,8 @@ function ControlList() {
   const toggleVoice = useSetAtom(toggleVoiceAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const handsFreeUsable = useAtomValue(handsFreeUsableAtom);
-  const rows = withLiveSession(useContext(RowsAtOpening), handsFree);
+  const notifyHere = useAtomValue(notifyHereAtom);
+  const rows = withLiveSession(useContext(RowsAtOpening), handsFree).filter((r) => r.id !== "notify" || notifyHere);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);

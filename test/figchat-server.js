@@ -62,6 +62,7 @@ function notifyRoute(req, res, at) {
     const said = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
     const s = notify.state;
     if (at === '/__notify') { if (req.method === 'POST') { const { state, ...rest } = said; Object.assign(notify, rest); Object.assign(s, state); } say(200, notify); return; }
+    if (notify.absent) { res.writeHead(404); res.end('no'); return; }
     if (notify.down) { res.writeHead(502); res.end(''); return; }
     const path = at.slice('/notify/'.length);
     notify.calls.push({ method: req.method, path, body: said.subscription ? { name: said.name } : said });

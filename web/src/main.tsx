@@ -7,6 +7,7 @@ import head from "../../assets/parla/figaro-head.png";
 import "./styles/index.css";
 import "./look/wear";
 import { App } from "./app";
+import { hereAsker, knownHere } from "./notify/here";
 import {
   ORDER_HASH, TailClient, bootAtom, configureTraces, sessionUrl, traceDial,
 } from "zanni-react/jotai";
@@ -26,6 +27,7 @@ const client = new TailClient({
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
 configureTraces(host.getAttribute("data-otel") ?? "otel");
+const notify = host.getAttribute("data-notify");
 const jotai = createStore();
 jotai.set(bootAtom, {
   stores: { [store]: client },
@@ -39,7 +41,13 @@ jotai.set(bootAtom, {
     Count: lazy(() => import("./order-count")),
     placeOf: (aria) => [ORDER_HASH, "local", "all", aria, "focus"].join("/"),
   },
-  ...(host.hasAttribute("data-notify") && { Notify: lazy(() => import("./notify/view")) }),
+  ...(notify && {
+    notify: {
+      View: lazy(() => import("./notify/view")),
+      known: knownHere(),
+      ask: hereAsker(notify),
+    },
+  }),
 });
 host.replaceChildren();
 const query = new URLSearchParams(location.search);

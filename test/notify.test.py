@@ -261,16 +261,53 @@ def behind_order(p):
     pg.locator(".fw-notify-act:visible").wait_for()
     pg.wait_for_timeout(500)
     calls = tell(d, {})["calls"]
-    assert len(calls) == 1 and pg.locator(".fw-notify").count() == 1, "the chat's drawer behind Order does not open the place a second time: %s" % calls
+    assert len(calls) == 2 and pg.locator(".fw-notify").count() == 1, "the chat's drawer behind Order does not open the place a second time: %s" % calls
     browser.close()
     print("ok   chromium: over Order the place opens once")
 
 
+TILE = ".fw-controls [data-action=notify]"
+
+
+def a_host_without(p):
+    browser, ctx, pg, d = start(p, "chromium")
+    tell(d, {"absent": True})
+    asked = []
+    pg.on("request", lambda r: asked.append(r.url) if "/chat/notify" in r.url else None)
+    attend(pg, d)
+    pg.wait_for_timeout(500)
+    assert asked == [], "fig's start asks nothing about notifications: %s" % asked
+    for _ in range(2):
+        pg.locator(".zr-pit-knob").click()
+        pg.wait_for_selector(".fw-controls [data-action=voice]")
+        for _ in range(20):
+            assert pg.locator(TILE).count() == 0, "a host without the service never shows the tile, not for a moment"
+            pg.wait_for_timeout(50)
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+    assert len(asked) == 1, "it is asked once in a page's life: %s" % asked
+    tell(d, {"absent": False})
+    pg.reload()
+    until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+    pg.locator(".zr-pit-knob").click()
+    pg.locator(TILE).wait_for()
+    pg.reload()
+    until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+    tell(d, {"down": True})
+    pg.locator(".zr-pit-knob").click()
+    pg.wait_for_selector(".fw-controls [data-action=voice]")
+    assert pg.locator(TILE).count() == 1, "once known, the tile stands from the first frame, also with the service down"
+    browser.close()
+    print("ok   chromium: no tile on a host without the service, and no call at the start")
+
+
 def no_answer(p):
     browser, ctx, pg, d = start(p, "chromium")
-    tell(d, {"down": True})
     attend(pg, d)
-    open_view(pg)
+    pg.locator(".zr-pit-knob").click()
+    pg.locator(TILE).wait_for()
+    tell(d, {"down": True})
+    pg.locator(TILE).click()
     pg.get_by_role("alert").wait_for()
     assert "No answer" in pg.get_by_role("alert").inner_text()
     tell(d, {"down": False})
@@ -313,5 +350,6 @@ def an_iphone(p):
 with sync_playwright() as p:
     the_worker(p)
     behind_order(p)
+    a_host_without(p)
     no_answer(p)
     an_iphone(p)
