@@ -76,7 +76,10 @@ def step(pg, d, do, item):
         pg.wait_for_timeout(300)
     elif do == "tap-idle":
         box = pg.locator(".fw-status").bounding_box() or {"x": 4, "y": 4, "width": 1, "height": 1}
-        pg.mouse.click(box["x"] + box["width"] - 8, box["y"] + box["height"] / 2)
+        y = box["y"] + box["height"] / 2
+        x = pg.evaluate("""([left, right, y]) => { let x = right; while (x > left && (document.elementFromPoint(x, y) || document.body).closest('a, button')) x -= 4; return x; }""", [box["x"] + 4, box["x"] + box["width"] - 8, y])
+        assert not pg.evaluate("([x, y]) => !!(document.elementFromPoint(x, y) || document.body).closest('a, button')", [x, y]), "the status bar has a spot that does nothing"
+        pg.mouse.click(x, y)
         pg.wait_for_timeout(300)
     elif do in ("voice-on", "voice-off"):
         want = "true" if do == "voice-on" else "false"
