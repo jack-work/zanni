@@ -544,7 +544,8 @@
   .filo-video .filo-chrome { padding-top: 24px; }
 }
 
-.filo-video { container: filo / inline-size; }
+.filo-video,
+.filo-audio { container: filo / inline-size; }
 
 .filo-audio {
   display: grid;
@@ -586,6 +587,17 @@
 @media (hover: none) and (max-width: 480px) {
   .filo-audio { column-gap: 4px; padding-left: 10px; padding-right: 10px; }
   .filo-audio .filo-volume { display: none; }
+  @container filo (max-width: 325px) {
+    .filo-audio .filo-back-big,
+    .filo-audio .filo-fwd-big { display: none; }
+  }
+}
+
+@media (hover: hover), (min-width: 481px) {
+  @container filo (max-width: 359px) {
+    .filo-audio .filo-back-big,
+    .filo-audio .filo-fwd-big { display: none; }
+  }
 }
 
 .filo-audio .filo-sep,

@@ -388,6 +388,19 @@ with sync_playwright() as p:
         assert row["min"] <= got["w"] <= row["max"] and row["min"] <= got["h"] <= row["max"], f"{name}: hit box {got['w']}x{got['h']} outside {row['min']}..{row['max']}"
         assert filled == row["filled"], f"{name}: filled background {got['bg']}"
         cx.close()
+    for row in controls["narrow"]:
+        cx = b.new_context(viewport={"width": 390 if row["touch"] else 1000, "height": 844}, has_touch=row["touch"], is_mobile=row["touch"])
+        cp = cx.new_page()
+        ready(cp, controls["page"])
+        got = cp.evaluate("""w => { const card = document.querySelector('.filo-audio');
+          card.style.boxSizing = 'border-box'; card.style.width = w + 'px';
+          const shown = [...card.querySelectorAll('button')].filter(e => e.getBoundingClientRect().width);
+          return {big: shown.some(e => e.matches('.filo-back-big, .filo-fwd-big')),
+            over: Math.round(Math.max(...shown.map(e => e.getBoundingClientRect().right)) - card.getBoundingClientRect().right)} }""", row["width"])
+        name = f"a card of {row['width']}px, touch {row['touch']}"
+        assert got["over"] <= 0, f"{name}: a button runs {got['over']}px out of it"
+        assert got["big"] == row["big"], f"{name}: the 30 s buttons shown {got['big']}"
+        cx.close()
     spec = controls["contrast"]
     cx = b.new_context(viewport={"width": 390, "height": 844})
     cp = cx.new_page()

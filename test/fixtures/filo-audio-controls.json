@@ -1,6 +1,12 @@
 {
   "about": "The audio card's transport row, measured in a real browser. Each row: a viewport, a control, the hit box bounds in CSS px, and whether the control may wear a filled background. The play button stays a quiet outline no bigger than 56 px (the boss, 12-12: the 72 px filled square was massive), and every control keeps a 44 px target. Contrast rows: under every theme in both schemes, the play button's outline and glyph against the card's ground reach 3:1 (non-text UI, WCAG 1.4.11).",
   "page": "?kind=audio",
+  "narrow": [
+    { "touch": false, "width": 380, "big": false },
+    { "touch": false, "width": 400, "big": true },
+    { "touch": true, "width": 352, "big": true },
+    { "touch": true, "width": 320, "big": false }
+  ],
   "rows": [
     {
       "viewport": [
