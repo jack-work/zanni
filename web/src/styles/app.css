@@ -81,10 +81,8 @@ body.fw-page {
 .fw h1:focus { outline: none; }
 
 .fw-status {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  flex: none;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -240,7 +238,6 @@ body.fw-page {
 .fw-note.fw-model-said { font-style: normal; color: var(--z-ink); }
 .fw-pit-fact[data-key="system.model"] dd { color: var(--accent-ink); }
 
-.fw-status + .fw-body { margin-top: calc(var(--fw-bar) + var(--fw-top)); }
 .fw-stand {
   flex: 1;
   display: flex;
@@ -272,7 +269,6 @@ body.fw-page {
   --fw-edge-l: var(--z-space-5, 16px);
   --zr-edge-l: var(--fw-edge-l);
 }
-.fw[data-beside] .fw-status { position: absolute; }
 .fw .zr-pit[data-beside][data-snap="closed"] .zr-pit-knob { display: none; }
 .fw-body {
   flex: 1;
