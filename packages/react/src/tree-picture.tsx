@@ -271,6 +271,8 @@ export default function TreePicture(props: TreePictureProps) {
   const unfolded = useRef<string | undefined>(undefined);
   const wanted = useRef<string | undefined>(undefined);
   const touched = useRef(false);
+  const started = useRef(false);
+  const holds = useRef<string | undefined>(undefined);
   const lastChosen = useRef(chosen);
   if (chosen !== undefined) lastChosen.current = chosen;
   const aimed = useRef({ id: "", until: 0 });
@@ -474,6 +476,8 @@ export default function TreePicture(props: TreePictureProps) {
     lines.current = linesIn(mounted.lines, (tag, attrs) => mounted.svg(tag, attrs));
     touched.current = false;
     mounted.viewport.addEventListener("pointerdown", follow, true);
+    const letGo = () => (holds.current = undefined);
+    for (const by of ["pointerdown", "wheel", "keydown"]) mounted.viewport.addEventListener(by, letGo, { capture: true, passive: true });
     mounted.viewport.addEventListener("pointermove", follow, true);
     host.current?.append(mounted.viewport);
     tools.current?.replaceChildren(...mounted.controls);
@@ -579,15 +583,18 @@ export default function TreePicture(props: TreePictureProps) {
     }
     const rest = before !== null && sameLaid(before, laid);
     if (!rest) {
-      const still = keep.current ?? (before ? nearestTo(sheet, chosen, new Set(laid.byId.keys())) : undefined);
+      const back = holds.current !== undefined && laid.byId.has(holds.current) ? holds.current : undefined;
+      const still = keep.current ?? back ?? (before ? nearestTo(sheet, chosen, new Set(laid.byId.keys())) : undefined);
       const place = chosen + " " + sheet.viewport.clientWidth;
       const goes = homely && home.current !== place;
       home.current = place;
       const was = cameraOf(sheet);
       const tall = homely ? Math.max(laid.height, sheet.viewport.clientHeight - 24) : laid.height;
       const slid = sheet.show({ ...laid, height: tall, nodes: [...laid.nodes, ...inLists.values()], own: laid, inLists, segments: [], junctions: [], edges: [] }, goes ? undefined : still);
-      const first = before || !start ? undefined : laid.byId.get(start.id);
+      const first = started.current || touched.current || !start ? undefined : laid.byId.get(start.id);
       if (first && start) {
+        started.current = true;
+        holds.current = start.id;
         touched.current = true;
         sheet.stand({ zoom: start.zoom, x: start.x - first.x * start.zoom, y: start.y - first.y * start.zoom });
       } else if (goes) sheet.fitAll();
@@ -674,6 +681,7 @@ export default function TreePicture(props: TreePictureProps) {
     else on.glideTo(id, NEAR);
   };
   const light = (on: Sheet, id: string) => {
+    holds.current = undefined;
     wanted.current = undefined;
     touched.current = true;
     aimed.current = { id, until: performance.now() + AIM_MS };

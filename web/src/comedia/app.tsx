@@ -417,7 +417,8 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
   const [chosen, setChosen] = useState(back?.folds ?? NO_FOLDS);
   const leaving = useRef<Left>({ hash, stand: undefined, folds: chosen });
   leaving.current = { hash, stand: undefined, folds: chosen };
-  const standing = useRef<PictureStand | undefined>(back?.stand);
+  const standing = useRef(back?.stand !== undefined);
+  if (hash !== back?.hash) standing.current = false;
   useLayoutEffect(
     () => () => {
       leftAt = { ...leaving.current, stand: picture.current?.stand() };
@@ -479,8 +480,7 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
   useEffect(() => {
     if (node === undefined || !there) return;
     if (focused) source.open(node);
-    else if (standing.current) standing.current = undefined;
-    else picture.current?.show(node);
+    else if (!standing.current) picture.current?.show(node);
   }, [node, there, root, focused, source]);
   useEffect(() => {
     if (hang.pending === undefined || hang.under === undefined) return;
