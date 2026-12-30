@@ -200,6 +200,7 @@ function LivePane({ source, node, onNode, last, onLast }: PaneProps) {
           place={place}
           node={node}
           items={shot.nodes}
+          me={person}
           last={last}
           onLast={onLast}
           onNode={onNode}

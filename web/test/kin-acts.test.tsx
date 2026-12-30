@@ -155,7 +155,7 @@ function pane(person: string, from: JsonObject = root) {
   const seen: string[] = [];
   function Page() {
     const [last, setLast] = useState<LastKin>();
-    return <KinPanel client={client} place={{ form: F, path: ["people", person] }} node={kinId(F, person)} items={familyTree(F, from).nodes} last={last} onLast={setLast} onNode={(id) => seen.push(id)} />;
+    return <KinPanel client={client} place={{ form: F, path: ["people", person] }} node={kinId(F, person)} items={familyTree(F, from).nodes} me="miller" last={last} onLast={setLast} onNode={(id) => seen.push(id)} />;
   }
   const view = render(
     <Provider store={createStore()}>

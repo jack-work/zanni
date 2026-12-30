@@ -20,6 +20,7 @@ import {
 } from "./family-acts";
 import { kinId } from "./family";
 import { Fields } from "./fields";
+import { KinBits } from "./kin-bits";
 import { Hits, matching } from "./find";
 
 const NAMES: Record<string, string> = {
@@ -67,6 +68,7 @@ interface KinPanelProps {
   readonly place: Place;
   readonly node: string;
   readonly items: readonly TreeItem[];
+  readonly me: string;
   readonly last: LastKin | undefined;
   readonly onLast: (last: LastKin | undefined) => void;
   readonly onNode: (id: string) => void;
@@ -78,7 +80,7 @@ const and = (names: readonly string[]): string =>
     : names.slice(0, -1).join(", ") + " and " + (names.at(-1) as string);
 
 export function KinPanel(props: KinPanelProps) {
-  const { client, place, node, items, last, onLast, onNode } = props;
+  const { client, place, node, items, me, last, onLast, onNode } = props;
   const { form } = place;
   const person = place.path[1] as string;
   const state = useAtomValue(boundFormAtom(client, form));
@@ -169,6 +171,7 @@ export function KinPanel(props: KinPanelProps) {
     ].find((p) => p !== id);
   const toldOf = (one: Removed): string => {
     const name = one.name || "Name not recorded";
+    if (one.what) return one.what + " of " + name;
     return one.from.length > 0 ? name + " with " + and(one.from.map(nameOf)) : name;
   };
   const removed = removedIn(root);
@@ -339,6 +342,17 @@ export function KinPanel(props: KinPanelProps) {
         )}
       </section>
       <Fields client={client} node={node} spots={[spot]} />
+      <KinBits
+        key={person}
+        client={client}
+        form={form}
+        person={person}
+        node={node}
+        root={root}
+        me={me}
+        edit={edit}
+        onLast={onLast}
+      />
       {removed.length > 0 && (
         <details className="com-kin-removed">
           <summary>{"Removed: " + removed.length}</summary>

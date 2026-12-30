@@ -164,8 +164,8 @@ function draw(form: string, root: Root): Drawn {
       { name: "born", value: eventIn(p.born) },
       { name: "died", value: eventIn(p.died) },
       ...aka.map((a) => ({ name: "also known as", value: a.name + " (" + a.source + ")" })),
-    ].filter((f) => f.value !== "" && (copy !== "" || f.name === "also known as"));
-    const facts = [...own];
+    ].filter((f) => f.value !== "");
+    const facts = copy ? [...own] : [];
     facts.push(
       ...kin("married to", wed),
       ...kin("child of", parents),

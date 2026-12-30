@@ -1,6 +1,7 @@
 import {
   applyRoot,
   deleteAt,
+  getAt,
   isObject,
   setAt,
   tryMerge,
@@ -31,7 +32,7 @@ export interface KinAsk {
 export type KinChange =
   { readonly patch: Patch; readonly person: string } | { readonly why: string };
 
-const obj = (v: unknown): JsonObject => (isObject(v as Json) ? (v as JsonObject) : {});
+export const obj = (v: unknown): JsonObject => (isObject(v as Json) ? (v as JsonObject) : {});
 
 export function unionsIn(root: JsonObject): readonly Union[] {
   return familyDoc(root).unions;
@@ -49,8 +50,8 @@ function isAbove(root: JsonObject, high: string, low: string): boolean {
   return high !== low && seen.has(high);
 }
 
-const OLDER = "This family is written in an older way and can not be changed.";
-const UNDRAWN = "The tree could not be drawn with this, so it is not saved.";
+export const OLDER = "This family is written in an older way and can not be changed.";
+export const UNDRAWN = "The tree could not be drawn with this, so it is not saved.";
 
 const nextOrder = (map: unknown): number =>
   Object.values(obj(map)).reduce<number>((most, v) => {
@@ -58,9 +59,9 @@ const nextOrder = (map: unknown): number =>
     return typeof order === "number" ? Math.max(most, order + 1) : most;
   }, Object.keys(obj(map)).length);
 
-type Write = readonly [readonly string[], Json | undefined];
+export type Write = readonly [readonly string[], Json | undefined];
 
-function patchOf(root: JsonObject, writes: readonly Write[]): Patch | undefined {
+export function patchOf(root: JsonObject, writes: readonly Write[]): Patch | undefined {
   let at = root;
   let all: Patch | undefined;
   for (const [path, value] of writes) {
@@ -106,6 +107,7 @@ export interface Removed {
   readonly who: string;
   readonly name: string;
   readonly from: readonly string[];
+  readonly what?: string;
 }
 
 const nameIn = (root: JsonObject, id: string): string => {
@@ -116,7 +118,7 @@ const nameIn = (root: JsonObject, id: string): string => {
 export function removedIn(root: JsonObject): readonly Removed[] {
   return Object.entries(obj(root.removed))
     .map(([id, v]) => {
-      const { at, who, person, unions } = obj(v);
+      const { at, who, person, unions, what } = obj(v);
       const name = obj(person).name ?? nameIn(root, String(who));
       const from = Object.values(obj(unions)).flatMap((u) => Object.keys(obj(obj(u).partners)));
       return {
@@ -125,6 +127,7 @@ export function removedIn(root: JsonObject): readonly Removed[] {
         who: String(who ?? ""),
         name: String(name),
         from: person ? [] : from.filter((p) => p !== who),
+        ...(typeof what === "string" && { what }),
       };
     })
     .sort((a, b) => (a.at < b.at ? 1 : -1));
@@ -187,6 +190,10 @@ export function putBack(root: JsonObject, entry: string): KinChange {
     return { why: "One of the two is not in the tree any more. Put that person back first." };
   }
   const writes: Write[] = [];
+  for (const { path, value } of Array.isArray(kept.bits) ? kept.bits.map(obj) : []) {
+    const at = path as string[];
+    if (getAt(root, at) === undefined) writes.push([at, value as Json]);
+  }
   if (whole) writes.push([["people", who], kept.person as Json]);
   const here = (id: string) => id === who || Object.hasOwn(people, id);
   for (const [id, v] of Object.entries(obj(kept.unions))) {
