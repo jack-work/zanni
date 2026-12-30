@@ -2,6 +2,7 @@
 @import "../../../packages/react/src/tree-picture.css";
 
 .com {
+  --com-top: env(safe-area-inset-top, 0px);
   --ord-prose: "Source Serif 4", Georgia, serif;
   --ord-mono: "VT323", ui-monospace, monospace;
   --zr-prose: var(--ord-prose);
@@ -13,7 +14,7 @@
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: calc(4px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px
+  padding: calc(4px + var(--com-top)) max(12px, env(safe-area-inset-right)) 4px
     max(16px, env(safe-area-inset-left));
 }
 .com-mark {
@@ -304,10 +305,22 @@
   }
   .com-bar {
     gap: 6px;
+    min-height: calc(43px + var(--com-top));
+    padding-top: var(--com-top);
+    padding-bottom: 0;
+  }
+  .com-bar .com-btn {
+    position: relative;
+  }
+  .com-bar .com-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
   }
   .com-found {
     position: fixed;
-    top: 56px;
+    top: calc(48px + var(--com-top));
+    max-height: calc(var(--zr-vv-h, 100dvh) - 64px - var(--com-top));
     left: 12px;
     right: 12px;
     width: auto;

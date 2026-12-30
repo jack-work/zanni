@@ -2,13 +2,18 @@
 @import "./order/status.css";
 @import "./comedia/comedia.css";
 
-.fw-pane > .com { padding-bottom: calc(34px + env(safe-area-inset-bottom)); }
-.fw .com-bar { padding-top: calc(4px + var(--fw-top)); }
+.fw-pane > .com {
+  --com-top: var(--fw-top);
+  padding-bottom: max(34px, calc(18px + env(safe-area-inset-bottom)));
+}
+.fw[data-route="order"] .zr-pit:not([data-head]) {
+  min-height: max(12px, calc(env(safe-area-inset-bottom) - 4px));
+}
 .com-chats {
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 43px;
   color: var(--accent-ink);
   font: 400 1.125rem / 1 var(--ord-mono);
   letter-spacing: 0.03em;
