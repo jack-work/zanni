@@ -35,6 +35,7 @@ jotai.set(bootAtom, {
   audioUrl: host.getAttribute("data-audio") || "audio",
   sttUrl: host.getAttribute("data-stt") || "stt",
   attachUrl: host.getAttribute("data-attach") || "attach",
+  pictureUrl: host.getAttribute("data-picture") || "picture",
   mark: host.getAttribute("data-mark") || head,
   landing: window.location.hash === "",
   order: {

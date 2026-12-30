@@ -50,6 +50,7 @@ export { FigaroSays, figaroHead } from "./figaro-says";
 export type { FigaroSaysProps } from "./figaro-says";
 export type { FoldProps } from "./fold";
 export { BlockView, Plain } from "./text";
+export { Pictures, THUMB_PX, splitPictures, type Picture, type PictureHooks } from "./pictures";
 export { InputView, ProseView, SteeringView, ThinkingView, ToolView, TurnView, UnknownView, WorkGroup, TranscriptContext } from "./transcript";
 export type { ProseProps, Speaking, TranscriptHooks, TurnViewProps } from "./transcript";
 export { groupWork, liveVerb, stepsTitle, toolKind, workOf } from "./work";

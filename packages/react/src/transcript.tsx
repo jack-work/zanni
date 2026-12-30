@@ -1,6 +1,6 @@
 import { groupWork, stepsTitle, type Work } from "./work";
 import { duration, shortId, time } from "./lib/format";
-import { createContext, memo, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, createContext, memo, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Fold } from "./fold";
 import { Spinner } from "./spinner";
 import { glyphs } from "./glyphs";
@@ -8,12 +8,14 @@ import { nodi, type InputModel, type Item, type ProseItem, type SteeringItem, ty
 import { BlockView, Plain } from "./text";
 import { cellLine, keyColumns, rowFull, valueLines } from "./deltas";
 import type { DeltaCell, DeltaRow } from "./nodi-types";
+import { Pictures, picturesRead, splitPictures, type PictureHooks } from "./pictures";
 
 export interface TranscriptHooks {
   actions?: (turn: number, playable: boolean) => ReactNode;
   below?: (turn: number) => ReactNode;
   nameOf?: (aria: string) => string;
   focusMessages?: boolean;
+  pictures?: PictureHooks;
 }
 
 export const TranscriptContext = createContext<TranscriptHooks>({});
@@ -27,11 +29,12 @@ function settled(item: { settled: boolean }): { "data-settled"?: "" } {
 
 export function InputView({ input, turn }: { input: InputModel; turn: number }) {
   const first = input.parts[0];
-  const focusable = useContext(TranscriptContext).focusMessages;
+  const { focusMessages: focusable, pictures: hooks } = useContext(TranscriptContext);
   return (
     <div className="nodi-input" data-from={first ? first.role : "you"}>
       {input.parts.map((p, i) => {
         const when = i === 0 ? time(Number(input.at)) : "";
+        const said = splitPictures(p.text, i === 0 && hooks ? input.lt : undefined, p.role === "you" ? "Your picture" : "Picture");
         return (
           <div key={i} className="nodi-said" data-from={p.role} data-part={i} data-input-from="0" {...(focusable ? { tabIndex: 0, "aria-keyshortcuts": "Enter" } : {})}>
             <div className="nodi-by">
@@ -40,8 +43,9 @@ export function InputView({ input, turn }: { input: InputModel; turn: number }) 
               </span>
               {when && <span className="nodi-when">{when}</span>}
             </div>
+            <Pictures hooks={hooks} pictures={said.pictures} />
             <div className="nodi-said-text">
-              <Plain text={p.text} />
+              <Plain text={said.text} />
             </div>
             <div className="nodi-voice" data-input-voice="" />
           </div>
@@ -113,6 +117,8 @@ export function ThinkingView({ item }: { item: ThinkingItem }) {
 }
 
 export function SteeringView({ item }: { item: SteeringItem }) {
+  const { pictures: hooks } = useContext(TranscriptContext);
+  const said = splitPictures(item.text, hooks && item.lt);
   return (
     <div className="nodi-steering" data-from={item.role} {...settled(item)}>
       <div className="nodi-by">
@@ -121,8 +127,9 @@ export function SteeringView({ item }: { item: SteeringItem }) {
           <Plain text={item.label} />
         </span>
       </div>
+      <Pictures hooks={hooks} pictures={said.pictures} />
       <div className="nodi-said-text">
-        <Plain text={item.text} />
+        <Plain text={said.text} />
       </div>
     </div>
   );
@@ -230,6 +237,11 @@ export function UnknownView({ item }: { item: UnknownItem }) {
   );
 }
 
+function SeenBy({ items }: { items: readonly Work[] }) {
+  const { pictures: hooks } = useContext(TranscriptContext);
+  return <Pictures hooks={hooks} pictures={items.flatMap((i) => (i.kind === "tool" ? picturesRead(i) : []))} />;
+}
+
 export function WorkGroup({ items }: { items: Work[] }) {
   const live = items.some((i) => (i.kind === "tool" ? i.status === "running" : !i.settled));
   const ms = items.reduce((n, i) => n + (i.kind === "tool" ? i.ms : 0), 0);
@@ -268,7 +280,12 @@ function ItemView({ item, turn, speaking }: { item: Item; turn: number; speaking
     case "steering":
       return <SteeringView item={item} />;
     case "tool":
-      return <ToolView item={item} />;
+      return (
+        <>
+          <ToolView item={item} />
+          <SeenBy items={[item]} />
+        </>
+      );
     case "unknown":
       return <UnknownView item={item} />;
   }
@@ -406,7 +423,7 @@ function TurnBody({ turn: m, speaking, fresh }: TurnViewProps) {
       {deltasOpen && deltas.length > 0 && <DeltaTable rows={deltas} />}
       <div className="nodi-turn-body">
         {m.input && m.input.parts.length > 0 && <InputView input={m.input} turn={m.turn} />}
-        {rows.map((row) => (row.kind === "group" ? <WorkGroup key={row.key} items={row.items} /> : <ItemView key={row.key + row.kind} item={row} turn={m.turn} speaking={mine} />))}
+        {rows.map((row) => (row.kind === "group" ? <Fragment key={row.key}><WorkGroup items={row.items} /><SeenBy items={row.items} /></Fragment> : <ItemView key={row.key + row.kind} item={row} turn={m.turn} speaking={mine} />))}
         {!m.open && m.items.some((i) => i.kind === "prose") && hooks.below?.(m.turn)}
         {m.end &&
           (m.end.kind === "error" ? (

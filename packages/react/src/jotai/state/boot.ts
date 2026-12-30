@@ -19,6 +19,7 @@ export interface Boot {
   readonly audioUrl: string;
   readonly sttUrl: string;
   readonly attachUrl?: string;
+  readonly pictureUrl?: string;
   readonly mark: string;
   readonly landing?: boolean;
   readonly order?: OrderPlace;

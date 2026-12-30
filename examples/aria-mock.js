@@ -233,6 +233,7 @@
       if (t.inquiry_segments) part.inquiry_segments = clone(t.inquiry_segments);
       if (t.formDeltas) part.formDeltas = clone(t.formDeltas);
       if (t.forked_from) part.forked_from = t.forked_from;
+      if (t.lt) part.lts = [t.lt];
       var nodes = t.nodes.slice(from || 0).map(function (n, i) { return Object.assign({ id: t.id + '.' + ((from || 0) + i) }, clone(n)); });
       if (nodes.length) part.nodes = nodes;
       if (!t.sealed && nodes.length) part.live = { from: 0, v: t.lastV };
