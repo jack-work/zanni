@@ -1,0 +1,306 @@
+import hashlib
+import json
+import os
+import sys
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playwright.sync_api import sync_playwright
+
+from figchat_kit import HANG_MS, MAIN, Endpoint, shot, still, until
+
+bundle = os.path.abspath(sys.argv[1])
+shots = os.environ.get("NOTIFY_SHOTS", "")
+here = os.path.dirname(os.path.abspath(__file__))
+FAKE = "https://push.example/send/one"
+OWN = hashlib.sha256(FAKE.encode()).hexdigest()[:16]
+OTHER = {"id": "beef" * 4, "name": "Firefox on Linux", "site": "fig.example", "on": True}
+
+endpoints = []
+import atexit
+atexit.register(lambda: [d.stop() for d in endpoints])
+
+FAKE_PUSH = """
+(() => {
+  const KEPT = "test.push";
+  const sub = () => ({
+    endpoint: %s,
+    toJSON() { return { endpoint: this.endpoint, keys: { p256dh: "x", auth: "y" } }; },
+    async unsubscribe() { localStorage.removeItem(KEPT); return true; },
+  });
+  const fake = {
+    async subscribe(o) { window.__subscribed = { visible: o.userVisibleOnly, key: o.applicationServerKey.length }; localStorage.setItem(KEPT, "1"); return sub(); },
+    async getSubscription() { return localStorage.getItem(KEPT) ? sub() : null; },
+  };
+  if (__DIRECT__) Object.defineProperty(window, "Notification", { value: { permission: "default" } });
+  const asked = Notification.requestPermission;
+  Notification.requestPermission = () => { window.__asked = (window.__asked || 0) + 1; return __DIRECT__ ? Promise.resolve("granted") : asked.call(Notification); };
+  if (__DIRECT__) { Object.defineProperty(window, "pushManager", { value: fake }); Object.defineProperty(navigator, "standalone", { value: true }); }
+  else Object.assign(PushManager.prototype, fake);
+})();
+""" % json.dumps(FAKE)
+
+SHOWN = """async () => (await (await navigator.serviceWorker.getRegistration())?.getNotifications() ?? []).map((n) => ({ title: n.title, body: n.body, tag: n.tag }))"""
+SCOPES = "async () => (await navigator.serviceWorker.getRegistrations()).map((r) => r.scope)"
+
+
+def tell(d, said):
+    req = urllib.request.Request(d.base + "/__notify", data=json.dumps(said).encode(), method="POST")
+    return json.load(urllib.request.urlopen(req))
+
+
+def attend(pg, d):
+    pg.goto(d.url + "#/gluck/" + MAIN)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+
+
+def open_view(pg):
+    pg.locator(".zr-pit-knob").click()
+    pg.locator(".fw-controls [data-action=notify]").click()
+    pg.wait_for_selector(".zr-pit[role=dialog][aria-label=Notifications]")
+
+
+def picture(pg, name):
+    if shots:
+        os.makedirs(shots, exist_ok=True)
+        still(pg, 300)
+        shot(pg, path=os.path.join(shots, name + ".png"))
+
+
+def fits(pg, what):
+    still(pg, 200)
+    wide = pg.evaluate("""() => { const b = document.querySelector('.zr-pit-body'); return { over: b.scrollWidth - b.clientWidth, low: [...b.querySelectorAll('button, input')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().height < 43.5).map((n) => n.textContent || n.type), cut: [...b.querySelectorAll('.fw-notify .zr-pit-row-label')].filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent) }; }""")
+    assert wide["over"] <= 0 and not wide["low"] and not wide["cut"], "%s: nothing is cut, wider than the drawer or too low for a finger: %s" % (what, wide)
+
+
+def start(p, engine, direct=False, device="iPhone 14", size=None, **more):
+    browser = getattr(p, engine).launch(**({"args": ["--no-sandbox"], "channel": "chromium"} if engine == "chromium" else {}))
+    args = {k: v for k, v in p.devices[device].items() if k != "default_browser_type"}
+    if engine == "chromium":
+        args["user_agent"] = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+    if size:
+        args["viewport"] = size
+    ctx = browser.new_context(**{**args, **more})
+    ctx.set_default_timeout(HANG_MS)
+    if direct is not None:
+        ctx.add_init_script(FAKE_PUSH.replace("__DIRECT__", "true" if direct else "false"))
+    pg = ctx.new_page()
+    d = Endpoint(bundle, 12)
+    endpoints.append(d)
+    return browser, ctx, pg, d
+
+
+def push(ctx, pg, d, said):
+    cdp = ctx.new_cdp_session(pg)
+    found = []
+    cdp.on("ServiceWorker.workerRegistrationUpdated", lambda e: found.extend(r["registrationId"] for r in e["registrations"] if not r["isDeleted"]))
+    cdp.send("ServiceWorker.enable")
+    for _ in range(100):
+        if found:
+            break
+        pg.wait_for_timeout(50)
+    cdp.send("ServiceWorker.deliverPushMessage", {"origin": d.base, "registrationId": found[-1], "data": said if isinstance(said, str) else json.dumps(said)})
+    cdp.detach()
+
+
+def question(d, tag="@f0#1", title="Which way first?", **more):
+    return {"web_push": 8030, "kind": "question", "notification": {"title": title, "body": "Backend Lead asks", "tag": tag, "navigate": d.url + "#/gluck/" + MAIN + ":2"}, **more}
+
+
+def ring(ctx, pg, d, said, want):
+    push(ctx, pg, d, said)
+    for _ in range(100):
+        got = pg.evaluate(SHOWN)
+        if want(got):
+            return got
+        pg.wait_for_timeout(50)
+    raise AssertionError("after the push %s the device shows %s" % (said, got))
+
+
+def tap(ctx, tag):
+    return ctx.service_workers[-1].evaluate("""async (tag) => {
+      const n = (await self.registration.getNotifications()).find((x) => x.tag === tag);
+      self.__opened = [];
+      self.clients.openWindow = async (u) => { self.__opened.push(u); };
+      const e = new NotificationEvent("notificationclick", { notification: n });
+      const waits = [];
+      e.waitUntil = (p) => waits.push(p);
+      self.dispatchEvent(e);
+      await Promise.all(waits);
+      return self.__opened;
+    }""", tag)
+
+
+def the_worker(p):
+    browser, ctx, pg, d = start(p, "chromium")
+    ctx.grant_permissions(["notifications"], origin=d.base)
+    attend(pg, d)
+    pg.wait_for_timeout(500)
+    assert tell(d, {})["calls"] == [] and pg.evaluate(SCOPES) == [] and pg.evaluate("window.__asked") is None, "fig starts without a question, a request or a worker"
+    open_view(pg)
+    pg.get_by_role("button", name="Turn on").wait_for()
+    assert pg.locator(".fw-notify .zr-pit-row").count() == 0, "before the first device there is one sentence and one button"
+    assert pg.evaluate(SCOPES) == [] and pg.evaluate("window.__asked") is None, "looking at the place asks nothing"
+    fits(pg, "first look")
+    picture(pg, "1-first")
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    assert pg.evaluate(SCOPES) == [d.url], "one worker, no wider than /chat/: %s" % pg.evaluate(SCOPES)
+    assert pg.evaluate("window.__subscribed") == {"visible": True, "key": 65}
+    calls = tell(d, {})["calls"]
+    assert calls[-1] == {"method": "POST", "path": "devices", "body": {"name": "Chrome on Android"}}, calls
+    assert FAKE not in pg.content() and "push.example" not in pg.content(), "the subscription stands nowhere on the page"
+    picture(pg, "2-on")
+    fits(pg, "turned on")
+    pg.get_by_role("button", name="Ring once now").click()
+    pg.get_by_text("Sent. It should ring").wait_for()
+    assert tell(d, {})["calls"][-1] == {"method": "POST", "path": "ring", "body": {"device": OWN}}
+    tell(d, {"refuseRing": "Apple did not take it."})
+    pg.get_by_role("button", name="Ring once now").click()
+    pg.get_by_text("Apple did not take it.").wait_for()
+
+    pg.locator("[data-action=kind][data-id=answer]").click()
+    until(pg, "document.querySelector('[data-action=kind][data-id=answer]').getAttribute('aria-pressed') === 'false'")
+    pg.locator("[data-action=night]").click()
+    pg.get_by_label("From").wait_for()
+    pg.get_by_label("From").fill("23:30")
+    pg.get_by_label("To", exact=True).focus()
+    until(pg, "document.querySelector('.fw-notify-said').textContent === '' && !document.querySelector('[data-action=night]').disabled")
+    state = tell(d, {})["state"]
+    assert state["night"]["on"] and state["night"]["from"] == "23:30" and "zone" in state["night"], state["night"]
+    assert [k["on"] for k in state["kinds"]] == [True, False, True], state["kinds"]
+    tell(d, {"state": {"devices": state["devices"] + [OTHER]}})
+    pg.reload()
+    until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+    open_view(pg)
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    fits(pg, "with a night and two devices")
+    pg.locator("[data-action=device]").last.scroll_into_view_if_needed()
+    picture(pg, "3-night")
+    pg.locator("[data-action=device][data-id=%s]" % OTHER["id"]).click()
+    until(pg, "document.querySelector('[data-id=%s]').getAttribute('aria-pressed') === 'false'" % OTHER["id"])
+    assert tell(d, {})["calls"][-1] == {"method": "POST", "path": "devices/" + OTHER["id"], "body": {"on": False}}
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("Escape")
+
+    got = ring(ctx, pg, d, question(d), lambda n: len(n) == 1)
+    assert got == [{"title": "Which way first?", "body": "Backend Lead asks", "tag": "@f0#1"}], got
+    ring(ctx, pg, d, question(d, "@f0#2", "And this one?"), lambda n: len(n) == 2)
+    ring(ctx, pg, d, {"away": ["@f0#1"]}, lambda n: [x["tag"] for x in n] == ["@f0#2"])
+    ring(ctx, pg, d, question(d, "@f0#3", "A third?", away=["@f0#2"]), lambda n: [x["tag"] for x in n] == ["@f0#3"])
+    ring(ctx, pg, d, "not json", lambda n: any(x["title"] == "figaro" for x in n))
+
+    pg.evaluate("window.__same = true")
+    assert tap(ctx, "@f0#3") == [], "a page that is open is used, no second one opens"
+    until(pg, "location.hash.endsWith(':2')")
+    assert pg.evaluate("window.__same") is True, "the tap moves the open page, it does not load it anew"
+    assert [x["title"] for x in pg.evaluate(SHOWN)] == ["figaro"], "the tapped one goes away"
+    evil = question(d, "@f0#4", "Evil?")
+    evil["notification"]["navigate"] = "https://evil.example/chat/"
+    ring(ctx, pg, d, evil, lambda n: len(n) == 2)
+    before = pg.url
+    tap(ctx, "@f0#4")
+    until(pg, "location.href.startsWith(%s)" % json.dumps(d.url))
+    assert pg.url.startswith(d.url), "a strange address opens fig itself: %s after %s" % (pg.url, before)
+
+    old = open(os.path.join(bundle, "notify-worker.js")).read()
+    pg.goto(d.url + "?again#/gluck/" + MAIN)
+    until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+    tell(d, {"workerText": "self.__second = true;\n" + old})
+    pg.reload()
+    for _ in range(100):
+        if any(w.evaluate("self.__second === true") for w in ctx.service_workers):
+            break
+        pg.wait_for_timeout(100)
+    else:
+        raise AssertionError("a new worker takes over after one load of the page")
+    until(pg, "navigator.serviceWorker.getRegistration().then((r) => !r.waiting && !r.installing)")
+    tell(d, {"workerText": open(os.path.join(here, "..", "web", "worker", "gone.js")).read()})
+    pg.reload()
+    for _ in range(100):
+        if pg.evaluate(SCOPES) == []:
+            break
+        pg.wait_for_timeout(100)
+    else:
+        raise AssertionError("the last worker takes itself away after one load of the page")
+    until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+
+    tell(d, {"workerText": ""})
+    open_view(pg)
+    pg.wait_for_selector(".fw-notify")
+    pg.evaluate("localStorage.removeItem('test.push')")
+    pg.keyboard.press("Escape")
+    pg.locator(".fw-controls [data-action=notify]").click()
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    pg.locator("[data-action=device][data-id='%s']" % OWN).click()
+    pg.get_by_role("button", name="Turn on").wait_for()
+    assert pg.evaluate(SCOPES) == [], "switched off here, the worker is gone too"
+    assert tell(d, {})["calls"][-1] == {"method": "DELETE", "path": "devices/" + OWN, "body": {}}
+    assert pg.evaluate("localStorage.getItem('test.push')") is None
+    browser.close()
+    print("ok   chromium: turn on, ring, take away, tap, a new worker, the last worker, switch off")
+
+
+def behind_order(p):
+    browser, ctx, pg, d = start(p, "chromium")
+    attend(pg, d)
+    pg.evaluate("location.hash = '#/order'")
+    until(pg, "document.querySelectorAll('.zr-pit').length === 2")
+    pg.locator(".zr-pit-knob:visible").focus()
+    pg.keyboard.press("Enter")
+    pg.locator(".fw-controls [data-action=notify]:visible").click()
+    pg.locator(".fw-notify-act:visible").wait_for()
+    pg.wait_for_timeout(500)
+    calls = tell(d, {})["calls"]
+    assert len(calls) == 1 and pg.locator(".fw-notify").count() == 1, "the chat's drawer behind Order does not open the place a second time: %s" % calls
+    browser.close()
+    print("ok   chromium: over Order the place opens once")
+
+
+def no_answer(p):
+    browser, ctx, pg, d = start(p, "chromium")
+    tell(d, {"down": True})
+    attend(pg, d)
+    open_view(pg)
+    pg.get_by_role("alert").wait_for()
+    assert "No answer" in pg.get_by_role("alert").inner_text()
+    tell(d, {"down": False})
+    pg.get_by_role("button", name="Try again").click()
+    pg.get_by_role("button", name="Turn on").wait_for()
+    browser.close()
+    print("ok   chromium: a server that is down says so and is asked again")
+
+
+def an_iphone(p):
+    browser, ctx, pg, d = start(p, "webkit", direct=None)
+    attend(pg, d)
+    open_view(pg)
+    pg.get_by_text("Add to Home Screen").wait_for()
+    assert pg.get_by_role("button", name="Turn on").count() == 0, "in a Safari tab there is no button that can not work"
+    fits(pg, "Safari tab")
+    picture(pg, "4-safari-tab")
+    browser.close()
+    print("ok   webkit: a Safari tab says how to get it on the home screen")
+    for size in ({"width": 393, "height": 852}, {"width": 320, "height": 568}):
+        browser, ctx, pg, d = start(p, "webkit", direct=True, size=size)
+        tell(d, {"state": {"devices": [OTHER]}})
+        attend(pg, d)
+        pg.locator(".zr-pit-knob").click()
+        assert pg.evaluate("(() => { const n = document.querySelector('[data-action=notify] .zr-pit-row-label'); return n.scrollWidth <= n.clientWidth; })()"), "the tile's word is whole at %d" % size["width"]
+        picture(pg, "5-drawer-%d" % size["width"])
+        pg.locator(".fw-controls [data-action=notify]").click()
+        pg.get_by_role("button", name="Turn on").click()
+        pg.get_by_role("button", name="Ring once now").wait_for()
+        assert pg.evaluate("navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then((r) => r.length) : 0") == 0, "where the page itself can subscribe, no worker comes to the phone"
+        fits(pg, "home screen at %d" % size["width"])
+        picture(pg, "6-home-screen-%d" % size["width"])
+        browser.close()
+    print("ok   webkit: on the home screen it subscribes without a worker")
+
+
+with sync_playwright() as p:
+    the_worker(p)
+    behind_order(p)
+    no_answer(p)
+    an_iphone(p)

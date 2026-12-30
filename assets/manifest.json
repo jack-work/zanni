@@ -636,6 +636,7 @@
             "cellTitle",
             "clip",
             "clock",
+            "bellGlyph",
             "copyGlyph",
             "deltaRowsOf",
             "duration",
@@ -692,6 +693,7 @@
             "valueLines",
             "viewportHeight",
             "voiceGlyph",
+            "warnGlyph",
             "watchScroll",
             "workOf"
           ],

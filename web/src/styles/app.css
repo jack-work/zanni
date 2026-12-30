@@ -294,6 +294,7 @@ body.fw-page {
 .fw-controls {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: row dense;
   gap: var(--z-space-3, 8px);
   padding-bottom: var(--z-space-3, 8px);
   border-top: 0;
@@ -312,6 +313,7 @@ body.fw-page {
   color: var(--accent-ink);
 }
 .fw-controls .fw-voice { min-width: 0; }
+.fw-controls .zr-pit-li:has([data-action="notify"]) { grid-column: span 2; }
 
 
 

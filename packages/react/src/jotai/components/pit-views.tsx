@@ -8,6 +8,7 @@ import { OlderArias } from "./older";
 import { QueueView } from "./queue-view";
 import { TopologyTree, FormTree } from "./tree-view";
 import { FormField, NewField } from "./form-fields";
+import { bootAtom } from "../state/boot";
 import { turnsAtom, linkAtom } from "../state/aria";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
@@ -203,6 +204,7 @@ function OutfitsView() {
 }
 
 export default function PitViews({ view }: { view: PitView }) {
+  const { Notify } = useAtomValue(bootAtom);
   const coarse = useCoarsePointer();
   useEffect(() => {
     const now = document.activeElement;
@@ -217,6 +219,7 @@ export default function PitViews({ view }: { view: PitView }) {
       {view === "queue" && <QueueView />}
       {view === "models" && <ModelsView />}
       {view === "outfits" && <OutfitsView />}
+      {view === "notify" && Notify && <Notify />}
     </>
   );
 }

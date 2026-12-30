@@ -1,7 +1,7 @@
-import { glyphs, voiceGlyph } from "../../index";
+import { bellGlyph, glyphs, voiceGlyph } from "../../index";
 
-export type PitRowId = "new" | "models" | "outfits" | "state" | "tail-fork" | "fork-at" | "tree" | "recent" | "queue" | "voice" | "hands-free" | "order";
-export type PitView = "list" | "models" | "outfits" | "state" | "fork-at" | "tree" | "recent" | "queue";
+export type PitRowId = "new" | "models" | "outfits" | "state" | "tail-fork" | "fork-at" | "tree" | "recent" | "queue" | "voice" | "hands-free" | "order" | "notify";
+export type PitView = "list" | "models" | "outfits" | "state" | "fork-at" | "tree" | "recent" | "queue" | "notify";
 
 export interface PitRowSpec {
   readonly id: PitRowId;
@@ -23,6 +23,7 @@ export const PIT_ROWS: readonly PitRowSpec[] = [
   { id: "outfits", label: "Outfits", glyph: glyphs["pit.models"] },
   { id: "voice", label: "Voice", glyph: glyphs["audio.play"], tile: "Voice" },
   { id: "hands-free", label: "Hands-free", glyph: voiceGlyph, tile: "Hands-free" },
+  { id: "notify", label: "Notifications", glyph: bellGlyph, tile: "Notifications" },
 ];
 
 export function byLastUsed(rows: readonly PitRowSpec[], used: Readonly<Record<string, number>>): PitRowSpec[] {

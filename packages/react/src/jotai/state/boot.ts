@@ -16,6 +16,7 @@ export interface Boot {
   readonly mark: string;
   readonly landing?: boolean;
   readonly order?: OrderPlace;
+  readonly Notify?: ComponentType;
 }
 
 export const bootAtom = atom<Boot>({ stores: {}, store: "local", audioUrl: "audio", sttUrl: "stt", mark: "" });

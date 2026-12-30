@@ -1,4 +1,4 @@
-import { Pit as ZPit, PitList, PitRow, glyphs, onTopDialog, shortId, useCoarsePointer } from "../../index";
+import { Pit as ZPit, PitList, PitRow, bellGlyph, glyphs, onTopDialog, shortId, useCoarsePointer } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { PIT_ROWS, EFFORT_KEY, byLastUsed, valueAt, type PitRowId, type PitRowSpec, type PitView } from "../lib/pit-rows";
 import { MODEL_KEY } from "../lib/models";
@@ -91,6 +91,7 @@ const TITLES: Record<PitView, string> = {
   queue: "Queue",
   models: "Models",
   outfits: "Outfits",
+  notify: "Notifications",
 };
 
 const FACE: Record<PitView, string> = {
@@ -102,6 +103,7 @@ const FACE: Record<PitView, string> = {
   queue: glyphs["pit.queue"],
   models: glyphs["pit.models"],
   outfits: glyphs["pit.models"],
+  notify: bellGlyph,
 };
 
 const RowsAtOpening = createContext(PIT_ROWS);
@@ -110,8 +112,8 @@ function OneOpening({ children }: { children: ReactNode }) {
   const used = useAtomValue(pitUsedAtom);
   const offered = useAtomValue(handsFreeUsableAtom);
   const live = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const { order } = useAtomValue(bootAtom);
-  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id !== "hands-free" || offered || live)), used));
+  const { order, Notify } = useAtomValue(bootAtom);
+  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id === "notify" ? Notify !== undefined : r.id !== "hands-free" || offered || live)), used));
   return <RowsAtOpening.Provider value={rows}>{children}</RowsAtOpening.Provider>;
 }
 
@@ -243,6 +245,7 @@ function ControlList() {
     outfits: () => setView("outfits"),
     voice: () => toggleVoice(),
     "hands-free": () => toggleHandsFree(),
+    notify: () => setView("notify"),
   };
   const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" ? !attended : id === "hands-free" ? !handsFree && !handsFreeUsable : false);
 

@@ -43,7 +43,7 @@ proxy to `FIGCHAT_ENDPOINT` (default `http://127.0.0.1:8099`, run
 ## Deploy contract
 
 A flat directory: `index.html` served at `/chat/`, every other file under
-`/chat/assets/`. The page dials `rpc`, `audio`, `stt` and `attach` relative to itself,
+`/chat/assets/`, and `notify-worker.js` also at `/chat/notify-worker.js`. The page dials `rpc`, `audio`, `stt` and `attach` relative to itself,
 so behind the edge they reach `/chat/rpc`, `/chat/audio`, `/chat/stt` and
 `/chat/attach` (`lib/figchat-routes.nix` strips `/chat`; `attach` needs the edge
 route for the gateway's `POST /attach`, figaro-forms 0.11.1 and later). Same origin only, no inline script or
@@ -196,6 +196,38 @@ The panel stays on through reloads and relaunches (`localStorage` `fw.diag`);
 and may open at the manifest's `start_url` without the query, so five taps on
 the status bar within two seconds toggle it too. The panel's code loads only
 when it opens.
+
+## Notifications
+
+The drawer's Notifications tile opens `web/src/notify/view.tsx`, loaded only then.
+`data-notify` on `#app` names the server's base (`notify/`, so `/chat/notify/`);
+a host without the attribute has no tile. Nothing is asked, fetched or registered
+before the place is opened, and the device's own question comes only from Turn on.
+`calls.ts` is the server's half as the page knows it, `phone.ts` the browser's.
+The page gets the public key and the devices' names, never a subscription back;
+it knows its own device by the first 16 hex of SHA-256 of its endpoint.
+
+A push is Apple's declarative JSON (`web_push: 8030`, `notification` with
+`title`, `body`, `tag`, `navigate`). There are two ways to receive it:
+
+- A browser with `window.pushManager` (Safari and home screen apps from iOS 18.4)
+  subscribes there, and no service worker is installed: iOS draws the
+  notification and opens `navigate` by itself.
+- Elsewhere the page registers `web/worker/notify-worker.js`, served at
+  `/chat/notify-worker.js`, scope `/chat/`. It handles push and tap and nothing
+  else: no `fetch`, no cache, so it never stands between a reader and a new fig.
+  `away: [tag]` in a push closes those notifications. A tap moves an open page or
+  opens one, at an address under the worker's scope or on the sites `order.` and
+  `approvals.` beside it; any other address opens fig. A push that `stands_out`
+  stays until it is touched. No notification carries a button.
+
+The worker's update: the browser compares the file, byte for byte, on a load of
+the page and on a push after a day; the new one takes over at once
+(`skipWaiting`, `claim`). Its removal: switching this device off in the list
+unsubscribes and unregisters it. To remove it from every device, serve
+`web/worker/gone.js` under the worker's name: it replaces the old one and
+unregisters itself. A 404 does not remove a worker. `test/notify.test.py` does all
+three. What it can not do: a real push service, and WebKit's own notifications.
 
 ## Routes
 
@@ -509,9 +541,11 @@ The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 The microphone (U+F130, `glyphs.voice`, hands-free's), the paperclip
 (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, the speaker (U+F028,
 `glyphs['audio.play']`, Read aloud and the Voice row) and the copy pages
-(U+F0C5, zanni's `copyGlyph`, a message's Copy) come from a four-glyph
+(U+F0C5, zanni's `copyGlyph`, a message's Copy), the bell (U+F0F3, `bellGlyph`,
+Notifications) and the warning sign (U+F071, `warnGlyph`, a kind that stands out)
+come from a six-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
-1028 bytes) declared as the family "Nerd Icons" and listed right
+1248 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
 subset is SIL OFL 1.1 (`OFL-symbols-nerd.txt`); the icons are Font Awesome 4 by
 Dave Gandy, CC BY 4.0, credited in `THIRD-PARTY.txt`.
@@ -544,8 +578,8 @@ Build stats. Every asset name Vite emits already carries a content hash, so
 the files are immutable by name; `bin/figchat-bundle` now refuses an asset
 whose name has none. It writes `STATS.json` beside `index.html` (served at
 `/chat/assets/STATS.json`): `{version, total: {raw, gzip}, files: {name: {raw,
-gzip, hashed}}}`, gzip at level 9, `hashed` false only for `index.html` and
-`THIRD-PARTY.txt`.
+gzip, hashed}}}`, gzip at level 9, `hashed` false only for `index.html`,
+`notify-worker.js` and `THIRD-PARTY.txt`.
 
 Stable hooks. `data-testid` on `composer-input` (the textarea), `send`,
 `transcript-scroller` (the `[data-zr-scroll]` element), `pit-grip`, and on

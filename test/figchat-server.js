@@ -40,8 +40,47 @@ function file(res, rel, extra) {
   fs.createReadStream(full).pipe(res);
 }
 
+const notify = {
+  workerText: '', down: false, calls: [], refuseRing: '',
+  state: {
+    key: 'BAAA' + 'A'.repeat(83),
+    kinds: [
+      { id: 'question', title: 'Questions', say: 'Somebody waits for your answer.', on: true, stands_out: false },
+      { id: 'answer', title: 'Replies to you', say: 'Somebody wrote back on an issue.', on: true, stands_out: false },
+      { id: 'deployment', title: 'Deployments', say: 'Opens the page that wants your passkey.', on: true, stands_out: true },
+    ],
+    night: { on: false, from: '22:00', to: '07:00', zone: 'UTC' },
+    devices: [],
+  },
+};
+
+function notifyRoute(req, res, at) {
+  const chunks = [];
+  req.on('data', (c) => chunks.push(c));
+  req.on('end', () => {
+    const say = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' }); res.end(status === 204 ? '' : JSON.stringify(body)); };
+    const said = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
+    const s = notify.state;
+    if (at === '/__notify') { if (req.method === 'POST') { const { state, ...rest } = said; Object.assign(notify, rest); Object.assign(s, state); } say(200, notify); return; }
+    if (notify.down) { res.writeHead(502); res.end(''); return; }
+    const path = at.slice('/notify/'.length);
+    notify.calls.push({ method: req.method, path, body: said.subscription ? { name: said.name } : said });
+    const id = path.startsWith('devices/') ? path.slice('devices/'.length) : '';
+    if (path === 'devices') {
+      const own = crypto.createHash('sha256').update(said.subscription.endpoint).digest('hex').slice(0, 16);
+      s.devices = s.devices.filter((d) => d.id !== own).concat({ id: own, name: said.name, site: 'fig.example', on: true });
+    } else if (id && req.method === 'DELETE') s.devices = s.devices.filter((d) => d.id !== id);
+    else if (id) s.devices = s.devices.map((d) => (d.id === id ? Object.assign({}, d, { on: said.on }) : d));
+    else if (path === 'choices') {
+      if (said.kinds) s.kinds = s.kinds.map((k) => Object.assign({}, k, k.id in said.kinds ? { on: said.kinds[k.id] } : {}));
+      if (said.night) s.night = said.night;
+    } else if (path === 'ring') { if (notify.refuseRing) say(502, { error: notify.refuseRing }); else say(204); return; }
+    say(200, s);
+  });
+}
+
 const sockets = new Set();
-const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel)(\/|$)/.test(pathname) ? pathname.slice('/chat'.length) : pathname;
+const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel|notify)(\/|$)/.test(pathname) ? pathname.slice('/chat'.length) : pathname;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
@@ -55,6 +94,13 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname === '/chat/') { file(res, 'index.html', { 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
+  if (url.pathname === '/chat/notify-worker.js') {
+    if (!notify.workerText) { file(res, 'notify-worker.js', { 'Cache-Control': 'private, no-cache' }); return; }
+    res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'private, no-cache' });
+    res.end(notify.workerText);
+    return;
+  }
+  if (url.pathname.startsWith('/notify/') || url.pathname.startsWith('/__notify')) { notifyRoute(req, res, url.pathname); return; }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, inputAsked: seen.inputAsked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), quaParams: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params), otel: seen.otel }));

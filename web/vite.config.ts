@@ -40,6 +40,7 @@ export default defineConfig({
       "/rpc": { target: endpoint, ws: true },
       "/audio": { target: endpoint, ws: true },
       "/stt": { target: endpoint },
+      "/notify": { target: endpoint },
     },
   },
   test: {

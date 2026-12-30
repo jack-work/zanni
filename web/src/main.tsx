@@ -39,6 +39,7 @@ jotai.set(bootAtom, {
     Count: lazy(() => import("./order-count")),
     placeOf: (aria) => [ORDER_HASH, "local", "all", aria, "focus"].join("/"),
   },
+  ...(host.hasAttribute("data-notify") && { Notify: lazy(() => import("./notify/view")) }),
 });
 host.replaceChildren();
 const query = new URLSearchParams(location.search);
