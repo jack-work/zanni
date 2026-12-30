@@ -65,16 +65,11 @@ colours and `theme-color` are `--stage` from `gesso.css`, the composer's colour.
 
 ### Status bar
 
-The page sets no `apple-mobile-web-app-status-bar-style`. On iOS 26 a
-`black-translucent` app is frosted under the status bar whatever the page
-paints, and launched upright it starts a status bar short, leaving an empty band
-at the bottom (WebKit bugs 301108 and 317153). Without the style the page starts
-below the status bar, and iOS fills the bar with the colour of the fixed or
-sticky box under its top centre, 4 px down, with pointer-events ignored. That
-box is `.fw-status`: `position: fixed` at the top, full width, opaque, in the
-composer's colour, no backdrop filter (rexdotsh/ios-pwa-top-blur rules 3 to 8,
-device-checked on iOS 27). Nothing else fixed may sit over that point: the
-drawer's veil leaves the page while the drawer is shut.
+The released page sets `black-translucent`, so its status row floats over the
+page in the flow and is not fixed; it stays so until the plain bar has been seen
+on a phone. On iOS 26 such an app is frosted under the status bar whatever the
+page paints, and launched upright it starts a status bar short, leaving an empty
+band at the bottom (WebKit bugs 301108 and 317153).
 
 iOS reads the style when the app is added. An app added while the page still set
 `black-translucent`, and some iOS 27 installs without it, run under the status
