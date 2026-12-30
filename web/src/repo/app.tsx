@@ -26,6 +26,7 @@ import { ROOT, changesTree, filesTree, pathOf } from "./repo-tree";
 const OPEN_MOST = 60;
 const BRANCHES_MOST = 30;
 const TRIED_MOST = 6;
+const MILL = "the made-up mill";
 const NOWHERE: Places = {};
 
 const go = (hash: string): void => {
@@ -108,11 +109,27 @@ async function newestWork(calls: RepoCalls, id: string): Promise<string> {
   return branch;
 }
 
+function NoneOpen() {
+  const bar = (
+    <div className="com-bar">
+      <a className="com-mark" href="#/">
+        order
+      </a>
+    </div>
+  );
+  const words = <p className="com-note">No repositories are open here.</p>;
+  return <Stage className="com" bar={bar} canvas={words} storage="comedia.repo" />;
+}
+
 export default function RepoApp() {
+  const base = document.getElementById("app")?.getAttribute("data-repo") ?? "";
+  return base ? <Repo base={base} /> : <NoneOpen />;
+}
+
+function Repo({ base }: { base: string }) {
   const hash = useAtomValue(hashAtom);
   const place = parseRepo(hash) ?? { id: "", at: "", node: "" };
-  const base = useMemo(() => document.getElementById("app")?.getAttribute("data-repo") ?? "", []);
-  const calls = useMemo(() => new RepoCalls(base ? overHttp(base) : theMill), [base]);
+  const calls = useMemo(() => new RepoCalls(base === MILL ? theMill : overHttp(base)), [base]);
   const repos = useAsked("repos", () => calls.repos());
   const { id } = place;
   const refs = useAsked("refs " + id, id ? () => calls.refs(id) : undefined);
@@ -131,7 +148,7 @@ export default function RepoApp() {
       node={place.node}
       title={repo?.title || id}
       refs={known}
-      madeUp={!base}
+      madeUp={base === MILL}
       list={!id && repos.look === "here" ? repos.got : undefined}
       trouble={failed?.look === "failed" ? failed.why : undefined}
     />
