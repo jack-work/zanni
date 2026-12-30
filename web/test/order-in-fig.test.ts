@@ -1,4 +1,6 @@
+import { createStore } from "jotai";
 import { describe, expect, it } from "vitest";
+import { chatHashAtom } from "zanni-react/jotai";
 import { inOrder, parseRoute } from "../../packages/react/src/jotai/lib/route";
 import { inFrame, parsePlace, placeHash } from "../src/comedia/route";
 import { waitingIn } from "../src/order/august";
@@ -21,5 +23,16 @@ describe("Order inside fig", () => {
     const issues = { a: { type: "QUESTION", state: "NEW" }, b: { type: "QUESTION", state: "CLOSED" }, c: { type: "WORK", state: "NEW" }, d: { type: "QUESTION", state: "CLAIMED" } };
     expect(waitingIn({ august_index: { issues } })).toBe(1);
     expect(waitingIn({})).toBe(0);
+  });
+
+  it("writes down the chat only while Order covers it, so a reload finds the way back", () => {
+    const page = createStore();
+    page.set(chatHashAtom, "#/gluck/c0de0001");
+    expect(sessionStorage).toHaveLength(0);
+    page.set(chatHashAtom);
+    expect(createStore().get(chatHashAtom)).toBe("#/gluck/c0de0001");
+    page.set(chatHashAtom, "#/gluck/c0de0002");
+    expect(sessionStorage).toHaveLength(0);
+    expect(page.get(chatHashAtom)).toBe("#/gluck/c0de0002");
   });
 });

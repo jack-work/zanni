@@ -36,10 +36,12 @@ const chatBase = atom<string | undefined>(undefined);
 
 export const chatHashAtom = atom(
   (get) => get(chatBase) ?? keptChat(),
-  (_get, set, hash: string) => {
-    set(chatBase, hash);
+  (get, set, hash?: string) => {
+    if (hash !== undefined) set(chatBase, hash);
+    const behindOrder = hash === undefined ? get(chatBase) : undefined;
     try {
-      window.sessionStorage.setItem(CHAT_KEY, hash);
+      if (behindOrder !== undefined) window.sessionStorage.setItem(CHAT_KEY, behindOrder);
+      else if (hash !== undefined) window.sessionStorage.removeItem(CHAT_KEY);
     } catch {
       return;
     }

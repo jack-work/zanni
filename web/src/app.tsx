@@ -65,7 +65,8 @@ export function App() {
   const order = useAtomValue(inOrderAtom);
   const keepChat = useSetAtom(chatHashAtom);
   useEffect(() => {
-    if (attended && !order) keepChat(window.location.hash);
+    if (order) keepChat();
+    else if (attended) keepChat(window.location.hash);
   }, [attended, order, keepChat]);
   useViewport();
   const [diag, setDiag] = useDiagSwitch();
