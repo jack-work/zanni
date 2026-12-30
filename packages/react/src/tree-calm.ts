@@ -30,7 +30,7 @@ export function freshOf(before: TreeSnapshot, now: TreeSnapshot): FreshRows {
   return fresh.size > MANY && fresh.size * 2 > now.nodes.length ? NONE : fresh;
 }
 
-const sameShot = (a: TreeSnapshot, b: TreeSnapshot): boolean => a.nodes === b.nodes && a.standing === b.standing && a.left === b.left;
+const sameShot = (a: TreeSnapshot, b: TreeSnapshot): boolean => a.nodes === b.nodes && a.standing === b.standing && a.left === b.left && a.plan === b.plan;
 
 const rowsIn = (box: HTMLElement | null): HTMLElement[] => [...(box?.querySelectorAll<HTMLElement>(".zr-tree-row") ?? [])];
 

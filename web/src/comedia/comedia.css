@@ -312,3 +312,20 @@
 .zr-stage[data-narrow][data-pane] .zr-tp-sheet {
   height: 100%;
 }
+.com-kin { margin-top: 20px; }
+.com-kin .zr-act { display: flex; flex-direction: column; gap: 10px; scroll-margin: 12px; }
+.com-kin p { margin: 0; }
+.com-kin .com-acts { margin-bottom: 12px; }
+.com-kin-found { border: 1px solid var(--z-line); }
+.com-kin-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 0;
+  scroll-margin: 12px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--z-ok);
+  background: color-mix(in srgb, var(--z-ok) 10%, transparent);
+}

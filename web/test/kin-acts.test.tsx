@@ -1,0 +1,148 @@
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { applyRoot, inverse, type JsonObject } from "figaro-forms";
+import { AriaClient } from "figaro-forms/aria";
+import { readFileSync } from "node:fs";
+import { createStore, Provider } from "jotai";
+import { useState } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { bornIn, canBeDrawn, kinChange, wedIn, type KinAsk } from "../src/comedia/family-acts";
+import { familyTree, kinId } from "../src/comedia/family";
+import { KinPanel, type LastKin } from "../src/comedia/kin-panel";
+import { mock } from "./mock";
+
+type Doc = { people: { id: string }[]; unions: { id: string; partners: string[]; children: string[] }[] };
+const doc = JSON.parse(readFileSync("tree/fixture.json", "utf8")) as Doc;
+const inOrder = (ids: string[]) => Object.fromEntries(ids.map((id, order) => [id, { order }]));
+const bare = (v: unknown): unknown =>
+  v !== null && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k, x]) => k !== "id" && x !== null).map(([k, x]) => [k, bare(x)])) : v;
+const root = {
+  people: Object.fromEntries(doc.people.map((p, order) => [p.id, { ...(bare(p) as object), order }])),
+  unions: Object.fromEntries(doc.unions.map((u, order) => [u.id, { order, partners: inOrder(u.partners), children: inOrder(u.children) }])),
+} as unknown as JsonObject;
+
+const couple = doc.unions.find((u) => u.partners.length === 2 && u.children.length > 1)!;
+const [head, wife] = couple.partners as [string, string];
+const [first, second] = couple.children as [string, string];
+let made = 0;
+const makeId = (letter: string) => letter + "new" + ++made;
+const done = (ask: KinAsk, from = root) => {
+  const change = kinChange(from, ask, makeId);
+  if ("why" in change) throw new Error(change.why);
+  return { ...change, root: applyRoot(change.patch, from) };
+};
+const why = (ask: KinAsk, from = root) => {
+  const change = kinChange(from, ask, makeId);
+  return "why" in change ? change.why : "";
+};
+
+describe("a change of the family", () => {
+  it("a child comes last among the children of the family it is added to", () => {
+    const { root: now, person } = done({ act: "child", person: head, name: " Orla ", union: couple.id });
+    expect(wedIn(now, head).find((u) => u.id === couple.id)?.children).toEqual([...couple.children, person]);
+    expect((now.people as Record<string, { name: string }>)[person]?.name).toBe("Orla");
+  });
+
+  it("a partner stands beside the person in a family of their own", () => {
+    const lone = doc.people.find((p) => wedIn(root, p.id).length === 0)!.id;
+    const { root: now, person } = done({ act: "partner", person: lone, name: "Orla" });
+    expect(wedIn(now, lone).map((u) => [...u.partners])).toEqual([[lone, person]]);
+  });
+
+  it("a second parent joins the first, and there are never three", () => {
+    const one = done({ act: "parent", person: head, name: "Una" });
+    const two = done({ act: "parent", person: head, name: "Bran" }, one.root);
+    expect(bornIn(two.root, head)?.partners.length).toBe(2);
+    expect(why({ act: "parent", person: head, name: "Third" }, two.root)).toMatch(/Both parents/);
+  });
+
+  it("every change can be taken back whole", () => {
+    for (const ask of [
+      { act: "child", person: head, name: "Orla", union: couple.id },
+      { act: "partner", person: first, name: "Orla" },
+      { act: "parent", person: head, name: "Orla" },
+    ] as const) {
+      const change = done(ask);
+      expect(applyRoot(inverse(change.patch), change.root)).toEqual(root);
+    }
+  });
+
+  const refused: [string, KinAsk, RegExp][] = [
+    ["without a name", { act: "child", person: head, name: "  " }, /name first/],
+    ["a couple that is one already", { act: "tie", person: head, other: wife }, /already/],
+    ["somebody with himself", { act: "tie", person: head, other: head }, /alone/],
+    ["a parent with a child", { act: "tie", person: head, other: first }, /descends/],
+    ["a child with a parent", { act: "tie", person: second, other: head }, /descends/],
+    ["somebody who is gone", { act: "tie", person: head, other: "nobody" }, /not in the tree/],
+    ["a third parent for children who have two", { act: "partner", person: head, name: "Orla", union: couple.id }, /two parents/],
+  ];
+  it.each(refused)("is refused: %s", (_name, ask, said) => {
+    expect(why(ask)).toMatch(said);
+  });
+
+  it("a tree drawn after it is the new one, though its people are the same", () => {
+    const form = "@7e1a0000000000000000000000000009";
+    const lone = doc.people.filter((p) => wedIn(root, p.id).length === 0).map((p) => p.id);
+    const pair = lone.flatMap((a) => lone.map((b) => [a, b] as const)).find(([a, b]) => a !== b && why({ act: "tie", person: a, other: b }) === "")!;
+    const now = done({ act: "tie", person: pair[0], other: pair[1] }).root;
+    const facts = (r: JsonObject) => familyTree(form, r).details.get(kinId(form, pair[0]))!(0).facts.map((f) => f.name);
+    expect(now.people).toBe(root.people);
+    expect(facts(root)).not.toContain("married to");
+    expect(facts(now)).toContain("married to");
+    expect(canBeDrawn(now)).toBe(true);
+  });
+});
+
+const F = "@7e1a0000000000000000000000000001";
+
+function pane(person: string, from: JsonObject = root) {
+  const core = (mock as unknown as { create(o: object): any }).create({ step: 1, forms: { [F]: structuredClone(from) } });
+  const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
+  const seen: string[] = [];
+  function Page() {
+    const [last, setLast] = useState<LastKin>();
+    return <KinPanel client={client} place={{ form: F, path: ["people", person] }} node={kinId(F, person)} items={familyTree(F, from).nodes} last={last} onLast={setLast} onNode={(id) => seen.push(id)} />;
+  }
+  const view = render(
+    <Provider store={createStore()}>
+      <Page />
+    </Provider>,
+  );
+  return { ...view, core, seen };
+}
+afterEach(cleanup);
+
+describe("the pane of a person", () => {
+  it("shows what is known and what is not, and writes one field at its own path", async () => {
+    const { core, findByRole, container } = pane(first);
+    fireEvent.click(await findByRole("button", { name: "Edit Family name" }));
+    const rows = [...container.querySelectorAll("[data-field]")].map((r) => r.getAttribute("data-field")!.split(".").slice(2).join("."));
+    expect(rows).toEqual(["name", "given", "family", "born", "born.date", "born.place", "died", "died.date", "died.place"]);
+    expect(container.querySelector("select")).toBeNull();
+    fireEvent.click(await findByRole("button", { name: "Cancel" }));
+    const died = container.querySelector(`[data-field="people.${first}.died.place"] .zr-ff-value`) as HTMLElement;
+    fireEvent.click(died);
+    fireEvent.change(await findByRole("textbox", { name: "where" }), { target: { value: "Saltmere" } });
+    fireEvent.keyDown(await findByRole("textbox", { name: "where" }), { key: "Enter" });
+    await waitFor(() => expect(core.forms[F].people[first].died.place).toBe("Saltmere"), { timeout: 3000 });
+  });
+
+  it("adds a child, goes to it, and takes it back", async () => {
+    const { core, seen, findByRole } = pane(head);
+    fireEvent.click(await findByRole("button", { name: "Add a child" }));
+    fireEvent.change(await findByRole("textbox", { name: "Name" }), { target: { value: "Orla" } });
+    await act(async () => fireEvent.click(await findByRole("button", { name: "Add" })));
+    const names = () => Object.values(core.forms[F].people as Record<string, { name?: string }>).map((p) => p.name);
+    await waitFor(() => expect(names()).toContain("Orla"), { timeout: 3000 });
+    await waitFor(() => expect(seen).toHaveLength(1));
+    fireEvent.click(await findByRole("button", { name: "Take it back" }));
+    await waitFor(() => expect(names()).not.toContain("Orla"), { timeout: 3000 });
+    expect(core.forms[F]).toEqual(root);
+  });
+});
+
+it("a copy is only read: its people have no fields to edit", () => {
+  const form = "@7e1a0000000000000000000000000008";
+  const copy = familyTree(form, { ...structuredClone(root), copied: { at: "2026-12-29T12:00:00Z", commit: "sample" } });
+  expect(copy.spots?.size).toBe(0);
+  expect(copy.details.get(kinId(form, head))!(0).facts.at(-1)?.name).toBe("copied");
+});

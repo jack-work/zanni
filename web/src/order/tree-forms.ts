@@ -122,8 +122,6 @@ export class FormsSource implements TreeSource {
 
   work = (id: string): Work | undefined => this.tree?.works?.get(id);
 
-  plan = () => this.tree?.plan;
-
   place = (id: string): Place | undefined => this.tree?.spots?.get(id);
 
   actions = (id: string): readonly TreeAction[] => {
@@ -203,9 +201,10 @@ export class FormsSource implements TreeSource {
     if (roots && !this.settled) this.patience ??= setTimeout(this.settle, PATIENCE_MS);
     this.read = { of: asked.size, done };
     this.stood = this.settled;
-    const { left } = this.tree;
+    const { left, plan } = this.tree;
     const nodes = sameNodes(this.shot.nodes, this.tree.nodes) ? this.shot.nodes : this.tree.nodes;
-    this.shot = { nodes, standing: this.standing(roots ?? [], asked), left };
+    const standing = this.standing(roots ?? [], asked);
+    this.shot = { nodes, ...(plan && { plan }), standing, left };
     clearTimeout(this.clock);
     const wait = this.tree.nextAt - now;
     if (Number.isFinite(wait)) this.clock = setTimeout(this.soon, Math.min(wait, TIMER_MAX_MS));

@@ -2,7 +2,7 @@ import type { JsonObject } from "figaro-forms";
 import type { Knot, PicturePlan, TreeDetail, TreeFact, TreeItem } from "zanni-react";
 import stratiRaw from "../../../assets/strati/strati.js";
 import { renderSite } from "../../../bin/tree-site.mjs";
-import type { Drawn } from "../order/drawn";
+import type { Drawn, Place } from "../order/drawn";
 import { layoutInput } from "../tree/families";
 import { treeFromForm } from "../tree/form";
 
@@ -28,9 +28,14 @@ const LOOK = { card: { width: 196, height: 70 }, gap: 24, branchGap: 60, spouse:
 
 const isObj = (v: unknown): v is Root => typeof v === "object" && v !== null && !Array.isArray(v);
 
+function copiedAt(root: Root): string {
+  const at = isObj(root.copied) ? root.copied.at : undefined;
+  return typeof at === "string" ? at.slice(0, 10) : "";
+}
+
 export const isFamily = (root: Root): boolean => isObj(root.people) && isObj(root.unions);
 
-function kinId(form: string, person: string): string {
+export function kinId(form: string, person: string): string {
   let a = 0xcbf29ce484222325n;
   for (const c of form + "/" + person) {
     a = BigInt.asUintN(64, (a ^ BigInt(c.codePointAt(0) as number)) * 0x100000001b3n);
@@ -145,6 +150,8 @@ function draw(form: string, root: Root): Drawn {
     };
   });
   const details = new Map<string, () => TreeDetail>();
+  const spots = new Map<string, Place>();
+  const copy = copiedAt(root);
   const kin = (name: string, ids: Iterable<string>): TreeFact[] =>
     [...new Set(ids)].map((id) => ({ name, node: idOf(id) }));
   for (const { id } of site.map.nodes) {
@@ -153,19 +160,22 @@ function draw(form: string, root: Root): Drawn {
     const wed = couples.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : []));
     const parents = edges.filter(([, c]) => c === id).map(([a]) => a);
     const aka = Array.isArray(p.aka) ? (p.aka as { name: string; source: string }[]) : [];
-    const facts: TreeFact[] = [
+    const own: TreeFact[] = [
       { name: "born", value: eventIn(p.born) },
       { name: "died", value: eventIn(p.died) },
       ...aka.map((a) => ({ name: "also known as", value: a.name + " (" + a.source + ")" })),
-    ].filter((f) => f.value !== "");
+    ].filter((f) => f.value !== "" && (copy !== "" || f.name === "also known as"));
+    const facts = [...own];
     facts.push(
       ...kin("married to", wed),
       ...kin("child of", parents),
       ...kin("parent of", edges.filter(([a]) => a === id).map(([, c]) => c)),
     );
+    if (copy) facts.push({ name: "copied", value: copy + "; it is changed where it came from" });
+    else spots.set(idOf(id), { form, path: ["people", p.id as string] });
     details.set(idOf(id), () => ({ facts, sections: [] }));
   }
-  return { nodes, details, plan: planOf(site, idOf), left: 0, nextAt: Infinity };
+  return { nodes, details, spots, plan: planOf(site, idOf), left: 0, nextAt: Infinity };
 }
 
 function unreadable(form: string): Drawn {
@@ -178,18 +188,18 @@ function unreadable(form: string): Drawn {
   };
 }
 
-const kept = new WeakMap<Root, Drawn>();
+const kept = new WeakMap<Root, { readonly unions: unknown; readonly drawn: Drawn }>();
 
 export function familyTree(form: string, root: Root): Drawn {
   const people = root.people as Root;
   const was = kept.get(people);
-  if (was) return was;
+  if (was && was.unions === root.unions) return was.drawn;
   let drawn: Drawn;
   try {
     drawn = draw(form, root);
   } catch {
     drawn = unreadable(form);
   }
-  kept.set(people, drawn);
+  kept.set(people, { unions: root.unions, drawn });
   return drawn;
 }

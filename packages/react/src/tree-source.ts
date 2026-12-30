@@ -1,3 +1,4 @@
+import type { PicturePlan } from "./tree-picture-layout";
 import type { TreeNodeData } from "./tree-rows";
 
 export type TreeTone = "idle" | "active" | "waiting" | "blocked" | "good" | "bad" | "off";
@@ -41,6 +42,7 @@ export type TreeStanding = "loading" | "live" | "stale" | "refused" | "gone";
 
 export interface TreeSnapshot {
   readonly nodes: readonly TreeItem[];
+  readonly plan?: PicturePlan;
   readonly standing: TreeStanding;
   readonly left: number;
 }

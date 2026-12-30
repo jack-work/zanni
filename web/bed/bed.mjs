@@ -2,9 +2,10 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, normalize, extname } from "node:path";
 import { acceptSocket } from "./socket.mjs";
+import { applyRoot } from "figaro-forms";
 import { makeWorld } from "./world.mjs";
 const TYPE = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-export async function startBed({ dir, port = 5392, mute = true, rtt = 150, work = 1 }) {
+export async function startBed({ dir, port = 5392, mute = true, rtt = 150, work = 1, writable = () => false }) {
   const world = makeWorld(), version = new Map(), seen = { calls: 0, asked: new Set(), read: new Set(), refused: new Set(), muted: world.mute, last: 0 };
   const server = http.createServer(async (q, r) => {
     const path = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/^(\.\.\/)+/, "");
@@ -27,6 +28,13 @@ export async function startBed({ dir, port = 5392, mute = true, rtt = 150, work 
       else if (f.method === "figaro.follow") out = root ? { result: { ok: true, figaro_id: id } } : lost;
       else if (f.method === "figaro.unfollow") out = { result: { ok: true } };
       else if (f.method === "figaro.form") out = root ? { result: { snapshot: root, version: version.get(id) ?? 1, incarnation: 1, origin: p.client ?? "" } } : lost;
+      else if (f.method === "figaro.set" && root && writable(id)) {
+        world.forms.set(id, applyRoot(p.patch, root));
+        version.set(id, (version.get(id) ?? 1) + 1);
+        out = { result: { ok: true, outcome: "applied", version: version.get(id) } };
+        const text = JSON.stringify({ jsonrpc: "2.0", method: "form.delta", params: { schema: 2, figaro_id: id, version: version.get(id), incarnation: 1, patch: p.patch, origin: p.client ?? "", seq: p.seq } });
+        setTimeout(() => open.forEach((one) => one.send(text)), rtt);
+      }
       else { seen.refused.add(f.method); out = { error: { code: -32020, message: "gateway: " + f.method + " is not allowed" } }; }
       setTimeout(() => ws.send(JSON.stringify({ jsonrpc: "2.0", id: f.id, ...out })), free + half - Date.now());
     });

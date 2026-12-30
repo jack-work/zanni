@@ -48,6 +48,7 @@ import { ActPanel } from "./act-panel";
 import { Broken } from "./broken";
 import { Fields, issueAt, spotsOf, UnsavedNote } from "./fields";
 import { KIN } from "./family";
+import { KinPanel, type LastKin } from "./kin-panel";
 import { Find, Hits } from "./find";
 import { useHang } from "./hang";
 import { PlaceBook, placesForm } from "./places";
@@ -171,7 +172,9 @@ function LivePane({ source, node, onNode }: PaneProps) {
     const inside = form?.look === "ready" ? issueAt(node)(form.root as JsonObject) : [];
     return inside.length > 0 ? inside : ["august"];
   };
-  const spots = client ? spotsOf(node, formsOf(client, store), work, own) : [];
+  const [last, setLast] = useState<LastKin>();
+  const kin = node.startsWith(KIN);
+  const spots = client && !kin ? spotsOf(node, formsOf(client, store), work, own) : [];
   return (
     <>
       <TreeDetailPane source={source} shot={shot} node={node} onNode={onNode} />
@@ -187,7 +190,19 @@ function LivePane({ source, node, onNode }: PaneProps) {
           openAmong={openAmong}
         />
       )}
-      {client && <Fields key={node} client={client} node={node} spots={spots} />}
+      {client && !kin && <Fields key={node} client={client} node={node} spots={spots} />}
+      {client && kin && place && (
+        <KinPanel
+          key={node}
+          client={client}
+          place={place}
+          node={node}
+          items={shot.nodes}
+          last={last}
+          onLast={setLast}
+          onNode={onNode}
+        />
+      )}
     </>
   );
 }
@@ -339,7 +354,7 @@ function Board({ source, at, foreign, book, forms }: BoardProps) {
   const asks = useMemo(() => nodes.filter((n) => n.state.word.startsWith(ASKS)), [nodes]);
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
 
-  const plan = source.plan();
+  const { plan } = shot;
   const wanted = place?.view ?? keptView();
   const view: View = plan ? "tree" : wanted;
   const named = place?.node && (idIn(items, place.node) ?? place.node);

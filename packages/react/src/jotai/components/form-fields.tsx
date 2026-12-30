@@ -21,9 +21,13 @@ export interface FieldRule {
   readonly parts?: boolean;
   readonly closed?: boolean;
   readonly open?: boolean;
+  readonly name?: string;
+  readonly plain?: boolean;
+  readonly hidden?: boolean;
 }
 
 interface Desk {
+  readonly always: (path: Path) => readonly string[];
   readonly origin: string | undefined;
   readonly form: string;
   readonly unsaved: UnsavedEdits;
@@ -147,15 +151,16 @@ interface EditorProps {
   readonly name: string;
   readonly value: Json | undefined;
   readonly kept: Kept | undefined;
+  readonly plain?: boolean;
   readonly onSave: (value: Json, kept: Draft) => void;
   readonly onRemove: () => void;
   readonly onLeft: (kept: Kept) => void;
   readonly onDone: () => void;
 }
 
-function FieldEditor({ name, value, kept, onSave, onRemove, onLeft, onDone: onEnd }: EditorProps) {
+function FieldEditor({ name, value, kept, plain, onSave, onRemove, onLeft, onDone: onEnd }: EditorProps) {
   const [base, setBase] = useState(kept?.base ? kept.base.value : value);
-  const [kind, setKind] = useState(kept?.kind ?? kindOf(value));
+  const [kind, setKind] = useState<FieldKind>(kept?.kind ?? (plain && value === undefined ? "text" : kindOf(value)));
   const [draft, setDraft] = useState(kept?.draft ?? draftIn(value));
   const [why, setWhy] = useState("");
   const [sure, setSure] = useState(false);
@@ -248,7 +253,7 @@ function FieldEditor({ name, value, kept, onSave, onRemove, onLeft, onDone: onEn
         </div>
       )}
       <div className="zr-ff-foot" id={label}>
-        <KindChoice kind={kind} draft={draft} onKind={turn} />
+        {!plain && <KindChoice kind={kind} draft={draft} onKind={turn} />}
         {!moved && (
           <Button size="compact" variant="accent" onClick={() => save(false)}>
             Save
@@ -338,11 +343,13 @@ function Field({ desk, path, value, onHold }: FieldProps) {
     setGone(undefined);
     void save(gone.value, { kind: kindOf(gone.value), draft: draftIn(gone.value) });
   };
-  if (value === undefined && !needed) return null;
+  const stands = desk.always(path.slice(0, -1)).includes(name);
+  const label = rule?.name ?? name;
+  if (rule?.hidden || (value === undefined && !needed && !stands)) return null;
   if (gone && value === undefined) {
     return (
       <div className="zr-ff-row zr-ff-gone">
-        <span className="zr-ff-name">{name + " is removed."}</span>
+        <span className="zr-ff-name">{label + " is removed."}</span>
         <Button size="compact" onClick={putBack}>
           Put it back
         </Button>
@@ -350,7 +357,7 @@ function Field({ desk, path, value, onHold }: FieldProps) {
     );
   }
 
-  const parts = isObject(value) && path.length < DEEPEST ? value : undefined;
+  const parts = path.length >= DEEPEST ? undefined : isObject(value) ? value : value === undefined && desk.always(path).length > 0 ? {} : undefined;
   const text = draftIn(value);
   return (
     <div ref={own} className="zr-ff-row" data-field={path.join(".")} data-saving={saving > 0 || undefined} data-shut={!!shut || undefined}>
@@ -358,14 +365,14 @@ function Field({ desk, path, value, onHold }: FieldProps) {
         {parts ? (
           <button type="button" className="zr-ff-name" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span className="zr-ff-caret" aria-hidden="true" />
-            {name}
-            <span className="zr-ff-count">{Object.keys(parts).length}</span>
+            {label}
+            {!rule?.plain && <span className="zr-ff-count">{Object.keys(parts).length}</span>}
           </button>
         ) : (
-          <span className="zr-ff-name">{name}</span>
+          <span className="zr-ff-name">{label}</span>
         )}
         {saving > 0 && <span className="zr-ff-saving">saving</span>}
-        {parts && open && !shut && !rule?.parts && !editing && (
+        {parts && open && !shut && !rule?.parts && !rule?.plain && !editing && (
           <button type="button" className="zr-ff-whole" onClick={() => setEditing(true)}>
             {!isSecretKey(name) && holdsSecret(value) ? "as JSON, with its secrets" : "as JSON"}
           </button>
@@ -374,7 +381,7 @@ function Field({ desk, path, value, onHold }: FieldProps) {
       {editing ? (
         <>
           {rule?.note && <p className="zr-ff-note">{rule.note}</p>}
-          <FieldEditor name={name} value={value} kept={kept} onSave={(v, d) => void save(v, d)} onRemove={() => void remove()} onLeft={setKept} onDone={leave} />
+          <FieldEditor name={label} value={value} kept={kept} plain={rule?.plain} onSave={(v, d) => void (rule?.plain && v === "" ? (value === undefined ? leave() : remove()) : save(v, d))} onRemove={() => void remove()} onLeft={setKept} onDone={leave} />
         </>
       ) : (
         !parts &&
@@ -383,13 +390,13 @@ function Field({ desk, path, value, onHold }: FieldProps) {
             type="button"
             className="zr-ff-value"
             data-kind={kindOf(value)}
-            aria-label={(shut ? "" : "Edit ") + name}
+            aria-label={(shut ? "" : "Edit ") + label}
             onClick={() => {
               if (shut) return setAsked(!asked);
               setEditing(true);
             }}
           >
-            {text || <i>{value === "" ? "empty" : isObject(value) ? "{}" : "nothing"}</i>}
+            {text || <i>{value === undefined && stands ? "not known" : value === "" ? "empty" : isObject(value) ? "{}" : "nothing"}</i>}
           </button>
         ) : (
           <button type="button" className="zr-ff-value" onClick={() => setSeen(true)}>
@@ -553,7 +560,8 @@ interface RowsProps {
 function Rows({ desk, path, part }: RowsProps) {
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   const before = useRef<readonly string[]>([]);
-  const names = withHeld(Object.keys(part), held, before.current);
+  const always = desk.always(path);
+  const names = withHeld([...always, ...Object.keys(part).filter((k) => !always.includes(k))], held, before.current);
   for (const name of desk.unsaved.namesIn(desk.form, path)) if (!names.includes(name)) names.push(name);
   useEffect(() => {
     before.current = names;
@@ -588,7 +596,10 @@ export interface FormFieldsProps {
   readonly origin?: string;
   readonly at?: (root: JsonObject) => Path;
   readonly rule?: (path: Path) => FieldRule | undefined;
+  readonly always?: (path: Path) => readonly string[];
 }
+
+const NONE: readonly string[] = [];
 
 async function write(client: AriaClient, form: string, edit: (r: Replica) => Promise<EditResult>): Promise<EditResult> {
   const replica = client.forms.retain(form);
@@ -599,7 +610,7 @@ async function write(client: AriaClient, form: string, edit: (r: Replica) => Pro
   }
 }
 
-export function FormFields({ client, form, title, note, origin, at, rule }: FormFieldsProps) {
+export function FormFields({ client, form, title, note, origin, at, rule, always }: FormFieldsProps) {
   const state = useAtomValue(boundFormAtom(client, form));
   const [open, setOpen] = useState(true);
   const root = state.root;
@@ -612,6 +623,7 @@ export function FormFields({ client, form, title, note, origin, at, rule }: Form
     unsaved,
     keep: (path, edit) => unsaved.keep({ ...edit, form, path, ...(origin !== undefined && { origin }) }),
     rule: (path) => rule?.(path),
+    always: (path) => always?.(path) ?? NONE,
     refusal: (path) => refusalOf(state.access, path),
     set: (path, value) => write(client, form, (r) => r.set(path, value)),
     unset: (path) => write(client, form, (r) => r.unset(path)),
