@@ -452,7 +452,7 @@
           zanni-inline ${./examples/card.src.html} -o built.html
           zanni-check built.html
           diff -u ${./examples/card.html} built.html \
-            || { echo "examples/card.html is stale: re-run make example"; exit 1; }
+            || { echo "examples/card.html is stale: copy the card.html of nix build .#example over it"; exit 1; }
           touch $out
         '';
 

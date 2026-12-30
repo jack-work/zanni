@@ -1501,21 +1501,50 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
 
 .filo-gap { flex: 1 1 auto; }
 
-.filo-volume { display: inline-flex; align-items: center; }
+.filo-volume { position: relative; display: inline-flex; align-items: center; }
 
-.filo-level {
-  width: 0;
-  opacity: 0;
-  margin: 0;
-  accent-color: var(--filo-accent);
-  transition: width 0.15s ease, opacity 0.15s ease;
+.filo-sound-box {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+  border: 1px solid var(--filo-line);
+  background: var(--filo-ground);
+}
+.filo-sound-box[hidden] { display: none; }
+.filo-sound-left { left: auto; right: 0; }
+.filo-volume .filo-icon {
+  width: max(16px, calc(var(--filo-icon) * 0.5));
+  height: max(16px, calc(var(--filo-icon) * 0.5));
 }
 
-.filo-volume:hover .filo-level,
-.filo-volume:focus-within .filo-level { width: 80px; opacity: 1; margin: 0 8px 0 2px; }
-
-@media (hover: none) {
-  .filo-level { display: none; }
+.filo-level {
+  width: 96px;
+  height: var(--filo-hit);
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: linear-gradient(var(--filo-muted), var(--filo-muted)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.filo-level::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--filo-accent);
+}
+.filo-level::-moz-range-thumb {
+  width: 10px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--filo-accent);
 }
 
 .filo-menu,
@@ -1687,7 +1716,8 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
   .filo-video .filo-chrome { padding-top: 24px; }
 }
 
-.filo-video { container: filo / inline-size; }
+.filo-video,
+.filo-audio { container: filo / inline-size; }
 
 .filo-audio {
   display: grid;
@@ -1729,6 +1759,17 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
 @media (hover: none) and (max-width: 480px) {
   .filo-audio { column-gap: 4px; padding-left: 10px; padding-right: 10px; }
   .filo-audio .filo-volume { display: none; }
+  @container filo (max-width: 325px) {
+    .filo-audio .filo-back-big,
+    .filo-audio .filo-fwd-big { display: none; }
+  }
+}
+
+@media (hover: hover), (min-width: 481px) {
+  @container filo (max-width: 359px) {
+    .filo-audio .filo-back-big,
+    .filo-audio .filo-fwd-big { display: none; }
+  }
 }
 
 .filo-audio .filo-sep,
@@ -2243,6 +2284,12 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
     if (p) p.setAttribute('d', ICONS[name]);
   }
 
+  function levelSettable() {
+    var probe = document.createElement('audio');
+    probe.volume = 0.5;
+    return probe.volume === 0.5;
+  }
+
   function clock(t) {
     if (!isFinite(t) || t < 0) return '--:--';
     t = Math.floor(t);
@@ -2537,6 +2584,8 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
       fwd: skipButton('filo-fwd', 1, o.step),
       fwdBig: skipButton('filo-fwd-big', 1, o.big),
       volume: el('div', 'filo-volume'),
+      sound: button('filo-sound', 'Volume', 'vol'),
+      soundBox: el('div', 'filo-sound-box', { role: 'group', 'aria-label': 'Volume', hidden: '' }),
       mute: button('filo-mute', 'Mute', 'vol'),
       level: el('input', 'filo-level',
         { type: 'range', min: '0', max: '1', step: '0.05', 'aria-label': 'Volume' }),
@@ -2575,7 +2624,12 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
     $.head.append($.thumb);
     $.at.append($.ghost, $.flag);
     $.track.append($.rail, $.head, $.at);
-    $.volume.append($.mute, $.level);
+    var levelled = levelSettable();
+    if (levelled) {
+      $.sound.setAttribute('aria-expanded', 'false');
+      $.soundBox.append($.mute, $.level);
+      $.volume.append($.sound, $.soundBox);
+    } else $.volume.append($.mute);
     $.row.append($.play, $.backBig, $.back, $.fwd, $.fwdBig, $.volume, $.elapsed, $.sep, $.total,
       $.remaining, $.now, $.gap, $.more, $.pip, $.full, $.expand, $.close, $.extras);
     $.chrome.append($.track, $.row);
@@ -2861,6 +2915,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
     function paintVolume() {
       var silent = media.muted || media.volume === 0;
       setIcon($.mute, silent ? 'muted' : 'vol');
+      setIcon($.sound, silent ? 'muted' : 'vol');
       $.mute.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
       $.mute.title = silent ? 'Unmute' : 'Mute';
       $.level.value = String(media.muted ? 0 : media.volume);
@@ -3058,7 +3113,8 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
 
     function holding() {
       var focused = tvFocus && $.chrome.contains(document.activeElement);
-      return dragging || pending != null || !$.menu.hidden || !$.help.hidden || focused;
+      return dragging || pending != null || !$.menu.hidden || !$.help.hidden ||
+        !$.soundBox.hidden || focused;
     }
 
     function armHide() {
@@ -3076,6 +3132,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
     function controls(v) {
       var shown = v == null ? !active : !!v;
       closeMenu();
+      sound(false);
       help(false);
       tvFocus = shown;
       box.classList.toggle('filo-tv-focus', shown);
@@ -3198,6 +3255,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
         s.setProperty('display', 'grid');
         if (fullscreenElement() === box) fullscreen(false);
         closeMenu();
+        sound(false);
         help(false);
         docked = true;
         box.classList.add('filo-docked');
@@ -3348,6 +3406,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
       var open = v == null ? $.menu.hidden : !!v;
       if (open) {
         help(false);
+        sound(false);
         menuReturn = box.contains(document.activeElement) ? document.activeElement : null;
         $.menu.hidden = false;
         box.classList.add('filo-menu-open');
@@ -3355,6 +3414,30 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
         wake();
         renderMenu('root');
       } else closeMenu();
+    }
+
+    function sound(v) {
+      var open = v == null ? $.soundBox.hidden : !!v;
+      if (open === !$.soundBox.hidden) return;
+      if (open) {
+        closeMenu();
+        help(false);
+        $.soundBox.hidden = false;
+        placeSound();
+        wake();
+      } else {
+        var hadFocus = $.soundBox.contains(document.activeElement);
+        $.soundBox.hidden = true;
+        if (hadFocus) $.sound.focus({ preventScroll: true });
+        armHide();
+      }
+      $.sound.setAttribute('aria-expanded', String(open));
+    }
+
+    function placeSound() {
+      $.soundBox.classList.remove('filo-sound-left');
+      var spill = $.soundBox.getBoundingClientRect().right > document.documentElement.clientWidth;
+      $.soundBox.classList.toggle('filo-sound-left', spill);
     }
 
     function closeMenu() {
@@ -3394,6 +3477,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
       if (open === !$.help.hidden) return;
       if (open) {
         closeMenu();
+        sound(false);
         renderHelp();
         $.help.hidden = false;
         box.classList.add('filo-help-open');
@@ -3411,6 +3495,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
       if (!$.help.hidden) { help(false); return true; }
       if (menuView && menuView !== 'root') { renderMenu('root'); return true; }
       if (!$.menu.hidden) { closeMenu(); return true; }
+      if (!$.soundBox.hidden) { sound(false); return true; }
       return false;
     }
 
@@ -3419,6 +3504,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
       pending = null;
       endPreview();
       closeMenu();
+      sound(false);
       help(false);
       filoPaused = true;
       media.pause();
@@ -3911,6 +3997,11 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
       var inside = path.indexOf(box) >= 0;
       if (inside) e.filoOwned = true;
       if (typing(path)) return;
+      if (e.key === 'Escape' && !inside && !$.soundBox.hidden) {
+        sound(false);
+        e.preventDefault();
+        return;
+      }
       if (!(o.globalKeys && !docked) && !inside) return;
       if (e.key === 'Escape') {
         if (dismiss()) e.preventDefault();
@@ -4034,6 +4125,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
     on($.fwd, 'click', function () { skip(o.step); });
     on($.bigBack, 'click', function (e) { e.stopPropagation(); skip(-o.step); });
     on($.bigFwd, 'click', function (e) { e.stopPropagation(); skip(o.step); });
+    on($.sound, 'click', function (e) { e.stopPropagation(); sound(); });
     on($.mute, 'click', function () { mute('user'); });
     on($.level, 'input', function () {
       var v = Number($.level.value);
@@ -4090,6 +4182,10 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
         closeMenu();
         swallow = !interactive(e.target);
       }
+      if (!$.soundBox.hidden && !$.volume.contains(e.target)) {
+        sound(false);
+        swallow = !interactive(e.target);
+      }
     });
     on(box, 'pointermove', function (e) {
       if (e.pointerType === 'mouse') wake();
@@ -4123,6 +4219,7 @@ button.parla-bubble:focus-visible { outline: 3px solid var(--z-focus); outline-o
     });
     on(document, 'pointerdown', function (e) {
       if (!$.menu.hidden && !box.contains(e.target)) closeMenu();
+      if (!$.soundBox.hidden && !box.contains(e.target)) sound(false);
     });
     on(document, 'fullscreenchange', function () {
       paintFull();
