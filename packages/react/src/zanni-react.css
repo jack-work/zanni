@@ -148,7 +148,7 @@
   gap: var(--z-space-3, 8px);
   padding: var(--z-space-3, 8px) var(--zr-edge-r, 16px) calc(var(--z-space-4, 12px) + env(safe-area-inset-bottom)) var(--zr-edge-l, 16px);
 }
-.zr-pit-close { align-self: flex-end; min-height: var(--z-control-hit, 36px); padding: 0 var(--z-space-3, 8px); border: 0; color: var(--z-muted); font: 400 1.125rem / 1 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace); letter-spacing: 0.04em; cursor: pointer; }
+.zr-pit-close { align-self: flex-end; min-height: var(--z-control-hit, 36px); padding: 0 var(--z-space-3, 8px); border: 0; background: transparent; color: var(--z-muted); font: 400 1.125rem / 1 var(--zr-mono, "VT323", "Nerd Icons", ui-monospace, monospace); letter-spacing: 0.04em; cursor: pointer; }
 .zr-pit-close:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 .zr-pit-body[data-still] { --zr-pit-body-top: var(--zr-pit-hang); }
 .zr-pit-body[data-still]:not([data-again]) { --zr-pit-body-top: min(var(--zr-pit-hang), var(--zr-vv-h, var(--zr-full, 100dvh)) * 0.55); }
