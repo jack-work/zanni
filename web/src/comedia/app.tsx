@@ -46,6 +46,7 @@ import { FormsSource, formsOf, type Forms } from "../order/tree-forms";
 import { anyRootTree, resolveRoot, slug } from "./any-root";
 import { everythingTree } from "./everything";
 import { ActPanel } from "./act-panel";
+import { Broke, Caught } from "./caught";
 import { Broken } from "./broken";
 import { Fields, issueAt, spotsOf, UnsavedNote } from "./fields";
 import { KIN } from "./family";
@@ -589,6 +590,7 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
       <Status link={link} />
     </div>
   );
+  const fault = source.fault();
   const shown = useRef(false);
   if (shot.standing !== "loading") shown.current = true;
   const drawn = shown.current;
@@ -597,35 +599,40 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
       {lost ? (
         <p className="com-note">Looking for its place.</p>
       ) : roots.length > 0 && drawn ? (
-        <TreePicture
-          key={root + " " + view}
-          ref={picture}
-          label="Everything"
-          places={focus ? drawnAside : own}
-          onPlace={focus ? putAside : book.put}
-          onTidy={focus ? () => setAside(NOT_ASIDE) : () => book.tidy(Object.keys(own))}
-          plan={look ? look.plan : plan}
-          dress={look?.dress}
-          start={hash === back?.hash ? back.stand : undefined}
-          onReturn={focus ? takeBack : book.forget}
-          pending={hang.pending}
-          mayHang={hang.mayHang}
-          onHang={(id, under) => {
-            hang.onHang?.(id, under);
-            setChosen((was) => new Map(was).set(under, true));
-          }}
-          roots={focus ? focus.roots : roots}
-          chosen={node}
-          fresh={seen.current}
-          open={focus ? always : open}
-          onToggle={toggle}
-          onChoose={(id) => go(root, id, view, focused && id === node ? !shows : shows)}
-        />
+        <Caught what="The picture" again={roots}>
+          <TreePicture
+            key={root + " " + view}
+            ref={picture}
+            label="Everything"
+            places={focus ? drawnAside : own}
+            onPlace={focus ? putAside : book.put}
+            onTidy={focus ? () => setAside(NOT_ASIDE) : () => book.tidy(Object.keys(own))}
+            plan={look ? look.plan : plan}
+            dress={look?.dress}
+            start={hash === back?.hash ? back.stand : undefined}
+            onReturn={focus ? takeBack : book.forget}
+            pending={hang.pending}
+            mayHang={hang.mayHang}
+            onHang={(id, under) => {
+              hang.onHang?.(id, under);
+              setChosen((was) => new Map(was).set(under, true));
+            }}
+            roots={focus ? focus.roots : roots}
+            chosen={node}
+            fresh={seen.current}
+            open={focus ? always : open}
+            onToggle={toggle}
+            onChoose={(id) => go(root, id, view, focused && id === node ? !shows : shows)}
+          />
+        </Caught>
       ) : (
-        <p className="com-note">
-          <Reading source={source} />
-        </p>
+        !fault && (
+          <p className="com-note">
+            <Reading source={source} />
+          </p>
+        )
       )}
+      {fault && <Broke what="The newest state" why={fault} />}
       {hang.bar}
       {client && <UnsavedNote client={client} node={item?.id ?? ""} onSee={(id) => go(home, id)} />}
       {trouble && (
@@ -647,13 +654,15 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
           </button>
         ))}
       </p>
-      <LivePane
-        source={source}
-        node={item.id}
-        onNode={(id) => go(root, id)}
-        last={last}
-        onLast={setLast}
-      />
+      <Caught what="These details" again={shot}>
+        <LivePane
+          source={source}
+          node={item.id}
+          onNode={(id) => go(root, id)}
+          last={last}
+          onLast={setLast}
+        />
+      </Caught>
     </>
   );
   return (
@@ -679,5 +688,9 @@ export function Comedia() {
   const link = useAtomValue(linkAtom);
   if (!client) return <p className="com-note">There is no connection to figaro.</p>;
   if (link === "signedout") return <SignedOut client={client} />;
-  return <World client={client} />;
+  return (
+    <Caught what="Order" again={client}>
+      <World client={client} />
+    </Caught>
+  );
 }

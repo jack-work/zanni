@@ -13,6 +13,7 @@ import {
 } from "zanni-react";
 import { away } from "../order/august";
 import { hashAtom } from "../order/state";
+import { Caught } from "../comedia/caught";
 import { Find } from "../comedia/find";
 import { Theme } from "../comedia/theme";
 import "../comedia/comedia.css";
@@ -322,23 +323,25 @@ function Board({ calls, id, at, node, title, refs, madeUp, list, trouble }: Boar
   const canvas = (
     <div className="com-canvas">
       {roots.length > 0 ? (
-        <TreePicture
-          ref={picture}
-          label={title}
-          roots={roots}
-          chosen={item?.id}
-          lately={lately}
-          open={open}
-          listsAtLeft
-          onToggle={toggle}
-          onChoose={choose}
-          places={places}
-          onPlace={(one, x, y) =>
-            setPlaces(({ [one]: _, ...was }) => ({ ...was, [one]: { x, y } }))
-          }
-          onReturn={(one) => setPlaces(({ [one]: _, ...was }) => was)}
-          onTidy={() => setPlaces(NOWHERE)}
-        />
+        <Caught what="The picture" again={roots}>
+          <TreePicture
+            ref={picture}
+            label={title}
+            roots={roots}
+            chosen={item?.id}
+            lately={lately}
+            open={open}
+            listsAtLeft
+            onToggle={toggle}
+            onChoose={choose}
+            places={places}
+            onPlace={(one, x, y) =>
+              setPlaces(({ [one]: _, ...was }) => ({ ...was, [one]: { x, y } }))
+            }
+            onReturn={(one) => setPlaces(({ [one]: _, ...was }) => was)}
+            onTidy={() => setPlaces(NOWHERE)}
+          />
+        </Caught>
       ) : list ? (
         <Repositories list={list} />
       ) : (

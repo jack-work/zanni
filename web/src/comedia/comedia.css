@@ -161,6 +161,21 @@
   opacity: 0.55;
   cursor: default;
 }
+.com-broke {
+  position: relative;
+  max-width: 34rem;
+  margin: 24px;
+  padding: 14px 18px;
+  border: 2px solid var(--z-fail);
+  background: var(--z-ground);
+}
+.com-broke p {
+  margin: 0 0 8px;
+}
+.com-broke .com-broke-why {
+  color: var(--z-fail);
+  overflow-wrap: anywhere;
+}
 .com-unsaved {
   position: absolute;
   z-index: 3;
