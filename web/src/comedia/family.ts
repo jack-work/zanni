@@ -1,115 +1,40 @@
 import type { JsonObject } from "figaro-forms";
-import type { Knot, PicturePlan, TreeDetail, TreeFact, TreeItem } from "zanni-react";
-import stratiRaw from "../../../assets/strati/strati.js";
+import type { TreeDetail, TreeFact, TreeItem } from "zanni-react";
 import { renderSite } from "../../../bin/tree-site.mjs";
 import type { Drawn, Place } from "../order/drawn";
-import { layoutInput } from "../tree/families";
-import { treeFromForm } from "../tree/form";
+import {
+  familyDoc,
+  faultsOf,
+  inCircle,
+  isObj,
+  islandsOf,
+  kinId,
+  linksOf,
+  NAMELESS,
+  type Doc,
+  type Faults,
+  type Root,
+  type Union,
+} from "./family-doc";
+import { farCouples, planOf, type Island, type SiteMap } from "./family-plan";
 
-type Root = Readonly<Record<string, unknown>>;
-type Site = ReturnType<typeof renderSite>;
-
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-interface Routed {
-  readonly nodes: readonly { id: string; x: number; y: number }[];
-  readonly edges: readonly { from: string; to: string; points: readonly Point[] }[];
-  readonly joins?: readonly { from: string; points: readonly Point[] }[];
-  readonly hubs?: readonly { id: string; sources: readonly string[]; targets: readonly string[] }[];
-}
-
-const strati = stratiRaw as { layout(graph: object, options: object): Routed };
-
-export const KIN = "kin:";
-export const NAMELESS = "Name not recorded";
-const LOOK = { card: { width: 196, height: 70 }, gap: 24, branchGap: 60, spouse: 1 };
-
-const isObj = (v: unknown): v is Root => typeof v === "object" && v !== null && !Array.isArray(v);
+export {
+  familyDoc,
+  faultsIn,
+  faultsOf,
+  holesIn,
+  isFamily,
+  islandsOf,
+  KIN,
+  kinId,
+} from "./family-doc";
 
 function copiedAt(root: Root): string {
   const at = isObj(root.copied) ? root.copied.at : undefined;
   return typeof at === "string" ? at.slice(0, 10) : "";
 }
 
-export const isFamily = (root: Root): boolean => isObj(root.people) && isObj(root.unions);
-
-export function kinId(form: string, person: string): string {
-  let a = 0xcbf29ce484222325n;
-  for (const c of form + "/" + person) {
-    a = BigInt.asUintN(64, (a ^ BigInt(c.codePointAt(0) as number)) * 0x100000001b3n);
-  }
-  return KIN + a.toString(16).padStart(16, "0");
-}
-
-interface Doc {
-  readonly people: readonly Record<string, unknown>[];
-  readonly unions: readonly { id: string; partners: string[]; children: string[] }[];
-}
-
-const orderIn = (from: unknown, id: string): number => {
-  const one = isObj(from) ? from[id] : undefined;
-  return isObj(one) && typeof one.order === "number" ? one.order : Infinity;
-};
-
-export function holesIn(root: Root): ReadonlySet<string> {
-  const people = isObj(root.people) ? root.people : {};
-  const unions = isObj(root.unions) ? Object.values(root.unions) : [];
-  const named = unions.flatMap((u) =>
-    (isObj(u) ? [u.partners, u.children] : []).flatMap((side) =>
-      Array.isArray(side) ? side : isObj(side) ? Object.keys(side) : [],
-    ),
-  );
-  return new Set(named.filter((id) => typeof id === "string" && !Object.hasOwn(people, id)));
-}
-
-export function familyDoc(root: Root): Doc {
-  const holes = Object.fromEntries([...holesIn(root)].map((id) => [id, {}]));
-  const people = { ...holes, ...(isObj(root.people) ? root.people : {}) };
-  const doc = treeFromForm({ ...root, people } as JsonObject) as Doc;
-  const inOrder = <T extends { readonly id?: unknown }>(list: readonly T[], from: unknown) => {
-    const keyed = list.map((one) => [orderIn(from, one.id as string), one] as const);
-    return keyed.sort(([a], [b]) => (a === b ? 0 : a - b)).map(([, one]) => one);
-  };
-  return {
-    ...doc,
-    people: inOrder(doc.people, root.people),
-    unions: inOrder(doc.unions, root.unions),
-  };
-}
-
-export function islandsOf({ people, unions }: Doc): readonly (readonly string[])[] {
-  const near = new Map(people.map((p) => [p.id as string, new Set<string>()]));
-  for (const u of unions) {
-    const group = [...u.partners, ...u.children];
-    for (const a of group) for (const b of group) near.get(a)?.add(b);
-  }
-  const seen = new Set<string>();
-  const islands: string[][] = [];
-  for (const id of near.keys()) {
-    if (seen.has(id)) continue;
-    const island = [id];
-    seen.add(id);
-    for (const one of island) {
-      for (const next of near.get(one) ?? []) {
-        if (seen.has(next)) continue;
-        seen.add(next);
-        island.push(next);
-      }
-    }
-    islands.push(island);
-  }
-  return islands.sort((a, b) => b.length - a.length);
-}
-
-interface Island {
-  readonly map: Site["map"];
-  readonly people: ReadonlyMap<string, string>;
-}
-
-function plainMap(ids: readonly string[], doc: Doc): Site["map"] {
+function plainMap(ids: readonly string[], doc: Doc): SiteMap {
   const unions = doc.unions.filter((u) => u.partners.some((p) => ids.includes(p)));
   const named = new Map(doc.people.map((p) => [p.id as string, p]));
   return {
@@ -126,33 +51,113 @@ function plainMap(ids: readonly string[], doc: Doc): Site["map"] {
   };
 }
 
+function soundUnions(doc: Doc, faults: Faults): readonly Union[] {
+  if (faults.twice.size === 0 && faults.circle.size === 0) return doc.unions;
+  const born = new Set<string>();
+  const links: (readonly [string, string])[] = [];
+  return doc.unions.map((u) => {
+    const children = u.children.filter((c) => {
+      if (born.has(c)) return false;
+      const more = u.partners.map((p) => [p, c] as const);
+      if (inCircle([...links, ...more]).size > 0) return false;
+      links.push(...more);
+      born.add(c);
+      return true;
+    });
+    return { ...u, children };
+  });
+}
+
+const ROMAN = [
+  ["X", 10],
+  ["IX", 9],
+  ["V", 5],
+  ["IV", 4],
+  ["I", 1],
+] as const;
+
+function roman(n: number): string {
+  const step = ROMAN.find(([, worth]) => worth <= n);
+  return step ? step[0] + roman(n - step[1]) : "";
+}
+
+function generations(head: string, unions: readonly Union[], far: ReadonlySet<string>) {
+  const gens = new Map<string, number>();
+  const queue: string[] = [];
+  const place = (id: string, gen: number) => {
+    if (gens.has(id)) return;
+    gens.set(id, gen);
+    queue.push(id);
+  };
+  const wed = (over: boolean) => {
+    for (const { partners } of unions) {
+      const known = partners.find((p) => gens.has(p));
+      const next = partners.find((p) => !gens.has(p));
+      if (known === undefined || next === undefined) continue;
+      if (over || !far.has(known + "+" + next)) return () => place(next, gens.get(known) as number);
+    }
+    return undefined;
+  };
+  place(head, 1);
+  for (;;) {
+    for (const id of queue) {
+      const gen = gens.get(id) as number;
+      for (const { partners, children } of unions) {
+        if (partners.includes(id)) children.forEach((c) => place(c, gen + 1));
+        if (children.includes(id)) partners.forEach((p) => place(p, gen - 1));
+      }
+    }
+    queue.length = 0;
+    const next = wed(false) ?? wed(true);
+    if (!next) break;
+    next();
+  }
+  const top = Math.min(...gens.values());
+  return new Map([...gens].map(([id, gen]) => [id, gen - top + 1]));
+}
+
 function islandSite(ids: readonly string[], doc: Doc): Island {
   const own = new Set(ids);
   const part = {
     people: doc.people.filter((p) => own.has(p.id as string)),
-    unions: doc.unions.filter((u) => [...u.partners, ...u.children].some((id) => own.has(id))),
+    unions: doc.unions.filter((u) => u.partners.some((id) => own.has(id))),
   };
+  const far = farCouples(part.unions);
   try {
-    const site = renderSite(part, { asOf: new Date().getFullYear(), livingDetail: true });
-    return { map: site.map, people: new Map([...site.ids].map(([id, short]) => [short, id])) };
+    const { map, ids: shorts } = renderSite(part, {
+      asOf: new Date().getFullYear(),
+      livingDetail: true,
+    });
+    const people = new Map([...shorts].map(([id, short]) => [short, id]));
+    const short = (pair: readonly string[]) => pair.map((id) => shorts.get(id) as string);
+    const told = new Set(map.couples.map(([a, b]) => a + "+" + b));
+    const more = part.unions
+      .flatMap(({ partners: [first = "", ...rest] }) => rest.map((p) => short([first, p])))
+      .filter(([a, b]) => !told.has(a + "+" + b)) as [string, string][];
+    const head = people.get(map.founder) as string;
+    const apart = new Set(far.flatMap(([a, b]) => [a + "+" + b, b + "+" + a]));
+    const gens = generations(head, part.unions, apart);
+    const nodes = map.nodes.map((n) => {
+      const gen = gens.get(people.get(n.id) as string) ?? n.gen;
+      return { ...n, gen, line: n.line.replace(/^Generation .*/, "Generation " + roman(gen)) };
+    });
+    return {
+      map: { ...map, nodes, couples: [...map.couples, ...more] },
+      people,
+      far: far.map(short),
+    };
   } catch {
-    return { map: plainMap(ids, part), people: new Map(ids.map((id) => [id, id])) };
+    return { map: plainMap(ids, part), people: new Map(ids.map((id) => [id, id])), far };
   }
 }
-
-export function faultsIn(root: Root): number {
-  return holesIn(root).size + islandsOf(familyDoc(root)).length;
-}
-
-
 
 const eventIn = (v: unknown): string => {
   const { date, place } = isObj(v) ? v : {};
   return [date, place].filter((x) => typeof x === "string" && x !== "").join(", ");
 };
 
-function hangers(site: Pick<Site, "map">): Map<string, string> {
-  const { nodes, edges, couples, founder } = site.map;
+function hangers(map: SiteMap): Map<string, string> {
+  const { nodes, edges, couples, founder } = map;
   const born = new Set(edges.map(([, child]) => child));
   const partners = new Map<string, string[]>();
   const children = new Map<string, string[]>();
@@ -182,78 +187,53 @@ function hangers(site: Pick<Site, "map">): Map<string, string> {
   return over;
 }
 
-const APART = 72;
-
-function planOf(islands: readonly Island[], idOf: (person: string) => string): PicturePlan {
-  const inputs = islands.map(({ map: { nodes, edges, couples } }) =>
-    layoutInput(nodes, edges, couples, LOOK),
-  );
-  return (sizeOf) => {
-    let aside = 0;
-    const at = new Map<string, Point>();
-    const knots: Knot[] = [];
-    islands.forEach(({ people }, i) => {
-      const input = inputs[i] as (typeof inputs)[number];
-      const kin = (short: string) => idOf(people.get(short) as string);
-      const slide = (points: readonly Point[]) => points.map(({ x, y }) => ({ x: x + aside, y }));
-      const sized = input.graph.nodes.map((n) => ({ ...n, ...sizeOf(kin(n.id)) }));
-      const laid = strati.layout({ ...input.graph, nodes: sized }, input.options);
-      for (const { id, x, y } of laid.nodes) at.set(kin(id), { x: x + aside, y });
-      for (const hub of laid.hubs ?? []) {
-        const legs = laid.edges.filter((e) => e.from === hub.id);
-        knots.push({
-          id: i + ":" + hub.id,
-          ups: hub.sources.map(kin),
-          downs: legs.map((e) => kin(e.to)),
-          joint: slide(laid.joins?.find((j) => j.from === hub.id)?.points ?? []),
-          legs: legs.map((e) => slide(e.points)),
-        });
-      }
-      aside += Math.max(...sized.map((n) => n.width + (at.get(kin(n.id))?.x ?? 0) - aside)) + APART;
-    });
-    return { at, knots };
-  };
+function wrongWith(person: string, faults: Faults): readonly string[] {
+  return [
+    faults.holes.has(person) && "missing",
+    faults.loose.has(person) && !faults.holes.has(person) && "not tied to the tree",
+    faults.twice.has(person) && "child of two families",
+    faults.crowded.has(person) && "more than two parents in one family",
+    faults.circle.has(person) && "their own ancestor",
+  ].filter((said) => said !== false);
 }
-
-const HOLE = "missing";
-const LOOSE = "not tied to the tree";
 
 function draw(form: string, root: Root): Drawn {
   const doc = familyDoc(root);
-  const holes = holesIn(root);
+  const faults = faultsOf(root);
   const record = new Map(doc.people.map((p) => [p.id as string, p]));
-  const islands = islandsOf(doc).map((ids) => islandSite(ids, doc));
+  const sound = { ...doc, unions: soundUnions(doc, faults) };
+  const islands = islandsOf(sound).map((ids) => islandSite(ids, sound));
   if (islands.length === 0) return unreadable(form);
   const idOf = (person: string) => kinId(form, person);
   const nodes: TreeItem[] = [];
   const details = new Map<string, () => TreeDetail>();
   const spots = new Map<string, Place>();
   const copy = copiedAt(root);
-  islands.forEach(({ map, people }, i) => {
-    const over = hangers({ map });
-    const own = (short: string) => people.get(short) as string;
-    const kin = (name: string, ids: Iterable<string>): TreeFact[] =>
-      [...new Set(ids)].map((id) => ({ name, node: idOf(own(id)) }));
+  const kin = (name: string, ids: readonly string[]): TreeFact[] =>
+    [...new Set(ids)].map((id) => ({ name, node: idOf(id) }));
+  for (const { map, people } of islands) {
+    const over = hangers(map);
     for (const n of map.nodes) {
-      const person = own(n.id);
+      const person = people.get(n.id) as string;
       const p = record.get(person) ?? {};
       const up = over.get(n.id);
       const { given, family } = p;
       const aka = Array.isArray(p.aka) ? (p.aka as { name: string; source: string }[]) : [];
       const names = [...aka.map((a) => a.name), given, family];
       const said = names.filter((x): x is string => typeof x === "string" && x !== "");
-      const hole = holes.has(person);
-      const fault = hole ? HOLE : i > 0 ? LOOSE : undefined;
+      const hole = faults.holes.has(person);
+      const wrong = wrongWith(person, faults);
       nodes.push({
         id: idOf(person),
         title: hole ? "Somebody" : n.title,
         state: { word: hole ? "no name" : n.line, tone: n.kind === "spouse" ? "off" : "idle" },
         face: { kind: "person" },
-        ...(fault && { tags: [{ word: fault, tone: "bad" as const }] }),
+        ...(wrong.length > 0 && { tags: wrong.map((word) => ({ word, tone: "bad" as const })) }),
         ...(said.length > 0 && { names: said }),
-        ...(up !== undefined && { parent: idOf(own(up)) }),
+        ...(up !== undefined && { parent: idOf(people.get(up) as string) }),
       });
-      const wed = map.couples.flatMap(([a, b]) => (a === n.id ? [b] : b === n.id ? [a] : []));
+      const wed = doc.unions.filter((u) => u.partners.includes(person));
+      const born = doc.unions.filter((u) => u.children.includes(person));
       const facts: TreeFact[] = copy
         ? [
             { name: "born", value: eventIn(p.born) },
@@ -265,15 +245,15 @@ function draw(form: string, root: Root): Drawn {
           ].filter((f) => f.value !== "")
         : [];
       facts.push(
-        ...kin("married to", wed),
-        ...kin("child of", map.edges.filter(([, c]) => c === n.id).map(([a]) => a)),
-        ...kin("parent of", map.edges.filter(([a]) => a === n.id).map(([, c]) => c)),
+        ...kin("married to", wed.flatMap((u) => u.partners.filter((q) => q !== person))),
+        ...kin("child of", born.flatMap((u) => u.partners)),
+        ...kin("parent of", wed.flatMap((u) => u.children)),
       );
       if (copy) facts.push({ name: "copied", value: copy + "; it is changed where it came from" });
       else spots.set(idOf(person), { form, path: ["people", person] });
       details.set(idOf(person), () => ({ facts, sections: [] }));
     }
-  });
+  }
   return { nodes, details, spots, plan: planOf(islands, idOf), left: 0, nextAt: Infinity };
 }
 

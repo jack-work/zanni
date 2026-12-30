@@ -9,6 +9,7 @@ import type { FieldRule } from "zanni-react/jotai/components/form-fields";
 import type { Place } from "../order/drawn";
 import { useAboveKeyboard } from "./above-keyboard";
 import {
+  birthsOf,
   bornIn,
   kinChange,
   nameIn,
@@ -21,7 +22,7 @@ import {
   type Removed,
   type Union,
 } from "./family-acts";
-import { holesIn, islandsOf, familyDoc, kinId } from "./family";
+import { holesIn, islandsOf, familyDoc, kinId, faultsOf } from "./family-doc";
 import { Fields } from "./fields";
 import { KinBits } from "./kin-bits";
 import { Hits, matching } from "./find";
@@ -60,11 +61,18 @@ const ACTS: Record<KinAct, { readonly button: string; readonly go: string }> = {
   parent: { button: "Add a parent", go: "Add" },
   tie: { button: "Tie to somebody here", go: "Tie" },
   born: { button: "Make a child of somebody here", go: "Tie" },
+  unborn: { button: "Not a child of", go: "Take out" },
   untie: { button: "Untie", go: "Untie" },
   remove: { button: "Remove", go: "Remove" },
   mend: { button: "Write the name again", go: "Save" },
   clear: { button: "Take this place out", go: "Take it out" },
 };
+
+interface Parting {
+  readonly u: Union;
+  readonly from: readonly string[];
+  readonly leaver: string;
+}
 
 export interface LastKin {
   readonly said: string;
@@ -107,6 +115,10 @@ export function KinPanel(props: KinPanelProps) {
   const wed = wedIn(root, person);
   const alone = wed.filter((u) => u.partners.length === 1 && u.children.length > 0);
   const hole = useMemo(() => holesIn(root).has(person), [root, person]);
+  const odd = useMemo(() => {
+    const { twice, circle } = faultsOf(root);
+    return twice.has(person) || (circle.has(person) && birthsOf(root, person).length > 0);
+  }, [root, person]);
   const loose = useMemo(() => islandsOf(familyDoc(root)).length > 1, [root]);
   const partings = useMemo(() => {
     const may = (union: string, leaver: string) =>
@@ -114,8 +126,9 @@ export function KinPanel(props: KinPanelProps) {
     return wedIn(root, person)
       .filter((u) => u.partners.length > 1)
       .flatMap((u) => {
-        const from = u.partners.find((p) => p !== person) as string;
-        const leavers = u.children.length === 0 ? [person] : [from, person];
+        const crowd = u.partners.length > 2;
+        const from = u.partners.filter((p) => p !== person);
+        const leavers = u.children.length === 0 && !crowd ? [person] : [...from, person];
         return leavers.filter((l) => may(u.id, l)).map((leaver) => ({ u, from, leaver }));
       });
   }, [root, person]);
@@ -133,7 +146,9 @@ export function KinPanel(props: KinPanelProps) {
             ? wedIn(root, other).map(
                 (u) => [u.id, "child of " + and(u.partners.map(nameOf))] as const,
               )
-            : [];
+            : act === "unborn"
+              ? birthsOf(root, person).map((u) => [u.id, and(u.partners.map(nameOf))] as const)
+              : [];
   const offered =
     choices.length > 0 && (act === "partner" || act === "tie")
       ? ([...choices, ["", "no parent of them"]] as const)
@@ -142,11 +157,13 @@ export function KinPanel(props: KinPanelProps) {
     family ?? (act === "child" ? wed[0]?.id : choices[0]?.[0]) ?? "";
   const [sure, setSure] = useState(false);
 
-  function parting(one: { u: Union; from: string; leaver: string }): readonly [string, string] {
+  function parting(one: Parting): readonly [string, string] {
     const { u, from, leaver } = one;
-    const said = "from " + nameOf(from);
+    if (from.length > 1) return [u.id + " " + leaver, nameOf(leaver) + " leaves this family"];
+    const [mate = ""] = from;
+    const said = "from " + nameOf(mate);
     const kids = u.children.length > 1 ? "the children stay with " : "the child stays with ";
-    const keeper = leaver === from ? person : from;
+    const keeper = leaver === mate ? person : mate;
     const words = u.children.length > 0 ? said + "; " + kids + nameOf(keeper) : said;
     return [u.id + " " + leaver, words];
   }
@@ -198,13 +215,13 @@ export function KinPanel(props: KinPanelProps) {
     ].find((p) => p !== id);
   const toldOf = (one: Removed): string => {
     if (one.what) return one.what + " of " + one.name;
-    if (one.tie) return one.name + " tied to " + and([...one.parents, ...one.partners].map(whoIs));
-    const kin = [
-      one.parents.length > 0 && "child of " + and(one.parents.map(whoIs)),
-      one.partners.length > 0 && "partner of " + and(one.partners.map(whoIs)),
-    ].filter(Boolean);
-    return [one.name, ...kin].join(", ");
+    const as = (what: string, ids: readonly string[]) =>
+      ids.length > 0 ? [what + " of " + and(ids.map(whoIs))] : [];
+    const near = [...as("child", one.parents), ...as("partner", one.partners)];
+    const kin = near.length > 0 ? near : as("parent", one.children);
+    return one.tie ? one.name + ", no longer " + and(kin) : [one.name, ...kin].join(", ");
   };
+  const [refused, setRefused] = useState<{ readonly id: string; readonly said: string }>();
   const removed = removedIn(root);
   const send = async () => {
     if (!act || busy) return;
@@ -231,6 +248,8 @@ export function KinPanel(props: KinPanelProps) {
           ? "They are not a couple any more."
           : act === "born"
             ? nameOf(person) + " is a child of " + nameOf(other as string) + " now."
+          : act === "unborn"
+            ? nameOf(person) + " is taken out of that family."
           : act === "clear"
             ? "The empty place is out of the tree."
           : act === "remove"
@@ -239,13 +258,19 @@ export function KinPanel(props: KinPanelProps) {
     onLast({ said, back: inverse(made.patch) });
     pick(undefined);
     if (near) onNode(kinId(form, near));
-    else if (act !== "tie" && act !== "untie" && act !== "born") onNode(kinId(form, made.person));
+    else if (made.person !== person && act !== "tie" && act !== "born" && act !== "untie")
+      onNode(kinId(form, made.person));
   };
   const restore = async (one: Removed) => {
     if (busy) return;
+    const refuse = (said: string) => setRefused({ id: one.id, said });
+    setRefused(undefined);
     const made = putBack(root, one.id);
-    if ("why" in made) return setWhy(made.why);
-    if (!(await write(made))) return;
+    if ("why" in made) return refuse(made.why);
+    setBusy(true);
+    const bad = await edit(made.patch);
+    setBusy(false);
+    if (bad) return refuse(bad);
     onLast({ said: toldOf(one) + " is put back.", back: inverse(made.patch) });
     onNode(kinId(form, made.person));
   };
@@ -282,6 +307,7 @@ export function KinPanel(props: KinPanelProps) {
           a !== "clear" &&
           (a !== "parent" || childless) &&
           (a !== "untie" || partings.length > 0) &&
+          (a !== "unborn" || odd) &&
           (a !== "born" || (loose && bornIn(root, person) === undefined)),
       );
   const gone = hole ? removed.find((r) => r.who === person && !r.tie && !r.what) : undefined;
@@ -328,6 +354,11 @@ export function KinPanel(props: KinPanelProps) {
             </button>
           ))}
         </p>
+        {gone && refused?.id === gone.id && (
+          <p className="zr-act-said" role="alert" data-ok="false">
+            {refused.said}
+          </p>
+        )}
         {act && (
           <form
             ref={box}
@@ -347,7 +378,7 @@ export function KinPanel(props: KinPanelProps) {
               <p>{"Takes " + nameOf(person) + " out of the tree. It can be put back later."}</p>
             ) : act === "clear" ? (
               <p>Takes the empty place out of its families. It can be put back later.</p>
-            ) : act === "untie" ? null : other ? (
+            ) : act === "untie" || act === "unborn" ? null : other ? (
               <p>
                 {nameOf(person) + " and " + nameOf(other)}{" "}
                 <button type="button" className="com-btn" onClick={() => pick(act)}>
@@ -438,6 +469,11 @@ export function KinPanel(props: KinPanelProps) {
                 >
                   Put back
                 </button>
+                {refused?.id === one.id && (
+                  <p className="zr-act-said" role="alert" data-ok="false">
+                    {refused.said}
+                  </p>
+                )}
               </li>
             ))}
           </ul>

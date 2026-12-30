@@ -240,6 +240,47 @@ describe("the pane of a person", () => {
   });
 });
 
+describe("what the pane says, it says where he looks", () => {
+  const two = done({ act: "parent", person: head, name: "Una" });
+  const both = done({ act: "parent", person: head, name: "Bran" }, two.root);
+  const less = done({ act: "remove", person: both.person }, both.root).root;
+  const taken = done({ act: "parent", person: head, name: "Cormac" }, less).root;
+
+  it("a refused Put back is told in its own line of the list", async () => {
+    const { findByRole, container } = pane(first, taken);
+    fireEvent.click(await findByRole("button", { name: /^Put back Bran/ }));
+    const said = await findByRole("alert");
+    expect(said.textContent).toMatch(/Somebody else/);
+    expect(said.closest("li")).toBe(container.querySelector(".com-kin-removed li"));
+  });
+
+  it("an empty place taken out is listed with whose parent it was", async () => {
+    const added = done({ act: "child", person: head, name: "Orla", union: couple.id });
+    const theirs = done({ act: "child", person: added.person, name: "Finn" }, added.root).root;
+    const torn = applyRoot(inverse(added.patch), theirs);
+    const clear = done({ act: "clear", person: added.person }, torn).root;
+    const { findByRole } = pane(first, clear);
+    await findByRole("button", { name: /no longer parent of Finn$/ });
+  });
+
+  it("a child with three parents is marked, and one of the three can be untied", async () => {
+    const lone = done({ act: "remove", person: wife }).root;
+    const mine = kinChange(lone, { act: "partner", person: head, name: "Una", union: couple.id }, makeId);
+    const theirs = kinChange(lone, { act: "partner", person: head, name: "Bran", union: couple.id }, makeId);
+    if ("why" in mine || "why" in theirs) throw new Error("refused");
+    const crowd = applyRoot(theirs.patch, applyRoot(mine.patch, lone));
+    const marked = familyTree(F, crowd).nodes.filter((n) => n.tags?.some((t) => /more than two parents/.test(t.word)));
+    expect(marked).toHaveLength(3);
+    const { findByRole } = pane(head, crowd);
+    fireEvent.click(await findByRole("button", { name: "Untie" }));
+    const choices = await findByRole("group", { name: "Which family" });
+    expect(choices.textContent).toMatch(/Una leaves this family.*Bran leaves this family/);
+    const free = done({ act: "untie", person: head, union: couple.id, leaver: mine.person }, crowd).root;
+    expect(faultsIn(free)).toBeLessThan(faultsIn(crowd));
+    expect(faultsIn(done({ act: "remove", person: mine.person }, crowd).root)).toBe(1);
+  });
+});
+
 describe("the pane does not offer what is always refused", () => {
   it("Untie stands only where one of the two still belongs to the tree", async () => {
     const outside = pane(head);

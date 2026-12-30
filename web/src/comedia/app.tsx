@@ -216,6 +216,15 @@ function LiveHead({ source, item }: { source: FormsSource; item: TreeItem }) {
   return <TreeStandingLine item={shot.nodes.find((n) => n.id === item.id) ?? item} />;
 }
 
+function Plain({ items, onPick }: { items: readonly TreeItem[]; onPick: (id: string) => void }) {
+  return (
+    <div className="com-plain">
+      <p>Nothing is lost: everything is in this list.</p>
+      <Hits items={items} onPick={onPick} />
+    </div>
+  );
+}
+
 const VIEWS: readonly (readonly [View, string])[] = [
   ["tree", "Tree"],
   ["focus", "Focus"],
@@ -599,7 +608,11 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
       {lost ? (
         <p className="com-note">Looking for its place.</p>
       ) : roots.length > 0 && drawn ? (
-        <Caught what="The picture" again={roots}>
+        <Caught
+          what="The picture"
+          again={roots}
+          also={<Plain items={nodes} onPick={(id) => go(root, id)} />}
+        >
           <TreePicture
             key={root + " " + view}
             ref={picture}

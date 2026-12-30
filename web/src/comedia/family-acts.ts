@@ -9,16 +9,29 @@ import {
   type JsonObject,
   type Patch,
 } from "figaro-forms";
-import { familyDoc, faultsIn, holesIn, NAMELESS } from "./family";
+import {
+  familyDoc,
+  faultsIn,
+  holesIn,
+  inCircle,
+  linksOf,
+  NAMELESS,
+  type Union,
+} from "./family-doc";
+
+export type { Union } from "./family-doc";
 
 export type KinAct =
-  "partner" | "child" | "parent" | "tie" | "born" | "untie" | "remove" | "mend" | "clear";
-
-export interface Union {
-  readonly id: string;
-  readonly partners: readonly string[];
-  readonly children: readonly string[];
-}
+  | "partner"
+  | "child"
+  | "parent"
+  | "tie"
+  | "born"
+  | "unborn"
+  | "untie"
+  | "remove"
+  | "mend"
+  | "clear";
 
 export interface KinAsk {
   readonly act: KinAct;
@@ -43,17 +56,21 @@ export function unionsIn(root: JsonObject): readonly Union[] {
 export const wedIn = (root: JsonObject, person: string): readonly Union[] =>
   unionsIn(root).filter((u) => u.partners.includes(person));
 
+export const birthsOf = (root: JsonObject, person: string): readonly Union[] =>
+  unionsIn(root).filter((u) => u.children.includes(person));
+
 export const bornIn = (root: JsonObject, person: string): Union | undefined =>
-  unionsIn(root).find((u) => u.children.includes(person));
+  birthsOf(root, person)[0];
+
+const linksIn = (root: JsonObject) => [...linksOf(unionsIn(root))];
 
 function isAbove(root: JsonObject, high: string, low: string): boolean {
-  const seen = new Set([low]);
-  for (const one of seen) for (const p of bornIn(root, one)?.partners ?? []) seen.add(p);
-  return high !== low && seen.has(high);
+  return high !== low && inCircle([...linksIn(root), [low, high]]).has(high);
 }
 
 export const OLDER = "This family is written in an older way and can not be changed.";
-export const UNDRAWN = "The tree could not be drawn with this, so it is not saved.";
+export const UNDRAWN = "This does not fit the tree as it is now, so it is not saved.";
+const CIRCLE = "Then somebody would be their own ancestor.";
 
 const nextOrder = (map: unknown): number =>
   Object.values(obj(map)).reduce<number>((most, v) => {
@@ -104,6 +121,7 @@ export interface Removed {
   readonly name: string;
   readonly parents: readonly string[];
   readonly partners: readonly string[];
+  readonly children: readonly string[];
   readonly tie: boolean;
   readonly what?: string;
 }
@@ -138,6 +156,7 @@ export function removedIn(root: JsonObject): readonly Removed[] {
         name: person ? named(person) : nameIn(root, own),
         parents: families.filter((f) => f.downs.includes(own)).flatMap((f) => f.ups),
         partners: families.filter((f) => f.ups.includes(own)).flatMap((f) => others(f.ups)),
+        children: families.filter((f) => f.ups.includes(own)).flatMap((f) => f.downs),
         tie: person === undefined && unions !== undefined,
         ...(typeof what === "string" && { what }),
       };
@@ -150,17 +169,15 @@ const placesOf = (root: JsonObject, id: string): readonly string[] =>
     .filter((u) => u.partners.includes(id) || u.children.includes(id))
     .map((u) => u.id);
 
-const stays = (map: unknown, but: string): readonly string[] =>
-  Object.keys(obj(map)).filter((id) => id !== but);
-
 function takeOut(
   root: JsonObject,
   who: string,
   touched: readonly string[],
-  whole: boolean,
+  how: "whole" | "partners" | "children" | "both",
   makeId: (letter: "p" | "u") => string,
   at: string,
 ): KinChange {
+  const whole = how === "whole";
   const unions = obj(root.unions);
   const was = Object.fromEntries(touched.map((id) => [id, unions[id] as Json]));
   const older = Object.values(was).some((u) =>
@@ -170,13 +187,19 @@ function takeOut(
   const writes: Write[] = [];
   for (const id of touched) {
     const { partners, children } = obj(unions[id]);
-    const left = stays(partners, who);
-    const kids = stays(children, who);
-    const empty = left.length === 0 || (kids.length === 0 && left.length < 2);
-    if (empty) writes.push([["unions", id], undefined]);
+    const from = (side: "partners" | "children", map: unknown) => {
+      const goes = how === side || whole || how === "both";
+      return { side, goes: goes && Object.hasOwn(obj(map), who), map };
+    };
+    const sides = [from("partners", partners), from("children", children)];
+    const [left = 0, kids = 0] = sides.map(
+      ({ goes, map }) => Object.keys(obj(map)).length - (goes ? 1 : 0),
+    );
+    if (left === 0 || (kids === 0 && left < 2)) writes.push([["unions", id], undefined]);
     else {
-      const side = Object.hasOwn(obj(partners), who) ? "partners" : "children";
-      writes.push([["unions", id, side, who], undefined]);
+      for (const { side, goes } of sides) {
+        if (goes) writes.push([["unions", id, side, who], undefined]);
+      }
     }
   }
   if (whole) writes.push([["people", who], undefined]);
@@ -193,7 +216,9 @@ function takeOut(
   return {
     why: whole
       ? "Others hang on this person, and without them the tree falls apart. Remove those first."
-      : "Then one of the two would stand outside the tree. Remove that person instead.",
+      : how === "children"
+        ? "Then this person would stand outside the tree. Remove them instead."
+        : "Then one of the two would stand outside the tree. Remove that person instead.",
   };
 }
 
@@ -223,6 +248,9 @@ export function putBack(root: JsonObject, entry: string): KinChange {
       if (side === "partners" && Object.keys(now).length > 1) {
         return { why: "Somebody else stands in this place now." };
       }
+      if (side === "children" && bornIn(root, who)) {
+        return { why: "This person is a child of another family now." };
+      }
       const own = obj(side === "partners" ? partners : children)[who];
       writes.push([["unions", id, side, who], own]);
       continue;
@@ -239,8 +267,12 @@ export function putBack(root: JsonObject, entry: string): KinChange {
   }
   writes.push([["removed", entry], undefined]);
   const patch = patchOf(root, writes);
-  if (!patch || tears(patch, root)) {
-    return { why: "The one it hung on is not in the tree any more. Put that person back first." };
+  if (!patch) return { why: UNDRAWN };
+  if (tears(patch, root)) {
+    const kin = Object.values(obj(kept.unions)).flatMap((u) => Object.keys(obj(obj(u).partners)));
+    return kin.every(here)
+      ? { why: "The families were changed since, and this does not fit them any more." }
+      : { why: "The one it hung on is not in the tree any more. Put that person back first." };
   }
   return { patch, person: who };
 }
@@ -255,7 +287,7 @@ export function kinChange(
   const people = obj(root.people);
   const unions = obj(root.unions);
   if (act === "clear") {
-    return takeOut(root, person, placesOf(root, person), false, makeId, at);
+    return takeOut(root, person, placesOf(root, person), "both", makeId, at);
   }
   if (act === "mend") {
     const again = ask.name?.trim().normalize("NFC") ?? "";
@@ -266,12 +298,17 @@ export function kinChange(
   }
   if (!Object.hasOwn(people, person)) return { why: "This person is not in the tree any more." };
   if (act === "remove") {
-    return takeOut(root, person, placesOf(root, person), true, makeId, at);
+    return takeOut(root, person, placesOf(root, person), "whole", makeId, at);
   }
   if (act === "untie") {
     const couple = wedIn(root, person).find((u) => u.id === ask.union && u.partners.length > 1);
     if (!couple) return { why: "Choose from whom first." };
-    return takeOut(root, ask.leaver ?? person, [couple.id], false, makeId, at);
+    return takeOut(root, ask.leaver ?? person, [couple.id], "partners", makeId, at);
+  }
+  if (act === "unborn") {
+    const from = birthsOf(root, person).find((u) => u.id === ask.union);
+    if (!from) return { why: "Choose the family first." };
+    return takeOut(root, person, [from.id], "children", makeId, at);
   }
   const name = ask.name?.trim().normalize("NFC") ?? "";
   const joins = act === "tie" || act === "born";
@@ -290,6 +327,9 @@ export function kinChange(
     if (isAbove(root, person, other) || isAbove(root, other, person)) {
       return { why: "One of them descends from the other." };
     }
+    const over = act === "born" ? (unions[ask.union ?? ""] ?? { partners: { [other]: {} } }) : {};
+    const above = Object.keys(obj(obj(over).partners)).map((p) => [p, person] as const);
+    if (above.length > 0 && inCircle([...linksIn(root), ...above]).size > 0) return { why: CIRCLE };
     const parents = bornIn(root, person)?.partners ?? [];
     if (act === "born" && parents.length > 0) {
       return { why: "The parents are in the tree already." };

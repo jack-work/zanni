@@ -169,6 +169,12 @@
   border: 2px solid var(--z-fail);
   background: var(--z-ground);
 }
+.com-canvas:has(> .com-broke) {
+  overflow: auto;
+}
+.com-plain {
+  margin-top: 16px;
+}
 .com-broke p {
   margin: 0 0 8px;
 }
@@ -364,6 +370,8 @@
   padding: 8px 0;
   border-top: 1px solid var(--z-rule);
 }
+.com-kin-removed li { flex-wrap: wrap; }
+.com-kin-removed li p { flex: 1 0 100%; margin: 0; }
 .com-kin-removed time { font: 400 1.0625rem / 1 var(--ord-mono); color: var(--z-muted); }
 .com-bits { margin: 20px 0 0; }
 .com-bits h3 {

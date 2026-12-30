@@ -123,6 +123,20 @@ describe("the lists of the pane", () => {
     expect(queryByRole("textbox", { name: "Note" })).toBeNull();
   });
 
+  it("Esc does not throw a begun note away without a word", async () => {
+    const { findByRole, queryByRole } = pane();
+    fireEvent.click(await findByRole("button", { name: "Add a note" }));
+    const field = () => queryByRole("textbox", { name: "Note" }) as HTMLTextAreaElement | null;
+    fireEvent.change(field()!, { target: { value: "Half a" } });
+    fireEvent.keyDown(field()!, { key: "Escape" });
+    expect([field()?.value, (await findByRole("alert")).textContent]).toEqual(["Half a", expect.stringMatching(/not saved.*once more/)]);
+    fireEvent.change(field()!, { target: { value: "Half a note" } });
+    fireEvent.keyDown(field()!, { key: "Escape" });
+    expect(field()?.value).toBe("Half a note");
+    fireEvent.keyDown(field()!, { key: "Escape" });
+    expect(field()).toBeNull();
+  });
+
   it("a note changed by another meanwhile is not written over unseen", async () => {
     const { core, findByRole, findByText } = pane();
     fireEvent.click(await findByText("Kept the mill."));

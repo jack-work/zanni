@@ -19,6 +19,7 @@ import {
 import type { LastKin } from "./kin-panel";
 
 const NEW = "new";
+const GOES = "This is not saved. Press Escape once more to throw it away.";
 const NEAR = 4;
 const KINDS = Object.keys(BITS) as BitKind[];
 
@@ -146,7 +147,8 @@ function BitEditor(props: EditorProps) {
         }
         if (e.key !== "Escape") return;
         e.stopPropagation();
-        done();
+        if (same(words, base) || why === GOES) return done();
+        setWhy(GOES);
       }}
     >
       {spec.fields.map((f, i) => (

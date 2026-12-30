@@ -50,6 +50,7 @@ describe("a picture that can not be drawn", () => {
     expect(said.textContent).toContain("broken on purpose");
     expect(document.querySelector(".com-bar .com-find input")).toBeTruthy();
     await waitFor(() => expect(document.querySelector(".zr-stage-pane .zr-td-title")?.textContent).toBe("Mill Lead"));
+    expect([...said.querySelectorAll(".com-plain button")].map((b) => b.textContent)).toContainEqual(expect.stringContaining("Mill Lead"));
     broken.on = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(document.querySelector(".zr-tp-sheet .ordine-viewport")).toBeTruthy());

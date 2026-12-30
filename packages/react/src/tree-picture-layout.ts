@@ -31,6 +31,7 @@ export interface Knot {
   readonly joint: readonly Point[];
   readonly legs: readonly (readonly Point[])[];
   readonly apart?: boolean;
+  readonly far?: boolean;
   readonly caption?: Point & { readonly text: string };
 }
 
@@ -208,7 +209,7 @@ function tied(knot: Knot, tidy: ReadonlyMap<string, Point>, moved: ReadonlyMap<s
   });
   const by = moves[0] ?? { x: 0, y: 0 };
   const along = moves.map((m) => Math.abs(m.x - by.x) < 1 && Math.abs(m.y - by.y) < 1);
-  const still = along.every(Boolean);
+  const still = !knot.far && along.every(Boolean);
   const strays = along.slice(knot.ups.length).map((goes) => !goes);
   const shift = (points: readonly Point[]) => points.map((p) => ({ x: Math.round(p.x + by.x + edge.x), y: Math.round(p.y + by.y + edge.y) }));
   return { ...knot, joint: shift(knot.joint), legs: knot.legs.map(shift), ...(knot.caption && { caption: { ...knot.caption, ...shift([knot.caption])[0] } }), still, strays };
