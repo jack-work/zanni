@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "root": "orrin",
+ "people": [
+  {"id": "orrin", "name": "Orrin Ashgrove", "given": "Orrin", "middle": "Vale", "nickname": "Orrie", "family": "Ashgrove", "sex": "male", "living": false, "born": {"date": "about 1801", "place": "Saltmere"}, "died": {"date": "12 March 1870", "place": null}, "sources": ["s2", "s1"], "cites": {"born.date": ["s2", "s1"], "died": ["s1"]}, "confidence": {"born": "medium"}, "aka": [{"name": "Odhrán", "source": "census"}, {"name": "Orrin the Miller", "source": "letters"}], "notes": [{"text": "Kept the mill.", "cites": ["s1"], "by": "miller", "date": "1 May 2020"}, {"text": "Sold it."}]},
+  {"id": "tamsin", "name": "Tamsin Ashgrove", "given": "Tamsin", "family": "Ashgrove", "maiden": "Wexley", "notes": "One line,\nand another.", "cites": {"maiden": ["s2"]}},
+  {"id": "pell", "name": "Pell Ashgrove", "given": "Pell", "living": true, "born": {"date": "1831"}},
+  {"id": "idony", "name": null, "given": null, "born": {"date": null, "place": null}, "notes": null, "sources": []},
+  {"id": "corwen", "name": "Corwen Ashgrove"}
+ ],
+ "unions": [
+  {"id": "u1", "partners": ["tamsin", "orrin"], "children": ["pell", "idony"], "married": {"date": "1829", "place": "Saltmere"}, "cites": {"married": ["s1"], "children": ["s2"]}, "sources": ["s1"]},
+  {"id": "u2", "partners": ["pell"], "children": ["corwen"]}
+ ],
+ "sources": [
+  {"id": "s1", "kind": "parish book", "ref": "Saltmere 12", "note": "a torn page", "where": "the vestry", "by": "miller", "date": "2020"},
+  {"id": "s2", "kind": "census"}
+ ],
+ "collections": [
+  {"id": "c1", "title": "The house at Saltmere", "kind": "household", "members": ["tamsin", "orrin", "pell"], "note": "in 1841", "cites": {"members": ["s2"]}},
+  {"id": "c2", "title": "The line of Pell", "kind": "branch", "root": "pell"},
+  {"id": "c3", "title": "Went away", "kind": "set", "members": ["corwen"]}
+ ]
+}
