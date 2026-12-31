@@ -9,6 +9,7 @@ import re
 import ssl
 import struct
 import time
+import zlib
 from urllib.parse import urlsplit
 
 from websockets.exceptions import InvalidStatus
@@ -31,7 +32,10 @@ def ask(method, url, headers=None, body=None, timeout=30):
     c.set_tunnel(at.hostname, 443)
     if isinstance(body, (dict, list)):
         body, headers = json.dumps(body).encode(), {"Content-Type": "application/json", **(headers or {})}
-    c.request(method, at.path + ("?" + at.query if at.query else ""), body, {"Accept": "*/*", **(headers or {})})
+    try:
+        c.request(method, at.path + ("?" + at.query if at.query else ""), body, {"Accept": "*/*", **(headers or {})})
+    except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
+        pass
     r = c.getresponse()
     got = r.read()
     c.close()
@@ -69,13 +73,36 @@ class Socket:
     def until(self, wanted, timeout=20):
         end = time.time() + timeout
         while True:
-            frame = json.loads(self.ws.recv(timeout=max(0.01, end - time.time())))
+            frame = self.ws.recv(timeout=max(0.01, end - time.time()))
+            frame = {"sound": len(frame)} if isinstance(frame, bytes) else json.loads(frame)
             self.heard.append(frame)
             if wanted(frame):
                 return frame
 
     def close(self):
         self.ws.close()
+
+
+def picture(w=640, h=480):
+    line = b"".join(bytes((x * 255 // w, 90, 160)) for x in range(w))
+    chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    rows = b"".join(b"\0" + line for _ in range(h))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+def paper(words):
+    says = f"BT /F1 18 Tf 72 720 Td ({words}) Tj ET".encode()
+    parts = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>", b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+             b"<</Length %d>>stream\n%s\nendstream" % (len(says), says), b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+    out, at = b"%PDF-1.4\n", []
+    for n, part in enumerate(parts, 1):
+        at.append(len(out))
+        out += b"%d 0 obj%s endobj\n" % (n, part)
+    table = b"".join(b"%010d 00000 n \n" % a for a in at)
+    return out + b"xref\n0 6\n0000000000 65535 f \n" + table + b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % len(out)
+
+
+FILES = {"@png": picture(), "@pdf": paper("The bridge is closed on Monday"), "@text": b"only words", "@webm": b"\x1a\x45\xdf\xa3 a stand-in for a recording", "@nothing": b"", "@big": b"x" * (11 << 20)}
 
 
 def fits(want, got):
@@ -88,9 +115,15 @@ def fits(want, got):
     return want == got
 
 
+def reach(path, got):
+    for step in path.split("."):
+        got = got[int(step)] if isinstance(got, list) else got[step]
+    return got
+
+
 def fill(value, names):
     if isinstance(value, dict):
-        return {k: fill(v, names) for k, v in value.items()}
+        return {fill(k, names): fill(v, names) for k, v in value.items()}
     if isinstance(value, list):
         return [fill(v, names) for v in value]
     if not isinstance(value, str):

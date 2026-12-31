@@ -1,15 +1,133 @@
-{
-  "table": [
-    {"what": "the page", "ask": ["GET", "/chat/"], "headers": {"Accept": "text/html"}, "answers": {"owner": {"status": 200, "body": "~<div id=\"app\"[^>]*data-store=\"{store}\""}, "out": {"status": 302, "headers": {"location": "~^{login}/"}}, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 200}},
-    {"what": "the talk with figaro", "socket": "/chat/rpc", "answers": {"owner": 101, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403}}
-  ],
-  "talk": [
-    {"what": "hello names the owner", "call": "angelus.hello", "with": {"version": 2}, "answer": {"result": {"principal": "~admin"}}},
-    {"what": "create makes a figaro", "call": "figaro.create", "with": {"outfits": ["default"]}, "answer": {"result": {"figaro_id": "~^[0-9a-f]{32}$"}}, "keep": {"aria": "result.figaro_id"}},
-    {"what": "follow is taken", "call": "figaro.follow", "with": {"figaro_id": "{aria}"}, "answer": {"result": {}}},
-    {"what": "a message is taken", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "say word-api-one"}, "answer": {"result": {}}},
-    {"what": "its answer is pushed to who follows", "hear": {"method": "figaro.aria", "params": "~of fake-1 to|word-api-one"}},
-    {"what": "read has the message and its answer", "call": "figaro.read", "with": {"figaro_id": "{aria}", "limit": 20}, "within": 15, "answer": {"result": "~say word-api-one.*The answer of fake-1 to word-api-one"}},
-    {"what": "the list has it", "call": "figaro.list", "with": {}, "answer": {"result": "~{aria}"}}
-  ]
-}
+[
+  {"what": "the page", "ask": ["GET", "/chat/"], "headers": {"Accept": "text/html"}, "keep": {"script": "~src=\"\\.?/?(assets/[^\"]+[.]js)\""}, "answers": {
+    "owner": {"status": 200, "body": "~<div id=\"app\"[^>]*data-store=\"{store}\"", "headers": {"content-security-policy": "~default-src 'none'"}},
+    "out": {"status": 302, "headers": {"location": "~^{login}/"}}, "out, forged": 302, "out, bearer": 401, "stranger": 404, "stranger, forged": 404, "guest": 200}},
+  {"what": "the bare name", "ask": ["GET", "/"], "headers": {"Accept": "text/html"}, "answers": {"owner": {"status": 302, "headers": {"location": "/chat/"}}, "out": 302, "stranger": 404}},
+  {"what": "the page's script", "ask": ["GET", "/chat/{script}"], "answers": {"owner": {"status": 200, "headers": {"cache-control": "~immutable"}}, "out": 302, "out, forged": 302, "stranger": 404}},
+  {"what": "the worker that rings", "ask": ["GET", "/chat/notify-worker.js"], "answers": {"owner": {"status": 200, "headers": {"content-type": "~javascript"}}, "out": 302, "stranger": 404}},
+  {"what": "a path nobody has", "ask": ["GET", "/chat/nowhere"], "answers": {"owner": 404, "out": 302, "stranger": 404}},
+
+  {"what": "the talk with figaro", "socket": "/chat/rpc", "answers": {"owner": 101, "out": 302, "out, forged": 302, "out, bearer": 401, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403, "out, foreign": 403}},
+  {"what": "hello names the owner", "call": "angelus.hello", "with": {"version": 2}, "answer": {"result": {"principal": "~admin"}}},
+  {"what": "the outfits are named", "call": "angelus.outfits", "with": {}, "answer": {"result": "~second"}},
+  {"what": "create makes a figaro", "call": "figaro.create", "with": {"outfits": ["default"]}, "answer": {"result": {"figaro_id": "~^[0-9a-f]{32}$"}}, "keep": {"aria": "result.figaro_id"}},
+  {"what": "follow is taken", "call": "figaro.follow", "with": {"figaro_id": "{aria}"}, "answer": {"result": {}}},
+  {"what": "a message is taken", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "say word-api-one"}, "answer": {"result": {"ok": true}}},
+  {"what": "its answer is pushed to who follows", "hear": {"method": "figaro.aria", "params": "~of fake-1 to|word-api-one"}},
+  {"what": "read has the message and its answer", "call": "figaro.read", "with": {"figaro_id": "{aria}", "limit": 20}, "within": 15, "answer": {"result": "~say word-api-one.*The answer of fake-1 to word-api-one"}},
+  {"what": "the list has it", "call": "figaro.list", "with": {}, "answer": {"result": "~{aria}"}},
+  {"what": "a search finds it", "call": "figaro.list", "with": {"query": "word-api-one"}, "answer": {"result": {"figaros": [{"id": "{aria}"}]}}},
+  {"what": "a search for nothing finds nothing", "call": "figaro.list", "with": {"query": "nowhere-at-all"}, "answer": {"result": {"figaros": "~^\\[\\]$|^null$"}}},
+  {"what": "the form is read", "call": "figaro.form", "with": {"figaro_id": "{aria}"}, "answer": {"result": {"snapshot": {"system": {"model": "fake-1"}}}}},
+  {"what": "a key is set", "call": "figaro.set", "with": {"figaro_id": "{aria}", "patch": {"object": {"Set": {"note": "kept"}}}}, "answer": {"result": {}}},
+  {"what": "the key is kept", "call": "figaro.form", "with": {"figaro_id": "{aria}"}, "answer": {"result": {"snapshot": {"note": "kept"}}}},
+  {"what": "a model is picked", "call": "figaro.models.pick", "with": {"figaro_id": "{aria}", "provider": "work", "model": "fake-2"}, "answer": {"result": {}}},
+  {"what": "a message to the picked model", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "say word-api-two"}, "answer": {"result": {"ok": true}}},
+  {"what": "the picked model answers", "call": "figaro.read", "with": {"figaro_id": "{aria}", "limit": 5, "backward": true}, "within": 15, "answer": {"result": "~The answer of fake-2 to word-api-two"}},
+  {"what": "fork makes another", "call": "figaro.fork", "with": {"figaro_id": "{aria}"}, "answer": {"result": "~[0-9a-f]{32}"}},
+  {"what": "a long answer is begun", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "say slowly-20 word-api-three"}, "answer": {"result": {"ok": true}}},
+  {"what": "a message waits behind it", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "say word-api-four"}, "answer": {"result": {"ok": true}}},
+  {"what": "the queue has it", "call": "figaro.queued", "with": {"figaro_id": "{aria}"}, "within": 5, "answer": {"result": {"prompts": [{"text": "say word-api-four", "state": "queued"}]}}, "keep": {"epoch": "result.epoch", "waits": "result.prompts.0.id"}},
+  {"what": "a queued message is changed", "call": "figaro.queue.update", "with": {"figaro_id": "{aria}", "epoch": "{epoch}", "id": "{waits}", "text": "say word-api-five"}, "answer": {"result": {"result": {"outcome": "updated"}}}},
+  {"what": "a queued message is dropped", "call": "figaro.queue.delete", "with": {"figaro_id": "{aria}", "epoch": "{epoch}", "ids": ["{waits}"]}, "answer": {"result": {"results": [{"outcome": "deleted"}]}}},
+  {"what": "the long answer is stopped", "call": "figaro.interrupt", "with": {"figaro_id": "{aria}"}, "answer": {"result": {}}},
+  {"what": "unfollow is taken", "call": "figaro.unfollow", "with": {"figaro_id": "{aria}"}, "answer": {"result": {}}},
+
+  {"what": "refused: to end a figaro", "call": "figaro.kill", "with": {"figaro_id": "{aria}"}, "answer": {"error": {"message": "~^gateway: figaro.kill is not allowed"}}},
+  {"what": "refused: to make a form", "call": "figaro.form.create", "with": {}, "answer": {"error": {"message": "~^gateway: .*not allowed"}}},
+  {"what": "refused: the bare entries", "call": "figaro.ir", "with": {"figaro_id": "{aria}"}, "answer": {"error": {"message": "~^gateway: .*not allowed"}}},
+  {"what": "refused: a method that is none", "call": "nobody.knows", "with": {}, "answer": {"error": {"message": "~^gateway: .*not allowed"}}},
+  {"what": "refused: a message with a form patch", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "x", "form": {}}, "answer": {"error": {"message": "~may not carry form"}}},
+  {"what": "refused: a message that says it is hands-free", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "x", "hands_free": true}, "answer": {"error": {"message": "~may not carry hands_free"}}},
+  {"what": "refused: a fork with a seat", "call": "figaro.fork", "with": {"figaro_id": "{aria}", "seat": "x"}, "answer": {"error": {"message": "~may not carry seat"}}},
+  {"what": "refused: a new figaro in a folder", "call": "figaro.create", "with": {"cwd": "/"}, "answer": {"error": {"message": "~may not carry cwd"}}},
+  {"what": "refused: params without names", "call": "figaro.read", "with": ["{aria}"], "answer": {"error": {"message": "~object of named fields"}}},
+  {"what": "refused: a picture nobody attached", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "x", "attachments": ["0123"]}, "answer": {"error": {"message": "~^gateway: "}}},
+  {"what": "refused: a clip that is none", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "x", "dictation": "x y"}, "answer": {"error": {"message": "~^gateway: dictation"}}},
+  {"what": "refused: a figaro that is none", "call": "figaro.read", "with": {"figaro_id": "00000000000000000000000000000000"}, "answer": {"error": {}}},
+
+  {"what": "a picture is attached", "ask": ["POST", "/chat/attach"], "headers": {"X-Attach-Name": "bridge.png", "Content-Type": "image/png"}, "body": "@png", "keep": {"png": "json.id"}, "answers": {
+    "owner": {"status": 200, "json": {"kind": "image", "name": "bridge.png", "images": 1}}, "owner, foreign": 403, "out": 401, "out, forged": 401, "out, foreign": 403, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403}},
+  {"what": "a paper is attached", "ask": ["POST", "/chat/attach"], "headers": {"X-Attach-Name": "bridge.pdf"}, "body": "@pdf", "keep": {"pdf": "json.id"}, "answers": {"owner": {"status": 200, "json": {"kind": "pdf", "pages": 1}}}},
+  {"what": "attached without a name", "ask": ["POST", "/chat/attach"], "body": "@png", "answers": {"owner": 400}},
+  {"what": "attached: neither picture nor paper", "ask": ["POST", "/chat/attach"], "headers": {"X-Attach-Name": "a.txt"}, "body": "@text", "answers": {"owner": 415}},
+  {"what": "attached: nothing", "ask": ["POST", "/chat/attach"], "headers": {"X-Attach-Name": "a.png"}, "body": "@nothing", "answers": {"owner": 400}},
+  {"what": "attached: over ten megabytes", "ask": ["POST", "/chat/attach"], "headers": {"X-Attach-Name": "a.png"}, "body": "@big", "answers": {"owner": {"status": "~^(413|502)$"}}},
+  {"what": "attach is not read", "ask": ["GET", "/chat/attach"], "answers": {"owner": 405, "out": 302, "stranger": 404}},
+  {"what": "a new figaro for pictures", "call": "figaro.create", "with": {"outfits": ["default"]}, "answer": {"result": {}}, "keep": {"album": "result.figaro_id"}},
+  {"what": "a message with a picture and a paper", "call": "figaro.qua", "with": {"figaro_id": "{album}", "text": "look, word-api-six", "attachments": ["{png}", "{pdf}"]}, "answer": {"result": {"ok": true}}},
+  {"what": "the model sees the picture, the chat holds the paper's words", "call": "figaro.read", "with": {"figaro_id": "{album}", "limit": 5, "backward": true}, "within": 15, "answer": {"result": "~The bridge is closed on Monday.*with 1 pictures"}, "keep": {"lt": "result.parts.0.lts.0"}},
+  {"what": "the same picture a second time", "call": "figaro.qua", "with": {"figaro_id": "{album}", "text": "x", "attachments": ["{png}"]}, "answer": {"error": {"message": "~^gateway: "}}},
+  {"what": "the picture of a message", "ask": ["GET", "/chat/picture/{album}/{lt}/0"], "answers": {
+    "owner": {"status": 200, "headers": {"content-type": "image/png", "cache-control": "~immutable", "x-content-type-options": "nosniff"}}, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403}},
+  {"what": "its thumbnail", "ask": ["GET", "/chat/picture/{album}/{lt}/0?size=64"], "answers": {"owner": {"status": 200, "headers": {"content-type": "image/webp"}}, "out": 302, "guest": 403}},
+  {"what": "a picture of a size that is none", "ask": ["GET", "/chat/picture/{album}/{lt}/0?size=9999"], "answers": {"owner": 400}},
+  {"what": "a picture that is none", "ask": ["GET", "/chat/picture/{album}/{lt}/7"], "answers": {"owner": 404}},
+  {"what": "a picture is only read", "ask": ["POST", "/chat/picture/{album}/{lt}/0"], "answers": {"owner": 404, "out": 401}},
+
+  {"what": "a clip is dictated", "ask": ["POST", "/chat/stt?aria={store}/{aria}"], "headers": {"Content-Type": "audio/webm"}, "body": "@webm", "answers": {
+    "owner": {"status": 200, "json": {"text": "Turn left at the bridge.", "duration_ms": 1500}}, "owner, foreign": 403, "out": 401, "out, forged": 401, "stranger": 404, "guest": 403, "guest, forged": 403}},
+  {"what": "a clip of a kind that is not taken", "ask": ["POST", "/chat/stt?aria={store}/{aria}"], "headers": {"Content-Type": "audio/ogg"}, "body": "@webm", "answers": {"owner": 415}},
+  {"what": "a clip that is not what it says", "ask": ["POST", "/chat/stt?aria={store}/{aria}"], "headers": {"Content-Type": "audio/webm"}, "body": "@text", "answers": {"owner": 415}},
+  {"what": "an empty clip", "ask": ["POST", "/chat/stt?aria={store}/{aria}"], "headers": {"Content-Type": "audio/webm"}, "body": "@nothing", "answers": {"owner": 400}},
+  {"what": "a clip for another store", "ask": ["POST", "/chat/stt?aria=elsewhere/{aria}"], "headers": {"Content-Type": "audio/webm"}, "body": "@webm", "answers": {"owner": 400}},
+  {"what": "live dictation", "socket": "/chat/stt/stream?aria={store}/{aria}", "answers": {"owner": 101, "out": 302, "stranger": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403}},
+  {"what": "live dictation: the words come while he speaks, and at the end", "dialog": "/chat/stt/stream?aria={store}/{aria}&lang=en-US&session=fig-rows-api", "steps": [
+    {"hear": {"type": "ready"}}, {"sound": 1000}, {"hear": {"type": "partial", "text": "~^turn left"}}, {"send": {"type": "end"}}, {"hear": {"type": "final", "text": "Turn left at the bridge."}}, {"hear": {"type": "done", "text": "Turn left at the bridge.", "duration_ms": 1000}}],
+    "answer": {"audio_id": "~."}, "keep": {"clip": "audio_id"}},
+  {"what": "the dictated words are sent with their clip", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "Turn left at the bridge.", "dictation": "{clip}"}, "answer": {"result": {"ok": true}}},
+  {"what": "the turn of the dictated words", "call": "figaro.read", "with": {"figaro_id": "{aria}", "limit": 1, "backward": true}, "within": 15, "answer": {"result": {"parts": [{"inquiry": "Turn left at the bridge.", "sealed": true}]}}, "keep": {"turn": "result.parts.0.turn"}},
+  {"what": "his own clip is heard again", "ask": ["GET", "/chat/audio/key/{store}/{aria}:{turn}/in"], "answers": {"owner": {"status": 200, "headers": {"content-type": "~^audio/"}}, "out": 302, "stranger": 404, "guest": 403}},
+  {"what": "his own clip is written down again", "ask": ["POST", "/chat/stt/key/{store}/{aria}:{turn}/in"], "answers": {"owner": {"status": 200, "json": {"text": "Turn left at the bridge."}}, "owner, foreign": 403, "out": 401, "guest": 403}},
+  {"what": "hands-free is off here", "socket": "/chat/stt/handsfree?aria={store}/{aria}", "answers": {"owner": 404, "out": 302, "stranger": 404}},
+
+  {"what": "reading aloud", "socket": "/chat/audio/{store}/{aria}", "answers": {"owner": 101, "out": 302, "out, forged": 302, "stranger": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403}},
+  {"what": "an answer is read aloud while it comes", "dialog": "/chat/audio/{store}/{aria}?session=fig-rows-api", "steps": [
+    {"hear": {"type": "ready"}}, {"call": ["figaro.qua", {"figaro_id": "{aria}", "text": "say word-api-seven"}]}, {"hear": {"type": "audio.start", "format": "pcm", "rate": 24000}}, {"hear": {"type": "audio.chunk"}}, {"hear": {"sound": "~^[1-9]"}}, {"hear": {"type": "audio.end"}}],
+    "answer": {"key": "~^{store}/{aria}:[0-9]+/out$"}, "keep": {"spoken": "key"}},
+  {"what": "what was read is heard again", "ask": ["GET", "/chat/audio/key/{spoken}"], "answers": {
+    "owner": {"status": 200, "headers": {"content-type": "audio/mpeg", "cache-control": "~immutable"}}, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403}},
+  {"what": "a part of it", "ask": ["GET", "/chat/audio/key/{spoken}"], "headers": {"Range": "bytes=0-99"}, "answers": {"owner": {"status": 206, "size": 100}}},
+  {"what": "a sound of another store", "ask": ["GET", "/chat/audio/key/elsewhere/{aria}:1/out"], "answers": {"owner": 404}},
+  {"what": "a sound that is none", "ask": ["GET", "/chat/audio/key/{store}/{aria}:9999/out"], "answers": {"owner": 404}},
+  {"what": "a sound without an address", "ask": ["GET", "/chat/audio/key/x"], "answers": {"owner": 400, "guest": 403}},
+
+  {"what": "the notifications", "ask": ["GET", "/chat/notify/"], "answers": {"owner": {"status": 200, "json": {"kinds": [{"id": "question"}, {"id": "answer"}, {"id": "read"}]}}, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403}},
+  {"what": "a device is added", "ask": ["POST", "/chat/notify/devices"], "body": {"name": "row", "subscription": {"endpoint": "https://fcm.googleapis.com/fcm/send/row", "keys": {"p256dh": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU", "auth": "AAAAAAAAAAAAAAAAAAAAAA"}}}, "keep": {"device": "json.devices.0.id"}, "answers": {
+    "owner": {"status": 200, "json": {"devices": [{"name": "row", "on": true}]}}, "owner, foreign": 403, "out": 401, "out, forged": 401, "stranger": 404, "guest": 403, "guest, forged": 403}},
+  {"what": "a device whose address is no push service", "ask": ["POST", "/chat/notify/devices"], "body": {"name": "row", "subscription": {"endpoint": "https://evil.test/x", "keys": {"p256dh": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU", "auth": "AAAAAAAAAAAAAAAAAAAAAA"}}}, "answers": {"owner": 400}},
+  {"what": "what rings is chosen", "ask": ["POST", "/chat/notify/choices"], "body": {"kinds": {"read": false}}, "answers": {"owner": {"status": 200, "json": {"kinds": [{"id": "read", "on": false}]}}, "owner, foreign": 403, "out": 401, "guest": 403}},
+  {"what": "a device is taken away", "ask": ["DELETE", "/chat/notify/devices/{device}"], "answers": {"guest": 403, "out": 401, "owner, foreign": 403, "owner": {"status": 200, "json": {"devices": "~^(?!.*{device})"}}}},
+
+  {"what": "what the page measures", "ask": ["POST", "/chat/otel/v1/traces"], "body": {"resourceSpans": []}, "answers": {"owner": 200, "out": 401, "out, forged": 401, "stranger": 404}},
+  {"what": "measured, but not read", "ask": ["GET", "/chat/otel/v1/traces"], "answers": {"owner": 405, "out": 302}},
+  {"what": "measured in a kind that is not taken", "ask": ["POST", "/chat/otel/v1/traces"], "headers": {"Content-Type": "text/plain"}, "body": "@text", "answers": {"owner": 415}},
+  {"what": "a measure that is none", "ask": ["POST", "/chat/otel/v1/other"], "body": {}, "answers": {"owner": 404, "out": 401}},
+
+  {"what": "the speech page", "on": "speech", "ask": ["GET", "/"], "headers": {"Accept": "text/html"}, "answers": {"owner": {"status": 200, "body": "~<html"}, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 404}},
+  {"what": "speech: the limits", "on": "speech", "ask": ["GET", "/audio/speech/limits"], "answers": {"owner": {"status": 200, "json": {"tts": {"part_chars": 5000}}}, "out": 302, "out, forged": 302, "stranger": 404, "guest": 404, "guest, forged": 404}},
+  {"what": "speech: the voices", "on": "speech", "ask": ["GET", "/audio/speech/voices"], "answers": {"owner": {"status": 200, "json": {"voices": ["en-US-AvaMultilingualNeural"]}}, "out": 302, "stranger": 404, "guest": 404}},
+  {"what": "speech: a text is spoken", "on": "speech", "socket": "/audio/speech/tts?format=mp3", "answers": {"owner": 101, "out": 401, "stranger": 404, "guest": 404, "guest, forged": 404, "owner, foreign": 403}},
+  {"what": "speech: a text becomes sound", "on": "speech", "dialog": "/audio/speech/tts?format=mp3", "steps": [{"send": {"text": "The bridge is closed on Monday. "}}, {"send": {"end": true}}, {"hear": {"sound": "~^[1-9]"}}, {"hear": {"audio_id": "~."}}], "answer": {}, "keep": {"part": "audio_id"}},
+  {"what": "speech: the sound is fetched", "on": "speech", "ask": ["GET", "/audio/speech/clip/{part}"], "answers": {"owner": {"status": 200, "headers": {"content-type": "audio/mpeg"}}, "out": 302, "stranger": 404, "guest": 404}},
+  {"what": "speech: live words", "on": "speech", "socket": "/stt/speech/stream", "answers": {"owner": 101, "out": 401, "stranger": 404, "guest": 404, "owner, foreign": 403}},
+  {"what": "speech: the words come while he speaks", "on": "speech", "dialog": "/stt/speech/stream?lang=en-US", "steps": [{"hear": {"type": "ready"}}, {"sound": 1000}, {"hear": {"type": "partial"}}, {"send": {"type": "end"}}, {"hear": {"type": "done"}}], "answer": {"text": "Turn left at the bridge."}},
+  {"what": "speech: a recording is written down", "on": "speech", "ask": ["POST", "/stt/speech/file"], "headers": {"Content-Type": "audio/webm"}, "body": "@webm", "answers": {"owner": {"status": 200, "json": {"text": "Turn left at the bridge."}}, "owner, foreign": 403, "out": 303, "stranger": 404, "guest": 404}},
+
+  {"what": "a question answered with a choice that is none", "ask": ["POST", "/chat/answer"], "body": {"issue": "{question}", "title": "Sell the old wheel, api?", "option": "burn"}, "answers": {"owner": 409}},
+  {"what": "a question answered under a title that has changed", "ask": ["POST", "/chat/answer"], "body": {"issue": "{question}", "title": "Sell the mill?", "option": "keep"}, "answers": {"owner": 409}},
+  {"what": "a question is answered", "ask": ["POST", "/chat/answer"], "body": {"issue": "{question}", "title": "Sell the old wheel, api?", "option": "keep", "text": "We may need it."}, "answers": {"out": 401, "out, forged": 401, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403, "owner": {"status": 200, "json": {"said": "~."}}}},
+  {"what": "a question that is answered already", "ask": ["POST", "/chat/answer"], "body": {"issue": "{question}", "title": "Sell the old wheel, api?", "option": "sell"}, "answers": {"owner": {"status": 409, "json": {"said": "~already"}}}},
+  {"what": "the answer stands in August", "call": "figaro.form", "with": {"figaro_id": "{question_form}"}, "answer": {"result": "~We may need it."}},
+  {"what": "an answer is not read", "ask": ["GET", "/chat/answer"], "headers": {"Origin": "{fig}"}, "answers": {"owner": 405, "out": 302, "guest": 403}},
+  {"what": "a card is placed", "ask": ["POST", "/chat/place"], "body": {"places": {"{home_id}": {"x": 120, "y": 40}}}, "answers": {"out": 401, "out, forged": 401, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403, "owner": 200}},
+  {"what": "a card placed out of the world", "ask": ["POST", "/chat/place"], "body": {"places": {"{home_id}": {"x": 1e9, "y": 40}}}, "answers": {"owner": 400}},
+  {"what": "an issue hung under itself", "ask": ["POST", "/chat/move"], "body": {"issue": "{work}", "under": "{work}", "title": "Mend the wheel, api"}, "answers": {"owner": 400}},
+  {"what": "an issue is hung under another", "ask": ["POST", "/chat/move"], "body": {"issue": "{work}", "under": "{home}", "title": "Mend the wheel, api"}, "answers": {"out": 401, "out, forged": 401, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403, "owner": {"status": 200, "json": {"said": "~."}}}},
+  {"what": "and back up, in a circle", "ask": ["POST", "/chat/move"], "body": {"issue": "{home}", "under": "{work}", "title": "The mill, api"}, "answers": {"owner": {"status": 409, "json": {"said": "~circle"}}}},
+
+  {"what": "the order page", "on": "order", "ask": ["GET", "/"], "headers": {"Accept": "text/html"}, "answers": {"owner": {"status": 200, "body": "~data-person=\"gluck\""}, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 404}},
+  {"what": "the order page's talk with figaro", "on": "order", "socket": "/rpc", "answers": {"owner": 101, "out": 302, "stranger": 404, "guest": 404, "guest, forged": 404, "owner, foreign": 403}},
+  {"what": "the order page: a question is answered", "on": "order", "ask": ["POST", "/answer"], "body": {"issue": "{other}", "title": "Paint the old door, api?", "option": "sell"}, "answers": {"out": 401, "stranger": 404, "guest": 404, "guest, forged": 404, "owner, foreign": 403, "owner": 200}},
+  {"what": "the order page: a card is placed", "on": "order", "ask": ["POST", "/place"], "body": {"places": {"{home_id}": {"x": 10, "y": 40}}}, "answers": {"out": 401, "stranger": 404, "guest": 404, "owner, foreign": 403, "owner": 200}}
+]

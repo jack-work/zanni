@@ -184,6 +184,7 @@
         packages.fig-rows = pkgs.runCommand "fig-rows" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
           mkdir -p $out/share $out/bin
           cp -r ${./test/chain} $out/share/chain
+          cp ${./test/handsfree-capture-rig.js} $out/share/handsfree-capture-rig.js
           makeWrapper ${pkgs.python3.withPackages (ps: [ ps.playwright ps.websockets ])}/bin/python3 $out/bin/fig-rows \
             --add-flags $out/share/chain/rows.py \
             --set PYTHONDONTWRITEBYTECODE 1 \
