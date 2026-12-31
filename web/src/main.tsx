@@ -10,8 +10,10 @@ import { LookSays, LookView } from "./look/view";
 import { App } from "./app";
 import { wordsOf } from "./host";
 import { hereAsker, knownHere } from "./notify/here";
+import { addressWithoutTap, heedTaps, takeTap } from "./tap";
 import {
-  ORDER_HASH, TailClient, bootAtom, configureTraces, inOrder, sessionUrl, traceDial,
+  ORDER_HASH, TailClient, bootAtom, clearTheWayAtom, configureTraces, inOrder, linkAtom,
+  sessionUrl, traceDial,
 } from "zanni-react/jotai";
 
 const host = document.getElementById("app");
@@ -19,6 +21,7 @@ if (!host) throw new Error("figaro web needs #app");
 const {
   store, endpoint, otel, environment, notify, order, signOut, ...ways
 } = wordsOf(host);
+takeTap(store);
 if (!order && inOrder(location.hash)) {
   history.replaceState(null, "", location.pathname + location.search);
 }
@@ -42,7 +45,7 @@ jotai.set(bootAtom, {
   landing: window.location.hash === "",
   look: { Says: LookSays, View: LookView },
   ...(signOut && {
-    signOut: signOut + "?rd=" + encodeURIComponent(location.href.split("#")[0]!),
+    signOut: signOut + "?rd=" + encodeURIComponent(addressWithoutTap()),
   }),
   ...(order && {
     order: {
@@ -67,8 +70,15 @@ if (query.has("formula-demo")) {
   void import("./formula-demo").then(({ formulaDemo }) => formulaDemo(host));
 } else if (query.has("speech")) {
   void import("./speech/main").then(({ speechPage }) => speechPage(host, sessionUrl));
-} else createRoot(host).render(
-  <Provider store={jotai}>
-    <App />
-  </Provider>,
-);
+} else {
+  heedTaps(
+    store,
+    () => jotai.get(linkAtom) === "signedout",
+    () => jotai.set(clearTheWayAtom),
+  );
+  createRoot(host).render(
+    <Provider store={jotai}>
+      <App />
+    </Provider>,
+  );
+}

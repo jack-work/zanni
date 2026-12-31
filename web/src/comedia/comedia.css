@@ -94,6 +94,42 @@
   padding: 0;
   list-style: none;
 }
+.com-asked {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.com-asked > * {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+.com-asked h1 {
+  margin-block: 0;
+  padding: 16px 12px 8px;
+  font: 400 1.25rem / 1.2 var(--ord-mono);
+}
+.com-asked button {
+  padding-block: 12px;
+}
+.com-asked button span:first-child {
+  color: var(--accent-ink);
+}
+.com-asked button span[data-tone="waiting"]:last-child {
+  color: var(--z-warn);
+}
+.com-asked-none {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-bottom: 1px solid var(--z-rule);
+}
+.com-to-chat {
+  display: inline-flex;
+  align-items: center;
+  border-color: var(--z-accent);
+  text-decoration: none;
+}
 .com-hits span,
 .com-found p {
   font: 400 1.0625rem / 1.2 var(--ord-mono);
@@ -276,6 +312,9 @@
   padding: 20px;
   font: 400 1.125rem / 1.3 var(--ord-mono);
   color: var(--z-muted);
+}
+.com-note p {
+  margin: 0 0 12px;
 }
 @media (max-width: 760px) {
   .com-hang {

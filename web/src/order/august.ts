@@ -9,7 +9,7 @@ import type {
 } from "zanni-react";
 import { TREE_NODES_MAX } from "zanni-react";
 import type { Question } from "./answer";
-import { FAULT, type Drawn, type ReadForm, type Work } from "./drawn";
+import { FAULT, type Drawn, type ReadForm, type Voice, type Work } from "./drawn";
 
 type Obj = Readonly<Record<string, unknown>>;
 
@@ -41,6 +41,21 @@ export function actorName(v: unknown): string {
   if (person) return person.slice(0, 1).toUpperCase() + person.slice(1);
   const figaro = str(actor.figaro);
   return figaro ? "figaro " + figaro.slice(0, 5) : "";
+}
+
+function voiceOf(v: unknown): Voice {
+  const figaro = str(obj(v).figaro);
+  const role = str(obj(obj(v).role).form);
+  return { name: actorName(v), ...(figaro && { figaro }), ...(role && { role }) };
+}
+
+function voicesOf(issue: Obj): Pick<Work, "asked" | "said"> {
+  const { by } = obj(issue.asked);
+  if (by === undefined) return {};
+  const said = Object.entries(obj(issue.comments)).map(
+    ([id, c]) => [id, voiceOf(obj(c).by)] as const,
+  );
+  return { asked: voiceOf(by), said: new Map(said) };
 }
 
 export function away(ms: number): string {
@@ -192,8 +207,9 @@ function detailOf(p: Placed, now: number, texts: Texts = NO_TEXTS): TreeDetail {
     nodes: list(x.made),
   }));
   if (praxisNotes.length > 0) sections.push({ title: "Broken up", notes: praxisNotes });
-  const comments = Object.values(obj(issue.comments)).map(obj);
-  const said = comments.map((c): TreeNote => ({
+  const comments = Object.entries(obj(issue.comments)).map(([id, c]) => [id, obj(c)] as const);
+  const said = comments.map(([id, c]): TreeNote => ({
+    id,
     head: [actorName(c.by), when(c.at)].filter(Boolean).join(", "),
     text: textOf(c, texts),
   }));
@@ -327,6 +343,7 @@ function drawing(all: ReadonlyMap<string, Placed>, now: number, formOf: (p: Plac
       closed: issue.state === "CLOSED",
       blocks: issue.blocks === true,
       broken: list(issue.broken),
+      ...voicesOf(issue),
     });
   };
   const ask = (id: string, issue: Obj, form: string) => {
@@ -561,4 +578,49 @@ export function queueTree(
     );
   }
   return drawn.done(got.left);
+}
+
+function homeNow(form: string, id: string, read: ReadForm): string {
+  const been = new Set<string>();
+  for (let at = form; !been.has(at); ) {
+    been.add(at);
+    const got = read(at);
+    const pointer = got.look === "ready" ? obj(obj(obj(got.root.august).children)[id]) : {};
+    const next = pointer.item === undefined ? str(pointer.form) : "";
+    if (!FORM_ID.test(next)) return at;
+    at = next;
+  }
+  return form;
+}
+
+export function withStrays(
+  drawn: Drawn,
+  homes: ReadonlyMap<string, string>,
+  read: ReadForm,
+  now: number,
+  opened: ReadonlySet<string>,
+): Drawn {
+  const known = new Set(drawn.nodes.map((n) => n.id));
+  let all = drawn;
+  for (const id of opened) {
+    const home = known.has(id) ? undefined : homes.get(id);
+    const form = home && homeNow(home, id, read);
+    const got = form && read(form);
+    if (!got || got.look !== "ready" || !issueIn(got.root, id)) continue;
+    const own = augustTree(form, read, now, opened);
+    const up = refId(str(obj(got.root.august).parent));
+    const nodes = own.nodes
+      .filter((n) => !known.has(n.id))
+      .map((n) => (n.parent === undefined && known.has(up) ? { ...n, parent: up } : n));
+    for (const n of nodes) known.add(n.id);
+    all = {
+      ...all,
+      nodes: [...all.nodes, ...nodes],
+      details: new Map([...own.details, ...all.details]),
+      questions: new Map([...(own.questions ?? []), ...(all.questions ?? [])]),
+      works: new Map([...(own.works ?? []), ...(all.works ?? [])]),
+      nextAt: Math.min(all.nextAt, own.nextAt),
+    };
+  }
+  return all;
 }

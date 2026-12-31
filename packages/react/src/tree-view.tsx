@@ -74,10 +74,23 @@ export function TreeStandingLine({ item }: { item: TreeItem }) {
   );
 }
 
-function Detail({ item, detail, items, here, onNode, acts }: { item: TreeItem; detail: TreeDetail | undefined; items: Items; here: boolean; onNode: (id: string) => void; acts: ReactNode }) {
+const NOTE_ROOM = 12;
+
+function bringUp(el: HTMLElement | null | undefined): void {
+  let box = el?.parentElement;
+  while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  if (el && box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - NOTE_ROOM;
+}
+
+function Detail({ item, detail, items, here, onNode, acts, note }: { note?: string | undefined; item: TreeItem; detail: TreeDetail | undefined; items: Items; here: boolean; onNode: (id: string) => void; acts: ReactNode }) {
   const trail = trailTo(items, item.id);
+  const article = useRef<HTMLElement>(null);
+  const told = note !== undefined && !!detail?.sections.some((s) => s.notes.some((n) => n.id === note));
+  useEffect(() => {
+    if (told) bringUp(article.current?.querySelector<HTMLElement>(".zr-td-note[data-here]"));
+  }, [told, note]);
   return (
-    <article className="zr-td" data-id={item.id}>
+    <article ref={article} className="zr-td" data-id={item.id}>
       {!here && <p className="zr-td-fault">This is no longer in the tree.</p>}
       {item.fault && <p className="zr-td-fault">{"Not shown in full: " + item.fault + "."}</p>}
       <h2 className="zr-td-title">{item.title}</h2>
@@ -120,7 +133,7 @@ function Detail({ item, detail, items, here, onNode, acts }: { item: TreeItem; d
         <section key={i} className="zr-td-section">
           <h3>{s.title}</h3>
           {s.notes.map((n, j) => (
-            <div key={j} className="zr-td-note">
+            <div key={j} className="zr-td-note" data-here={note !== undefined && n.id === note ? "" : undefined}>
               {n.head && <p className="zr-td-head">{n.head}</p>}
               <p className="zr-td-text">{n.text}</p>
               {n.nodes?.map((id) => <NodeLink key={id} id={id} items={items} onNode={onNode} />)}
@@ -137,9 +150,10 @@ export interface TreeDetailPaneProps {
   shot: TreeSnapshot;
   node: string;
   onNode: (id: string) => void;
+  note?: string | undefined;
 }
 
-export function TreeDetailPane({ source, shot, node, onNode }: TreeDetailPaneProps) {
+export function TreeDetailPane({ source, shot, node, onNode, note }: TreeDetailPaneProps) {
   const items = useMemo(() => new Map(shot.nodes.map((n) => [n.id, n])), [shot.nodes]);
   const kept = useRef<{ item: TreeItem; detail: TreeDetail | undefined } | undefined>(undefined);
   const now = items.get(node);
@@ -147,8 +161,8 @@ export function TreeDetailPane({ source, shot, node, onNode }: TreeDetailPanePro
   useEffect(() => source.open(node), [source, node]);
   const shown = kept.current?.item.id === node ? kept.current : undefined;
   if (!shown) return <p className="zr-tv-note">This is not in the tree.</p>;
-  const acts = source.act && <ActForm key={node} action={now && source.actions?.(node)[0]} act={(action, input) => source.act!(node, action.name, input)} />;
-  return <Detail item={shown.item} detail={shown.detail} items={items} here={now !== undefined} onNode={onNode} acts={acts} />;
+  const acts = source.act && <ActForm key={node} draft={node} action={now && source.actions?.(node)[0]} act={(action, input) => source.act!(node, action.name, input)} />;
+  return <Detail item={shown.item} detail={shown.detail} items={items} here={now !== undefined} onNode={onNode} acts={acts} note={note} />;
 }
 
 export function TreeView({ source, node, onNode, label, topInset = 0, draw }: TreeViewProps) {
@@ -186,7 +200,7 @@ export function TreeView({ source, node, onNode, label, topInset = 0, draw }: Tr
   );
 
   const acts = shown && source.act && (
-    <ActForm key={shown.item.id} action={now && source.actions?.(shown.item.id)[0]} act={(action, input) => source.act!(shown.item.id, action.name, input)} />
+    <ActForm key={shown.item.id} draft={shown.item.id} action={now && source.actions?.(shown.item.id)[0]} act={(action, input) => source.act!(shown.item.id, action.name, input)} />
   );
   const body: ReactNode = shown ? (
     <Detail item={shown.item} detail={shown.detail} items={items} here={now !== undefined} onNode={onNode} acts={acts} />

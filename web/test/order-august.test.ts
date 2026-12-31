@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import world from "./fixtures/august-stored.json";
-import { augustTree, queueTree } from "../src/order/august";
+import { augustTree, queueTree, withStrays } from "../src/order/august";
 import type { FormRead } from "../src/order/drawn";
 
 // fixtures/august-stored.json is august testdata/stored.json of 2026-12-28; every name in it is made up.
@@ -199,5 +199,45 @@ describe("a whole queue as a tree", () => {
     expect(t.details.get("b")!(NOW).facts).toContainEqual({ name: "belongs to", value: "Entry a" });
     const two = draw({ ...forms, [form(2)]: index({ b: ask("b"), c: ask("c", { answerer: "baker" }) }) });
     expect(two.nodes.map((n) => [n.title, n.parent])).toEqual([["Miller", undefined], ["Baker", undefined], ["Entry b", "person:miller"], ["Entry c", "person:baker"]]);
+  });
+});
+
+describe("a record no list holds any more", () => {
+  const [a, b, c] = ["c0de000000a1", "c0de000000b2", "c0de000000c3"] as const;
+  const index = { [form(9)]: { august_index: { issues: { [a]: { form: form(1), title: "Piece a", type: "WORK", state: "NEW" } } } } };
+  const draw = (forms: Forms, id: string, home = form(2)) => {
+    const read = reader({ ...index, ...forms });
+    const opened = new Set([id]);
+    return withStrays(queueTree({ forms: [form(9)], as: "owners" }, read, NOW, opened), new Map([[id, home]]), read, NOW, opened);
+  };
+  const by = { figaro: "f".repeat(32), role: { form: form(7), name: "Mill Lead" } };
+
+  it("is read from its own form, closed too, with who asked and who said what", () => {
+    const old = issue(b, { type: "QUESTION", state: "CLOSED", close: { result: "DONE" }, asked: { by }, comments: { [c]: { by: { person: "miller" }, text: "yes" } } });
+    const t = draw({ [form(2)]: { august: old } }, b);
+    expect(t.nodes.at(-1)).toMatchObject({ id: b, state: { word: "answered" } });
+    expect(t.nodes.at(-1)!.parent).toBeUndefined();
+    expect(t.works!.get(b)).toMatchObject({ closed: true, asked: { name: "Mill Lead", figaro: by.figaro, role: form(7) } });
+    expect(t.works!.get(b)!.said!.get(c)!.name).toBe("Miller");
+    expect(t.details.get(b)!(NOW).sections[0]!.notes[0]).toMatchObject({ id: c, text: "yes" });
+  });
+
+  it("hangs under its parent when that is in the tree", () => {
+    const t = draw({ [form(2)]: { august: issue(b, { parent: form(1) + "#" + a }) } }, b);
+    expect(t.nodes.at(-1)).toMatchObject({ id: b, parent: a });
+  });
+
+  it("follows the signpost it left when it moved to a form of its own", () => {
+    const t = draw({ [form(2)]: { august: issue(c, { children: { [b]: { moved: true, form: form(3) } } }) }, [form(3)]: { august: issue(b) } }, b);
+    expect(t.nodes.map((n) => n.id)).toContain(b);
+    expect(t.nodes.map((n) => n.id)).not.toContain(c);
+  });
+
+  it("adds nothing for a form that is gone, does not hold it, or points in a ring", () => {
+    const none = draw({}, a, form(1)).nodes.length;
+    expect(draw({}, b).nodes).toHaveLength(none);
+    expect(draw({ [form(2)]: { august: issue(c) } }, b).nodes).toHaveLength(none);
+    const ring = { august: issue(c, { children: { [b]: { moved: true, form: form(2) } } }) };
+    expect(draw({ [form(2)]: ring }, b).nodes).toHaveLength(none);
   });
 });

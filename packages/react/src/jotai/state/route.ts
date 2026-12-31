@@ -50,6 +50,20 @@ export const chatHashAtom = atom(
   },
 );
 
+chatHashAtom.onMount = () => {
+  const leave = () => {
+    const hash = window.location.hash;
+    if (!parseRoute(hash)?.aria) return;
+    try {
+      window.sessionStorage.setItem(CHAT_KEY, hash);
+    } catch {
+      return;
+    }
+  };
+  window.addEventListener("pagehide", leave);
+  return () => window.removeEventListener("pagehide", leave);
+};
+
 export const routeAtom = atom<Route | null>((get) => {
   const hash = get(hashAtom);
   return parseRoute(inOrder(hash) ? (get(chatBase) ?? "") : hash);

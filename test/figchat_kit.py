@@ -220,12 +220,14 @@ def quantile(xs, q):
 
 
 class Endpoint:
-    def __init__(self, bundle, step, fixture=None, orders=None, preload=None, store=None, **bench):
+    def __init__(self, bundle, step, fixture=None, orders=None, preload=None, store=None, work=None, **bench):
         env = dict(os.environ)
         if store:
             env["FIGCHAT_STORE"] = store
         if fixture:
             env["FIGCHAT_FIXTURE"] = fixture
+        if work:
+            env["FIGCHAT_WORK"] = work
         if orders:
             env["FIGCHAT_ORDERS"] = orders
         flags = [x for k, v in bench.items() for x in ("--" + k, str(v))]
@@ -334,10 +336,11 @@ def read_aloud(pg, turn):
     b.click()
 
 
+"""fw.chat is not counted: a second load within a row finds the chat the first one was in."""
 LEAK_PROBE = """
 (() => {
   const count = (f) => { try { return f(); } catch (e) { return -1; } };
-  window.__leakAtStart = { local: count(() => localStorage.length), session: count(() => sessionStorage.length), cookie: count(() => document.cookie) };
+  window.__leakAtStart = { local: count(() => localStorage.length), session: count(() => Object.keys(sessionStorage).filter((k) => k !== 'fw.chat').length), cookie: count(() => document.cookie) };
   const live = { timeouts: new Set(), intervals: new Set(), frames: new Set(), audio: [] };
   const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
   const rf = window.requestAnimationFrame, cf = window.cancelAnimationFrame;
@@ -386,9 +389,11 @@ LEAK_PROBE = """
 })();
 """
 
+"""A page that is left writes down the chat it was in, by its address: so the address goes too."""
 FORGET = """async () => {
   localStorage.clear();
   sessionStorage.clear();
+  history.replaceState(null, '', location.pathname);
   const dbs = indexedDB.databases ? await indexedDB.databases() : [];
   for (const d of dbs) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = () => r(); });
   if (self.caches) for (const k of await caches.keys()) await caches.delete(k);

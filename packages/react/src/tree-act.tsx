@@ -1,17 +1,21 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "./button";
+import { keepInput, keptInput } from "./tree-draft";
 import type { TreeAction, TreeInput, TreeOutcome } from "./tree-source";
 
 const FAILED: TreeOutcome = { ok: false, unsure: true, said: "It is not known whether that was written. The tree shows it when it was." };
 
-export function ActForm({ action, act }: { action: TreeAction | undefined; act: (action: TreeAction, input: TreeInput) => Promise<TreeOutcome> }) {
+export function ActForm({ action, act, draft }: { draft?: string; action: TreeAction | undefined; act: (action: TreeAction, input: TreeInput) => Promise<TreeOutcome> }) {
   const [last, setLast] = useState(action);
-  const [choice, setChoice] = useState<string>();
-  const [text, setText] = useState("");
+  const [before] = useState(() => keptInput(draft));
+  const [choice, setChoice] = useState(before.choice);
+  const [text, setText] = useState(before.text ?? "");
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<TreeOutcome>();
   const [unsure, setUnsure] = useState(false);
   const field = useId();
+  const sent = outcome?.ok === true;
+  useEffect(() => keepInput(draft, sent ? {} : { choice, text }), [draft, sent, choice, text]);
   if (action && action !== last) setLast(action);
   const shown = action ?? last;
   if (!shown) return null;

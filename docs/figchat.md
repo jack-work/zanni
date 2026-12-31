@@ -256,10 +256,35 @@ A push is Apple's declarative JSON (`web_push: 8030`, `notification` with
 - Elsewhere the page registers `web/worker/notify-worker.js`, served at
   `/chat/notify-worker.js`, scope `/chat/`. It handles push and tap and nothing
   else: no `fetch`, no cache, so it never stands between a reader and a new fig.
-  `away: [tag]` in a push closes those notifications. A tap moves an open page or
-  opens one, at an address under the worker's scope or on another site of the same
-  domain; any other address opens fig. A push that `stands_out`
+  `away: [tag]` in a push closes those notifications. A tap tells an open page
+  its address, and the page moves there without a load; a page that does not answer
+  within 0.7 s is navigated, and without a page one is opened, at an address under
+  the worker's scope or on another site of the same domain; any other address opens fig. A push that `stands_out`
   stays until it is touched. No notification carries a button.
+
+What a tap opens (`web/src/tap.ts`):
+
+| push | address |
+|---|---|
+| one record | `?tap=<n>&open=<id>@<form>&word=<comment>#/order/local/all/<id>/focus/open/<comment>` |
+| several | `?tap=<n>&open=<id>@<form>,...#/order/asked/<id>,...` |
+| a figaro without a record | `?tap=<n>&aria=<id>` |
+
+`tap` is new for each push: the address differs before the #, so the iPhone loads it
+even while fig is open, and the edge's log has a line for it. `open`, `word` and `aria`
+say the same as the #, for a sign-in on the way drops the #; a # that is there wins, but not over `aria`, for only the page knows
+the name of its store.
+All four leave the address once the page is live, the rest of the query stays. The
+form's id is kept for the session (`fw.homes`): a record no index lists any more (closed
+seven days ago, or its owner has no index) is read from its form, along the signpost
+if it moved. If that fails too, Order says why, never the bare tree. `word` is the
+comment the record opens at. An opened record leads to the chat of who asked, and of who
+holds that seat now.
+
+A load costs what lives only in the page: a voice that reads stops, and an edit of a
+form's field that was not saved is gone. The draft of a chat, the chat he was in and its
+place, the first message of a new chat (`fw.new.draft`), a half written answer (`zr.draft.<id>`) and a half written comment on a record
+(`comedia.acts`) stand. `test/tap.test.py` walks all of this in both engines.
 
 The worker's update: the browser compares the file, byte for byte, on a load of
 the page and on a push after a day; the new one takes over at once
