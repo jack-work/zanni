@@ -6,7 +6,13 @@ export interface Standing {
   readonly state?: Notify;
   readonly own?: string;
   readonly broke?: string;
+  readonly readAt?: number;
 }
+
+const FRESH_MS = 10_000;
+
+export const isFresh = ({ readAt }: Standing, now = Date.now()): boolean =>
+  readAt !== undefined && now - readAt < FRESH_MS;
 
 export const standingAtom = atom<Standing>({});
 

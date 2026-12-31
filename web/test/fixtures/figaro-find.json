@@ -369,7 +369,7 @@
         ],
         "controls": true,
         "field": "",
-        "snap": "half"
+        "snap": "full"
       }
     },
     {
@@ -481,7 +481,7 @@
         "queries": [],
         "controls": true,
         "fieldFocused": false,
-        "snap": "half"
+        "snap": "full"
       }
     },
     {
@@ -494,7 +494,7 @@
         "queries": [],
         "controls": true,
         "fieldFocused": false,
-        "snap": "half"
+        "snap": "full"
       }
     },
     {
@@ -506,7 +506,7 @@
         "queries": [],
         "controls": true,
         "fieldFocused": false,
-        "snap": "half"
+        "snap": "full"
       }
     },
     {
@@ -518,7 +518,7 @@
         "queries": [],
         "controls": true,
         "fieldFocused": false,
-        "snap": "half"
+        "snap": "full"
       }
     },
     {

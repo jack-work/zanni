@@ -45,7 +45,7 @@ afterEach(() => {
 
 async function settings() {
   tap(screen.getByRole("button", { name: "Open controls" }));
-  tap(screen.getByRole("button", { name: "Settings" }));
+  tap(row(".fw-gear"));
   await waitFor(() => expect(row(".fw-set")).toBeTruthy());
 }
 
@@ -94,7 +94,7 @@ describe("the menu at the chat's name", () => {
   it("holds what belongs to this chat, and closes on the name, Escape and beside it", async () => {
     tap(name());
     const ids = [...menu().querySelectorAll<HTMLElement>("[data-action]")].map((n) => n.dataset.action);
-    expect(ids).toEqual(["tail-fork", "fork-at", "queue", "models", "outfits", "state", "place"]);
+    expect(ids).toEqual(["tail-fork", "fork-at", "voice", "queue", "models", "outfits", "state", "place"]);
     tap(name());
     expect(menu()).toBeNull();
     tap(name());

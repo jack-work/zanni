@@ -37,7 +37,7 @@ function NewChatSettings() {
   const gone = kept && !names.includes(kept) ? [kept] : [];
   return (
     <PitList label="Outfit for new chats">
-      <PitRow label="The default one" meta={byDefault} action="new-outfit" id="" current={!kept} onClick={() => keep("")} />
+      <PitRow label="Default" meta={byDefault} action="new-outfit" id="" current={!kept} onClick={() => keep("")} />
       {[...gone, ...names].map((n) => (
         <PitRow key={n} label={n} meta={gone.includes(n) ? "gone" : ""} action="new-outfit" id={n} current={kept === n} onClick={() => keep(n)} />
       ))}

@@ -31,7 +31,7 @@ async function openTree() {
     fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
   });
   act(() => {
-    fireEvent.click(document.querySelector(".zr-pit-row[data-action='tree']")!);
+    fireEvent.click(document.querySelector(".fw-foot [data-action='tree']")!);
   });
 }
 
@@ -50,7 +50,7 @@ describe("the pit's names", () => {
     act(() => {
       fireEvent.click(back);
     });
-    await screen.findByRole("dialog", { name: "Controls" });
+    await screen.findByRole("dialog", { name: "Chats" });
   });
 
   it("keeps focus inside the pit when a view replaces the control that had it", async () => {
@@ -59,12 +59,12 @@ describe("the pit's names", () => {
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
     });
-    const recent = document.querySelector<HTMLElement>(".zr-pit-row[data-action='recent']")!;
-    recent.focus();
+    const tree = document.querySelector<HTMLElement>(".fw-foot [data-action='tree']")!;
+    tree.focus();
     act(() => {
-      fireEvent.click(recent);
+      fireEvent.click(tree);
     });
-    const dialog = await screen.findByRole("dialog", { name: "Recent" });
+    const dialog = await screen.findByRole("dialog", { name: "Tree" });
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: /^Back to / }));
   });
 
@@ -73,51 +73,52 @@ describe("the pit's names", () => {
     await openTree();
     const dialog = await screen.findByRole("dialog", { name: "Tree" });
     fireEvent.keyDown(within(dialog).getByRole("button", { name: /^Back to / }), { key: "Escape" });
-    await screen.findByRole("dialog", { name: "Controls" });
+    await screen.findByRole("dialog", { name: "Chats" });
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await waitFor(() => expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).toBe("closed"));
   });
 });
 
 describe("Escape in a pit view", () => {
-  const openRecent = async () => {
+  const openTreeHere = async () => {
     open("#/home/" + "c0ffee01".repeat(4));
     await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
     });
     act(() => {
-      fireEvent.click(document.querySelector(".zr-pit-row[data-action='recent']")!);
+      fireEvent.click(document.querySelector(".fw-foot [data-action='tree']")!);
     });
-    return screen.findByRole("dialog", { name: "Recent" });
+    return screen.findByRole("dialog", { name: "Tree" });
   };
 
   it("closes a sheet drawn over the pit first, and leaves the view where it was", async () => {
-    const pit = await openRecent();
+    const pit = await openTreeHere();
     act(() => store.set(helpOpenAtom, true));
     await screen.findByRole("dialog", { name: "Commands" });
     const back = within(pit).getByRole("button", { name: /^Back to / });
     back.focus();
     fireEvent.keyDown(back, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Commands" })).toBeNull());
-    expect(screen.getByRole("dialog", { name: "Recent" })).toBe(pit);
+    expect(screen.getByRole("dialog", { name: "Tree" })).toBe(pit);
   });
 
   it("an Escape that ends an IME composition leaves the view open", async () => {
-    const pit = await openRecent();
+    const pit = await openTreeHere();
     const back = within(pit).getByRole("button", { name: /^Back to / });
     fireEvent.keyDown(back, { key: "Escape", isComposing: true });
     fireEvent.keyDown(back, { key: "Escape", keyCode: 229 });
-    expect(screen.getByRole("dialog", { name: "Recent" })).toBe(pit);
+    expect(screen.getByRole("dialog", { name: "Tree" })).toBe(pit);
     expect(document.querySelector(".zr-pit")!.getAttribute("data-snap")).not.toBe("closed");
   });
 });
 
 describe("drafts in the pit's forms", () => {
+  const name = () => document.querySelector<HTMLElement>(".fw-status-name")!;
   const knob = () => screen.getByRole("button", { name: /controls$/ });
   const view = (action: string) =>
     act(() => {
-      fireEvent.click(document.querySelector(".zr-pit-row[data-action='" + action + "']")!);
+      fireEvent.click(document.querySelector("[data-action='" + action + "']")!);
     });
   const backThenClose = async () => {
     await waitFor(() => expect(document.querySelector(".fw-pit-back")).toBeNull());
@@ -130,7 +131,7 @@ describe("drafts in the pit's forms", () => {
     open("#/home/" + "c0ffee01".repeat(4));
     await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
     act(() => {
-      fireEvent.click(knob());
+      fireEvent.click(name());
     });
     await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
     view("fork-at");
@@ -140,7 +141,7 @@ describe("drafts in the pit's forms", () => {
     fireEvent.keyDown(first(), { key: "Escape" });
     await backThenClose();
     act(() => {
-      fireEvent.click(knob());
+      fireEvent.click(name());
     });
     view("fork-at");
     await screen.findByRole("textbox", { name: "First message" });
@@ -167,7 +168,7 @@ describe("drafts in the pit's forms", () => {
   const openForkAt = async () => {
     await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
     act(() => {
-      fireEvent.click(knob());
+      fireEvent.click(name());
     });
     await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
     view("fork-at");
@@ -247,7 +248,7 @@ describe("a fork whose first message did not go", () => {
     vi.spyOn(client, "forkAt").mockRejectedValueOnce(new ForkedButUnsent({ alternative: core.ids.lane } as never, new Error("the endpoint closed")));
     await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: /controls$/ }));
+      fireEvent.click(document.querySelector(".fw-status-name")!);
     });
     await waitFor(() => expect(document.querySelector(".zr-pit-row[data-action='fork-at']:not(:disabled)")).toBeTruthy());
     act(() => {
@@ -369,7 +370,7 @@ describe("the list", () => {
       fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
     });
     act(() => {
-      fireEvent.click(document.querySelector(".zr-pit-row[data-action='tree']")!);
+      fireEvent.click(document.querySelector(".fw-foot [data-action='tree']")!);
     });
     expect(screen.getByText("Loading the topology.")).toBeTruthy();
     await waitFor(() => expect(document.querySelectorAll(".zr-tree-row").length).toBeGreaterThan(0));
@@ -511,11 +512,14 @@ describe("bench hooks", () => {
 });
 
 describe("the control pit", () => {
-  it("shows the status rows from the aria's metrics and bound form below the actions", async () => {
+  it("shows the status rows from the aria's metrics and bound form in its State", async () => {
     open("#/home/" + "c0ffee01".repeat(4));
     await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+      fireEvent.click(document.querySelector(".fw-status-name")!);
+    });
+    act(() => {
+      fireEvent.click(screen.getByText("State"));
     });
     await waitFor(() => expect(document.querySelector(".fw-pit-status .fw-pit-fact[data-key='started']")).toBeTruthy());
     const labels = [...document.querySelectorAll(".fw-pit-status dt")].map((n) => n.textContent);
@@ -526,10 +530,6 @@ describe("the control pit", () => {
     expect(row("aria")).toContain("c0ffee01".repeat(4));
     expect(row("started")).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
     expect(row("tokens")).toMatch(/^in .+ · out .+$/);
-    const status = document.querySelector(".fw-pit-status")!;
-    const actions = document.querySelector(".zr-pit-list")!;
-    expect(status.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(document.querySelector('.fw-controls [data-action="new"]')!.textContent).toBe("New");
   });
 });
 
@@ -545,7 +545,7 @@ describe("the queue pit", () => {
     open("#/home/" + main);
     await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+      fireEvent.click(document.querySelector(".fw-status-name")!);
     });
     act(() => {
       fireEvent.click(document.querySelector(".zr-pit-row[data-action='queue']")!);
@@ -596,7 +596,7 @@ describe("the state pit writes", () => {
     open("#/home/" + "c0ffee01".repeat(4));
     await waitFor(() => expect(document.querySelector(".fw-status-handle")).toBeTruthy());
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+      fireEvent.click(document.querySelector(".fw-status-name")!);
     });
     act(() => {
       fireEvent.click(screen.getByText("State"));

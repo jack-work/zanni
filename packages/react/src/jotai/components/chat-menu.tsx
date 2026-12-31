@@ -1,29 +1,31 @@
-import { useAtom, useAtomValue } from "jotai";
-import { useEffect, useRef } from "react";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useEffect, useRef, useState } from "react";
 import { PitList, PitRow, glyphs, useDialog } from "../../index";
-import { PIT_ROWS, type PitRowId } from "../lib/pit-rows";
+import { PIT_ROWS } from "../lib/pit-rows";
 import { bootAtom } from "../state/boot";
-import { handsFreeAtom, handsFreeLive, handsFreeUsableAtom } from "../state/hands-free";
+import { keyOf } from "../state/composer";
+import { askHandsFreeOfferAtom, handsFreeAtom, handsFreeLive, handsFreeUsableAtom } from "../state/hands-free";
 import { chatMenuAtom } from "../state/pit";
 import type { Attended } from "../state/route";
 import { useControls } from "./controls";
 
-const OF_THIS_CHAT: readonly PitRowId[] = ["tail-fork", "fork-at", "hands-free", "queue", "models", "outfits", "state"];
-
 export function ChatMenu({ attended, name }: { attended: Attended; name: string }) {
   const [open, setOpen] = useAtom(chatMenuAtom);
   useEffect(() => () => setOpen(false), [attended.aria, setOpen]);
-  return open ? <Menu aria={attended.aria} name={name} onClose={() => setOpen(false)} /> : null;
+  return open ? <Menu aria={attended.aria} target={keyOf(attended.store, attended.aria)} name={name} onClose={() => setOpen(false)} /> : null;
 }
 
-function Menu({ aria, name, onClose }: { aria: string; name: string; onClose: () => void }) {
+function Menu({ aria, target, name, onClose }: { aria: string; target: string; name: string; onClose: () => void }) {
   const box = useRef<HTMLDivElement | null>(null);
   useDialog(box, onClose, { bodySelector: ".fw-menu" });
   const { meta, act, off, pressed } = useControls();
   const { order } = useAtomValue(bootAtom);
   const usable = useAtomValue(handsFreeUsableAtom);
   const talking = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const rows = OF_THIS_CHAT.filter((id) => id !== "hands-free" || usable || talking).flatMap((id) => PIT_ROWS.filter((r) => r.id === id));
+  const [offered] = useState(usable || talking);
+  const rows = PIT_ROWS.filter((r) => r.id !== "hands-free" || offered || talking);
+  const askOffer = useSetAtom(askHandsFreeOfferAtom);
+  useEffect(() => askOffer(target), [askOffer, target]);
   const then = (deed: () => void) => () => {
     onClose();
     deed();
@@ -42,7 +44,8 @@ function Menu({ aria, name, onClose }: { aria: string; name: string; onClose: ()
               action={r.id}
               pressed={pressed(r.id)}
               disabled={off(r.id)}
-              onClick={then(act[r.id])}
+              className={r.id === "voice" ? "fw-voice" : r.id === "hands-free" ? "fw-hands" : undefined}
+              onClick={r.id === "voice" ? act.voice : then(act[r.id])}
             />
           ))}
           {order && (

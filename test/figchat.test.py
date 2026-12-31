@@ -24,7 +24,7 @@ def hostile_findings(page):
       const found = [];
       if (window.__pwned) found.push('script ran');
       const host = document.querySelector('#app');
-      for (const n of host.querySelectorAll('script, img:not(.fw-head), iframe, object, embed, svg, style, link')) found.push('element ' + n.tagName);
+      for (const n of host.querySelectorAll('script, img:not(.fw-head), iframe, object, embed, svg:not(.fw-find > svg, .fw-gear > svg, .fw-pit-glyph > svg), style, link')) found.push('element ' + n.tagName);
       for (const n of host.querySelectorAll('*')) for (const a of n.attributes) if (/^on/i.test(a.name) || (a.name === 'style' && a.value.trim())) found.push('attribute ' + a.name + ' on ' + n.tagName + '.' + n.className);
       if (document.body.innerText.includes('\\u202e') || document.body.innerText.includes('\\u200b')) found.push('control char lives in the text');
       return found;
@@ -44,15 +44,30 @@ VT_IDLE = "!document.documentElement.dataset.vt && !document.getAnimations().som
 
 def open_pit(pg):
     until(pg, VT_IDLE)
+    if pg.locator(".fw-beside").count():
+        return
     if not pg.locator(".zr-pit[role=dialog]").count():
         pg.locator(".zr-pit-knob").focus()
         pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
+    pg.wait_for_selector(".zr-pit[data-snap='full']")
+
+
+def open_menu(pg):
+    until(pg, VT_IDLE)
+    pg.locator(".fw-status-name").focus()
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector(".fw-menu")
+
+
+def close_menu(pg):
+    if pg.locator(".fw-menu").count():
+        pg.keyboard.press("Escape")
+    pg.wait_for_selector(".fw-menu", state="detached")
 
 
 def open_tree(pg):
     open_pit(pg)
-    pg.locator(".zr-pit-row[data-action='tree']").click()
+    pg.locator(".fw-foot [data-action='tree']").click()
     pg.wait_for_selector(".zr-pit .zr-tree-row")
 
 
@@ -63,30 +78,30 @@ def close_pit(pg):
 
 def hands_pressed(pg):
     hands_usable(pg)
-    open_pit(pg)
+    open_menu(pg)
     got = pg.locator(".fw-hands").get_attribute("aria-pressed")
-    close_pit(pg)
+    close_menu(pg)
     return got
 
 
 def toggle_hands(pg):
     hands_usable(pg)
-    open_pit(pg)
+    open_menu(pg)
     pg.locator(".fw-hands").click()
-    close_pit(pg)
+    close_menu(pg)
 
 
 def voice_pressed(pg):
-    open_pit(pg)
+    open_menu(pg)
     got = pg.locator(".fw-voice").get_attribute("aria-pressed")
-    close_pit(pg)
+    close_menu(pg)
     return got
 
 
 def toggle_voice(pg):
-    open_pit(pg)
+    open_menu(pg)
     pg.locator(".fw-voice").click()
-    close_pit(pg)
+    close_menu(pg)
 
 
 SANS = """() => {
@@ -203,7 +218,7 @@ try:
         for width, height in ((390, 844), (1280, 800)):
             pg = fresh(width, height)
             pg.goto(fast.url + "#/")
-            pg.wait_for_selector(".zr-pit-knob")
+            pg.wait_for_selector(".zr-pit-knob", state="attached")
             assert pg.title() == "figaro web"
             until(pg, "document.fonts.check('26px \"Jacquard 24\"')")
             assert pg.evaluate("document.querySelectorAll('script:not([src]), style, [style]').length") == 0, "no inline script or style under the CSP"
@@ -332,7 +347,7 @@ try:
             pg.locator(".zr-input").click()
             pg.keyboard.type(":ls")
             pg.keyboard.press("Enter")
-            pg.wait_for_selector(".zr-pit[data-snap='half']")
+            pg.wait_for_selector(".zr-pit[role=dialog][aria-label=Tree]")
             assert "Tree" in pg.locator(".zr-pit").inner_text(), "ls opens the tree"
             sans_free(pg, "command mode at %d" % width)
             assert not pg.errors, pg.errors
@@ -801,9 +816,7 @@ try:
         endpoint_v = endpoint(12)
         attend(pg, endpoint_v, MAIN)
         assert voice_pressed(pg) == "false", "voice starts off"
-        open_pit(pg)
-        pg.locator(".fw-voice").click()
-        close_pit(pg)
+        toggle_voice(pg)
         settle_motion(pg)
         assert voice_pressed(pg) == "true"
         assert pg.locator(".fw[data-voice]").count() == 1
@@ -960,7 +973,7 @@ try:
             b = loc.bounding_box()
             return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
-        for width, height in ((390, 844), (1280, 800)):
+        for width, height in ((390, 844), (880, 800)):
             phone = width < 600
             pit_endpoint = endpoint(12)
             ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
@@ -989,21 +1002,11 @@ try:
             f.hold()
             f.up()
             pit_at(pg, "half", half, "dragged from the input bar to the middle")
-            if not phone:
-                gap = pg.evaluate("document.querySelector('.zr-pit').getBoundingClientRect().top - document.querySelector('[data-zr-scroll]').getBoundingClientRect().bottom")
-                assert gap >= -1, "a docked pit at half leaves the transcript above it, so nothing Tab reaches hides under it: %s" % gap
             assert pg.locator("#app [style]").count() == 0, "a drag leaves no style attribute behind under the CSP"
             snap(pg, "pit-half-%d" % width)
             sans_free(pg, "the pit at %d" % width)
-            if phone:
-                assert pg.locator(".zr-pit-scrim").count() == 1 and pg.locator(".zr-pit").get_attribute("aria-modal") == "true"
-                assert pg.locator(".zr-pit[data-docked]").count() == 0
-            else:
-                assert pg.locator(".zr-pit-scrim").count() == 0, "the docked drawer has no scrim"
-                box = pg.locator(".zr-pit").bounding_box()
-                pane = pg.locator(".fw-pane").bounding_box()
-                assert abs(box["x"] - pane["x"]) <= 1 and abs(box["x"] + box["width"] - (pane["x"] + pane["width"])) <= 1, "docked across the transcript pane: %s vs %s" % (box, pane)
-                assert pg.locator(".zr-pit[data-docked]").count() == 1
+            assert pg.locator(".zr-pit-scrim").count() == 1 and pg.locator(".zr-pit").get_attribute("aria-modal") == "true"
+            assert pg.locator(".zr-pit[data-docked]").count() == 0
 
             def grab():
                 b = pg.locator(".zr-composer .zr-input" if phone else ".zr-pit-knob").bounding_box()
@@ -1056,37 +1059,35 @@ try:
 
             knob.focus()
             pg.keyboard.press("Enter")
-            pit_at(pg, "half", half, "Enter on the tab opens half")
+            pit_at(pg, "full", full_top(pg), "Enter on the tab opens the whole list")
             assert pg.evaluate("!!document.activeElement.closest('.zr-pit-body')"), "focus moves into the pit"
             knob.focus()
-            pg.keyboard.press("ArrowUp")
-            pit_at(pg, "full", full_top(pg), "ArrowUp on the tab goes full")
             pg.keyboard.press("ArrowDown")
-            pit_at(pg, "half", half, "ArrowDown on the tab goes back to half")
+            pit_at(pg, "half", half, "ArrowDown on the tab goes to half")
+            pg.keyboard.press("ArrowUp")
+            pit_at(pg, "full", full_top(pg), "ArrowUp on the tab goes back to full")
             pg.keyboard.press("Escape")
             pit_gone(pg, "Escape closes")
             assert pg.evaluate("document.activeElement.className") == "zr-pit-knob", "focus returns to the tab"
             assert pg.locator(".zr-pit button", has_text="Close").count() == 0, "there is no close button"
             knob.click()
-            pit_at(pg, "half", half, "a tap on the tab opens half")
+            pit_at(pg, "full", full_top(pg), "a tap on the tab opens the whole list")
             if phone:
                 pg.locator(".zr-pit-scrim").click(position={"x": 10, "y": 10})
             else:
-                knob.click()
-                pit_at(pg, "full", full_top(pg), "a second tap on the tab goes full")
                 knob.click()
             pit_gone(pg, "the scrim, or a tap on the tab at full, closes")
             assert not pg.errors, pg.errors
             ctx.close()
 
-        for width, height in ((390, 844), (1280, 800)):
+        for width, height in ((390, 844), (880, 800)):
             phone = width < 600
             ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
             pg = ctx.new_page()
             pg.errors = []
             pg.on("pageerror", lambda e: pg.errors.append(str(e)))
             pg.goto(fast.url + "#/")
-            pg.wait_for_selector(".zr-pit-knob")
+            pg.wait_for_selector(".zr-pit-knob", state="attached")
             assert pg.locator(".fw-top, .fw-mark, .fw-title").count() == 0, "the header is gone"
             assert pg.locator(".fw-head").count() == 0, "no logo on the list"
             assert pg.locator(".fw-status").is_visible(), "the slim status bar shows at every width"
@@ -1109,23 +1110,18 @@ try:
             if phone:
                 knob = pg.locator(".zr-pit-knob").bounding_box()
                 assert knob["height"] >= 44 and knob["width"] >= 44, "the knob is a 44 pt target on a phone: %s" % knob
-            open_pit(pg)
-            assert pg.locator("[data-action='new']").is_visible() and pg.locator(".fw-voice").is_visible(), "every removed control is one tap from the pit"
+            open_menu(pg)
             pg.locator("[data-action='state']").click()
             until(pg, "document.querySelector('.fw-pit-fact[data-key=\"system.thinking_effort\"] dd') && document.querySelector('.fw-pit-fact[data-key=\"system.thinking_effort\"] dd').textContent === 'high'", 8000)
             until(pg, "document.querySelector('.zr-pit .zr-tree-row')", 8000)
             assert pg.evaluate("document.activeElement && document.activeElement.classList.contains('zr-tree')"), "opening the State pit focuses its tree"
             facts = pg.locator(".fw-pit-fact").all_inner_texts()
             joined = " ".join(facts)
-            assert "Live" in joined and MAIN in joined and "Pittore" in joined, facts
+            assert "done" in joined and MAIN in joined and "Pittore" in joined, facts
             pg.locator(".fw-pit-back").click()
-            assert pg.locator(".fw-head").count() == 0, "no logo below full screen"
-            pg.locator(".zr-pit-knob").focus()
-            pg.keyboard.press("ArrowUp")
-            pit_at(pg, "full", full_top(pg), "full screen pit")
-            assert pg.locator(".zr-pit .fw-head").count() == 1, "the logo appears only in the full-screen pit"
-            assert pg.locator(".fw-pit-title").inner_text().strip() != ""
+            pg.wait_for_selector(".fw-days")
             snap(pg, "header-drop-full-%d" % width)
+            pg.locator(".zr-pit-knob").focus()
             pg.keyboard.press("ArrowDown")
             pit_at(pg, "half", round(height / 2), "back to half")
             pg.locator("[data-action='new']").click()
@@ -1151,7 +1147,7 @@ try:
             assert not pg.errors, pg.errors
             ctx.close()
 
-        for width, height in ((390, 844), (1280, 800)):
+        for width, height in ((390, 844), (880, 800)):
             phone = width < 600
             ctl_endpoint = endpoint(12)
             ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
@@ -1163,12 +1159,19 @@ try:
             attend(pg, ctl_endpoint, MAIN)
             hands_usable(pg)
             open_pit(pg)
-            pg.wait_for_selector(".fw-gear")
-            first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert first == ["new", "tail-fork", "tree", "recent", "order", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits"], first
+            until(pg, "document.querySelectorAll('.zr-pit-row[data-action=chat]').length >= 5", 8000)
+            assert pg.locator(".zr-pit-row[data-action=chat][aria-current=true]").get_attribute("data-id") == MAIN, "the open chat is marked in the list"
+            assert [pg.locator("[data-action='%s']" % a).count() for a in ("new", "order", "tree", "settings")] == [1, 1, 1, 1]
+            listed = pg.locator(".zr-pit-row[data-action=chat]").evaluate_all("rows => rows.map(r => r.dataset.id)")
+            close_pit(pg)
+            open_menu(pg)
+            first = pg.locator(".fw-menu .zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
+            assert first == ["tail-fork", "fork-at", "voice", "hands-free", "queue", "models", "outfits", "state", "place"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()
-            assert [glyph("state"), glyph("fork-at")] == ["웃", "⑂"], "each detail row wears its pager glyph"
-            assert pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.querySelector('.zr-pit-row-label').textContent)") == ["New", "Fork", "Tree", "Recent", "Order", "Queue", "Voice", "Hands-free"], "the common controls are tiles"
+            assert [glyph("state"), glyph("fork-at")] == ["웃", "⑂"], "each row wears its pager glyph"
+            close_menu(pg)
+            open_pit(pg)
+            assert pg.locator(".zr-pit-row[data-action=chat]").evaluate_all("rows => rows.map(r => r.dataset.id)") == listed, "a second opening shows the same list"
             pg.locator("[data-action='tree']").click()
             until(pg, "document.querySelectorAll('.zr-pit .zr-tree-row').length >= 5", 8000)
             assert pg.evaluate("document.activeElement && document.activeElement.classList.contains('zr-tree')"), "opening the Tree pit focuses the tree"
@@ -1190,12 +1193,12 @@ try:
             until(pg, "location.hash.includes('%s')" % LANE, 5000)
             until(pg, "document.querySelector('.fw').dataset.link === 'live'", 8000)
             open_pit(pg)
-            pg.wait_for_selector(".fw-gear")
-            first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert first[:3] == ["new", "tail-fork", "tree"], "a row keeps its place after it was used: %s" % first
-            pg.locator("[data-action='recent']").click()
-            until(pg, "document.querySelectorAll('.zr-pit-row[data-id]').length >= 5", 8000)
-            pg.locator(".fw-pit-back").click()
+            assert pg.locator(".zr-pit-row[data-action=chat][aria-current=true]").get_attribute("data-id") == LANE
+            pg.locator(".zr-pit-row[data-action=chat][data-id='%s']" % MAIN).click()
+            pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+            until(pg, "location.hash.includes('%s')" % MAIN, 5000)
+            until(pg, "document.querySelector('.fw').dataset.link === 'live'", 8000)
+            open_menu(pg)
             pg.locator("[data-action='outfits']").click()
             until(pg, "document.querySelectorAll('.zr-pit-row[data-action=\"outfit\"]').length === 3", 8000)
             assert pg.locator(".zr-pit-row[data-action='outfit'][data-id='sonn5-kic'] .zr-pit-row-meta").inner_text() == "default"
@@ -1205,18 +1208,9 @@ try:
             pg.keyboard.press("Escape")
             pg.wait_for_selector(".fw-new-form", state="detached")
             pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
-            open_pit(pg)
-            close_pit(pg)
-            pg.reload()
-            until(pg, "document.querySelector('.fw').dataset.link === 'live'", 15000)
-            open_pit(pg)
-            order = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            tiles = pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert tiles[:4] == ["new", "tail-fork", "tree", "recent"] and order[len(tiles)] == "state", "nor does a reload move one: %s" % order
-            close_pit(pg)
 
             attend(pg, ctl_endpoint, MAIN)
-            open_pit(pg)
+            open_menu(pg)
             pg.locator("[data-action='fork-at']").click()
             pg.locator(".fw-forkat-form input").fill("20")
             pg.locator(".fw-forkat-form textarea").fill("what if we waited")
@@ -1237,7 +1231,7 @@ try:
             snap(pg, "fork-%d" % width)
 
             attend(pg, ctl_endpoint, MAIN)
-            open_pit(pg)
+            open_menu(pg)
             pg.locator("[data-action='tail-fork']").click()
             pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
             until(pg, "!location.hash.includes('%s')" % MAIN, 8000)

@@ -1,6 +1,6 @@
 {
-  "about": "The drawer's Hands-free tile through the app, against a gateway that answers each socket at once. gateway: say answers /audio?follow=say, probe answers /stt/handsfree?reply_stream=probe, session answers a hands-free session; 404 closes the socket before it opens. Steps: open waits for the live link; drawer opens it, waits for every probe to be answered and reads the tiles; shut closes it; tap taps the Hands-free tile if there is one; gateway merges new answers; later moves the clock 31 s; withdraw takes the offer back under a running session; start starts a session from outside the drawer. The drawer takes its tiles when it opens. tile: absent, off, on (pressed) or greyed (drawn at the opening and not usable any more). last: the tile stands after all the others. others is the order of the remaining tiles, checked every time the drawer is read. sessions and mics count the hands-free sockets opened and the microphone requests by the end of the row.",
-  "others": ["new", "tail-fork", "tree", "recent", "queue", "voice"],
+  "about": "The Hands-free row of the chat's menu through the app, against a gateway that answers each socket at once. gateway: say answers /audio?follow=say, probe answers /stt/handsfree?reply_stream=probe, session answers a hands-free session; 404 closes the socket before it opens. Steps: open waits for the live link; drawer opens the menu, waits for every probe to be answered and reads the tiles; shut closes it; tap taps the Hands-free tile if there is one; gateway merges new answers; later moves the clock 31 s; withdraw takes the offer back under a running session; start starts a session from outside the drawer. The drawer takes its tiles when it opens. tile: absent, off, on (pressed) or greyed (drawn at the opening and not usable any more). last: the tile stands after all the others. others is the order of the remaining tiles, checked every time the drawer is read. sessions and mics count the hands-free sockets opened and the microphone requests by the end of the row.",
+  "others": ["tail-fork", "fork-at", "voice", "queue", "models", "outfits", "state"],
   "rows": [
     {
       "name": "a gateway that says handsfree false: no tile, the others keep their order, nothing is sent",
@@ -47,14 +47,14 @@
     {
       "name": "a running session keeps its tile when the offer goes away, and the tile stops it",
       "gateway": { "say": { "type": "ready", "handsfree": true }, "session": { "type": "ready", "stop": { "text": "over and out", "source": "default" } } },
-      "steps": [{ "do": "open" }, { "do": "drawer", "tile": "off" }, { "do": "later" }, { "do": "tap" }, { "do": "state", "is": "listening" }, { "do": "shut" }, { "do": "gateway", "say": { "type": "ready", "handsfree": false } }, { "do": "withdraw" }, { "do": "drawer", "tile": "on" }, { "do": "tap" }, { "do": "state", "is": "off" }, { "do": "drawer", "tile": "greyed" }, { "do": "tap" }, { "do": "shut" }, { "do": "drawer", "tile": "absent" }],
+      "steps": [{ "do": "open" }, { "do": "drawer", "tile": "off" }, { "do": "later" }, { "do": "tap" }, { "do": "state", "is": "listening" }, { "do": "shut" }, { "do": "gateway", "say": { "type": "ready", "handsfree": false } }, { "do": "withdraw" }, { "do": "drawer", "tile": "on" }, { "do": "tap" }, { "do": "state", "is": "off" }, { "do": "drawer", "tile": "absent" }],
       "sessions": 1,
       "mics": 1
     },
     {
       "name": "a session that starts while the drawer is open without its tile: the tile comes in last, and the others do not move",
       "gateway": { "say": { "type": "ready", "handsfree": false }, "session": { "type": "ready", "stop": { "text": "over and out", "source": "default" } } },
-      "steps": [{ "do": "open" }, { "do": "later" }, { "do": "gateway", "say": { "type": "ready", "handsfree": true } }, { "do": "drawer", "tile": "absent" }, { "do": "start" }, { "do": "state", "is": "listening" }, { "do": "drawer", "tile": "on", "last": true }, { "do": "tap" }, { "do": "state", "is": "off" }],
+      "steps": [{ "do": "open" }, { "do": "later" }, { "do": "gateway", "say": { "type": "ready", "handsfree": true } }, { "do": "drawer", "tile": "absent" }, { "do": "start" }, { "do": "state", "is": "listening" }, { "do": "drawer", "tile": "on" }, { "do": "tap" }, { "do": "state", "is": "off" }],
       "sessions": 1,
       "mics": 1
     }

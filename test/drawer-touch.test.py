@@ -79,7 +79,7 @@ LOOK = """(spot) => {
   const pressed = (sel) => { const e = document.querySelector(sel); return e && e.getAttribute('aria-pressed'); };
   const title = document.querySelector('.fw-pit-title');
   return {
-    tiles: [...document.querySelectorAll('.fw-controls .zr-pit-row')].map((r) => r.dataset.action),
+    rows: [...document.querySelectorAll('.fw-menu .zr-pit-row')].map((r) => r.dataset.action), menu: !!document.querySelector('.fw-menu'),
     voice: pressed('.fw-voice'), hands: pressed('.fw-hands'), mics: window.__mics,
     under: row ? row.dataset.action : null, open: !!document.querySelector('.zr-pit[role=dialog]'),
     view: title && title.lastChild ? title.lastChild.textContent.trim() : null,
@@ -128,7 +128,7 @@ GLIDE = """async ([px, key]) => {
   return { from: Math.round(ends[0]), to: Math.round(ends[1]), past: Math.round(past), there, frames: seen.length };
 }"""
 
-ROWS = """() => Object.fromEntries([...document.querySelectorAll('.zr-pit-body .zr-pit-row')].map((r) => { const b = r.getBoundingClientRect(); return [r.dataset.action, [Math.round(b.left), Math.round(b.top)]]; }))"""
+ROWS = """() => Object.fromEntries([...document.querySelectorAll('.zr-pit-body .zr-pit-row')].map((r) => { const b = r.getBoundingClientRect(); return [r.dataset.action + (r.dataset.id || ''), [Math.round(b.left), Math.round(b.top)]]; }))"""
 
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
   return { snap: p ? p.dataset.snap : null, title: t ? t.textContent.trim() : null }; }"""
@@ -178,11 +178,16 @@ def centre(pg, js):
     return r
 
 
+BY_LABEL = "[...document.querySelectorAll('.zr-pit-body .zr-pit-row, .fw-foot button, .fw-menu .zr-pit-row')].find((r) => (r.querySelector('.zr-pit-row-label') || r).textContent.trim() === %s)"
+
+
 def step(pg, finger, setup, s, name):
     if "knob" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-pit-knob')"))
+    elif "name" in s:
+        finger.tap(centre(pg, "document.querySelector('.fw-status-name')"))
     elif "tap" in s:
-        finger.tap(centre(pg, "[...document.querySelectorAll('.zr-pit-body .zr-pit-row')].find((r) => (r.querySelector('.zr-pit-row-label') || r).textContent.trim() === %s)" % json.dumps(s["tap"])))
+        finger.tap(centre(pg, BY_LABEL % json.dumps(s["tap"])))
     elif "rotate" in s:
         w, h = setup["viewport"]
         wide = s["rotate"] == "landscape"
@@ -204,17 +209,12 @@ def step(pg, finger, setup, s, name):
     elif "drag" in s:
         finger.drag(centre(pg, "document.querySelector('.zr-pit-knob')"), s["drag"])
     elif "spot" in s:
-        finger.spot = centre(pg, "[...document.querySelectorAll('.zr-pit-body .zr-pit-row')].find((r) => (r.querySelector('.zr-pit-row-label') || r).textContent.trim() === %s)" % json.dumps(s["spot"]))
+        finger.spot = centre(pg, BY_LABEL % json.dumps(s["spot"]))
         finger.tap(finger.spot)
     elif "again" in s:
         finger.tap(finger.spot)
     elif "over" in s:
-        finger.spot = pg.evaluate("(a) => { const b = document.querySelector('.fw-controls [data-action=\"' + a + '\"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }", s["over"])
-        finger.tap(finger.spot)
-    elif "back" in s:
-        y = centre(pg, "document.querySelector('.fw-pit-back')")[1]
-        left = pg.evaluate("document.querySelector('.fw-pit-back').getBoundingClientRect().left")
-        finger.spot = [left + 60, y]
+        finger.spot = pg.evaluate("(a) => { const b = document.querySelector('.zr-pit-body [data-action=\"' + a + '\"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }", s["over"])
         finger.tap(finger.spot)
     elif "clear" in s:
         finger.spot = centre(pg, "document.querySelector('.fw-find-clear')")

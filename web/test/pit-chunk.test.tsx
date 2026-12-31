@@ -38,7 +38,7 @@ async function openTree() {
     fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
   });
   act(() => {
-    fireEvent.click(document.querySelector(".zr-pit-row[data-action='tree']")!);
+    fireEvent.click(document.querySelector(".fw-foot [data-action='tree']")!);
   });
   return screen.findByRole("dialog", { name: "Tree" });
 }
@@ -137,7 +137,7 @@ describe("a pit views chunk that will not load", { timeout: 20_000 }, () => {
       fireEvent.click(within(dialog).getByRole("button", { name: /^Back to / }));
     });
     act(() => {
-      fireEvent.click(document.querySelector(".zr-pit-row[data-action='tree']")!);
+      fireEvent.click(document.querySelector(".fw-foot [data-action='tree']")!);
     });
     dialog = await screen.findByRole("dialog", { name: "Tree" });
     await waitFor(() => expect(within(dialog).getByRole("tree")).toBeTruthy(), { timeout: 5000 });

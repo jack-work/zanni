@@ -70,7 +70,7 @@ def shut(pg):
     pg.keyboard.press("Escape")
     pg.keyboard.press("Escape")
     pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
-    until(pg, "!document.querySelector('.fw-controls')")
+    until(pg, "!document.querySelector('.fw-foot')")
 
 
 def gear(pg):

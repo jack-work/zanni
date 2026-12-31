@@ -171,7 +171,7 @@ def streaming(pg, d, name, kind, touch):
     if touch:
         pg.evaluate("(px) => { const s = document.querySelector('[data-zr-scroll]'); s.dispatchEvent(new TouchEvent('touchstart', { bubbles: true })); s.scrollTop -= px; }", sx["wheel_px"])
     else:
-        pg.mouse.move(200, 300)
+        pg.mouse.move(600, 300)
         pg.mouse.wheel(0, -sx["wheel_px"])
     still(pg, 250, SENT)
     after = pg.evaluate(TOP)

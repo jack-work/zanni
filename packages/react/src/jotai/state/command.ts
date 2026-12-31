@@ -147,7 +147,7 @@ export const runCommandAtom = atom(null, async (get, set, line: string): Promise
     case "troupe":
       return ok("", "tree");
     case "recent":
-      return ok("", "recent");
+      return ok("", "list");
     case "attend":
     case "listen":
     case "show": {

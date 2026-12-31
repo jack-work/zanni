@@ -211,9 +211,17 @@ comes late moves no line; one that is not there says Picture. A tap loads
 message, swipe down, Esc, Back or Close to leave, Save. A path or a foreign link in a
 figaro's words is never fetched. `test/pictures.test.py` runs it in both engines.
 
-## Settings and this chat's own menu
+## The list, the settings, and the chat's own menu
 
-The gear in the drawer's title opens the settings (`components/settings.tsx`), one
+The drawer is the list of chats (`components/chat-panel.tsx`): New chat and Find, then the
+chats of `@recent` under Today, Yesterday and Earlier (`lib/chat-days.ts`; who works now
+counts as today), `N older` where the feed was cut, and at the foot Order, Tree and the
+settings. While the drawer is open no row changes its place: words and marks are fresh, a
+new chat joins the end of its day. The column of a wide screen sorts itself again while
+no pointer is in it. A tap or Enter on the knob opens the drawer whole; half comes by a
+pull or by the arrows.
+
+The line with the gear at its foot opens the settings (`components/settings.tsx`), one
 line for each group with how it stands, opened by a tap: Notifications, Voice, Looks,
 New chats, This device. The host gives what only it knows through `bootAtom`: `notify`,
 `look` and `signOut` (`data-signout` on `#app`, the address of the sign-out page).
@@ -222,8 +230,8 @@ chats (`fw.new.outfit`) are kept on the device; `?theme=` and `?scheme=` win ove
 for one load. An unkept look is registro, dark.
 
 A tap on the chat's name in the status bar opens what belongs to this chat
-(`components/chat-menu.tsx`): the forks, Hands-free, Queue, Models, Outfits, State and
-its place in Order. The drawer's rows and this menu take their deeds from one hook,
+(`components/chat-menu.tsx`): the forks, Read aloud, Hands-free, Queue, Model, Outfit, State
+(with context, tokens and cache) and its place in Order. Its deeds are in
 `components/controls.ts`.
 
 ## Notifications
@@ -307,7 +315,7 @@ not in atoms.
   `F` toggles half and full; `x` says "press x again to kill <handle>" and a
   second `x` asks the endpoint, which the delegated gateway refuses, and the
   refusal is shown; `X` kills at once, as the pager's does. A bare root creates an aria and attends it with the pit on the Tree.
-- Order: a tile in the drawer, with the number of questions that wait, opens the
+- Order: a button at the drawer's foot, with the number of questions that wait, opens the
   page of `docs/order-trees.md` inside fig at `#/order`, on fig's own connection
   and loaded only then (`web/src/order-place.tsx`). The sign at the right of the
   status bar shows the attended figaro's place in it, `Open its chat` in the pane
@@ -382,7 +390,7 @@ not in atoms.
 
 ## Hands-free
 
-The pit's Hands-free tile streams the microphone to the gateway, which listens,
+Hands-free streams the microphone to the gateway, which listens,
 decides when a message is complete and sends it to the figaro itself; the page
 never sends a hands-free message. The wire is `/stt/handsfree` (at the edge
 `/chat/stt/handsfree`), contract in the captains-log
@@ -392,28 +400,23 @@ down `ready` (the figaro's stop rule), `stop`, `partial` (the whole pending
 text of message N), `sent`, `done` and `error`. `lib/handsfree.ts` is the
 client; `state/hands-free.ts` holds its snapshot.
 
-The drawer has a Hands-free tile only for an open figaro whose gateway offers
-hands-free, on a positive signal. Otherwise the tile is absent, not greyed.
-
-The drawer takes its rows once, when it opens, in an order that never changes, and keeps them through its views until it has closed, so a second tap in
-one spot always meets the same row. An offer that arrives while it is open shows
-at the next opening; an offer that ends while it is open leaves the tile in its
-place, disabled. A running session always has its tile: if it was not there at
-the opening it comes in last, where it moves nothing.
+The menu at the chat's name has a Hands-free row only for a figaro whose gateway offers
+hands-free, on a positive signal, or while a session runs. Otherwise the row is absent,
+not greyed. An offer that arrives while the menu is open shows at the next opening.
 
 The composer above the list changes height when a session starts or ends, with
 the words heard, and with attachments. The list hangs where it was when the
-drawer opened, so a second tap in one spot never opens another tile. A taller
+drawer opened, so a second tap in one spot never opens another chat. A taller
 composer covers the top of the list and takes the taps there; what it covers
 comes back when the composer shrinks, or when the drawer opens again. Opened
 under a very tall composer, the list hangs no lower than 55% of the drawer, so
 it has room when the composer shrinks; what is covered from the start comes back
 at full height. The place is measured again when the window changes size and
 when the keyboard comes. When the keyboard goes the list stays, since a tap on a
-tile is what sends it away, and the composer covers the title. The views and the
+row is what sends it away, and the composer covers its head. The views and the
 search results follow the composer. Going Back from a view, and the end of a
 search, measure the place again, this time at the composer's full height, so the
-list does not jump under the finger; after a session's start the tiles come back
+list does not jump under the finger; after a session's start the rows come back
 lower. If a very tall composer shrinks after that, little of the list shows
 until the drawer is pulled to full height or opens again.
 
@@ -426,7 +429,7 @@ field and would hold a session slot for the probe) is cancelled at once and is
 not an offer, nor are `disabled`, a refused upgrade (404 with hands-free off) or
 no answer in 5 s. A page that is not offered probes again on
 the next attend or pit open after 30 s. A refusal with code or close reason
-`disabled` takes the tile away for the rest of the page's life.
+`disabled` takes the row away for the rest of the page's life.
 
 While it runs the composer is a read-only preview of the pending words that
 grows over several lines, with no Send: Clear drops the pending words and keeps
