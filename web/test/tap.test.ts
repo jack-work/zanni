@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAsked, parsePlace } from "../src/comedia/route";
 import { homes } from "../src/order/homes";
-import { endTap, openHere, searchWithoutTap, takeTap, tapIn } from "../src/tap";
+import { endTap, fetchLeftTap, openHere, searchWithoutTap, takeTap, tapIn } from "../src/tap";
 
 const A = "c0de000000a1";
 const B = "c0de000000b2";
@@ -66,6 +66,48 @@ describe("the address of a tap", () => {
     expect(here("/chat/")).toBe(false);
     expect(here("/other/#/order")).toBe(false);
     expect(openHere("https://fig.example/chat/#/order", "mill")).toBe(false);
+  });
+});
+
+describe("a tap the sign-in lost, left by the edge", () => {
+  const leave = (search: string) => (document.cookie = "fig-tap=" + search + "; Path=/");
+  beforeEach(() => {
+    sessionStorage.clear();
+    at("/?rev=abc#/mill/" + FIGARO);
+  });
+  afterEach(() => {
+    document.cookie = "fig-tap=; Path=/; Max-Age=0";
+    at("/");
+  });
+
+  it("is opened by the next start, once", () => {
+    leave("tap=1&open=" + A);
+    takeTap("mill");
+    expect(location.search + location.hash).toBe("?rev=abc&tap=1&open=" + A + "#/order/local/all/" + A + "/focus/open");
+    expect(document.cookie).toBe("");
+  });
+
+  it("does not stand against a newer address", () => {
+    leave("tap=1&open=" + A);
+    at("/?tap=2&open=" + B + "#/order/local/all/" + B + "/focus/open");
+    takeTap("mill");
+    expect([location.hash.includes(B), document.cookie]).toEqual([true, ""]);
+  });
+
+  it("is opened in the page that is signed in again", () => {
+    leave("tap=1&open=" + A);
+    const clear = vi.fn();
+    fetchLeftTap("mill", true, clear);
+    expect([location.search, location.hash.includes(A), document.cookie]).toEqual(["?rev=abc", true, ""]);
+    expect(clear).toHaveBeenCalledOnce();
+    fetchLeftTap("mill", true, clear);
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it("is nothing when it is no tap", () => {
+    leave("x");
+    takeTap("mill");
+    expect(location.search + location.hash).toBe("?rev=abc#/mill/" + FIGARO);
   });
 });
 

@@ -30,6 +30,9 @@ if (waits) Object.assign(bench, { roles: waits.roles, forms: waits.forms });
 const core = mock.create(Object.assign({ step, fixture, orders }, work, bench));
 let shut = false;
 let signedOut = false;
+let callbackMs = -1;
+let breaks = 0;
+const landings = [];
 const inputAudio = new Set();
 const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, asked: [], inputAsked: [], handsfree: [], says: [], answers: [] };
 const expired = new Set([5, 6]);
@@ -97,6 +100,22 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
   if (url.pathname === '/chat/' && req.headers['sec-fetch-mode'] !== 'navigate') seen.probes++;
+  const tap = /^\?((?=.*\btap=[0-9a-f]{8}\b)[0-9A-Za-z=&,@%_-]{1,3000})$/.exec(url.search);
+  if (url.pathname === '/chat/' && tap) res.setHeader('Set-Cookie', 'fig-tap=' + tap[1] + '; Path=/chat/; Max-Age=600; SameSite=Lax');
+  if (url.pathname === '/auth/callback') {
+    if (breaks > 0) { breaks -= 1; landings.push({ rd: url.searchParams.get('rd'), broken: true }); res.writeHead(204); res.end(); return; }
+    const land = { rd: url.searchParams.get('rd'), broken: false };
+    landings.push(land);
+    res.on('close', () => { land.broken = !res.writableEnded; });
+    setTimeout(() => { if (land.broken) return; signedOut = false; res.writeHead(302, { Location: land.rd }); res.end(); }, callbackMs);
+    return;
+  }
+  if (url.pathname === '/chat/' && signedOut && callbackMs >= 0) {
+    const goes = req.headers['sec-fetch-mode'] === 'navigate' || !req.headers['sec-fetch-mode'] && /text\/html/.test(req.headers.accept || '');
+    res.writeHead(goes ? 302 : 401, goes ? { Location: '/auth/callback?rd=' + encodeURIComponent(req.url) } : {});
+    res.end();
+    return;
+  }
   if (url.pathname === '/chat/' && signedOut) { res.writeHead(302, { Location: '/auth/?rd=' + encodeURIComponent(req.url) }); res.end(); return; }
   if (url.pathname === '/chat/' && fs.existsSync(path.join(dir, 'index.html'))) {
     const own = asHosted(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
@@ -232,8 +251,10 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname === '/__session') {
     signedOut = url.searchParams.get('gone') !== '0';
+    breaks = Number(url.searchParams.get('breaks') || 0);
+    callbackMs = url.searchParams.has('callback') ? Number(url.searchParams.get('callback')) : -1;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ signedOut }));
+    res.end(JSON.stringify({ signedOut, landings }));
     return;
   }
   if (url.pathname === '/__drop') {

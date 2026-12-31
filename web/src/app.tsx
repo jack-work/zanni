@@ -4,11 +4,11 @@ import { useViewport } from "zanni-react";
 import { ChatPanel, KeepChats } from "zanni-react/jotai/components/chat-panel";
 import { Caught } from "./comedia/caught";
 import { useDiagSwitch } from "./diag-switch";
-import { endTap } from "./tap";
+import { endTap, fetchLeftTap } from "./tap";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
   strayInOrderAtom,
-  besideAtom, chatHashAtom, pitSnapAtom,
+  besideAtom, chatHashAtom, clearTheWayAtom, pitSnapAtom,
   handsFreeAtom, handsFreeUsableAtom, inOrderAtom,
   landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
   SendAgain, SignedOut, StatusBar,
@@ -81,9 +81,14 @@ export function App() {
   useEffect(() => {
     if (landing && link === "live") void land();
   }, [landing, link === "live"]);
+  const home = useAtomValue(bootAtom).store;
+  const clearTheWay = useSetAtom(clearTheWayAtom);
   useEffect(() => {
     if (link === "live") endTap();
-  }, [link]);
+    if (link === "live" || link === "signedout") {
+      fetchLeftTap(home, link === "live", clearTheWay);
+    }
+  }, [link, home, clearTheWay]);
   const order = useAtomValue(inOrderAtom);
   const stray = useAtomValue(strayInOrderAtom);
   const beside = useAtomValue(besideAtom);

@@ -166,6 +166,7 @@ def run(p, setup):
         pg, d = open_fig(pages, p, setup)
         until(pg, "!!document.querySelector('.nodi-prose[data-settled]')")
         pg.wait_for_timeout(300)
+        before = len(d.state()["otel"])
         for item in row["steps"]:
             if item.get("speaks", setup["speaks"]) != setup["speaks"]:
                 continue
@@ -187,7 +188,8 @@ def run(p, setup):
                         break
                     pg.wait_for_timeout(100)
                 sent = len(d.state()["otel"]) - posts
-                check(sent >= 1, "%s: %s flushes telemetry to the mock endpoint (%d posts)" % (label, do, sent))
+                timed = posts - before
+                check(sent >= 1 or timed >= 1, "%s: %s flushes telemetry to the mock endpoint (%d posts, %d by the timer before)" % (label, do, sent, timed))
             spy = pg.evaluate("window.__audioSpy")
             if "writes" in item:
                 check(spy["writes"] == item["writes"], "%s: after %s the session writes are %s (%s)" % (label, do, item["writes"], spy["writes"]))

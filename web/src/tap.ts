@@ -35,7 +35,55 @@ export function tapIn(search: string, store: string): Tap | undefined {
 
 const bare = (hash: string): boolean => hash.length < 2;
 
+const LEFT = "fig-tap";
+const AGAIN = "fw.tap.again";
+
+function leftAtSignIn(): string {
+  const kept = document.cookie.split("; ").find((one) => one.startsWith(LEFT + "="));
+  const search = kept ? "?" + kept.slice(LEFT.length + 1) : "";
+  return new URLSearchParams(search).has(TAP) ? search : "";
+}
+
+function dropLeft(): void {
+  const { pathname } = new URL("./", document.baseURI);
+  document.cookie = LEFT + "=; Path=" + pathname + "; Max-Age=0; SameSite=Lax";
+}
+
+function goesAgain(search: string): boolean {
+  try {
+    if (sessionStorage.getItem(AGAIN) === search) return false;
+    sessionStorage.setItem(AGAIN, search);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function withTap(left: string, store: string): string {
+  const rest = searchWithoutTap(location.search);
+  const search = rest ? rest + "&" + left.slice(1) : left;
+  return location.pathname + search + (tapIn(left, store)?.hash || location.hash);
+}
+
+export function fetchLeftTap(store: string, live: boolean, clearTheWay: () => void): void {
+  const left = leftAtSignIn();
+  if (!left) return;
+  if (!live) {
+    if (goesAgain(left)) location.assign(withTap(left, store));
+    return;
+  }
+  dropLeft();
+  if (openHere(location.pathname + left, store)) clearTheWay();
+}
+
 export function takeTap(store: string): void {
+  const left = leftAtSignIn();
+  if (left) {
+    dropLeft();
+    if (!new URLSearchParams(location.search).has(TAP)) {
+      history.replaceState(history.state, "", withTap(left, store));
+    }
+  }
   const tap = tapIn(location.search, store);
   if (!tap) return;
   keepHomes(tap.homes);

@@ -281,6 +281,13 @@ if it moved. If that fails too, Order says why, never the bare tree. `word` is t
 comment the record opens at. An opened record leads to the chat of who asked, and of who
 holds that seat now.
 
+A sign-in on the way can also be lost whole: a phone broke off its last step, and the
+page that was open had never heard of the address. So the edge leaves the query of a
+tap on the device with its first answer, as the cookie `fig-tap` (path `/chat/`, ten
+minutes). A page that starts without a tap, or is live again, opens it and takes the
+cookie away; a page that finds itself signed out goes to the address again by itself,
+once for each tap.
+
 A load costs what lives only in the page: a voice that reads stops, and an edit of a
 form's field that was not saved is gone. The draft of a chat, the chat he was in and its
 place, the first message of a new chat (`fw.new.draft`), a half written answer (`zr.draft.<id>`) and a half written comment on a record

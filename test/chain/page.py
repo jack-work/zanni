@@ -162,6 +162,10 @@ class Hand:
             self.tap(".fw-pit-back" if back.count() else ".zr-pit-knob")
         self.see(".fw-new-chat")
 
+    def unfold(self, sel):
+        if self.page.locator(sel).locator("visible=true").count():
+            self.tap(sel)
+
     def landed(self, _):
         self.go("/chat/")
         self.at("#/[^/]+/[0-9a-f]{32}$")
@@ -318,7 +322,7 @@ def walk(rows, names, say, out, only=None):
                 if row.get("as") and row["as"] not in states:
                     say(setup, row["name"], False, "nobody could sign in", 0)
                     continue
-                here = {**names, **chain.get("orders", {}).get(setup, {}), "word": f"word-{setup}-{len(say.told)}"}
+                here = {**names, **chain.get("orders", {}).get(setup, {}), "setup": setup, "word": f"word-{setup}-{len(say.told)}"}
                 context = browser.new_context(ignore_https_errors=True, storage_state=states.get(row.get("as")), **look)
                 hand, crashed = Hand(context.new_page(), look.get("has_touch", False), out, here), []
                 hand.page.on("crash", lambda _: crashed.append(True))
