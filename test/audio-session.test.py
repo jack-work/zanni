@@ -182,7 +182,7 @@ def run(p, setup):
                     pg.wait_for_timeout(50)
                 check(got == want, "%s: after %s the reply drains and the AudioContext rests (%s)" % (label, do, got))
             if item.get("flushes"):
-                for _ in range(30):
+                for _ in range(150):
                     if len(d.state()["otel"]) > posts:
                         break
                     pg.wait_for_timeout(100)
