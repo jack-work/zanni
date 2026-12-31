@@ -75,6 +75,10 @@ export function mindLine({ connection }: Pick<AriaClient, "connection">): Minded
     rest(false);
     for (const hung of [...dialling]) hung.close();
   };
+  const ownDialUnderWay = () => connection.epoch === hurried + 1;
+  const press = () => {
+    if (!ownDialUnderWay()) dialNow();
+  };
   const touch = () => {
     if (resting) dialNow();
     else touched = restTimer !== undefined;
@@ -88,7 +92,7 @@ export function mindLine({ connection }: Pick<AriaClient, "connection">): Minded
   window.addEventListener("pointerdown", touch, true);
   window.addEventListener("keydown", touch, true);
   return {
-    dialNow,
+    dialNow: press,
     rests: () => resting && down(),
     onRest: (heed) => {
       listeners.add(heed);

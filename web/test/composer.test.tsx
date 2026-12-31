@@ -73,6 +73,18 @@ describe("the composer", () => {
     expect((screen.getByRole("button", { name: "Attach" }) as HTMLButtonElement).title).toBe("Not connected.");
   });
 
+  it("says Connecting once the line has been away for two seconds, not before", async () => {
+    attend(1);
+    await live();
+    core.cut();
+    await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).not.toBe("live"));
+    expect(document.querySelector(".fw-status-word")).toBeNull();
+    await waitFor(() => expect(document.querySelector(".fw-status-word")?.textContent).toBe("Connecting"), { timeout: 2600 });
+    core.mend();
+    await live();
+    expect(document.querySelector(".fw-status-word")).toBeNull();
+  });
+
   it("takes the word of the lost line away when the line is back, and keeps the draft", async () => {
     attend(1);
     await live();

@@ -25,10 +25,27 @@ function StateGlyph({ link, running, failed, interrupted }: { link: string; runn
 const never = () => () => {};
 const no = () => false;
 
+const SLOW_MS = 2000;
+
+function useLasting(on: boolean): boolean {
+  const [lasts, setLasts] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setLasts(true), SLOW_MS);
+    return () => {
+      clearTimeout(timer);
+      setLasts(false);
+    };
+  }, [on]);
+  return on && lasts;
+}
+
 function LineWord({ link }: { link: string }) {
   const { line } = useAtomValue(bootAtom);
   const rests = useSyncExternalStore(line?.onRest ?? never, line?.rests ?? no);
+  const slow = useLasting(link === "connecting" || link === "offline");
   if (rests && link !== "signedout") return <span className="fw-status-word" data-link="offline">Offline. Tap to retry</span>;
+  if (slow) return <span className="fw-status-word" data-link="connecting">{PHASE_WORDS.connecting}</span>;
   if (link !== "signedout" && link !== "reconnecting") return null;
   return <span className="fw-status-word" data-link={link}>{PHASE_WORDS[link]}</span>;
 }

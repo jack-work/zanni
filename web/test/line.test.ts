@@ -183,4 +183,21 @@ describe("the pause between two dials", () => {
     await wait(500);
     expect(dials).toHaveLength(2);
   });
+
+  it("lets the dial of his own press go on, however often he presses Send again", async () => {
+    server.removeListener("connection", refuse);
+    server.on("connection", (s) => {
+      dials.push(performance.now());
+      s.on("error", () => {});
+      leave = ((before) => () => (s.destroy(), before()))(leave);
+    });
+    await wait(200);
+    line.dialNow();
+    await vi.waitFor(() => expect(dials).toHaveLength(2));
+    for (let i = 0; i < 9; i++) {
+      line.dialNow();
+      await wait(450);
+    }
+    expect(dials).toHaveLength(2);
+  });
 });

@@ -111,7 +111,7 @@ body.fw-page {
 .fw-status[data-state="running"] .fw-status-glyph { color: var(--accent-ink); }
 .fw-status[data-state="error"] .fw-status-glyph { color: var(--z-fail); }
 .fw-status-word { flex: none; color: var(--z-warn); }
-.fw-status-word[data-link="reconnecting"] { color: var(--z-muted); }
+.fw-status-word:is([data-link="reconnecting"], [data-link="connecting"]) { color: var(--z-muted); }
 .fw-signedout {
   display: flex;
   flex-wrap: wrap;
