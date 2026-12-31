@@ -1,7 +1,7 @@
 import { AriaClient } from "figaro-forms/aria";
 import { webSocketDial } from "figaro-forms";
 import { endpointUrl, edgeSession, sessionProbe } from "figaro-forms/auth";
-import { PatientSocket, hurryWhenBack } from "../line";
+import { PatientSocket, mindLine } from "../line";
 
 export function liveEndpoint(host: HTMLElement): AriaClient {
   const options = {
@@ -15,6 +15,6 @@ export function liveEndpoint(host: HTMLElement): AriaClient {
     sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
   };
   const client = new AriaClient(options);
-  hurryWhenBack(client);
+  mindLine(client);
   return client;
 }

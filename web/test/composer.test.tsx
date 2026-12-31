@@ -73,6 +73,18 @@ describe("the composer", () => {
     expect((screen.getByRole("button", { name: "Attach" }) as HTMLButtonElement).title).toBe("Not connected.");
   });
 
+  it("says Connecting once the line has been away for two seconds, not before", async () => {
+    attend(1);
+    await live();
+    core.cut();
+    await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).not.toBe("live"));
+    expect(document.querySelector(".fw-status-word")).toBeNull();
+    await waitFor(() => expect(document.querySelector(".fw-status-word")?.textContent).toBe("Connecting"), { timeout: 2600 });
+    core.mend();
+    await live();
+    expect(document.querySelector(".fw-status-word")).toBeNull();
+  });
+
   it("takes the word of the lost line away when the line is back, and keeps the draft", async () => {
     attend(1);
     await live();
@@ -493,7 +505,7 @@ describe("a missing aria", () => {
 });
 
 describe("a send the link drops while it is signed out", () => {
-  it("keeps the text behind the sign-in block, and Retry shows it again", async () => {
+  it("keeps the text behind the sign-in block, and the live line shows it again", async () => {
     ({ core } = mockEndpoint(1));
     const gate = { refusing: false };
     const dial: Dial = (events) =>
@@ -524,7 +536,7 @@ describe("a send the link drops while it is signed out", () => {
     const alert = await screen.findByRole("alert", undefined, { timeout: 3000 });
     expect(alert.className).toBe("fw-signedout");
     gate.refusing = false;
-    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    act(() => client.connection.resume());
     await live();
     await waitFor(() => expect(input().value).toBe("a long thought, typed once"));
   });

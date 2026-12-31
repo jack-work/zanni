@@ -79,6 +79,7 @@ export const postAtom = atom(null, (get, set, chat: Chat, text: string, held: re
   const behind = goingOf(get(boxAtom), chat).length > 0;
   set(boxAtom, (all) => [...all, { ...message, stand: "going", late: behind }]);
   setTimeout(() => set(markAtom, new Set([message.id]), { late: true }), QUIET_MS);
+  get(bootAtom).line?.dialNow();
   void set(sendWaitingAtom, chat);
 });
 
@@ -170,7 +171,10 @@ export const sendUnsentAtom = atom(null, async (get, set, id: string): Promise<v
   const key = keyOf(m.store, m.aria);
   const say = (note: string) => set(composerNoteAtom, { key, note });
   const only = new Set([id]);
-  if (client.state !== "open") return set(markAtom, only, { tapped: Date.now() });
+  if (client.state !== "open") {
+    get(bootAtom).line?.dialNow();
+    return set(markAtom, only, { tapped: Date.now() });
+  }
   set(markAtom, only, { tapped: 0 });
   const spent = Date.now() - m.born > ID_LIFE_MS;
   const filesGone = m.files > 0 && !get(filesAtom).has(id);

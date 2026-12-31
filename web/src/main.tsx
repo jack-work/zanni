@@ -9,7 +9,7 @@ import "./look/wear-kept";
 import { LookSays, LookView } from "./look/view";
 import { App } from "./app";
 import { wordsOf } from "./host";
-import { PatientSocket, hurryWhenBack } from "./line";
+import { PatientSocket, mindLine } from "./line";
 import { hereAsker, knownHere } from "./notify/here";
 import { addressWithoutTap, heedTaps, takeTap } from "./tap";
 import {
@@ -38,7 +38,6 @@ const client = new TailClient({
   ...edits,
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
-hurryWhenBack(client);
 configureTraces(otel, environment);
 const jotai = createStore();
 jotai.set(bootAtom, {
@@ -47,6 +46,7 @@ jotai.set(bootAtom, {
   ...ways,
   mark: host.getAttribute("data-mark") || head,
   landing: window.location.hash === "",
+  line: mindLine(client),
   look: { Says: LookSays, View: LookView },
   ...(signOut && {
     signOut: signOut + "?rd=" + encodeURIComponent(addressWithoutTap()),

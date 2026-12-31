@@ -85,9 +85,11 @@ export function App() {
   const clearTheWay = useSetAtom(clearTheWayAtom);
   useEffect(() => {
     if (link === "live") endTap();
-    if (link === "live" || link === "signedout") {
-      fetchLeftTap(home, link === "live", clearTheWay);
-    }
+    if (link !== "live" && link !== "signedout") return;
+    const fetchLeft = () => fetchLeftTap(home, link === "live", clearTheWay);
+    fetchLeft();
+    document.addEventListener("visibilitychange", fetchLeft);
+    return () => document.removeEventListener("visibilitychange", fetchLeft);
   }, [link, home, clearTheWay]);
   const order = useAtomValue(inOrderAtom);
   const stray = useAtomValue(strayInOrderAtom);

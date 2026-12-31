@@ -1,20 +1,18 @@
 import { Button } from "../../index";
-import { useAtomValue } from "jotai";
-import type { AriaClient } from "figaro-forms/aria";
-import { clientAtom } from "../state/route";
+import { keepPlace } from "../lib/place";
 
-export function SignedOut({ client: given }: { client?: AriaClient | null }) {
-  const stored = useAtomValue(clientAtom);
-  const client = given === undefined ? stored : given;
+function signIn(): void {
+  keepPlace();
+  window.location.reload();
+}
+
+export function SignedOut() {
   return (
     <div className="fw-signedout" role="alert">
       <p className="fw-signedout-line">Signed out: sign in again</p>
       <div className="fw-signedout-actions">
-        <Button variant="outline" size="compact" onClick={() => window.location.reload()}>
+        <Button variant="outline" size="compact" onClick={signIn}>
           Reload
-        </Button>
-        <Button variant="quiet" size="compact" onClick={() => client?.connection.resume()}>
-          Retry
         </Button>
       </div>
     </div>

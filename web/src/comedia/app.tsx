@@ -798,7 +798,7 @@ export function Comedia() {
   const link = useAtomValue(linkAtom);
   useEffect(() => (client ? keepOverLoads(unsavedOf(client)) : undefined), [client]);
   if (!client) return <p className="com-note">There is no connection to figaro.</p>;
-  if (link === "signedout") return <SignedOut client={client} />;
+  if (link === "signedout") return <SignedOut />;
   return (
     <Caught what="Order" again={client}>
       <World client={client} />

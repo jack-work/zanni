@@ -1,7 +1,7 @@
 import { glyphs, shortId } from "../../index";
 import { ariaFactsAtom } from "figaro-forms/aria/jotai";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { EFFORT_KEY, valueAt } from "../lib/pit-rows";
 import { PHASE_WORDS } from "../lib/roster";
 import { PAUSE_GLYPH, STATUS_SPINNER, ctxLine, stateGlyph } from "../lib/status";
@@ -20,6 +20,34 @@ function StateGlyph({ link, running, failed, interrupted }: { link: string; runn
     return () => clearInterval(id);
   }, [running]);
   return <>{stateGlyph({ link, running, failed, interrupted, frame })}</>;
+}
+
+const never = () => () => {};
+const no = () => false;
+
+const SLOW_MS = 2000;
+
+function useLasting(on: boolean): boolean {
+  const [lasts, setLasts] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setLasts(true), SLOW_MS);
+    return () => {
+      clearTimeout(timer);
+      setLasts(false);
+    };
+  }, [on]);
+  return on && lasts;
+}
+
+function LineWord({ link }: { link: string }) {
+  const { line } = useAtomValue(bootAtom);
+  const rests = useSyncExternalStore(line?.onRest ?? never, line?.rests ?? no);
+  const slow = useLasting(link === "connecting" || link === "offline");
+  if (rests && link !== "signedout") return <span className="fw-status-word" data-link="offline">Offline. Tap to retry</span>;
+  if (slow) return <span className="fw-status-word" data-link="connecting">{PHASE_WORDS.connecting}</span>;
+  if (link !== "signedout" && link !== "reconnecting") return null;
+  return <span className="fw-status-word" data-link={link}>{PHASE_WORDS[link]}</span>;
 }
 
 function Bar({ attended }: { attended: Attended }) {
@@ -68,7 +96,7 @@ function Bar({ attended }: { attended: Attended }) {
           {!line && mantra && <span className="fw-status-mantra">{mantra}</span>}
           <span className="fw-status-caret" aria-hidden="true" />
         </button>
-        {(link === "signedout" || link === "reconnecting") && <span className="fw-status-word" data-link={link}>{PHASE_WORDS[link]}</span>}
+        <LineWord link={link} />
         {line && (
           <span className="fw-status-line" data-kind={note ? "note" : "running"} role="status">
             {line}
@@ -100,7 +128,7 @@ export function StatusBar() {
         <span className="fw-status-glyph" role="img" aria-label={link}>
           {stateGlyph({ link, running: false, failed: false, frame: 0 })}
         </span>
-        {(link === "signedout" || link === "reconnecting") && <span className="fw-status-word" data-link={link}>{PHASE_WORDS[link]}</span>}
+        <LineWord link={link} />
       </header>
     );
   return <Bar attended={attended} />;

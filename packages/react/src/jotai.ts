@@ -25,6 +25,7 @@ export { AriaView } from "./jotai/components/aria-view";
 export { Pit as BoundPit } from "./jotai/components/pit";
 export { SendAgain } from "./jotai/components/unsent";
 export { SignedOut } from "./jotai/components/signed-out";
+export { takePlace } from "./jotai/lib/place";
 export { StatusBar } from "./jotai/components/status-bar";
 export { ctxLine, stateGlyph } from "./jotai/lib/status";
 export { TurnActions } from "./jotai/components/turn-actions";

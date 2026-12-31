@@ -1,4 +1,4 @@
-import { ORDER_HASH, routeFor } from "zanni-react/jotai";
+import { ORDER_HASH, routeFor, takePlace } from "zanni-react/jotai";
 import { askedHash, recordHash } from "./comedia/route";
 import { RECORD, keepHomes } from "./order/homes";
 
@@ -66,7 +66,7 @@ function withTap(left: string, store: string): string {
 }
 
 export function fetchLeftTap(store: string, live: boolean, clearTheWay: () => void): void {
-  const left = leftAtSignIn();
+  const left = document.visibilityState === "visible" ? leftAtSignIn() : "";
   if (!left) return;
   if (!live) {
     if (goesAgain(left)) location.assign(withTap(left, store));
@@ -84,8 +84,12 @@ export function takeTap(store: string): void {
       history.replaceState(history.state, "", withTap(left, store));
     }
   }
+  const place = takePlace();
   const tap = tapIn(location.search, store);
-  if (!tap) return;
+  if (!tap) {
+    if (place && bare(location.hash)) history.replaceState(history.state, "", place);
+    return;
+  }
   keepHomes(tap.homes);
   if (tap.hash && (tap.wins || bare(location.hash))) {
     history.replaceState(history.state, "", location.pathname + location.search + tap.hash);

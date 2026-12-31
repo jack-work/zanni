@@ -231,6 +231,21 @@ def lost(p, engine):
     print("ok   %s: a tap whose sign-in broke off opens its record all the same, once" % engine)
 
 
+def back_in(p, engine):
+    """Signed out, then Reload: Order reads again, at the same record. The Retry that stood here brought the line back and left Order empty."""
+    browser, pg, d = start(p, engine)
+    pg.goto(one(d, OPEN))
+    record(pg, "Which way first?", "before the sign-in ran out")
+    go(d, "/__session?gone=1&callback=100")
+    go(d, "/__drop")
+    pg.wait_for_selector(".fw-signedout")
+    assert pg.locator(".fw-signedout button").all_inner_texts() == ["Reload"]
+    pg.locator(".fw-signedout button").click()
+    record(pg, "Which way first?", "back in")
+    browser.close()
+    print("ok   %s: signed out, Reload leads through the sign-in back to the same record" % engine)
+
+
 def drawer(pg):
     pg.locator(".com-chats").click()
     until(pg, "document.querySelectorAll('.zr-pit-knob').length === 1")
@@ -273,5 +288,6 @@ with sync_playwright() as p:
         lists(p, engine, False)
         away(p, engine)
         lost(p, engine)
+        back_in(p, engine)
     told(p)
 assert not faults, faults

@@ -27,6 +27,12 @@ export interface LookPlace {
   readonly View: ComponentType;
 }
 
+export interface LinePlace {
+  readonly dialNow: () => void;
+  readonly rests: () => boolean;
+  readonly onRest: (heed: () => void) => () => void;
+}
+
 export interface Boot {
   readonly stores: Readonly<Record<string, AriaClient>>;
   readonly store: string;
@@ -41,6 +47,7 @@ export interface Boot {
   readonly waits?: WaitsPlace;
   readonly notify?: NotifyPlace;
   readonly look?: LookPlace;
+  readonly line?: LinePlace;
   readonly signOut?: string;
 }
 
