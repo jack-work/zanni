@@ -60,7 +60,7 @@ class Model(http.server.BaseHTTPRequestHandler):
         else:
             word = re.findall(r"word-[a-z0-9-]+", text)
             slow = re.search(r"slowly-(\d+)", text)
-            for piece in ["The answer ", "of " + model + " to ", word[-1] if word else "you", ". It has two sentences."]:
+            for piece in ["The answer ", "of " + model + (", effort " + asked["reasoning_effort"] if asked.get("reasoning_effort") else "") + " to ", word[-1] if word else "you", ". It has two sentences."]:
                 self.chunk(model, {"role": "assistant", "content": piece})
                 time.sleep(int(slow[1]) / 4 if slow else 0.02)
             self.chunk(model, {}, "stop")

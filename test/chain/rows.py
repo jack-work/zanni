@@ -22,9 +22,12 @@ class Say:
     def __init__(self):
         self.told = []
 
-    def __call__(self, where, name, ok, why, took):
+    def __call__(self, where, name, ok, why, took, red=None, at=None):
+        word = "ok" if ok else "FAIL"
+        if red and (ok or at is None or red["at"] in at):
+            word, ok, why = ("FAIL", False, f"it holds now, take its mark away: {red['why']}") if ok else ("known", True, red["why"])
         self.told.append((where, name, ok, why))
-        print(f"{'ok  ' if ok else 'FAIL'}  {where:5}  {name}  ({took:.1f} s)" + ("" if ok else f"\n      {why}"), flush=True)
+        print(f"{word:5} {where:5}  {name}  ({took:.1f} s)" + ("" if word == "ok" else f"\n      {why}"), flush=True)
 
 
 def load(name):
