@@ -54,10 +54,7 @@ nix build "github:jack-work/zanni/$TAG#figchat-shell"
 `inputs.zanni.url = "github:jack-work/zanni/v0.65.1"`, then
 `zanni.packages.${system}.figchat-shell`.
 
-The flake names two git inputs on a private machine. Nix fetches an input only when
-an output asks for it, so this does not matter to you: every package and every check
-evaluates without them. Only `nix run .#parity`, `.#perf` and `.#figchat-fuzz`, which
-test against a real gateway, fail for want of them.
+Every input of the flake is public, so nothing asks for a key.
 
 There is nothing to run. For a new release build into a fresh directory, copy the
 files with a hash in their name from the old one into it (`cp -n`), and swap the two:
