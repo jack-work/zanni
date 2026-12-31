@@ -84,7 +84,7 @@ export const mintFigaroAtom = atom(null, async (get, set, req: { outfits: string
     return { ok: false, why: "Not created: " + reason(err) };
   }
   const text = req.text.trim();
-  set(chatMadeAtom, { store, id, text });
+  set(chatMadeAtom, { store, id, name: text });
   void set(rosterActionAtom, "refresh");
   set(goAtom, { store, aria: id });
   if (text) {

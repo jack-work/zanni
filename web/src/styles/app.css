@@ -213,6 +213,7 @@ body.fw-page {
 }
 .fw-pit-fact[data-key="system.thinking_effort"] dd { color: var(--accent-ink); }
 .fw-pit-view { display: contents; }
+.fw-row-fork { margin-right: 1ch; color: var(--accent-ink); }
 .fw-pit-state {
   display: flex;
   flex-direction: column;
