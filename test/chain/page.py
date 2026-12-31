@@ -7,8 +7,8 @@ from playwright.sync_api import expect, sync_playwright
 from way import FILES, chain, code, fill
 
 SETUPS = {
-    "phone": ("webkit", {"viewport": {"width": 393, "height": 852}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True}),
-    "wide": ("chromium", {"viewport": {"width": 1200, "height": 850}}),
+    "phone": ("webkit", {"viewport": {"width": 393, "height": 852}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True, "locale": "en"}),
+    "wide": ("chromium", {"viewport": {"width": 1200, "height": 850}, "locale": "en-US"}),
 }
 P256 = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
 HERE = os.path.dirname(os.path.abspath(__file__))

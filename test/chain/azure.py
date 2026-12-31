@@ -1,6 +1,7 @@
 import array
 import json
 import math
+import re
 import sys
 
 from aiohttp import WSMsgType, web
@@ -44,6 +45,10 @@ async def speak(request):
 
 
 async def listen(request):
+    language = request.query.get("language", "")
+    if not re.fullmatch(r"[a-z]{2,3}-[A-Z]{2}", language):
+        tell(way="refused", language=language)
+        return web.Response(status=400)
     ws, heard, told = web.WebSocketResponse(max_msg_size=0), 0, 0
     await ws.prepare(request)
     words = HEARD.rstrip(".").lower().split()
@@ -57,7 +62,7 @@ async def listen(request):
             told += 1
             await ws.send_str(message("speech.hypothesis", {"Text": " ".join(words[:told]), "Offset": 0, "Duration": ms * 10000}))
         if not sound:
-            tell(way="listen", ms=ms, language=request.query.get("language"))
+            tell(way="listen", ms=ms, language=language)
             await ws.send_str(message("speech.phrase", {"RecognitionStatus": "Success", "DisplayText": HEARD, "Offset": 0, "Duration": ms * 10000}))
             await ws.send_str(message("turn.end", {}))
     return ws
