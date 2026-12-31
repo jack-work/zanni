@@ -322,6 +322,26 @@ def listen_lost(page, wire, setup):
     closed(page, wire)
 
 
+def listen_bare_tongue(page, wire, setup):
+    """Browsers set to plain English say "en"; the recognizer takes a tongue only with its region and refuses the line at once."""
+    asked = page.evaluate("[navigator.language, ...navigator.languages]")
+    assert set(asked) == {"en"}, asked
+    line = recording(page, wire)
+    assert line["query"]["lang"] == ["en-US"], line["query"]
+    tap(page, "Stop")
+    wire.tell(line, type="done", text=SAID["last"])
+    eventually(page, "the words", lambda: page.evaluate(STATE)["words"] == SAID["last"])
+    tap(page, "Record")
+    eventually(page, "a second line", lambda: len(wire.words) == 2)
+    wire.tell(wire.words[1], type="error", code="speech", text="azure stt: dial: 400 Bad Request")
+    eventually(page, "the refusal is told", lambda: page.evaluate(STATE)["note"].startswith("The recognizer refused to start"))
+    seen = page.evaluate("(() => { const n = document.querySelector('.sp-note[data-failed]'); const b = n.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && getComputedStyle(n).color !== getComputedStyle(document.querySelector('.sp-hint, .sp-time')).color; })()")
+    assert seen, "the refusal stands in sight and stands out"
+    if SHOTS:
+        page.screenshot(path=os.path.join(SHOTS, "%s-refused.png" % setup["engine"]))
+    closed(page, wire)
+
+
 def float_wav(seconds, rate):
     n = int(seconds * rate)
     sound = struct.pack("<%df" % n, *[((i * 211) % 8000 - 4000) / 32768 for i in range(n)])
@@ -462,6 +482,7 @@ def fig_untouched(page, wire, setup):
 
 ROWS = [
     ("live words, copy, one tap", listen_live, True, "speech"),
+    ("a browser that says en without a region, and a refusal in words", listen_bare_tongue, True, "speech"),
     ("both sides say it when nothing is connected", nothing_connected, False, "speech"),
     ("a hidden page", listen_hidden, True, "speech"),
     ("three minutes without a word, and on again", listen_quiet, True, "speech"),
@@ -510,7 +531,7 @@ def run_row(browser, setup, name, row, connected, query):
     """Whether the row is green."""
     print("row    %s %s %s" % (clock(), setup["engine"], name), flush=True)
     t0 = time.time()
-    context = browser.new_context(viewport={"width": setup["width"], "height": setup["height"]}, has_touch=True, device_scale_factor=2, ignore_https_errors=SITE)
+    context = browser.new_context(viewport={"width": setup["width"], "height": setup["height"]}, has_touch=True, device_scale_factor=2, ignore_https_errors=SITE, locale="en" if row is listen_bare_tongue else "en-US")
     rig = synthetic_mic(context, setup["audio"])
     context.add_init_script("(%s)()" % PROBE)
     page = context.new_page()
@@ -528,7 +549,7 @@ def run_row(browser, setup, name, row, connected, query):
         if row not in OTHER_LINES:
             eventually(page, "every line closed", lambda: lines_closed(page, wire))
         assert page.evaluate(STATE)["live"] == 0, "the row leaves a live microphone track"
-        csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and row in (listen_live, listen_quiet, speak) and x.startswith("style-src"))]
+        csp = [x for x in page.evaluate("window.__csp") if not (SHOTS and row in (listen_live, listen_quiet, listen_bare_tongue, speak) and x.startswith("style-src"))]
         assert not errors and not csp and not crashed, (errors, csp, crashed)
         print("ok   %s: %s (%.1f s)" % (setup["engine"], name, time.time() - t0), flush=True)
         page.close()

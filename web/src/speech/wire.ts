@@ -44,10 +44,6 @@ export interface Refusal {
 
 export type Side = "speak" | "listen";
 
-export function spokenLanguage(language: string): string {
-  return /^[a-z]{2,3}(-[A-Z]{2})?$/.test(language) ? language : "en-US";
-}
-
 export function refusalText(side: Side, refusal: Refusal): string {
   const { error = "", limit = 0, used = 0 } = refusal;
   if (error === "day-limit") {
@@ -68,7 +64,7 @@ export class Wire {
   constructor(private readonly stamp: (url: URL) => URL) {}
 
   words(language: string): URL {
-    return this.socket(ROUTES.stream, { lang: spokenLanguage(language) });
+    return this.socket(ROUTES.stream, { lang: language });
   }
 
   voice(voice: string): URL {

@@ -1,7 +1,7 @@
 import { atom } from "jotai";
 import { sessionUrl } from "../telemetry/session";
 import { OtlpHandsFreeProbe } from "../telemetry/handsfree";
-import { browserMedia, canRecord, captureFrames, openAudio, type AudioSession } from "../../speech";
+import { browserMedia, canRecord, captureFrames, languageHere, openAudio, type AudioSession } from "../../speech";
 import { openPlayback } from "../lib/playback";
 import { HandsFree, PROBE_STREAM, ZERO_PCM, handsFreeSayUrl, handsFreeSocketUrl, probeHandsFree, type CapturePlan, type EndReason, type ReleaseGap, type HandsFreeSnapshot, type SessionType, type SocketLike } from "../lib/handsfree";
 import { audioSessionAtom } from "./audio";
@@ -45,7 +45,7 @@ export const askHandsFreeOfferAtom = atom(null, (get, set, target: string) => {
   const stt = get(bootAtom).sttUrl;
   const open = (url: URL) => new WebSocket(sessionUrl(url).href) as unknown as SocketLike;
   const upgrade = () => {
-    const url = handsFreeSocketUrl(stt, target, navigator.language || "en-US");
+    const url = handsFreeSocketUrl(stt, target, languageHere());
     url.searchParams.set("reply_stream", PROBE_STREAM);
     return open(url);
   };
@@ -103,7 +103,7 @@ export const toggleHandsFreeAtom = atom(null, (get, set) => {
       openAudio,
       openPlayback,
       openSay: (target) => new WebSocket(sessionUrl(handsFreeSayUrl(stt, target)).href) as unknown as SocketLike,
-      open: (target, replyStream) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, navigator.language || "en-US", document.baseURI, replyStream)).href) as unknown as SocketLike,
+      open: (target, replyStream) => new WebSocket(sessionUrl(handsFreeSocketUrl(stt, target, languageHere(), document.baseURI, replyStream)).href) as unknown as SocketLike,
       capture: (stream, onFrame, audio) => captureFrames(stream, onFrame, audio as AudioContext),
       watch: watchPage,
       audioSession: handsFreeSessionOwner(session),

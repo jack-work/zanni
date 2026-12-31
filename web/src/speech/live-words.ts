@@ -12,6 +12,8 @@ export const FINISH_SLOW_MS = 5000;
 export const QUIET_MS = 3 * 60000;
 export const READY_WAIT_MS = 15000;
 const BYTES_PER_MS = 32;
+const REFUSED_AT_START = "The recognizer refused to start, so nothing was written down. "
+  + "Your microphone is fine. Try again.";
 const NEARLY_OVER = "This recording ends in half a minute. "
   + "The words are kept, and you can record on.";
 
@@ -37,6 +39,7 @@ export interface ListenSnapshot {
   readonly totalMs: number;
   readonly note: string;
   readonly quiet: boolean;
+  readonly failed?: boolean;
 }
 
 export type Opened = { readonly frames: readonly ArrayBuffer[] } | { readonly text: string };
@@ -217,7 +220,7 @@ export class LiveWords {
     this.why = "";
     this.ready = false;
     this.ending = false;
-    this.set({ state, pale: "", heardMs: 0, totalMs: 0, note: "", quiet: false });
+    this.set({ state, pale: "", heardMs: 0, totalMs: 0, note: "", quiet: false, failed: false });
     return ++this.token;
   }
 
@@ -301,6 +304,7 @@ export class LiveWords {
 
   private fail(note: string): void {
     this.settle(note);
+    this.set({ failed: true });
   }
 
   private finish(text: string): void {
@@ -397,7 +401,7 @@ export class LiveWords {
       const refused = !code || code === "day-limit" || code === "busy";
       const why = refused
         ? refusalText("listen", { ...frame, error: code || frame.error })
-        : streamFault(code);
+        : code === "speech" && !this.ready ? REFUSED_AT_START : streamFault(code);
       this.fail(kept(why, this.words()));
     }
   }
