@@ -5,7 +5,7 @@ import { PitList, PitRow, Spinner, glyphs } from "../../index";
 import { byDay, holdDays, whenOf, type DayGroup } from "../lib/chat-days";
 import { ORDER_HASH } from "../lib/route";
 import { bootAtom, notifyHereAtom } from "../state/boot";
-import { chatsListedAtom, ownChatsAtom } from "../state/made";
+import { chatsListedAtom, forksAtom, ownChatsAtom } from "../state/made";
 import { openNewFigaroAtom } from "../state/new-figaro";
 import { openPitViewAtom, recentSeenAtom, recentStateAtom } from "../state/pit";
 import { attendedAtom, goAtom, inOrderAtom, storeNameAtom } from "../state/route";
@@ -86,6 +86,7 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
   const [box, last] = useSettled(stays);
   const held = useRef(false);
   const own = useAtomValue(ownChatsAtom);
+  const forks = useAtomValue(forksAtom);
   useEffect(() => seen(true), [seen]);
   useEffect(() => {
     const now = atoms.get(recentStateAtom);
@@ -111,7 +112,18 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
                 action="chat"
                 glyph={r.state === "active" ? <Spinner /> : ""}
                 label={r.title}
-                meta={whenOf(r, now)}
+                meta={
+                  forks.has(r.id) ? (
+                    <>
+                      <span className="fw-row-fork" role="img" aria-label="Fork">
+                        {glyphs.fork}
+                      </span>
+                      {whenOf(r, now)}
+                    </>
+                  ) : (
+                    whenOf(r, now)
+                  )
+                }
                 current={attended?.aria === r.id}
                 onClick={() => {
                   onGone();

@@ -8,6 +8,7 @@ import { rosterActionAtom } from "./roster";
 import { chatMadeAtom } from "./made";
 import { linkAtom } from "./aria";
 import { ForkedButUnsent } from "figaro-forms/aria";
+import { ariaFactsAtom } from "figaro-forms/aria/jotai";
 import { beginAction, traced } from "../telemetry/trace";
 import { attachmentsAtom, clearAttachmentsAtom, quaWithAttachments, readyIdsAtom, spentAtom } from "./attach";
 
@@ -256,7 +257,7 @@ export const forkAtom = atom(null, async (get, set, req: number | ForkRequest): 
   span.end();
   set(comp, (s) => ({ ...s, forking: false }));
   if (note && text) set(draftAtom(keyOf(at.store, alternative)), text);
-  set(chatMadeAtom, { store: at.store, id: alternative, from: aria });
+  set(chatMadeAtom, { store: at.store, id: alternative, from: aria, name: get(ariaFactsAtom(at.client, aria)).mantra });
   void set(rosterActionAtom, "refresh");
   if (!stay) {
     land(() => set(goAtom, { store: at.store, aria: alternative }));
