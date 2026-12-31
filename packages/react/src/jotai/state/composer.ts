@@ -135,6 +135,12 @@ export const composerNoteAtom = atom(null, (_get, set, to: { key: string; note: 
   set(composerAtom(to.key), (s) => ({ ...s, note: to.note }));
 });
 
+const OFFLINE_NOTE = "Not connected. Reconnecting.";
+
+export const lineBackAtom = atom(null, (_get, set, key: string) => {
+  set(composerAtom(key), (s) => (s.note === OFFLINE_NOTE ? { ...s, note: "" } : s));
+});
+
 export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
   const at = get(attendedAtom);
   if (!at) return false;
@@ -149,7 +155,7 @@ export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
     return false;
   }
   if (get(linkAtom) !== "live") {
-    set(comp, (s) => ({ ...s, note: "Not connected. Reconnecting." }));
+    set(comp, (s) => ({ ...s, note: OFFLINE_NOTE }));
     return false;
   }
   if (get(voiceAtom)) voce.unlock(window);

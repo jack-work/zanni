@@ -3,7 +3,7 @@ import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom, handsFreeAtom } from "zanni-react/jotai";
-import { draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
+import { composerNoteAtom, draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
 import { mockEndpoint, type MockCore } from "./mock";
 import type { Dial } from "figaro-forms";
 import { AriaClient } from "figaro-forms/aria";
@@ -71,6 +71,31 @@ describe("the composer", () => {
     expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not connected. Reconnecting.");
     expect(input().value).toBe("typed while offline");
     expect((screen.getByRole("button", { name: "Attach" }) as HTMLButtonElement).title).toBe("Not connected.");
+  });
+
+  it("takes the word of the lost line away when the line is back, and keeps the draft", async () => {
+    attend(1);
+    await live();
+    core.cut();
+    await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).not.toBe("live"));
+    fireEvent.change(input(), { target: { value: "typed while offline" } });
+    act(() => screen.getByRole("button", { name: "Send" }).click());
+    expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not connected. Reconnecting.");
+    core.mend();
+    await live();
+    await waitFor(() => expect(document.querySelector(".fw-status-line")).toBeNull());
+    expect(input().value).toBe("typed while offline");
+  });
+
+  it("keeps the mark of a message that was not sent when the line is back", async () => {
+    attend(1);
+    await live();
+    act(() => held.set(composerNoteAtom, { key: "home/" + MAIN, note: "Not sent: network" }));
+    core.cut();
+    await waitFor(() => expect(document.querySelector(".fw")!.getAttribute("data-link")).not.toBe("live"));
+    core.mend();
+    await live();
+    expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not sent: network");
   });
 
   it("does not send an empty draft", async () => {
