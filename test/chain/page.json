@@ -43,7 +43,7 @@
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
     {"menu": "outfits"}, {"tap": "[data-action=outfit][data-id=second]"}, {"holds": [".fw-new-sheet input", "^second$"]}, {"type": [".fw-new-sheet textarea", "say {word}-two"]}, {"tap": ".fw-new-sheet button[type=submit]"},
     {"says": [".fw-chat", "The answer of fake-2 to {word}-two"]}]},
-  {"name": "Queue: what is sent while it answers waits there, can be changed and dropped, and the rest is answered", "as": "owner", "red": {"at": "-four']", "why": "figaro 0.106.0 asks the model with the words from before the change; mended in 0.107"}, "shot": true, "steps": [
+  {"name": "Queue: what is sent while it answers waits there, can be changed and dropped, and the rest is answered", "as": "owner", "shot": true, "steps": [
     {"chat": "say slowly-12 {word}"}, {"see": ".fw-status[data-state=running]"}, {"send": "say {word}-two"}, {"send": "say {word}-three"},
     {"menu": "queue"}, {"count": [".zr-queue-row", 2]},
     {"tap": ".zr-queue-row:has-text('{word}-two')"}, {"tap": ".zr-queue-detail button:has-text('Drop')"}, {"count": [".zr-queue-row", 1]},
@@ -70,33 +70,34 @@
   {"name": "The outfit for new chats: it is on the sheet of the next one, and after a reload", "as": "owner", "steps": [
     {"landed": true}, {"setting": "new"}, {"tap": "[data-action=new-outfit][data-id=second]"}, {"has": ["[data-action=new-outfit][data-id=second]", "aria-current", "true"]},
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-2 to {word}"]}]},
-  {"name": "sent while the line is cut: the words stay in the box, and go when it stands again", "as": "owner", "steps": [
+  {"name": "sent while the line is cut: the message waits in sight, goes by itself when the line stands again, and stands once", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"cut": true}, {"gone": ".fw[data-link=live]"},
-    {"send": "say {word}-two"}, {"holds": [".zr-input", "say {word}-two"]}, {"says": [".fw-status-line", "Not connected"]},
-    {"mend": true}, {"see": ".fw[data-link=live]"}, {"tap": ".zr-send"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}]},
-  {"name": "a message whose line is cut before figaro takes it goes again by itself, and stands once", "as": "owner", "red": {"at": "fw-unsent", "why": "waits for figaro 0.107 and a gateway that lets id through on figaro.qua; then the two rows of a line that is cut change too: the words no longer stay in the box"}, "steps": [
+    {"send": "say {word}-two"}, {"says": [".fw-unsent", "say {word}-two.*Waits for the line"]}, {"holds": [".zr-input", "^$"]},
+    {"mend": true}, {"see": ".fw[data-link=live]"}, {"gone": ".fw-unsent"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]},
+    {"reload": true}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}, {"count": [".nodi-input:has-text('say {word}-two')", 1]}]},
+  {"name": "a message whose line is cut before figaro takes it goes again by itself, and stands once", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"snip": "before"}, {"send": "say {word}-two"},
     {"says": [".fw-unsent", "Waits for the line"]}, {"holds": [".zr-input", "^$"]}, {"mend": true}, {"gone": ".fw-unsent"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]},
     {"reload": true}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}, {"count": [".nodi-input:has-text('say {word}-two')", 1]}]},
-  {"name": "a message whose line is cut during figaro takes it goes again by itself, and stands once", "as": "owner", "red": {"at": "fw-unsent", "why": "waits for figaro 0.107 and a gateway that lets id through on figaro.qua; then the two rows of a line that is cut change too: the words no longer stay in the box"}, "steps": [
+  {"name": "a message whose line is cut during figaro takes it goes again by itself, and stands once", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"snip": "during"}, {"send": "say {word}-two"},
     {"says": [".fw-unsent", "Waits for the line"]}, {"holds": [".zr-input", "^$"]}, {"mend": true}, {"gone": ".fw-unsent"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]},
     {"reload": true}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}, {"count": [".nodi-input:has-text('say {word}-two')", 1]}]},
-  {"name": "a message whose line is cut after figaro takes it goes again by itself, and stands once", "as": "owner", "red": {"at": "fw-unsent", "why": "waits for figaro 0.107 and a gateway that lets id through on figaro.qua; then the two rows of a line that is cut change too: the words no longer stay in the box"}, "steps": [
+  {"name": "a message whose line is cut after figaro takes it goes again by itself, and stands once", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"snip": "after"}, {"send": "say {word}-two"},
     {"says": [".fw-unsent", "Waits for the line"]}, {"holds": [".zr-input", "^$"]}, {"mend": true}, {"gone": ".fw-unsent"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]},
     {"reload": true}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}, {"count": [".nodi-input:has-text('say {word}-two')", 1]}]},
-  {"name": "a message figaro took before the page was closed stands there as not sent, and a tap does not double it", "as": "owner", "red": {"at": "fw-unsent", "why": "waits for figaro 0.107 and a gateway that lets id through on figaro.qua; then the two rows of a line that is cut change too: the words no longer stay in the box"}, "steps": [
+  {"name": "a message figaro took before the page was closed stands there as not sent, and a tap does not double it", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"snip": "after"}, {"send": "say {word}-two"}, {"says": [".fw-unsent", "Waits for the line"]},
     {"mend": true}, {"reload": true}, {"says": [".fw-unsent", "Not sent. Tap to send"]}, {"tap": ".fw-unsent-send"}, {"gone": ".fw-unsent"},
     {"reload": true}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}, {"count": [".nodi-input:has-text('say {word}-two')", 1]}]},
-  {"name": "the first message of a new chat goes again by itself, and stands once", "as": "owner", "red": {"at": "fw-unsent", "why": "waits for figaro 0.107 and a gateway that lets id through on figaro.qua; then the two rows of a line that is cut change too: the words no longer stay in the box"}, "steps": [
+  {"name": "the first message of a new chat goes again by itself, and stands once", "as": "owner", "steps": [
     {"landed": true}, {"snip": "after"}, {"list": "open"}, {"tap": ".fw-new-chat"}, {"type": [".fw-new-sheet textarea", "say {word}"]}, {"tap": ".fw-new-sheet button[type=submit]"},
     {"says": [".fw-unsent", "Waits for the line"]}, {"mend": true}, {"gone": ".fw-unsent"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
     {"reload": true}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"count": [".nodi-input:has-text('say {word}')", 1]}]},
   {"name": "once the line stands again, the head no longer says that it does not", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"cut": true}, {"gone": ".fw[data-link=live]"},
-    {"send": "say {word}-two"}, {"says": [".fw-status-line", "Not connected"]}, {"mend": true}, {"see": ".fw[data-link=live]"}, {"gone": ".fw-status-line:has-text('Not connected')"}]},
+    {"says": [".fw-status-word[data-link=reconnecting]", "[Rr]econnecting"]}, {"send": "say {word}-two"}, {"see": ".fw-unsent"}, {"mend": true}, {"see": ".fw[data-link=live]"}, {"gone": [".fw-status-word", ".fw-status-line:has-text('onnect')"]}]},
   {"name": "the list opened right after a chat is made gets it as soon as it is told", "as": "owner", "at": ["phone"], "steps": [
     {"chat": "say {word}-a"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-a"]}, {"landed": true}, {"list": "open"}, {"see": ".fw-days .zr-pit-row:has-text('{word}-a')"},
     {"hold": "@recent"}, {"tap": ".fw-new-chat"}, {"type": [".fw-new-sheet textarea", "say {word}-b"]}, {"tap": ".fw-new-sheet button[type=submit]"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-b"]},
