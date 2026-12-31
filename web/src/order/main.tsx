@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import "./order.css";
 import "../look/wear";
 import { App } from "./app";
-import { homeIn } from "./board";
 import { liveEndpoint } from "./endpoint";
 import {
   answerUrlAtom,
@@ -20,7 +19,7 @@ const jotai = createStore();
 jotai.set(answerUrlAtom, host.getAttribute("data-answer") ?? "");
 jotai.set(placeUrlAtom, host.getAttribute("data-place") ?? "");
 jotai.set(moveUrlAtom, host.getAttribute("data-move") ?? "");
-jotai.set(personAtom, homeIn(host));
+jotai.set(personAtom, host.getAttribute("data-person") ?? "");
 jotai.set(mapHrefAtom, host.getAttribute("data-map") ?? "");
 
 jotai.set(orderClientAtom, await liveEndpoint(host));

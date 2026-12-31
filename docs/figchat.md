@@ -203,8 +203,10 @@ message's logical time from the wire and `n` counting its pictures (`data-pictur
 a figaro read under its work, with the file's name. A row of thumbnails has one fixed height, so a picture that
 comes late moves no line; one that is not there says Picture. A tap loads
 `picture-viewer.tsx`: pinch, wheel, double tap, swipe aside for the next one of the
-message, swipe down, Esc, Back or Close to leave, Save. A path or a foreign link in a
-figaro's words is never fetched. `test/pictures.test.py` runs it in both engines.
+message, swipe down, Esc, Back or Close to leave, Save. A link to a picture on the
+host's own file site (`data-file`) stands with its thumbnail under it, asked at
+`file/<path>`; when that is not there the link stays alone. A path or a foreign link in
+a figaro's words is never fetched. `test/pictures.test.py` runs it in both engines.
 
 ## The list, the settings, and the chat's own menu
 

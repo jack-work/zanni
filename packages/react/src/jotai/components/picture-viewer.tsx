@@ -186,7 +186,7 @@ export default function PictureViewer({ pictures, from, src, thumb, onClose }: P
   }, []);
   const many = pictures.length > 1;
   const saved = () =>
-    save(src(picture), picture.call ? picture.name : undefined).catch((e: unknown) => {
+    save(src(picture), picture.call || picture.file ? picture.name : undefined).catch((e: unknown) => {
       if ((e as Error).name !== "AbortError") setNote("It could not be saved.");
     });
   return (
@@ -253,9 +253,9 @@ export default function PictureViewer({ pictures, from, src, thumb, onClose }: P
         <button type="button" className="zr-viewer-do zr-viewer-save" disabled={state !== "here"} onClick={() => void saved()}>
           Save
         </button>
-        {!alone() && (
-          <a className="zr-viewer-do" href={src(picture)} target="_blank" rel="noreferrer">
-            Open in a tab
+        {(picture.file || !alone()) && (
+          <a className="zr-viewer-do" href={picture.file?.href ?? src(picture)} target="_blank" rel="noreferrer">
+            {picture.file ? "Open the file" : "Open in a tab"}
           </a>
         )}
       </footer>

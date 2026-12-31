@@ -28,6 +28,7 @@ export interface Boot {
   readonly sttUrl: string;
   readonly attachUrl?: string;
   readonly pictureUrl?: string;
+  readonly fileSite?: string;
   readonly mark: string;
   readonly landing?: boolean;
   readonly order?: OrderPlace;

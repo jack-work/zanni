@@ -206,7 +206,7 @@ describe("a turn read in the moment it is opened", () => {
   const opening = { turn: 1, from: 0, inquiry: "say it", sealed: false };
   const saying = { turn: 1, from: 0, sealed: false, live: { from: 0, v: 0, nodes: [{ id: 0, set: { type: "prose", markdown: "it is said" } }] } };
 
-  async function open(pages: Page[], pushes: { early?: object; late?: object[] }) {
+  async function open(pages: Page[], pushes: { early?: object; late?: object[] }, say = "") {
     const core = mock.create({ step: 1 });
     let tell = (_: object) => {};
     const dial: Dial = (events) => {
@@ -222,6 +222,7 @@ describe("a turn read in the moment it is opened", () => {
       return pages[Math.min(reads++, pages.length - 1)]!;
     });
     const c = new TailClient({ dial });
+    if (say) await c.qua(core.ids.main, say);
     const st = c.attach(core.ids.main);
     const since = Date.now();
     await st.ready();
@@ -240,6 +241,12 @@ describe("a turn read in the moment it is opened", () => {
       expect(seen.reads).toBe(2);
       expect(seen.took).toBeLessThan(500);
     }
+  });
+
+  it("is read once more after a message of this page's own, however wrong the device's clock is", async () => {
+    const seen = await open([page(empty(ago(3600_000))), page(answered)], { late: [opening] }, "say it");
+    expect(seen.reads).toBe(2);
+    expect(seen.view).toContain("it is said");
   });
 
   it("is believed as read the second time, answered or taken away", async () => {

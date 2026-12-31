@@ -191,7 +191,7 @@ export function TreeApp() {
   const kind = route && isKind(route.source) ? route.source : undefined;
   return (
     <div className="ord" data-page="trees">
-      <OrderBar here="trees" title="Trees" link={kind ? link : undefined} />
+      <OrderBar link={kind ? link : undefined} />
       <main className="ord-main" tabIndex={-1}>
         <Kinds here={kind} />
         {kind && root ? (

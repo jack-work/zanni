@@ -1,5 +1,5 @@
 {
-  "about": "Which central command, form and entry the order app reads from an address. The asks board and the trees own their addresses, so neither names a central command.",
+  "about": "Which central command, form and entry the order app reads from an address. An address that names none, that of the old asks board among them, opens the tree.",
   "rows": [
     { "hash": "", "route": {} },
     { "hash": "#/", "route": {} },

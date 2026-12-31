@@ -24,6 +24,8 @@ class Say:
 
     def __call__(self, where, name, ok, why, took, red=None, at=None):
         word = "ok" if ok else "FAIL"
+        if red and red.get("race") and ok:
+            red = None
         if red and (ok or at is None or red["at"] in at):
             word, ok, why = ("FAIL", False, f"it holds now, take its mark away: {red['why']}") if ok else ("known", True, red["why"])
         self.told.append((where, name, ok, why))

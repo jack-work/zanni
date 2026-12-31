@@ -12,5 +12,6 @@ export function wordsOf(host: Element) {
     sttUrl: said("stt") ?? "stt",
     attachUrl: said("attach") ?? "attach",
     pictureUrl: said("picture") ?? "picture",
+    fileSite: said("file") ?? undefined,
   };
 }
