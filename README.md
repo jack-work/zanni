@@ -4,6 +4,10 @@ The visual effects of [figar.org](https://figar.org), extracted so other sites
 can wear them. Named for the commedia dell'arte servant that Figaro descends
 from: the one who turns up wherever he is needed.
 
+This repository also holds figaro web, the browser client for
+[figaro](https://github.com/jack-work/figaro). To host it yourself, start at
+[docs/self-host.md](docs/self-host.md); it needs nothing but this repository.
+
 A component is a directory under `assets/` plus an entry in
 `assets/manifest.json`. No framework, no runtime. You wear a class and tune
 with CSS custom properties. The one build step, `zanni-inline`, exists because

@@ -161,6 +161,8 @@ server switch are needed.
 
 ## Hosting the client elsewhere
 
+Step by step, with a whole proxy config that was run: [self-host.md](self-host.md).
+
 The client is a directory of static files, so any static host or CDN can serve
 it. It still has to reach a gateway, and that must happen on the page's own
 origin, behind the same sign-in. Standing up the gateway, the daemon's endpoint
@@ -170,7 +172,9 @@ where it differs from `docs/gateway.md`, the latter is newer.
 
 ### The bundle
 
-The flake takes inputs from a private git host, so build with npm from a clone:
+`nix build github:jack-work/zanni/TAG#figchat-shell` works without access to the
+flake's two private inputs, which only the parity, perf and fuzz apps ask for. With
+npm, from a clone:
 
 ```sh
 cd web
