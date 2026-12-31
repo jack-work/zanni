@@ -1,0 +1,15 @@
+{
+  "table": [
+    {"what": "the page", "ask": ["GET", "/chat/"], "headers": {"Accept": "text/html"}, "answers": {"owner": {"status": 200, "body": "~<div id=\"app\"[^>]*data-store=\"{store}\""}, "out": {"status": 302, "headers": {"location": "~^{login}/"}}, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 200}},
+    {"what": "the talk with figaro", "socket": "/chat/rpc", "answers": {"owner": 101, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403, "owner, foreign": 403}}
+  ],
+  "talk": [
+    {"what": "hello names the owner", "call": "angelus.hello", "with": {"version": 2}, "answer": {"result": {"principal": "~admin"}}},
+    {"what": "create makes a figaro", "call": "figaro.create", "with": {"outfits": ["default"]}, "answer": {"result": {"figaro_id": "~^[0-9a-f]{32}$"}}, "keep": {"aria": "result.figaro_id"}},
+    {"what": "follow is taken", "call": "figaro.follow", "with": {"figaro_id": "{aria}"}, "answer": {"result": {}}},
+    {"what": "a message is taken", "call": "figaro.qua", "with": {"figaro_id": "{aria}", "text": "say word-api-one"}, "answer": {"result": {}}},
+    {"what": "its answer is pushed to who follows", "hear": {"method": "figaro.aria", "params": "~of fake-1 to|word-api-one"}},
+    {"what": "read has the message and its answer", "call": "figaro.read", "with": {"figaro_id": "{aria}", "limit": 20}, "within": 15, "answer": {"result": "~say word-api-one.*The answer of fake-1 to word-api-one"}},
+    {"what": "the list has it", "call": "figaro.list", "with": {}, "answer": {"result": "~{aria}"}}
+  ]
+}

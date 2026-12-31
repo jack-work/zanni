@@ -1,0 +1,14 @@
+[
+  {"name": "signed out, fig leads to the sign-in, and password and code lead back to it", "state": "owner", "shot": true, "steps": [
+    {"go": "/chat/"}, {"signin": "owner"}, {"at": "^{fig}/chat/"}, {"see": ".fw[data-link=live]"}]},
+  {"name": "a new chat: the message is sent and answered, and both are there after a reload", "as": "owner", "shot": true, "steps": [
+    {"go": "/chat/"}, {"see": ".fw[data-link=live]"}, {"list": "open"}, {"tap": ".fw-new-chat"},
+    {"type": [".fw-new-sheet textarea", "say {word}"]}, {"tap": ".fw-new-sheet button[type=submit]"},
+    {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"type": [".zr-input", "say {word}-two"]}, {"tap": ".zr-send"},
+    {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]},
+    {"reload": true}, {"says": [".fw-chat", "say {word}.*The answer of fake-1 to {word}.*say {word}-two.*The answer of fake-1 to {word}-two"]}]},
+  {"name": "signing out in the settings: fig asks for the sign-in again", "shot": true, "steps": [
+    {"go": "/chat/"}, {"signin": "owner"}, {"see": ".fw[data-link=live]"}, {"list": "open"}, {"tap": "[data-action=settings]"}, {"tap": "[data-action=setting]:has-text('This device')"}, {"tap": "[data-action=sign-out]"},
+    {"see": "#username-textfield"}, {"go": "/chat/"}, {"at": "^{login}/"}, {"see": "#username-textfield"}]}
+]
