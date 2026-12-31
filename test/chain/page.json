@@ -114,6 +114,9 @@
     {"go": "{speech}/"}, {"tap": ".sp-sides button:has-text('Listen')"}, {"file": ["input[aria-label=Recording]", "memo.webm"]}, {"says": [".sp-words", "Turn left at the bridge[.]"]}]},
   {"name": "signed out, the speech page leads to the sign-in and back", "steps": [
     {"go": "{speech}/"}, {"signin": "owner"}, {"at": "^{speech}/"}, {"see": ".sp-title"}]},
+  {"name": "signed out, a tap on a notification leads through the sign-in to its record, and one for two to a list of both", "shot": true, "steps": [
+    {"go": "/chat/?tap=1&open={home_id}#/order/local/all/{home_id}/focus/open"}, {"signin": "owner"}, {"at": "^{fig}/chat/#/order/local/all/{home_id}/focus/open$"}, {"says": [".zr-stage-pane", "The mill"]},
+    {"go": "/chat/?tap=2&open={home_id},{question_id}#/order/asked/{home_id},{question_id}"}, {"count": [".com-asked li button", 2]}, {"tap": ".com-asked li button:has-text('The mill')"}, {"says": [".zr-stage-pane", "The mill"]}]},
   {"name": "from the list of chats to Order, and back to the chat", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"list": "open"}, {"tap": "[data-action=order]"}, {"see": ".ordine-node[data-role='@{lead}']"}, {"tap": ".com-chats"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}]},
   {"name": "Order in fig: the tree is unfolded down to an issue, and Focus shows it alone", "as": "owner", "shot": true, "steps": [
