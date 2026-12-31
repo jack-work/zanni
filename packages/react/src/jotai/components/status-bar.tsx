@@ -49,7 +49,7 @@ function Bar({ attended }: { attended: Attended }) {
   const line = note || (running ? work.verb : "");
   return (
     <>
-      <header className="fw-status" data-link={link} data-state={running ? "running" : failed ? "error" : interrupted ? "interrupted" : "done"} data-effort={valueAt(bound?.root, EFFORT_KEY)} data-fork={forkOf ? "" : undefined}>
+      <header className="fw-status" data-link={link} data-state={running ? "running" : failed ? "error" : interrupted ? "interrupted" : "done"} data-effort={valueAt(bound?.root, EFFORT_KEY)} data-fork={forkOf ? "" : undefined} data-note={note ? "" : undefined}>
         {open && (
           <span className="fw-status-pit" aria-hidden="true">
             {glyphs["pit.form"]}

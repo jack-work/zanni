@@ -749,6 +749,14 @@ body.fw-page {
   color: var(--z-muted);
 }
 .fw-status-line[data-kind="note"] { color: var(--z-warn); }
+.fw-status[data-note] { height: auto; min-height: calc(var(--fw-bar) + var(--fw-top)); }
+.fw-status-line[data-kind="note"] { padding-block: 3px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .fw-status[data-note] .fw-status-handle,
+  .fw-status[data-note] .fw-status-word,
+  .fw-status[data-note] .fw-status-ctx { display: none; }
+  .fw-status[data-note] .fw-status-name::after { left: -32px; right: -6px; }
+}
 .fw-status-stop {
   flex: none;
   align-self: stretch;
