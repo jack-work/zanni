@@ -5,7 +5,7 @@ import type { AriaClient } from "figaro-forms/aria";
 import { goAtom, clientAtom, storeNameAtom } from "./route";
 import { rosterActionAtom } from "./roster";
 import { bootAtom } from "./boot";
-import { besideAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
+import { besideAtom, chatMenuAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
 import { chatMadeAtom } from "./made";
 import { composerFocusAtom, composerNoteAtom, draftAtom, keyOf, type Done } from "./composer";
 
@@ -17,7 +17,31 @@ export interface NewFigaroState {
 }
 
 export const newFigaroAtom = atom<NewFigaroState>({ open: false, creating: false, note: "" });
-export const newFigaroDraftAtom = atom("");
+
+const DRAFT_KEY = "fw.new.draft";
+
+function readDraft(): string {
+  try {
+    return window.localStorage.getItem(DRAFT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+const draft = atom(readDraft());
+
+export const newFigaroDraftAtom = atom(
+  (get) => get(draft),
+  (_get, set, text: string) => {
+    set(draft, text);
+    try {
+      if (text) window.localStorage.setItem(DRAFT_KEY, text);
+      else window.localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      return;
+    }
+  },
+);
 
 const OUTFIT_KEY = "fw.new.outfit";
 
@@ -50,6 +74,12 @@ export const openNewFigaroAtom = atom(null, (get, set, asked?: string) => {
 });
 export const closeNewFigaroAtom = atom(null, (get, set) => {
   if (!get(newFigaroAtom).creating) set(newFigaroAtom, { open: false, creating: false, note: "" });
+});
+
+export const clearTheWayAtom = atom(null, (_get, set) => {
+  set(pitSnapAtom, "closed");
+  set(chatMenuAtom, false);
+  set(closeNewFigaroAtom);
 });
 
 export function splitOutfits(text: string): string[] {

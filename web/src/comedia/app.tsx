@@ -46,6 +46,8 @@ import { FormsSource, formsOf, type Forms } from "../order/tree-forms";
 import { anyRootTree, resolveRoot, slug } from "./any-root";
 import { everythingTree } from "./everything";
 import { ActPanel } from "./act-panel";
+import { keepOverLoads } from "./kept-acts";
+import { unsavedOf } from "zanni-react/jotai/lib/unsaved";
 import { Broke, Caught } from "./caught";
 import { Broken } from "./broken";
 import { Fields, issueAt, spotsOf, UnsavedNote } from "./fields";
@@ -714,6 +716,7 @@ function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
 export function Comedia() {
   const client = useAtomValue(orderClientAtom);
   const link = useAtomValue(linkAtom);
+  useEffect(() => (client ? keepOverLoads(unsavedOf(client)) : undefined), [client]);
   if (!client) return <p className="com-note">There is no connection to figaro.</p>;
   if (link === "signedout") return <SignedOut client={client} />;
   return (

@@ -6,7 +6,7 @@ import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "zanni-react";
 import { tellRefusal } from "zanni-react/jotai/lib/form-edit";
-import { unsavedOf } from "zanni-react/jotai/lib/unsaved";
+import { unsavedOf, type Unsaved } from "zanni-react/jotai/lib/unsaved";
 import {
   actNamed,
   actsOn,
@@ -21,6 +21,7 @@ import {
   type Inputs,
   type Kid,
 } from "./august-acts";
+import { deskOf, whileWriting } from "./kept-acts";
 
 const READ_MS = 8000;
 const COMMENT_TRIES = 3;
@@ -72,7 +73,7 @@ export function ActPanel({ client, form, at, node, person, openAmong }: ActsProp
   const path: Path = inside.length === 0 ? ["august"] : inside;
   const issue = getAt(state.root, path) as JsonObject | undefined;
   const unsaved = unsavedOf(client);
-  const desk = "acts of " + form + "#" + node;
+  const desk = deskOf(form, node);
   const [mine] = useState(() => unsaved.all().filter((u) => u.form === desk));
   const left = mine.at(-1);
   const [chosen, setChosen] = useState(left?.path[0]);
@@ -90,25 +91,29 @@ export function ActPanel({ client, form, at, node, person, openAmong }: ActsProp
   const latest = useRef({ typed, sending: "" });
   latest.current = { typed, sending: busy ? (chosen ?? "") : "" };
 
-  const keep = (name: string, words: Inputs, told: { said: string; why: string }) => {
-    unsaved.keep({
-      form: desk,
-      path: [name],
-      origin: node,
-      kind: "text",
-      draft: JSON.stringify(words),
-      ...told,
-    });
+  const draftOf = (name: string, words: Inputs, told: Told): Unsaved => ({
+    form: desk,
+    path: [name],
+    origin: node,
+    kind: "text",
+    draft: JSON.stringify(words),
+    ...told,
+  });
+  const keep = (name: string, words: Inputs, told: Told) => {
+    unsaved.keep(draftOf(name, words, told));
   };
+  const written = () =>
+    Object.entries(latest.current.typed)
+      .filter(([name, words]) => name !== latest.current.sending && words.text.trim())
+      .map(([name, words]) => draftOf(name, words, { said: "This is not sent yet.", why: "" }));
   useEffect(() => {
     there.current = true;
     for (const u of unsaved.all().filter((one) => one.form === desk)) unsaved.drop(desk, u.path);
+    const leave = whileWriting(written);
     return () => {
+      leave();
       there.current = false;
-      for (const [name, words] of Object.entries(latest.current.typed)) {
-        if (name !== latest.current.sending && words.text.trim())
-          keep(name, words, { said: "This is not sent yet.", why: "" });
-      }
+      written().forEach((one) => unsaved.keep(one));
     };
   }, []);
   useEffect(() => {

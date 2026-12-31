@@ -31,6 +31,7 @@ function mount(hash: string, forms: Record<string, unknown>, denied: Record<stri
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.useRealTimers();
   window.history.replaceState(null, "", "/");
 });

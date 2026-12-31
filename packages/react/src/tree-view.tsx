@@ -147,7 +147,7 @@ export function TreeDetailPane({ source, shot, node, onNode }: TreeDetailPanePro
   useEffect(() => source.open(node), [source, node]);
   const shown = kept.current?.item.id === node ? kept.current : undefined;
   if (!shown) return <p className="zr-tv-note">This is not in the tree.</p>;
-  const acts = source.act && <ActForm key={node} action={now && source.actions?.(node)[0]} act={(action, input) => source.act!(node, action.name, input)} />;
+  const acts = source.act && <ActForm key={node} draft={node} action={now && source.actions?.(node)[0]} act={(action, input) => source.act!(node, action.name, input)} />;
   return <Detail item={shown.item} detail={shown.detail} items={items} here={now !== undefined} onNode={onNode} acts={acts} />;
 }
 
@@ -186,7 +186,7 @@ export function TreeView({ source, node, onNode, label, topInset = 0, draw }: Tr
   );
 
   const acts = shown && source.act && (
-    <ActForm key={shown.item.id} action={now && source.actions?.(shown.item.id)[0]} act={(action, input) => source.act!(shown.item.id, action.name, input)} />
+    <ActForm key={shown.item.id} draft={shown.item.id} action={now && source.actions?.(shown.item.id)[0]} act={(action, input) => source.act!(shown.item.id, action.name, input)} />
   );
   const body: ReactNode = shown ? (
     <Detail item={shown.item} detail={shown.detail} items={items} here={now !== undefined} onNode={onNode} acts={acts} />
