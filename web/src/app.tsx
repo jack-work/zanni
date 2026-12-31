@@ -5,7 +5,7 @@ import { Caught } from "./comedia/caught";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  chatHashAtom,
+  chatHashAtom, strayInOrderAtom,
   handsFreeAtom, handsFreeUsableAtom, inOrderAtom,
   landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
   SignedOut, StatusBar,
@@ -63,11 +63,16 @@ export function App() {
     if (landing && link === "live") void land();
   }, [landing, link === "live"]);
   const order = useAtomValue(inOrderAtom);
+  const stray = useAtomValue(strayInOrderAtom);
   const keepChat = useSetAtom(chatHashAtom);
   useEffect(() => {
     if (order) keepChat();
-    else if (attended) keepChat(window.location.hash);
-  }, [attended, order, keepChat]);
+    else if (attended && !stray) keepChat(window.location.hash);
+  }, [attended, order, stray, keepChat]);
+  const chat = useAtomValue(chatHashAtom);
+  useEffect(() => {
+    if (stray) window.location.replace(chat);
+  }, [stray, chat]);
   useViewport();
   const [diag, setDiag] = useDiagSwitch();
   const phase = useSyncExternalStore(

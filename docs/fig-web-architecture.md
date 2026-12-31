@@ -56,8 +56,14 @@ The page never speaks to the daemon directly and holds no credential of its own.
 | `data-picture` | `picture` | pictures kept in an aria |
 | `data-notify` | `notify/` | notifications; without it the drawer has no tile |
 | `data-store` | the author's store | must equal the gateway's `--store` |
+| `data-order` | absent | `off`: no Order; its address leads to the chat |
+| `data-person` | absent | who acts in Order; absent, the author |
+| `data-environment` | absent | `dev` or `prod` in the traces; absent, told from the host |
 
-Every address is relative to the page.
+Every address is relative to the page. A host that lacks a way says so with an
+empty value (`data-audio=""`): the page then neither offers it nor asks for it.
+The order page (`web/order/index.html`) takes `data-person` too, and `data-keel`,
+the address its commits link to; empty, they are plain text.
 
 More on the client: [figchat.md](figchat.md).
 

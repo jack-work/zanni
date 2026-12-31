@@ -74,6 +74,7 @@ export function useVoice({ aria, store }: Attended): void {
   voice.current = follow;
 
   useEffect(() => {
+    if (!audioUrl) return;
     let alive = true;
     const src = (key: string) => withSession(audioKeyUrl(audioUrl, key));
     void import("../lib/voice-hub").then(({ VoiceHub }) => {

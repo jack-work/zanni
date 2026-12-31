@@ -112,9 +112,10 @@ function OneOpening({ children }: { children: ReactNode }) {
   const used = useAtomValue(pitUsedAtom);
   const offered = useAtomValue(handsFreeUsableAtom);
   const live = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const { order } = useAtomValue(bootAtom);
+  const { order, audioUrl } = useAtomValue(bootAtom);
   const notifyHere = useAtomValue(notifyHereAtom);
-  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id === "notify" ? notifyHere : r.id !== "hands-free" || offered || live)), used));
+  const here: Partial<Record<PitRowId, boolean>> = { order: order !== undefined, voice: audioUrl !== "", notify: notifyHere, "hands-free": offered || live };
+  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => here[r.id] ?? true), used));
   return <RowsAtOpening.Provider value={rows}>{children}</RowsAtOpening.Provider>;
 }
 

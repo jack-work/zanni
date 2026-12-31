@@ -862,6 +862,7 @@
             "statusWord",
             "stopReadingAtom",
             "storeNameAtom",
+            "strayInOrderAtom",
             "suggest",
             "toggleHandsFreeAtom",
             "toggleVoiceAtom",

@@ -102,14 +102,18 @@ const BRANCH_PREFIXES = [
   "release",
 ];
 
-const keelRepo = (repo: string): string => KEEL + KEEL_OWNER + "-" + repo;
+const home = { person: BOSS, keel: KEEL };
+export const setHome = (said: Partial<typeof home>): void => void Object.assign(home, said);
 
-export const commitHref = (repo: string, sha: string): string =>
-  keelRepo(repo) + "/diff/" + encodeURIComponent(sha);
-export const branchHref = (repo: string, branch: string): string =>
-  keelRepo(repo) + "/commits/" + encodeURIComponent(branch);
-export const logHref = (path: string): string =>
-  keelRepo(LOG_REPO) + "/blob/master/" + path.split("/").map(encodeURIComponent).join("/");
+const inKeel = (repo: string, path: string): string | undefined =>
+  home.keel ? home.keel.replace(/\/?$/, "/") + KEEL_OWNER + "-" + repo + path : undefined;
+
+export const commitHref = (repo: string, sha: string): string | undefined =>
+  inKeel(repo, "/diff/" + encodeURIComponent(sha));
+export const branchHref = (repo: string, branch: string): string | undefined =>
+  inKeel(repo, "/commits/" + encodeURIComponent(branch));
+export const logHref = (path: string): string | undefined =>
+  inKeel(LOG_REPO, "/blob/master/" + path.split("/").map(encodeURIComponent).join("/"));
 
 export const askId = (kind: AskKind, form: string, key: string): string =>
   kind + ":" + bare(form) + ":" + key;
@@ -397,7 +401,7 @@ function queueAsksOf(read: Read, scan: Scan): BoardAsk[] {
   const queue = read.queue;
   const asker = askerOf(read);
   return entriesOf(read.form.root as JsonObject)
-    .filter((e) => e.attention === BOSS && !FINISHED.has(e.state))
+    .filter((e) => e.attention === home.person && !FINISHED.has(e.state))
     .map((e) => {
       const blocked = extraText(e, "blocked_on");
       const stored = extraText(e, "detail");
