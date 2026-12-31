@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Glyph } from "./ink";
 
 export interface PitRowProps {
-  glyph?: string;
+  glyph?: ReactNode;
   label: ReactNode;
   meta?: ReactNode;
   sub?: ReactNode;
@@ -17,6 +17,15 @@ export interface PitRowProps {
   name?: string;
   className?: string;
   onClick: () => void;
+}
+
+function RowGlyph({ glyph }: { glyph: ReactNode }) {
+  if (typeof glyph === "string") return <Glyph glyph={glyph} className="zr-pit-row-glyph" />;
+  return (
+    <span className="zr-pit-row-glyph" aria-hidden="true">
+      {glyph}
+    </span>
+  );
 }
 
 export function PitRow({ glyph, label, meta, sub, expanded, detail, depth = 0, current, pressed, disabled, id, action, name, className, onClick }: PitRowProps) {
@@ -35,7 +44,7 @@ export function PitRow({ glyph, label, meta, sub, expanded, detail, depth = 0, c
         disabled={disabled}
         onClick={onClick}
       >
-        <Glyph glyph={current ? "▸" : (glyph ?? "")} className="zr-pit-row-glyph" />
+        <RowGlyph glyph={current ? "▸" : (glyph ?? "")} />
         <span className="zr-pit-row-label">{label}</span>
         {meta !== undefined && meta !== "" && <span className="zr-pit-row-meta">{meta}</span>}
         {sub !== undefined && sub !== "" && <span className="zr-pit-row-sub">{sub}</span>}

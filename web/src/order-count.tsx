@@ -16,5 +16,5 @@ const waitingAtom = atom((get) => {
 
 export default function OrderCount() {
   const waiting = useAtomValue(waitingAtom);
-  return waiting > 0 ? <span className="fw-order-count">{" " + waiting}</span> : null;
+  return waiting > 0 ? <span className="fw-order-count">{" " + waiting + " wait"}</span> : null;
 }

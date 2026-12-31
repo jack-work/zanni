@@ -3,7 +3,7 @@ back to back play in order; with hands-free on as well, nothing plays by itself 
 replies, so read-aloud mounts no player; Chromium with a fake microphone). With Voice off no reply
 is synthesised until a turn's Play is pressed. Chromium and WebKit with the iPhone profile (headless WebKit exposes no audio sources and crashes on a stored clip, so there it
 asserts that a player takes the reply unasked, or does not)."""
-from kit import Endpoint, Report, bundle_arg, draft, read_aloud, until, voice_on
+from kit import Endpoint, Report, bundle_arg, draft, open_menu, read_aloud, until, voice_on
 from figchat_kit import close_declaring, hands_usable, reusing
 
 from playwright.sync_api import sync_playwright
@@ -69,13 +69,13 @@ def main():
                 pg.wait_for_timeout(800)
                 if hands:
                     hands_usable(pg)
-                    pg.locator(".zr-pit-knob").focus()
-                    pg.keyboard.press("Enter")
-                    pg.wait_for_selector(".zr-pit[data-snap='half']")
                     for _ in range(4):
+                        open_menu(pg)
                         pg.evaluate("document.querySelector('.fw-hands').scrollIntoView({ block: 'center' })")
                         pg.wait_for_timeout(1500)
                         pg.locator(".fw-hands").click()
+                        pg.wait_for_timeout(300)
+                        open_menu(pg)
                         if pg.locator(".fw-hands[aria-pressed='true']").count():
                             break
                     else:
@@ -83,7 +83,7 @@ def main():
                         raise AssertionError("the hands-free row never took the tap")
                     pg.wait_for_selector(".fw-hands[aria-pressed='true']", timeout=5000)
                     pg.keyboard.press("Escape")
-                    pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
+                    pg.wait_for_selector(".fw-menu", state="detached")
                 try:
                     work(pg, endpoint)
                 except Exception:

@@ -94,7 +94,7 @@ describe("finding a figaro from the drawer (figaro-find.json)", () => {
       if (e.hash !== undefined) expect(window.location.hash).toBe(e.hash);
       if (e.snap !== undefined) await waitFor(() => expect(snap()).toBe(e.snap));
       if (e.field !== undefined && snap() !== "closed") expect(field()!.value).toBe(e.field);
-      if (e.controls !== undefined) expect(!!document.querySelector(".fw-pit .fw-controls")).toBe(e.controls);
+      if (e.controls !== undefined) expect(!!document.querySelector(".fw-pit .fw-days")).toBe(e.controls);
       if (e.fieldFocused !== undefined) expect(document.activeElement === field()).toBe(e.fieldFocused);
       if (e.labels !== undefined) {
         expect([...document.querySelectorAll(".fw-find-list .zr-pit-row-label")].map((n) => n.textContent)).toEqual(e.labels);

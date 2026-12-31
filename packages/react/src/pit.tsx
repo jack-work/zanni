@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCoarsePointer } from "./composer";
 import { onTopDialog, useDialog } from "./dialog";
 import { useLinger } from "./motion";
 import { rootVar } from "./rootvars";
@@ -12,6 +13,7 @@ export const PIT_TOUCH_SLOP = 10;
 export const PIT_FLICK = 0.4;
 export const PIT_PROJECT_MS = 240;
 export const PIT_SETTLE_MS = 500;
+export const PIT_TURN_MS = 250;
 export const PIT_SCROLL_GUARD_MS = 100;
 
 const ALL: PitSnap[] = ["closed", "half", "full"];
@@ -97,6 +99,8 @@ function selecting(target: HTMLElement): boolean {
   return !!box && box === document.activeElement && (box as HTMLTextAreaElement).selectionStart !== (box as HTMLTextAreaElement).selectionEnd;
 }
 
+const opensTyping = (body: HTMLElement | null): boolean => !!body?.querySelector("[data-autofocus]")?.matches("input, textarea");
+
 function swallowClick(): void {
   const eat = (ev: MouseEvent) => {
     ev.preventDefault();
@@ -124,6 +128,7 @@ export interface PitProps {
   onSnapChange: (snap: PitSnap) => void;
   label: string;
   detents?: readonly PitSnap[];
+  tapTo?: PitSnap;
   head?: ReactNode;
   knobLabel?: string;
   closeLabel?: string;
@@ -135,7 +140,7 @@ export interface PitProps {
   children: ReactNode;
 }
 
-export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, knobLabel = "Open controls", closeLabel = "Close controls", expandLabel = "Expand controls", docked, still, className, data, children }: PitProps) {
+export function Pit({ snap: asked, onSnapChange, label, detents = ALL, tapTo, head, knobLabel = "Open controls", closeLabel = "Close controls", expandLabel = "Expand controls", docked, still, className, data, children }: PitProps) {
   const wide = useWide();
   const side = docked ?? wide;
   const drawer = useRef<HTMLDivElement | null>(null);
@@ -167,14 +172,19 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
       body.current?.toggleAttribute("data-again", again);
       hang();
     }
+    let turned: ReturnType<typeof setTimeout> | undefined;
     const rehang = () => {
-      if (headed) hang();
+      if (!headed) return;
+      hang();
+      clearTimeout(turned);
+      turned = setTimeout(hang, PIT_TURN_MS);
     };
     window.addEventListener("resize", rehang);
     const off = onKeyboard((up) => {
       if (up) rehang();
     });
     return () => {
+      clearTimeout(turned);
       window.removeEventListener("resize", rehang);
       off();
     };
@@ -380,7 +390,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     if (snap === "closed") {
       const options = pitDetents(detents, viewportHeight());
       decided.current = options;
-      return set(options[1] ?? "closed");
+      return set(tapTo && options.includes(tapTo) ? tapTo : (options[1] ?? "closed"));
     }
     const at = snaps.indexOf(snap);
     set(at >= 0 && at < snaps.length - 1 ? snaps[at + 1]! : "closed");
@@ -391,6 +401,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     if (!ev.repeat) set(pitStep(snap, ev.key === "ArrowUp" ? 1 : -1, snaps));
   };
 
+  const coarse = useCoarsePointer();
   const covers = !side || snap === "full";
   const hiding = covers && snap !== "closed";
   useEffect(() => {
@@ -406,7 +417,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
       for (const s of behind) s.removeAttribute("inert");
     };
   }, [hiding]);
-  useDialog(drawer, close, { active: snap !== "closed", trap: covers, bodySelector: ".zr-pit-body", autofocus: () => !drawer.current?.querySelector(".zr-pit-head")?.contains(document.activeElement) });
+  useDialog(drawer, close, { active: snap !== "closed", trap: covers, bodySelector: ".zr-pit-body", autofocus: () => !drawer.current?.querySelector(".zr-pit-head")?.contains(document.activeElement) && !(coarse && opensTyping(body.current)) });
 
   const touch = useRef<{ id: number; x: number; y: number } | null>(null);
   const tapped = useRef(false);

@@ -1,20 +1,12 @@
-import { Pit as ZPit, PitList, PitRow, bellGlyph, glyphs, onTopDialog, shortId, useCoarsePointer } from "../../index";
+import { type PitSnap, Pit as ZPit, PitList, PitRow, glyphs, onTopDialog, useCoarsePointer } from "../../index";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { PIT_ROWS, EFFORT_KEY, byLastUsed, valueAt, type PitRowId, type PitRowSpec, type PitView } from "../lib/pit-rows";
-import { MODEL_KEY } from "../lib/models";
-import { ControlStatus } from "./control-status";
-import { FigaroSearch } from "./figaro-search";
-import { linkAtom } from "../state/aria";
-import { toggleVoiceAtom, voiceAtom } from "../state/audio";
-import { askHandsFreeOfferAtom, handsFreeAtom, handsFreeLive, handsFreeUsableAtom, toggleHandsFreeAtom } from "../state/hands-free";
-import { askNotifyHereAtom, bootAtom, notifyHereAtom } from "../state/boot";
-import { composerAtom, forkAtom, keyOf } from "../state/composer";
-import { openNewFigaroAtom } from "../state/new-figaro";
-import { attendedFactsAtom, boundStateAtom, markPitUsedAtom, pitSearchingAtom, pitSnapAtom, pitUsedAtom, pitViewAtom, queueStateAtom, recentStateAtom, treeStateAtom } from "../state/pit";
-import { attendedRowAtom } from "../state/roster";
-import { attendedAtom, inOrderAtom } from "../state/route";
-import { ORDER_HASH } from "../lib/route";
-import { Component, Suspense, createContext, lazy, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import type { PitView } from "../lib/pit-rows";
+import { ChatPanel } from "./chat-panel";
+import { Bars, Chip, Gear, Lines, Shirt } from "./signs";
+import { askNotifyHereAtom, bootAtom } from "../state/boot";
+import { besideAtom, pitSearchingAtom, pitSnapAtom, pitViewAtom } from "../state/pit";
+import { inOrderAtom } from "../state/route";
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { focusViewStart } from "../lib/pit-focus";
 
 const loadViews = () => import("./pit-views");
@@ -87,195 +79,76 @@ const TITLES: Record<PitView, string> = {
   state: "State",
   "fork-at": "Fork at turn",
   tree: "Tree",
-  recent: "Recent",
   queue: "Queue",
+  effort: "Effort",
   models: "Models",
   outfits: "Outfits",
-  notify: "Notifications",
+  settings: "Settings",
 };
 
-const FACE: Record<PitView, string> = {
+const FACE: Record<PitView, ReactNode> = {
   list: glyphs["pit.form"],
-  state: glyphs["pit.form"],
+  state: <Lines />,
   "fork-at": glyphs.fork,
   tree: glyphs["pit.troupe"],
-  recent: glyphs["pit.form"],
   queue: glyphs["pit.queue"],
-  models: glyphs["pit.models"],
-  outfits: glyphs["pit.models"],
-  notify: bellGlyph,
+  effort: <Bars />,
+  models: <Chip />,
+  outfits: <Shirt />,
+  settings: <Gear />,
 };
 
-const RowsAtOpening = createContext(PIT_ROWS);
-
-function OneOpening({ children }: { children: ReactNode }) {
-  const used = useAtomValue(pitUsedAtom);
-  const offered = useAtomValue(handsFreeUsableAtom);
-  const live = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const { order, audioUrl } = useAtomValue(bootAtom);
-  const notifyHere = useAtomValue(notifyHereAtom);
-  const here: Partial<Record<PitRowId, boolean>> = { order: order !== undefined, voice: audioUrl !== "", notify: notifyHere, "hands-free": offered || live };
-  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => here[r.id] ?? true), used));
-  return <RowsAtOpening.Provider value={rows}>{children}</RowsAtOpening.Provider>;
-}
-
-function withLiveSession(rows: readonly PitRowSpec[], live: boolean): readonly PitRowSpec[] {
-  return !live || rows.some((r) => r.id === "hands-free") ? rows : [...rows, ...PIT_ROWS.filter((r) => r.id === "hands-free")];
-}
+const HEAD_ONLY: PitSnap[] = ["closed"];
 
 export function Pit({ head, chat = false }: { head?: ReactNode; chat?: boolean }) {
   const [asked, setSnap] = useAtom(pitSnapAtom);
   const behind = useAtomValue(inOrderAtom) && chat;
-  const snap = behind ? "closed" : asked;
   const [view, setView] = useAtom(pitViewAtom);
+  const beside = useAtomValue(besideAtom);
+  const headOnly = beside && view === "list";
+  const snap = behind || headOnly ? "closed" : asked;
   const searching = useAtomValue(pitSearchingAtom);
   const { mark } = useAtomValue(bootAtom);
-  const attended = useAtomValue(attendedAtom);
-  const own = useAtomValue(attendedFactsAtom);
   const closed = snap === "closed";
-  const askOffer = useSetAtom(askHandsFreeOfferAtom);
+  useEffect(() => {
+    if (headOnly && asked !== "closed") setSnap("closed");
+  }, [headOnly, asked, setSnap]);
   const askNotifyHere = useSetAtom(askNotifyHereAtom);
   useEffect(() => {
     if (closed) return setView("list");
     loadViews().catch(() => {});
     void askNotifyHere();
   }, [closed, setView, askNotifyHere]);
-  useEffect(() => {
-    if (!closed && attended) askOffer(keyOf(attended.store, attended.aria));
-  }, [closed, attended, askOffer]);
   const coarse = useCoarsePointer();
   useEffect(() => {
     if (closed || (document.activeElement && document.activeElement !== document.body)) return;
     focusViewStart(coarse);
   }, [view, closed, coarse]);
-  const name = attended ? own?.mantra || shortId(attended.aria) : "figaro web";
   return (
-    <ZPit className="fw-pit" label={view === "list" ? "Controls" : TITLES[view]} snap={snap} onSnapChange={setSnap} head={head} still={view === "list" && !searching}>
-      <OneOpening>
+    <ZPit className="fw-pit" label={view === "list" ? "Chats" : TITLES[view]} snap={snap} onSnapChange={setSnap} detents={headOnly ? HEAD_ONLY : undefined} data={beside ? { "data-beside": "" } : undefined} head={head} tapTo="full" still={view === "list" && !searching}>
+      {view !== "list" && (
         <h2 className="fw-pit-title">
           {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}
-          {view === "list" ? name : TITLES[view]}
+          {TITLES[view]}
         </h2>
-        {view === "list" && (
-          <FigaroSearch>
-            <ControlList />
-            {attended && <ControlStatus attended={attended} />}
-          </FigaroSearch>
-        )}
-        {view !== "list" && (
-          <div
-            className="fw-pit-view"
-            onKeyDown={(ev) => {
-              if (ev.key !== "Escape" || ev.defaultPrevented || ev.nativeEvent.isComposing || ev.keyCode === 229 || !onTopDialog(ev.currentTarget)) return;
-              ev.preventDefault();
-              ev.stopPropagation();
-              setView("list");
-            }}
-          >
-            <PitList>
-              <PitRow glyph="‹" label={name} name={"Back to " + name} className="fw-pit-back" onClick={() => setView("list")} />
-            </PitList>
-            <PitViewsLoaded key={view} view={view} />
-          </div>
-        )}
-      </OneOpening>
+      )}
+      {view === "list" && <ChatPanel onGone={() => setSnap("closed")} />}
+      {view !== "list" && (
+        <div
+          className="fw-pit-view"
+          onKeyDown={(ev) => {
+            if (ev.key !== "Escape" || ev.defaultPrevented || ev.nativeEvent.isComposing || ev.keyCode === 229 || !onTopDialog(ev.currentTarget)) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            setView("list");
+          }}
+        >
+          <PitList>
+            <PitRow glyph="‹" label={beside ? "The chat" : "Chats"} name={beside ? "Back to the chat" : "Back to the chats"} className="fw-pit-back" onClick={() => setView("list")} />
+          </PitList>
+          <PitViewsLoaded key={view} view={view} />
+        </div>
+      )}
     </ZPit>
   );
 }
-
-function OrderLabel({ word, Count }: { word: string; Count: ComponentType }) {
-  return (
-    <>
-      {word}
-      <Suspense fallback={null}>
-        <Count />
-      </Suspense>
-    </>
-  );
-}
-
-function ControlList() {
-  const setSnap = useSetAtom(pitSnapAtom);
-  const setView = useSetAtom(pitViewAtom);
-  const markUsed = useSetAtom(markPitUsedAtom);
-  const attended = useAtomValue(attendedAtom);
-  const link = useAtomValue(linkAtom);
-  const forking = useAtomValue(composerAtom(attended ? keyOf(attended.store, attended.aria) : "")).forking;
-  const bound = useAtomValue(boundStateAtom);
-  const tree = useAtomValue(treeStateAtom);
-  const recent = useAtomValue(recentStateAtom);
-  const queue = useAtomValue(queueStateAtom);
-  const row = useAtomValue(attendedRowAtom);
-  const voice = useAtomValue(voiceAtom);
-  const toggleVoice = useSetAtom(toggleVoiceAtom);
-  const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const handsFreeUsable = useAtomValue(handsFreeUsableAtom);
-  const rows = withLiveSession(useContext(RowsAtOpening), handsFree);
-  const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
-  const openNew = useSetAtom(openNewFigaroAtom);
-  const fork = useSetAtom(forkAtom);
-  const live = link === "live";
-  const Count = useAtomValue(bootAtom).order?.Count;
-
-  const meta: Partial<Record<PitRowId, string>> = {
-    state: valueAt(bound?.root, EFFORT_KEY) ?? "",
-    tree: tree?.nodes.size ? String(tree.nodes.size) : "",
-    recent: recent?.rows.length ? String(recent.rows.length) : "",
-    queue: queue?.rows.length ? String(queue.rows.length) : "",
-    models: valueAt(bound?.root, MODEL_KEY) ?? "",
-    outfits: row?.outfit_name ?? "",
-    voice: voice ? "on" : "off",
-    "hands-free": handsFree ? "on" : "off",
-  };
-  const act: Record<PitRowId, () => void> = {
-    new: () => {
-      setSnap("closed");
-      openNew();
-    },
-    state: () => setView("state"),
-    "tail-fork": () => {
-      setSnap("closed");
-      void fork(0);
-    },
-    "fork-at": () => setView("fork-at"),
-    tree: () => setView("tree"),
-    recent: () => setView("recent"),
-    order: () => {
-      setSnap("closed");
-      window.location.hash = ORDER_HASH;
-    },
-    queue: () => setView("queue"),
-    models: () => setView("models"),
-    outfits: () => setView("outfits"),
-    voice: () => toggleVoice(),
-    "hands-free": () => toggleHandsFree(),
-    notify: () => setView("notify"),
-  };
-  const off = (id: PitRowId): boolean => (id === "tail-fork" ? !attended || !live || forking : id === "state" || id === "fork-at" || id === "outfits" || id === "queue" ? !attended : id === "hands-free" ? !handsFree && !handsFreeUsable : false);
-
-  const draw = (r: (typeof PIT_ROWS)[number]) => (
-    <PitRow
-      key={r.id}
-      glyph={r.tile ? "" : r.glyph}
-      label={r.id === "order" && Count ? <OrderLabel word={r.label} Count={Count} /> : (r.tile ?? r.label)}
-      meta={r.tile ? undefined : meta[r.id]}
-      action={r.id}
-      className={r.id === "voice" ? "fw-voice" : r.id === "hands-free" ? "fw-hands" : "fw-pit-act"}
-      pressed={r.id === "voice" ? voice : r.id === "hands-free" ? handsFree : undefined}
-      disabled={off(r.id)}
-      onClick={() => {
-        markUsed(r.id);
-        act[r.id]();
-      }}
-    />
-  );
-  return (
-    <>
-      <PitList label="Controls" className="fw-controls">
-        {rows.filter((r) => r.tile).map(draw)}
-      </PitList>
-      <PitList label="Details">{rows.filter((r) => !r.tile).map(draw)}</PitList>
-    </>
-  );
-}
-

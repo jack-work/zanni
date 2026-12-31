@@ -11,7 +11,7 @@ import fixture from "./fixtures/hands-free-offer.json";
 
 type Frame = Record<string, unknown>;
 type Answers = { say?: Frame; probe?: Frame | "404"; session?: Frame };
-type Step = { do: "open" | "shut" | "tap" | "later" | "withdraw" | "start" } | { do: "drawer"; tile: "absent" | "off" | "on" | "greyed"; last?: boolean } | { do: "state"; is: string } | ({ do: "gateway" } & Answers);
+type Step = { do: "open" | "shut" | "tap" | "later" | "withdraw" | "start" } | { do: "drawer"; tile: "absent" | "off" | "on" | "greyed" } | { do: "state"; is: string } | ({ do: "gateway" } & Answers);
 type Row = { name: string; gateway: Answers; steps: Step[]; sessions: number; mics: number };
 
 const MAIN = "c0ffee01".repeat(4);
@@ -59,7 +59,7 @@ afterEach(() => {
 
 const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 60)));
 const press = (el: Element) => act(() => (el as HTMLElement).click());
-const tiles = () => [...document.querySelectorAll<HTMLElement>(".fw-controls .zr-pit-row")].map((r) => r.dataset.action);
+const tiles = () => [...document.querySelectorAll<HTMLElement>(".fw-menu .zr-pit-row")].map((r) => r.dataset.action);
 
 async function drive(row: Row) {
   answers = row.gateway;
@@ -82,13 +82,12 @@ async function drive(row: Row) {
         await settle();
         break;
       case "drawer": {
-        if (!document.querySelector(".fw-voice")) press(document.querySelector(".zr-pit-knob")!);
+        if (!document.querySelector(".fw-voice")) press(document.querySelector(".fw-status-name")!);
         await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
         await settle();
         const tile = document.querySelector<HTMLButtonElement>(".fw-hands");
         expect({ tile: !tile ? "absent" : tile.disabled ? "greyed" : tile.getAttribute("aria-pressed") === "true" ? "on" : "off" }).toEqual({ tile: step.tile });
         expect(tiles().filter((t) => t !== "hands-free")).toEqual(fixture.others);
-        if (step.last) expect(tiles().at(-1)).toBe("hands-free");
         break;
       }
       case "shut":
@@ -125,6 +124,6 @@ async function drive(row: Row) {
   expect({ sessions: asked.filter((k) => k === "session").length, mics: spy.mics }).toEqual({ sessions: row.sessions, mics: row.mics });
 }
 
-describe("the drawer's Hands-free tile (fixtures/hands-free-offer.json)", () => {
+describe("the Hands-free row of the chat's menu (fixtures/hands-free-offer.json)", () => {
   for (const row of fixture.rows as unknown as Row[]) it(row.name, () => drive(row));
 });

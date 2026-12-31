@@ -209,7 +209,7 @@
 .zr-pit-row:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 .zr-pit-row:disabled { opacity: 0.45; cursor: not-allowed; }
 .zr-pit-row[aria-pressed="true"] .zr-pit-row-glyph, .zr-pit-row[aria-current="true"] .zr-pit-row-glyph { color: var(--accent-ink); }
-.zr-pit-row-glyph { text-align: center; color: var(--z-muted); }
+.zr-pit-row-glyph { justify-self: center; text-align: center; color: var(--z-muted); }
 .zr-pit-row-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zr-pit-row-meta { color: var(--z-muted); padding-right: var(--z-space-2, 4px); white-space: nowrap; }
 .zr-pit-row:has(.zr-pit-row-sub) { padding-block: var(--z-space-2, 4px); row-gap: 2px; }

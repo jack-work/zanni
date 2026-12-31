@@ -7,11 +7,11 @@ const cp = require('child_process');
 
 const ref = process.argv[2];
 if (!ref || ref === '-h' || ref === '--help') {
-  process.stdout.write('usage: figchat-vendor-forms REF\n\nREF is a figaro-forms tag (v0.6.0) or a full ref (refs/heads/feat/x). Builds the npm tarball\nwith `nix build <figaro-forms on keel>?ref=REF#tarball`, copies figaro-forms-<version>.tgz into web/vendor,\nwrites web/vendor/SOURCE.json (ref, rev, integrity) and points web/package.json at the file, then refreshes web/package-lock.json\nwith `npm install --package-lock-only` and drops resolved and integrity from its file: entry: the nixpkgs prefetch-npm-deps\nfetches every resolved URL and cannot fetch a file: one, and npm installs it from package.json.\n');
+  process.stdout.write('usage: figchat-vendor-forms REF\n\nREF is a figaro-forms tag (v0.6.0) or a full ref (refs/heads/feat/x). Builds the npm tarball\nwith `nix build <figaro-forms>?ref=REF#tarball`, copies figaro-forms-<version>.tgz into web/vendor,\nwrites web/vendor/SOURCE.json (ref, rev, integrity) and points web/package.json at the file, then refreshes web/package-lock.json\nwith `npm install --package-lock-only` and drops resolved and integrity from its file: entry: the nixpkgs prefetch-npm-deps\nfetches every resolved URL and cannot fetch a file: one, and npm installs it from package.json.\n');
   process.exit(ref ? 0 : 2);
 }
 const full = ref.startsWith('refs/') ? ref : 'refs/tags/' + ref;
-const remote = process.env.FIGARO_FORMS_REMOTE || 'git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git';
+const remote = process.env.FIGARO_FORMS_REMOTE || 'git+https://github.com/jack-work/figaro-forms.git';
 const flake = remote + '?ref=' + full;
 const run = (...a) => cp.execFileSync('nix', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 const rev = JSON.parse(run('flake', 'metadata', '--json', flake)).locked.rev;

@@ -44,7 +44,7 @@ async function running(core: MockCore, store: Store, text: string): Promise<void
   await clientOf(store).qua(aria(core), text);
 }
 
-function open(snap: "half" | "full", view: "list" | "state" | "tree" | "queue" | "recent" | "outfits" = "list"): (core: MockCore, store: Store) => void {
+function open(snap: "half" | "full", view: "list" | "state" | "tree" | "queue" | "outfits" = "list"): (core: MockCore, store: Store) => void {
   return (_core, store) => {
     store.set(pitSnapAtom, snap);
     store.set(pitViewAtom, view);

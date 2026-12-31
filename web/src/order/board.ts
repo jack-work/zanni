@@ -5,7 +5,6 @@ import type { FormRead, Read } from "./derive";
 import { instant, text } from "zanni-react/jotai/lib/json";
 import { entriesOf, safeHref, type Entry } from "./queue";
 
-export const BOSS = "gluck";
 
 const FINISHED = new Set(["done", "cancelled"]);
 
@@ -69,7 +68,6 @@ export function unreadWhy(form: FormRead): string | undefined {
   return UNREAD[form.phase];
 }
 
-export const KEEL = "https://keel.kelliher.info/_keel/";
 export const KEEL_OWNER = "jack";
 export const LOG_REPO = "captains-log-entries";
 export const KEEL_REPOS = new Set([
@@ -102,8 +100,14 @@ const BRANCH_PREFIXES = [
   "release",
 ];
 
-const home = { person: BOSS, keel: KEEL };
+const home = { person: "", keel: "" };
 export const setHome = (said: Partial<typeof home>): void => void Object.assign(home, said);
+
+export function homeIn(host: Element): string {
+  const person = host.getAttribute("data-person") ?? "";
+  setHome({ person, keel: host.getAttribute("data-keel") ?? "" });
+  return person;
+}
 
 const inKeel = (repo: string, path: string): string | undefined =>
   home.keel ? home.keel.replace(/\/?$/, "/") + KEEL_OWNER + "-" + repo + path : undefined;
@@ -401,7 +405,7 @@ function queueAsksOf(read: Read, scan: Scan): BoardAsk[] {
   const queue = read.queue;
   const asker = askerOf(read);
   return entriesOf(read.form.root as JsonObject)
-    .filter((e) => e.attention === home.person && !FINISHED.has(e.state))
+    .filter((e) => home.person && e.attention === home.person && !FINISHED.has(e.state))
     .map((e) => {
       const blocked = extraText(e, "blocked_on");
       const stored = extraText(e, "detail");

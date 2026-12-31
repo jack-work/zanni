@@ -1,5 +1,5 @@
 {
-  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every phone setup, or at the setups it names. mic marks a row that starts a session: at a setup with audio it gets the synthetic microphone with that engine (test/handsfree-capture-rig.js), since headless WebKit has no audio device of its own; every other row keeps the page as it is. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the tile of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), back (a tap on a view's Back, 60 px from its left end so that a tile and no gap lies under it in the list, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), glide (the software keyboard comes with px or goes with 0, and in no frame may the drawer's top be more than 2 px past either end of its way; path, how many px that way is; within, the frame by which it must be there; closing, a key pressed 120 ms before), press (a key), wait (ms), look (what must be true at that moment: tiles, the tiles in order; voice and hands, whether each tile is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set used, the rows used before, last one first, and gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
+  "about": "figaro web's drawer (the pit) with its list of chats, and the menu at the chat's name, on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every phone setup, or at the setups it names. mic marks a row that starts a session: at a setup with audio it gets the synthetic microphone with that engine (test/handsfree-capture-rig.js), since headless WebKit has no audio device of its own; every other row keeps the page as it is. Steps: knob (a touch tap on the knob), name (a touch tap on the chat's name in the status bar), tap (a touch tap on a row or button by its label), rotate (landscape or portrait, with the insets the notch gives), size (the window's width and height in px), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the button of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), glide (the software keyboard comes with px or goes with 0, and in no frame may the drawer's top be more than 2 px past either end of its way; path, how many px that way is; within, the frame by which it must be there; closing, a key pressed 120 ms before), press (a key), wait (ms), look (what must be true at that moment: rows, the rows of the chat's menu in order; menu, whether it is open; voice and hands, whether each row is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
   "setups": [
     {
       "name": "chromium phone",
@@ -51,25 +51,40 @@
   ],
   "rows": [
     {
-      "name": "half: the drawer's title and buttons are on screen, above the home indicator",
+      "name": "a tap on the knob opens the whole list, New chat and Find at its head, Order, Tree and Settings at its foot",
       "steps": [
         {
           "knob": "tap"
         }
       ],
       "expect": {
-        "snap": "half",
+        "snap": "full",
         "seen": [
-          ".fw-pit-title",
-          ".fw-controls"
+          ".fw-top",
+          ".fw-gear-words"
         ]
       }
     },
     {
-      "name": "half: the list scrolls inside the visible half, its end and Close above the home indicator",
+      "name": "half: the head and the foot of the list are on screen, above the home indicator",
       "steps": [
         {
-          "knob": "tap"
+          "drag": -330
+        }
+      ],
+      "expect": {
+        "snap": "half",
+        "seen": [
+          ".fw-top",
+          ".fw-gear-words"
+        ]
+      }
+    },
+    {
+      "name": "half: the list scrolls between them, its end above the foot",
+      "steps": [
+        {
+          "drag": -330
         },
         {
           "scroll": "end"
@@ -78,30 +93,19 @@
       "expect": {
         "snap": "half",
         "seen": [
-          ".fw-pit-status",
-          ".zr-pit-close"
-        ]
-      }
-    },
-    {
-      "name": "half: no row of the list is covered, not even at its right end where Close used to sit",
-      "steps": [
-        {
-          "knob": "tap"
-        }
-      ],
-      "expect": {
-        "snap": "half",
-        "bare": [
-          ".zr-pit-body .zr-pit-row"
+          ".fw-places",
+          ".fw-days > :last-child .zr-pit-li:last-child .zr-pit-row"
         ]
       }
     },
     {
       "name": "half, list scrolled to its end: a small pull on the knob that settles back at half keeps the place",
+      "setups": [
+        "chromium phone"
+      ],
       "steps": [
         {
-          "knob": "tap"
+          "drag": -330
         },
         {
           "scroll": "end"
@@ -113,16 +117,13 @@
       "expect": {
         "snap": "half",
         "scroll": "end"
-      },
-      "setups": [
-        "chromium phone"
-      ]
+      }
     },
     {
       "name": "half turned sideways: a screen too short for half takes the drawer to full, knob on screen",
       "steps": [
         {
-          "knob": "tap"
+          "drag": -330
         },
         {
           "rotate": "landscape"
@@ -132,16 +133,13 @@
         "snap": "full",
         "seen": [
           ".zr-pit-knob-bar",
-          ".fw-controls"
+          ".fw-top"
         ]
       }
     },
     {
       "name": "full turned sideways and back: the drawer stays full and its knob stays on screen",
       "steps": [
-        {
-          "knob": "tap"
-        },
         {
           "knob": "tap"
         },
@@ -156,15 +154,18 @@
         "snap": "full",
         "seen": [
           ".zr-pit-knob-bar",
-          ".fw-controls"
+          ".fw-top"
         ]
       }
     },
     {
       "name": "half turned sideways, then pulled 150 px down: with no half on that screen it closes",
+      "setups": [
+        "chromium phone"
+      ],
       "steps": [
         {
-          "knob": "tap"
+          "drag": -330
         },
         {
           "rotate": "landscape"
@@ -175,17 +176,11 @@
       ],
       "expect": {
         "snap": "closed"
-      },
-      "setups": [
-        "chromium phone"
-      ]
+      }
     },
     {
-      "name": "full: every button in the controls and the composer answers a finger across 44 px",
+      "name": "full: every button in the list and the composer answers a finger across 44 px",
       "steps": [
-        {
-          "knob": "tap"
-        },
         {
           "knob": "tap"
         }
@@ -208,9 +203,6 @@
           "knob": "tap"
         },
         {
-          "knob": "tap"
-        },
-        {
           "tap": "Tree"
         }
       ],
@@ -221,13 +213,10 @@
       }
     },
     {
-      "name": "full, State: every row answers a finger across 44 px",
+      "name": "the chat's menu, State: it opens the drawer full, and every row answers a finger across 44 px",
       "steps": [
         {
-          "knob": "tap"
-        },
-        {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "tap": "State"
@@ -240,7 +229,7 @@
       }
     },
     {
-      "name": "half, keyboard up: the composer and the first buttons sit above the keyboard",
+      "name": "keyboard up: the composer and the head of the list sit above the keyboard",
       "steps": [
         {
           "knob": "tap"
@@ -252,7 +241,37 @@
       "expect": {
         "seen": [
           ".zr-pit-head .zr-input",
-          ".fw-controls .zr-pit-li:first-child"
+          ".fw-top"
+        ]
+      }
+    },
+    {
+      "name": "finding on a phone on its side with the keyboard up: the foot goes, the message box too, the field and a result stay clear",
+      "setups": [
+        "chromium phone",
+        "webkit phone"
+      ],
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "size": [
+            844,
+            250
+          ]
+        },
+        {
+          "find": "scr"
+        },
+        {
+          "wait": 900
+        }
+      ],
+      "expect": {
+        "seen": [
+          ".fw-find-input",
+          ".fw-find-list .zr-pit-li:first-child .zr-pit-row"
         ]
       }
     },
@@ -262,9 +281,6 @@
         "chromium desktop"
       ],
       "steps": [
-        {
-          "knob": "tap"
-        },
         {
           "knob": "tap"
         },
@@ -288,51 +304,51 @@
       }
     },
     {
-      "name": "two taps in one spot on Voice, with Hands-free used last: Voice goes on, then off, and nothing asks for the microphone",
+      "name": "two taps in one spot on Read aloud in the chat's menu: it goes on, then off, and nothing asks for the microphone",
       "setups": [
         "chromium phone",
         "chromium desktop"
-      ],
-      "used": [
-        "hands-free",
-        "voice"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "look": {
-            "tiles": [
-              "hands-free",
-              "voice",
-              "new",
+            "rows": [
               "tail-fork",
-              "tree",
-              "recent",
-              "order",
-              "queue"
+              "fork-at",
+              "voice",
+              "hands-free",
+              "queue",
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "voice": "false"
           }
         },
         {
-          "spot": "Voice"
+          "spot": "Read aloud"
         },
         {
           "look": {
-            "tiles": [
-              "hands-free",
-              "voice",
-              "new",
+            "rows": [
               "tail-fork",
-              "tree",
-              "recent",
-              "order",
-              "queue"
+              "fork-at",
+              "voice",
+              "hands-free",
+              "queue",
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "voice": "true",
             "mics": 0,
@@ -344,15 +360,17 @@
         },
         {
           "look": {
-            "tiles": [
-              "hands-free",
-              "voice",
-              "new",
+            "rows": [
               "tail-fork",
-              "tree",
-              "recent",
-              "order",
-              "queue"
+              "fork-at",
+              "voice",
+              "hands-free",
+              "queue",
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "voice": "false",
             "hands": "false",
@@ -363,76 +381,11 @@
       ]
     },
     {
-      "name": "two taps in one spot on Voice, with Tree used last: the second does not open Tree",
-      "setups": [
-        "chromium phone"
-      ],
-      "used": [
-        "tree",
-        "voice"
-      ],
-      "steps": [
-        {
-          "wait": 1500
-        },
-        {
-          "knob": "tap"
-        },
-        {
-          "spot": "Voice"
-        },
-        {
-          "look": {
-            "tiles": [
-              "tree",
-              "voice",
-              "new",
-              "tail-fork",
-              "recent",
-              "order",
-              "queue",
-              "hands-free"
-            ],
-            "voice": "true",
-            "under": "voice"
-          }
-        },
-        {
-          "again": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "tree",
-              "voice",
-              "new",
-              "tail-fork",
-              "recent",
-              "order",
-              "queue",
-              "hands-free"
-            ],
-            "voice": "false",
-            "under": "voice"
-          }
-        }
-      ]
-    },
-    {
-      "name": "a view and Back leave every row where it was: the same spot opens the same view, and the order changes at the next opening",
+      "name": "a view and Back leave every row where it was: the same spot opens the same view",
       "setups": [
         "chromium phone",
         "webkit phone"
       ],
-      "used": [
-        "queue",
-        "recent"
-      ],
-      "gateway": {
-        "audio": {
-          "handsfree": false
-        }
-      },
       "steps": [
         {
           "wait": 1500
@@ -441,84 +394,36 @@
           "knob": "tap"
         },
         {
-          "look": {
-            "tiles": [
-              "queue",
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "voice"
-            ]
-          }
+          "mark": "rows"
         },
         {
-          "spot": "Recent"
+          "spot": "Tree"
         },
         {
           "look": {
-            "view": "Recent"
+            "view": "Tree"
           }
         },
         {
           "press": "Escape"
         },
         {
-          "look": {
-            "tiles": [
-              "queue",
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "voice"
-            ]
-          }
+          "still": "rows"
         },
         {
           "again": "tap"
         },
         {
           "look": {
-            "view": "Recent"
-          }
-        },
-        {
-          "press": "Escape"
-        },
-        {
-          "press": "Escape"
-        },
-        {
-          "wait": 500
-        },
-        {
-          "knob": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "queue",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "voice"
-            ]
+            "view": "Tree"
           }
         }
       ]
     },
     {
-      "name": "an offer that arrives while the drawer is open changes nothing in it; the next opening shows the tile",
+      "name": "an offer that arrives while the chat's menu is open changes nothing in it; the next opening shows the row",
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "hands-free"
       ],
       "gateway": {
         "sayReadyMs": 4000
@@ -528,18 +433,20 @@
           "wait": 500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "look": {
-            "tiles": [
-              "new",
+            "rows": [
               "tail-fork",
-              "tree",
-              "recent",
-              "order",
+              "fork-at",
+              "voice",
               "queue",
-              "voice"
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "hands": null
           }
@@ -549,14 +456,16 @@
         },
         {
           "look": {
-            "tiles": [
-              "new",
+            "rows": [
               "tail-fork",
-              "tree",
-              "recent",
-              "order",
+              "fork-at",
+              "voice",
               "queue",
-              "voice"
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "hands": null
           }
@@ -568,19 +477,21 @@
           "wait": 500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "look": {
-            "tiles": [
+            "rows": [
+              "tail-fork",
+              "fork-at",
+              "voice",
               "hands-free",
-              "new",
-              "tail-fork",
-              "tree",
-              "recent",
-              "order",
               "queue",
-              "voice"
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "hands": "false"
           }
@@ -588,200 +499,106 @@
       ]
     },
     {
-      "name": "a session started from the drawer moves no tile, and a second tap in the same spot stops it",
+      "name": "hands-free starts from the chat's menu, which goes, and the composer's Stop ends it",
       "mic": true,
       "setups": [
         "chromium phone",
         "webkit phone",
         "chromium desktop"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "false"
-          }
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "true",
-            "mics": 1,
-            "under": "hands-free"
-          }
-        },
-        {
-          "again": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "false",
-            "mics": 1,
-            "under": "hands-free"
-          }
-        }
-      ]
-    },
-    {
-      "name": "at full height, where the list has room to spare: a session starts and stops in one spot",
-      "mic": true,
-      "setups": [
-        "chromium phone",
-        "webkit phone",
-        "chromium desktop"
-      ],
-      "used": [
-        "recent"
-      ],
-      "steps": [
-        {
-          "wait": 1500
-        },
-        {
-          "knob": "tap"
-        },
-        {
-          "knob": "tap"
-        },
-        {
-          "spot": "Hands-free"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "true",
-            "under": "hands-free"
-          }
-        },
-        {
-          "again": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "false",
-            "under": "hands-free"
-          }
-        }
-      ],
-      "expect": {
-        "snap": "full"
-      }
-    },
-    {
-      "name": "a drawer opened on a running session: its tile stops it and is still under the finger",
-      "mic": true,
-      "setups": [
-        "chromium phone",
-        "webkit phone"
-      ],
-      "used": [
-        "recent"
-      ],
-      "steps": [
-        {
-          "wait": 1500
-        },
-        {
-          "knob": "tap"
-        },
-        {
-          "spot": "Hands-free"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "true",
-            "under": "hands-free"
-          }
-        },
-        {
-          "press": "Escape"
         },
         {
           "wait": 600
         },
         {
-          "knob": "tap"
+          "look": {
+            "mics": 1
+          }
         },
         {
           "look": {
-            "tiles": [
-              "hands-free",
-              "recent",
-              "new",
+            "menu": false
+          }
+        },
+        {
+          "stop": "tap"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "name": "tap"
+        },
+        {
+          "look": {
+            "rows": [
               "tail-fork",
-              "tree",
-              "order",
+              "fork-at",
+              "voice",
+              "hands-free",
               "queue",
-              "voice"
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
+            ],
+            "hands": "false",
+            "mics": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "the chat's menu on a running session: its row says on and stops it",
+      "mic": true,
+      "setups": [
+        "chromium phone",
+        "webkit phone"
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "name": "tap"
+        },
+        {
+          "spot": "Hands-free"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "look": {
+            "mics": 1
+          }
+        },
+        {
+          "name": "tap"
+        },
+        {
+          "look": {
+            "rows": [
+              "tail-fork",
+              "fork-at",
+              "voice",
+              "hands-free",
+              "queue",
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "hands": "true"
           }
@@ -790,76 +607,58 @@
           "spot": "Hands-free"
         },
         {
+          "wait": 600
+        },
+        {
+          "name": "tap"
+        },
+        {
           "look": {
-            "tiles": [
-              "hands-free",
-              "recent",
-              "new",
+            "rows": [
               "tail-fork",
-              "tree",
-              "order",
+              "fork-at",
+              "voice",
+              "hands-free",
               "queue",
-              "voice"
+              "models",
+              "effort",
+              "outfits",
+              "state",
+              "place"
             ],
             "hands": "false",
-            "mics": 1,
-            "under": "hands-free"
-          }
-        },
-        {
-          "again": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "hands-free",
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice"
-            ],
-            "hands": "true",
-            "mics": 2,
-            "under": "hands-free"
+            "mics": 1
           }
         }
       ]
     },
     {
-      "name": "no row moves when a session starts, nor when it stops with the list scrolled to its end",
+      "name": "no row of the list moves when a session stops above it",
       "mic": true,
       "setups": [
         "chromium phone",
-        "webkit phone",
-        "chromium desktop"
+        "webkit phone"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
-        },
-        {
-          "mark": "rows"
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
         },
         {
-          "still": "rows"
+          "wait": 600
         },
         {
           "look": {
-            "hands": "true",
-            "under": "hands-free"
+            "mics": 1
           }
         },
         {
-          "scroll": "end"
+          "knob": "tap"
         },
         {
           "mark": "rows"
@@ -868,39 +667,37 @@
           "stop": "tap"
         },
         {
-          "look": {
-            "hands": "false"
-          }
-        },
-        {
           "still": "rows"
         }
       ]
     },
     {
-      "name": "guard: a tap on a tile the words cover opens nothing and leaves the session running",
+      "name": "guard: a tap on a button the words cover opens nothing and leaves the session running",
       "mic": true,
       "setups": [
         "chromium phone",
         "webkit phone"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
         },
         {
+          "wait": 600
+        },
+        {
           "look": {
-            "hands": "true"
+            "mics": 1
           }
+        },
+        {
+          "knob": "tap"
         },
         {
           "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
@@ -910,18 +707,7 @@
         },
         {
           "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
             "under": null,
-            "hands": "true",
             "mics": 1,
             "open": true
           }
@@ -933,26 +719,28 @@
       "mic": true,
       "setups": [
         "chromium phone",
-        "webkit phone",
-        "chromium desktop"
-      ],
-      "used": [
-        "recent"
+        "webkit phone"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
         },
         {
+          "wait": 600
+        },
+        {
           "look": {
-            "hands": "true"
+            "mics": 1
           }
+        },
+        {
+          "knob": "tap"
         },
         {
           "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
@@ -964,35 +752,30 @@
     },
     {
       "name": "opened under a tall composer, the list has room when the composer shrinks",
+      "mic": true,
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
         },
         {
+          "wait": 600
+        },
+        {
           "look": {
-            "hands": "true"
+            "mics": 1
           }
         },
         {
           "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
-        },
-        {
-          "press": "Escape"
-        },
-        {
-          "wait": 600
         },
         {
           "knob": "tap"
@@ -1007,26 +790,30 @@
     },
     {
       "name": "while searching in a session the find field stays below the composer",
+      "mic": true,
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
         },
         {
+          "wait": 600
+        },
+        {
           "look": {
-            "hands": "true"
+            "mics": 1
           }
+        },
+        {
+          "knob": "tap"
         },
         {
           "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
@@ -1045,27 +832,31 @@
       }
     },
     {
-      "name": "a search ends in a session: a second tap where its x was opens no tile",
+      "name": "a search ends in a session: a second tap where its x was opens no chat",
+      "mic": true,
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
         },
         {
+          "wait": 600
+        },
+        {
           "look": {
-            "hands": "true"
+            "mics": 1
           }
+        },
+        {
+          "knob": "tap"
         },
         {
           "say": "one more line of words, long enough to wrap into a second one here"
@@ -1080,43 +871,19 @@
           "clear": "tap"
         },
         {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ]
-          }
-        },
-        {
           "again": "tap"
         },
         {
           "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "true",
             "mics": 1,
-            "open": true
+            "open": true,
+            "view": null
           }
         }
       ]
     },
     {
-      "name": "the keyboard goes when a tile is tapped: a second tap in the same spot meets that tile",
+      "name": "the keyboard goes when a row of the chat's menu is tapped: a second tap in the same spot meets that row",
       "setups": [
         "chromium phone"
       ],
@@ -1128,39 +895,19 @@
           "follow": 336
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "look": {
-            "tiles": [
-              "new",
-              "tail-fork",
-              "tree",
-              "recent",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
             "voice": "false",
-            "open": true
+            "menu": true
           }
         },
         {
-          "spot": "Voice"
+          "spot": "Read aloud"
         },
         {
           "look": {
-            "tiles": [
-              "new",
-              "tail-fork",
-              "tree",
-              "recent",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
             "voice": "true",
             "under": "voice"
           }
@@ -1170,48 +917,39 @@
         },
         {
           "look": {
-            "tiles": [
-              "new",
-              "tail-fork",
-              "tree",
-              "recent",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
             "voice": "false",
             "mics": 0,
-            "open": true
+            "menu": true
           }
         }
-      ],
-      "expect": {
-        "snap": "full"
-      }
+      ]
     },
     {
-      "name": "a search ends under a composer taller than the cap: a second tap where its x was opens no tile",
+      "name": "a search ends under a composer taller than the cap: a second tap where its x was opens no chat",
+      "mic": true,
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "name": "tap"
         },
         {
           "spot": "Hands-free"
         },
         {
+          "wait": 600
+        },
+        {
           "look": {
-            "hands": "true"
+            "mics": 1
           }
+        },
+        {
+          "knob": "tap"
         },
         {
           "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
@@ -1226,111 +964,13 @@
           "clear": "tap"
         },
         {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ]
-          }
-        },
-        {
           "again": "tap"
         },
         {
           "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "true",
             "mics": 1,
-            "open": true
-          }
-        }
-      ]
-    },
-    {
-      "name": "Back from a view under a composer taller than the cap: a second tap where Back was opens no tile",
-      "setups": [
-        "chromium phone"
-      ],
-      "used": [
-        "recent"
-      ],
-      "steps": [
-        {
-          "wait": 1500
-        },
-        {
-          "knob": "tap"
-        },
-        {
-          "spot": "Hands-free"
-        },
-        {
-          "look": {
-            "hands": "true"
-          }
-        },
-        {
-          "spot": "Recent"
-        },
-        {
-          "look": {
-            "view": "Recent"
-          }
-        },
-        {
-          "say": "and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, and then tell me about the second build and the third one as well, "
-        },
-        {
-          "back": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "under": null
-          }
-        },
-        {
-          "again": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "recent",
-              "new",
-              "tail-fork",
-              "tree",
-              "order",
-              "queue",
-              "voice",
-              "hands-free"
-            ],
-            "hands": "true",
-            "mics": 1,
-            "open": true
+            "open": true,
+            "view": null
           }
         }
       ]
@@ -1344,9 +984,6 @@
       "steps": [
         {
           "wait": 1500
-        },
-        {
-          "knob": "tap"
         },
         {
           "knob": "tap"
@@ -1375,7 +1012,7 @@
           "wait": 1500
         },
         {
-          "knob": "tap"
+          "drag": -330
         },
         {
           "glide": 336,

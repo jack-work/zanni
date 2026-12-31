@@ -29,3 +29,4 @@ export { TurnActions } from "./jotai/components/turn-actions";
 export { useVoice } from "./jotai/components/use-voice";
 export { NewFigaro } from "./jotai/components/new-figaro";
 export { CommandHelp } from "./jotai/components/command-help";
+export { besideAtom, pitSnapAtom } from "./jotai/state/pit";

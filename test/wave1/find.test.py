@@ -12,23 +12,12 @@ does not, and the comparison leaves those rows aside.
 import os
 import re
 
-from kit import Endpoint, Report, bundle_arg, fixture, until
+from kit import Endpoint, Report, bundle_arg, fixture, open_tree, until
 
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "fixtures", "tree-parity", "forms.json")
-
-def open_tree(pg):
-    if pg.locator(".zr-pit .fw-topology [role=treeitem]").count():
-        return
-    if not pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count():
-        pg.locator(".zr-pit-knob").focus()
-        pg.keyboard.press("Enter")
-        pg.wait_for_selector(".zr-pit[data-snap='half']")
-    pg.locator(".zr-pit-row[data-action='tree']").click(timeout=5000)
-    pg.wait_for_selector(".fw-topology [role=treeitem]", timeout=10000)
-
 
 ROWS_JS = """() => [...document.querySelectorAll('.fw-topology [role=treeitem]')].map((r) => {
   const text = (s) => { const e = r.querySelector(s); return e ? e.textContent.trim() : null; };
@@ -42,17 +31,6 @@ ROWS_JS = """() => [...document.querySelectorAll('.fw-topology [role=treeitem]')
     hits: [...r.querySelectorAll('mark.zr-tree-hit')].map((m) => m.textContent),
   };
 })"""
-
-
-def open_tree(pg):
-    if pg.locator(".fw-topology [role=treeitem]").count():
-        return
-    if not pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count():
-        pg.locator(".zr-pit-knob").focus()
-        pg.keyboard.press("Enter")
-        pg.wait_for_selector(".zr-pit[data-snap='half']")
-    pg.locator(".zr-pit-row[data-action='tree']").click()
-    pg.wait_for_selector(".fw-topology [role=treeitem]", timeout=10000)
 
 
 def handles(topo):

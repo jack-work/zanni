@@ -100,8 +100,7 @@ when it shrinks. `bin/zanni-line-length --all` shows every line still over.
 
 ## Provenance
 
-Source of truth is keel at `git@spain:jack/zanni.git`, browsable at
-`keel.kelliher.info/jack/zanni`; GitHub is a mirror pushed on every receive,
-and is what consumers name because a flake input must be fetchable without
-spain's SSH. `gesso`, `phosphor`, `fontpack` and `glyphmark` are names I chose
+The work happens on a git server of our own, which pushes every branch and tag
+to GitHub as it receives it. GitHub is what consumers name, and everything the
+flake needs is fetched without a key. `gesso`, `phosphor`, `fontpack` and `glyphmark` are names I chose
 and the owner has not ratified; a rename costs one directory and one class prefix.

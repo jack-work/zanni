@@ -7,7 +7,7 @@ one off) is still reachable as an older row instead of vanishing as reaped.
 """
 import os
 
-from kit import Endpoint, Report, bundle_arg, until
+from kit import Endpoint, LIST, Report, bundle_arg, open_list, open_menu, open_tree, until
 
 from playwright.sync_api import sync_playwright
 
@@ -15,14 +15,8 @@ MAIN = "c0ffee01" * 4
 SHOTS = os.environ.get("OLDER_SHOTS", "")
 
 ROWS = """(sel) => [...document.querySelectorAll(sel)].map((r) => ({ id: r.dataset.id || null, text: r.textContent.trim(), action: r.dataset.action || null }))"""
-OLDER = ".zr-pit [data-action='older']"
-
-
-def open_pit(pg):
-    if not pg.locator(".zr-pit[role=dialog]").count():
-        pg.locator(".zr-pit-knob").focus()
-        pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
+OLDER = LIST + " [data-action='older']"
+OLDER_IN_TREE = ".zr-pit [data-action='older']"
 
 
 def attend(pg, endpoint, aria):
@@ -33,8 +27,8 @@ def attend(pg, endpoint, aria):
     pg.wait_for_timeout(400)
 
 
-def older_ids(pg):
-    return [r["id"] for r in pg.evaluate(ROWS, ".zr-pit .zr-pit-row[data-id]") if r["id"] and r["action"] != "older"]
+def older_ids(pg, where=LIST):
+    return [r["id"] for r in pg.evaluate(ROWS, where + " .zr-pit-row[data-id]") if r["id"] and r["action"] != "older"]
 
 
 def main():
@@ -53,15 +47,14 @@ def main():
 
                 def recent():
                     attend(pg, endpoint, MAIN)
-                    open_pit(pg)
-                    pg.locator("[data-action='recent']").click()
-                    pg.wait_for_selector(".zr-pit-row[data-id]")
+                    open_list(pg)
+                    pg.wait_for_selector(LIST + " .zr-pit-row[data-id]")
                     windowed = older_ids(pg)
                     rep.check(len(windowed) == 20, "%d recent: %d window rows, want 20" % (width, len(windowed)))
                     rep.check(pg.locator(OLDER).count() == 1, "%d recent: want one older row, got %d" % (width, pg.locator(OLDER).count()))
                     rep.check(pg.locator(OLDER).first.inner_text().strip().endswith("23 older"), "%d recent: older row says %r" % (width, pg.locator(OLDER).first.inner_text()))
                     pg.locator(OLDER).first.click()
-                    until(pg, "document.querySelectorAll(\".zr-pit .zr-pit-row[data-id]\").length >= 43", 8000)
+                    until(pg, "document.querySelectorAll('%s .zr-pit-row[data-id]').length >= 43" % LIST, 8000)
                     every = older_ids(pg)
                     rep.check(len(every) == 43, "%d recent: %d rows after older, want 43" % (width, len(every)))
                     rep.check(len(set(every)) == len(every), "%d recent: an aria is listed twice" % width)
@@ -81,18 +74,17 @@ def main():
 
                 def ages_out():
                     attend(pg, endpoint, MAIN)
-                    open_pit(pg)
-                    pg.locator("[data-action='recent']").click()
-                    pg.wait_for_selector(".zr-pit-row[data-id]")
+                    open_list(pg)
+                    pg.wait_for_selector(LIST + " .zr-pit-row[data-id]")
                     before = older_ids(pg)
-                    pg.locator(".fw-pit-back").first.click()
-                    pg.locator("[data-action='tail-fork']").click()
+                    pg.keyboard.press("Escape")
+                    open_menu(pg)
+                    pg.locator(".fw-menu [data-action='tail-fork']").click()
                     until(pg, "(() => { const m = location.hash.match(/#\\/[^/]+\\/([0-9a-f]{32})/); return m && m[1] !== '%s'; })()" % MAIN, 8000)
                     until(pg, "document.querySelector('.fw').dataset.link === 'live'", 8000)
                     pg.wait_for_timeout(800)
-                    open_pit(pg)
-                    pg.locator("[data-action='recent']").click()
-                    pg.wait_for_selector(".zr-pit-row[data-id]")
+                    open_list(pg)
+                    pg.wait_for_selector(LIST + " .zr-pit-row[data-id]")
                     pg.wait_for_timeout(500)
                     after = older_ids(pg)
                     gone = [i for i in before if i not in after]
@@ -100,17 +92,15 @@ def main():
                     if len(gone) != 1:
                         return
                     last = gone[0]
-                    pg.locator(".fw-pit-back").first.click()
-                    pg.locator("[data-action='tree']").click()
-                    pg.wait_for_selector(".zr-pit .fw-topology")
+                    open_tree(pg)
                     pg.wait_for_timeout(500)
                     rep.check(pg.locator(".zr-pit .fw-topology [data-id='%s']" % last).count() == 0, "%d tree: the aged out row %s is still in the window" % (width, last[:8]))
                     until(pg, "document.querySelectorAll(\".zr-pit [data-action='older']\").length === 1", 4000)
-                    older = pg.locator(OLDER)
+                    older = pg.locator(OLDER_IN_TREE)
                     rep.check(older.first.inner_text().strip().endswith("24 older"), "%d tree: older row says %r, want 24" % (width, older.first.inner_text()))
                     older.first.click()
                     until(pg, "document.querySelectorAll(\".zr-pit .zr-pit-row[data-id]\").length >= 24", 8000)
-                    ids = older_ids(pg)
+                    ids = older_ids(pg, ".zr-pit")
                     rep.check(last in ids, "%d tree: the aged out row %s is not under older: %s" % (width, last[:8], ids))
                     rep.check(len(set(ids)) == len(ids) and len(ids) == 24, "%d tree: %d older rows, want 24 without repeats" % (width, len(ids)))
                     if SHOTS:

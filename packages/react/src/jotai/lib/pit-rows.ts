@@ -1,35 +1,25 @@
-import { bellGlyph, glyphs, voiceGlyph } from "../../index";
+import { glyphs, voiceGlyph } from "../../index";
 
-export type PitRowId = "new" | "models" | "outfits" | "state" | "tail-fork" | "fork-at" | "tree" | "recent" | "queue" | "voice" | "hands-free" | "order" | "notify";
-export type PitView = "list" | "models" | "outfits" | "state" | "fork-at" | "tree" | "recent" | "queue" | "notify";
+export type PitRowId = "tail-fork" | "fork-at" | "voice" | "hands-free" | "queue" | "models" | "outfits" | "effort" | "state";
+export type PitView = "list" | "models" | "outfits" | "state" | "effort" | "fork-at" | "tree" | "queue" | "settings";
 
 export interface PitRowSpec {
   readonly id: PitRowId;
   readonly label: string;
-  readonly glyph: string;
-  readonly tile?: string;
+  readonly glyph?: string;
 }
 
 export const PIT_ROWS: readonly PitRowSpec[] = [
-  { id: "new", label: "New figaro", glyph: glyphs.composer, tile: "New" },
-  { id: "state", label: "State", glyph: glyphs["pit.form"] },
-  { id: "tail-fork", label: "Fork at the tail", glyph: glyphs.fork, tile: "Fork" },
+  { id: "tail-fork", label: "Fork at the tail", glyph: glyphs.fork },
   { id: "fork-at", label: "Fork at turn", glyph: glyphs.fork },
-  { id: "tree", label: "Tree", glyph: glyphs["pit.troupe"], tile: "Tree" },
-  { id: "recent", label: "Recent", glyph: glyphs["pit.form"], tile: "Recent" },
-  { id: "order", label: "Order", glyph: glyphs["pit.troupe"], tile: "Order" },
-  { id: "queue", label: "Queue", glyph: glyphs["pit.queue"], tile: "Queue" },
-  { id: "models", label: "Models", glyph: glyphs["pit.models"] },
-  { id: "outfits", label: "Outfits", glyph: glyphs["pit.models"] },
-  { id: "voice", label: "Voice", glyph: glyphs["audio.play"], tile: "Voice" },
-  { id: "hands-free", label: "Hands-free", glyph: voiceGlyph, tile: "Hands-free" },
-  { id: "notify", label: "Notifications", glyph: bellGlyph },
+  { id: "voice", label: "Read aloud", glyph: glyphs["audio.play"] },
+  { id: "hands-free", label: "Hands-free", glyph: voiceGlyph },
+  { id: "queue", label: "Queue", glyph: glyphs["pit.queue"] },
+  { id: "models", label: "Model" },
+  { id: "effort", label: "Effort" },
+  { id: "outfits", label: "Outfit" },
+  { id: "state", label: "State" },
 ];
-
-export function byLastUsed(rows: readonly PitRowSpec[], used: Readonly<Record<string, number>>): PitRowSpec[] {
-  const order = new Map(rows.map((r, i) => [r.id, i]));
-  return [...rows].sort((a, b) => (used[b.id] ?? 0) - (used[a.id] ?? 0) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-}
 
 export function pick(root: unknown, path: string): unknown {
   let cur: unknown = root;

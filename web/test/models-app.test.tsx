@@ -97,11 +97,11 @@ describe("the models view", () => {
     await waitFor(() => expect(modelRows()).toContain("anthropic:claude-new-demo"));
   });
 
-  it("is a row in the controls that names the worn model", async () => {
+  it("is a row in the chat's menu that names the worn model", async () => {
     await attend();
-    await waitFor(() => expect(document.querySelector(".zr-pit-knob")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".fw-status-name")).toBeTruthy());
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
+      fireEvent.click(document.querySelector(".fw-status-name")!);
     });
     const models = await waitFor(() => {
       const r = document.querySelector<HTMLElement>(".zr-pit-row[data-action='models']");

@@ -85,7 +85,7 @@ async function drive(row: Row) {
   const press = (el: Element | null) => act(() => (el as HTMLElement).click());
   const voice = async (on: boolean) => {
     if (!document.querySelector(".fw-voice")) {
-      press(document.querySelector(".zr-pit-knob"));
+      press(document.querySelector(".fw-status-name"));
       await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
     }
     if ((document.querySelector(".fw-voice")!.getAttribute("aria-pressed") === "true") !== on) press(document.querySelector(".fw-voice"));
@@ -201,7 +201,7 @@ async function drive(row: Row) {
         break;
       }
       case "pit":
-        press(document.querySelector(".zr-pit-knob"));
+        press(document.querySelector(".fw-status-name"));
         await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
         expect(document.querySelector(".fw-hands")).toBeNull();
         break;
@@ -223,7 +223,7 @@ async function drive(row: Row) {
           act(() => void fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
           await waitFor(() => expect(document.querySelector(".fw-voice")).toBeNull());
         }
-        if (!document.querySelector(".fw-voice")) press(document.querySelector(".zr-pit-knob"));
+        if (!document.querySelector(".fw-voice")) press(document.querySelector(".fw-status-name"));
         await waitFor(() => expect((document.querySelector(".fw-hands") as HTMLButtonElement | null)?.disabled).toBe(false), { timeout: 3000 });
         press(document.querySelector(".fw-hands"));
         await waitFor(() => expect(spy.mics).toBe(asked + 1));

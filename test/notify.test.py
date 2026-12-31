@@ -1,11 +1,12 @@
 import hashlib
 import json
 import os
+import re
 import sys
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 from figchat_kit import HANG_MS, MAIN, Endpoint, shot, still, until
 
@@ -57,8 +58,9 @@ def attend(pg, d):
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
 
 
-TILE = ".fw-pit [data-action=notify]"
-PLACES = "() => [...document.querySelectorAll('.fw-pit .zr-pit-row')].map((n) => { const b = n.getBoundingClientRect(); return [n.dataset.action, Math.round(b.x), Math.round(b.y), Math.round(b.width)]; })"
+GROUP = "[data-action=setting][data-id=notify]"
+SAYS = GROUP + " .zr-pit-row-sub"
+LINES = "() => [...document.querySelectorAll('.fw-set .zr-pit-row')].map((n) => [n.dataset.id, Math.round(n.getBoundingClientRect().y)])"
 
 
 def known(pg):
@@ -67,25 +69,30 @@ def known(pg):
 
 def shut(pg):
     pg.keyboard.press("Escape")
+    pg.keyboard.press("Escape")
     pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
-    until(pg, "!document.querySelector('.fw-controls')")
+    until(pg, "!document.querySelector('.fw-foot')")
 
 
-def second_opening(pg):
-    """The first opening of the drawer asks the host; the tile stands from the next one on."""
-    knob = pg.locator(".zr-pit-knob")
-    knob.click()
+def gear(pg):
+    pg.locator(".fw-gear").click()
+    pg.wait_for_selector(".zr-pit[role=dialog][aria-label=Settings] .fw-set")
+
+
+def open_settings(pg):
+    pg.locator(".zr-pit-knob").click()
     known(pg)
-    if pg.locator(TILE).count() == 0:
-        shut(pg)
-        knob.click()
-    pg.locator(TILE).wait_for()
+    gear(pg)
 
 
 def open_view(pg):
-    second_opening(pg)
-    pg.locator(TILE).click()
-    pg.wait_for_selector(".zr-pit[role=dialog][aria-label=Notifications]")
+    open_settings(pg)
+    pg.locator(GROUP).click()
+    pg.wait_for_selector(GROUP + "[aria-expanded=true]")
+
+
+def says(pg, words):
+    until(pg, "document.querySelector(%s).textContent === %s" % (json.dumps(SAYS), json.dumps(words)))
 
 
 def picture(pg, name):
@@ -169,6 +176,7 @@ def the_worker(p):
     pg.get_by_role("button", name="Turn on").wait_for()
     assert pg.locator(".fw-notify .zr-pit-row").count() == 0, "before the first device there is one sentence and one button"
     assert pg.evaluate(SCOPES) == [] and pg.evaluate("window.__asked") is None, "looking at the place asks nothing"
+    says(pg, "Silent here")
     fits(pg, "first look")
     picture(pg, "1-first")
     pg.get_by_role("button", name="Turn on").click()
@@ -178,6 +186,7 @@ def the_worker(p):
     calls = tell(d, {})["calls"]
     assert calls[-1] == {"method": "POST", "path": "devices", "body": {"name": "Chrome on Android"}}, calls
     assert FAKE not in pg.content() and "push.example" not in pg.content(), "the subscription stands nowhere on the page"
+    says(pg, "Rings here")
     picture(pg, "2-on")
     fits(pg, "turned on")
     pg.get_by_role("button", name="Ring once now").click()
@@ -210,6 +219,7 @@ def the_worker(p):
     until(pg, "document.querySelector('.fw').dataset.link === 'live'")
     open_view(pg)
     pg.get_by_role("button", name="Ring once now").wait_for()
+    says(pg, "Rings here, quiet from 21:15")
     fits(pg, "with a night and two devices")
     pg.locator("[data-action=device]").last.scroll_into_view_if_needed()
     picture(pg, "3-night")
@@ -266,7 +276,8 @@ def the_worker(p):
     pg.wait_for_selector(".fw-notify")
     pg.evaluate("localStorage.removeItem('test.push')")
     pg.keyboard.press("Escape")
-    pg.locator(".fw-pit [data-action=notify]").click()
+    pg.locator(".fw-gear").click()
+    pg.locator(GROUP).click()
     pg.get_by_role("button", name="Turn on").click()
     pg.get_by_role("button", name="Ring once now").wait_for()
     pg.locator("[data-action=device][data-id='%s']" % OWN).click()
@@ -286,7 +297,8 @@ def behind_order(p):
     until(pg, "document.querySelectorAll('.zr-pit').length === 2")
     pg.locator(".zr-pit-knob:visible").focus()
     pg.keyboard.press("Enter")
-    pg.locator(".fw-pit [data-action=notify]:visible").click()
+    pg.locator(".fw-gear:visible").click()
+    pg.locator(GROUP).click()
     pg.locator(".fw-notify-act:visible").wait_for()
     pg.wait_for_timeout(500)
     calls = tell(d, {})["calls"]
@@ -305,10 +317,11 @@ def a_host_without(p):
     assert asked == [], "fig's start asks nothing about notifications: %s" % asked
     for _ in range(2):
         pg.locator(".zr-pit-knob").click()
-        pg.wait_for_selector(".fw-controls [data-action=voice]")
+        gear(pg)
         for _ in range(20):
-            assert pg.locator(TILE).count() == 0, "a host without the service never shows the tile, not for a moment"
+            assert pg.locator(GROUP).count() == 0, "a host without the service never shows the line, not for a moment"
             pg.wait_for_timeout(50)
+        pg.keyboard.press("Escape")
         pg.keyboard.press("Escape")
         pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")
     assert len(asked) == 1, "it is asked once in a page's life: %s" % asked
@@ -318,39 +331,128 @@ def a_host_without(p):
     held = []
     pg.route("**/chat/notify/", lambda r: held.append(r))
     pg.locator(".zr-pit-knob").click()
+    gear(pg)
     still(pg, 400)
-    before = pg.evaluate(PLACES)
+    before = pg.evaluate(LINES)
     while not held:
         pg.wait_for_timeout(20)
     held[0].continue_()
     known(pg)
     still(pg, 400)
-    assert pg.evaluate(PLACES) == before, "an answer that comes while the drawer is open moves nothing under a finger"
+    assert pg.evaluate(LINES) == before, "an answer that comes while the settings are open moves nothing under a finger"
     pg.unroute("**/chat/notify/")
     shut(pg)
-    pg.locator(".zr-pit-knob").click()
-    pg.locator(TILE).wait_for()
-    assert [r[0] for r in pg.evaluate(PLACES)] != [r[0] for r in before], "the next opening has the tile"
+    open_settings(pg)
+    assert [n[0] for n in pg.evaluate(LINES)][0] == "notify" != before[0][0], "the next opening has the line"
     pg.reload()
     until(pg, "document.querySelector('.fw').dataset.link === 'live'")
     tell(d, {"down": True})
-    pg.locator(".zr-pit-knob").click()
-    pg.wait_for_selector(".fw-controls [data-action=voice]")
-    assert pg.locator(TILE).count() == 1, "once known, the tile stands from the first frame, also with the service down"
+    open_settings(pg)
+    assert pg.locator(GROUP).count() == 1, "once known, the line stands from the first frame, also with the service down"
+    says(pg, "No answer from the server")
     browser.close()
     print("ok   chromium: no tile on a host without the service, and no call at the start")
+
+
+SIGN_OUT = "[data-action=sign-out]"
+
+
+def sign_out_row(pg):
+    pg.locator("[data-action=setting][data-id=device]").click()
+    pg.locator(SIGN_OUT).wait_for()
+    return pg.locator(SIGN_OUT)
+
+
+def signing_out(p):
+    browser, ctx, pg, d = start(p, "chromium")
+    ctx.grant_permissions(["notifications"], origin=d.base)
+    tell(d, {"signOut": True})
+    attend(pg, d)
+    open_view(pg)
+    pg.get_by_role("button", name="Turn on").wait_for()
+    row = sign_out_row(pg)
+    pg.wait_for_timeout(300)
+    assert "ringing" not in row.inner_text(), "a silent device is told nothing about ringing: " + row.inner_text()
+    pg.locator(GROUP).click()
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    row = sign_out_row(pg)
+    until(pg, "document.querySelector('%s').textContent.includes('This device stops ringing too.')" % SIGN_OUT)
+    picture(pg, "7-sign-out")
+    row.click()
+    pg.wait_for_url(re.compile("/bye"))
+    assert tell(d, {})["calls"][-1] == {"method": "DELETE", "path": "devices/" + OWN, "body": {}} and tell(d, {})["state"]["devices"] == [], "taken off first"
+    assert "rd=" in pg.url
+    attend(pg, d)
+    assert pg.evaluate("localStorage.getItem('test.push')") is None and pg.evaluate(SCOPES) == [], "and the browser holds no subscription and no worker"
+
+    open_view(pg)
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    calls = len(tell(d, {})["calls"])
+    urllib.request.urlopen(d.base + "/__session?gone=1").read()
+    urllib.request.urlopen(d.base + "/__drop").read()
+    until(pg, "document.querySelector('.fw').dataset.link !== 'live'")
+    pg.wait_for_timeout(500)
+    assert len(tell(d, {})["calls"]) == calls and len(tell(d, {})["state"]["devices"]) == 1, "a session that runs out silences nothing"
+    urllib.request.urlopen(d.base + "/__session?gone=0").read()
+
+    held = []
+    ctx.route(re.compile("silence-"), lambda r: held.append(r))
+    pg.reload()
+    until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+    open_settings(pg)
+    row = sign_out_row(pg)
+    assert "ringing" not in row.inner_text()
+    row.click()
+    pg.wait_for_timeout(300)
+    assert held and "/bye" not in pg.url
+    for one in held:
+        one.continue_()
+    pg.wait_for_url(re.compile("/bye"))
+    assert tell(d, {})["state"]["devices"] == [], "a tap before the row knows that the device rings silences it all the same"
+    ctx.unroute(re.compile("silence-"))
+
+    attend(pg, d)
+    open_view(pg)
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    row = sign_out_row(pg)
+    until(pg, "document.querySelector('%s').textContent.includes('stops ringing')" % SIGN_OUT)
+    tell(d, {"down": True})
+    pg.evaluate("() => { ServiceWorkerRegistration.prototype.unregister = async () => { throw new Error('no'); }; }")
+    row.click()
+    until(pg, "document.querySelector('%s')?.textContent.includes('may still ring')" % SIGN_OUT)
+    pg.wait_for_url(re.compile("/bye"))
+
+    tell(d, {"down": False})
+    attend(pg, d)
+    ctx.route(re.compile("/bye"), lambda r: r.abort("internetdisconnected"))
+    open_settings(pg)
+    row = sign_out_row(pg)
+    row.click()
+    told = "document.querySelector('%s')?.textContent.includes('did not open') || !document.querySelector('.fw')" % SIGN_OUT
+    try:
+        until(pg, told)
+    except Error as e:
+        assert "context was destroyed" in str(e), e
+        until(pg, told)
+    browser.close()
+    print("ok   chromium: signing out takes the device off first, says so, and goes also when that fails")
 
 
 def no_answer(p):
     browser, ctx, pg, d = start(p, "chromium")
     attend(pg, d)
-    second_opening(pg)
+    pg.locator(".zr-pit-knob").click()
+    known(pg)
     tell(d, {"down": True})
-    pg.locator(TILE).click()
+    pg.locator(".fw-gear").click()
+    pg.locator(GROUP).click()
     pg.get_by_role("alert").wait_for()
     assert "No answer" in pg.get_by_role("alert").inner_text()
     tell(d, {"down": False})
-    pg.get_by_role("button", name="Try again").click()
+    pg.get_by_role("button", name="Try again", exact=True).click()
     pg.get_by_role("button", name="Turn on").wait_for()
     browser.close()
     print("ok   chromium: a server that is down says so and is asked again")
@@ -370,10 +472,11 @@ def an_iphone(p):
         browser, ctx, pg, d = start(p, "webkit", direct=True, size=size)
         tell(d, {"state": {"devices": [OTHER]}})
         attend(pg, d)
-        second_opening(pg)
-        assert pg.evaluate("(() => { const n = document.querySelector('[data-action=notify] .zr-pit-row-label'); return n.scrollWidth <= n.clientWidth; })()"), "the tile's word is whole at %d" % size["width"]
-        picture(pg, "5-drawer-%d" % size["width"])
-        pg.locator(".fw-pit [data-action=notify]").click()
+        open_settings(pg)
+        cut = pg.evaluate("[...document.querySelectorAll('.fw-set .zr-pit-row-label')].filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent)")
+        assert cut == [], "every group's word is whole at %d: %s" % (size["width"], cut)
+        picture(pg, "5-settings-%d" % size["width"])
+        pg.locator(GROUP).click()
         pg.get_by_role("button", name="Turn on").click()
         pg.get_by_role("button", name="Ring once now").wait_for()
         assert pg.evaluate("navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then((r) => r.length) : 0") == 0, "where the page itself can subscribe, no worker comes to the phone"
@@ -390,5 +493,6 @@ with sync_playwright() as p:
     the_worker(p)
     behind_order(p)
     a_host_without(p)
+    signing_out(p)
     no_answer(p)
     an_iphone(p)

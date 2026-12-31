@@ -33,6 +33,10 @@ const noteSession = (kind, req, url) => sessions.push({ kind, header: req.header
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
+const store = (process.env.FIGCHAT_STORE || 'gluck').replace(/[^a-z0-9-]/g, '');
+const asHosted = (page) => /\sdata-store="/.test(page) && !process.env.FIGCHAT_STORE ? page
+  : page.replace(/\sdata-store="[^"]*"/, '').replace('<div id="app"', '<div id="app" data-store="' + store + '" data-person="miller"');
+
 function file(res, rel, extra) {
   const full = path.join(dir, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
   if (!full.startsWith(dir) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); res.end('no'); return; }
@@ -89,13 +93,13 @@ const server = http.createServer((req, res) => {
   url.pathname = gatewayPath(url.pathname);
   if (url.pathname === '/chat/' && req.headers['sec-fetch-mode'] !== 'navigate') seen.probes++;
   if (url.pathname === '/chat/' && signedOut) { res.writeHead(302, { Location: '/auth/?rd=' + encodeURIComponent(req.url) }); res.end(); return; }
-  if (url.pathname === '/chat/' && process.env.FIGCHAT_STORE) {
-    const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/data-store="[^"]*"/, 'data-store="' + process.env.FIGCHAT_STORE.replace(/[^a-z0-9-]/g, '') + '"');
+  if (url.pathname === '/chat/' && fs.existsSync(path.join(dir, 'index.html'))) {
+    const own = asHosted(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
+    const page = notify.signOut ? own.replace('<div id="app"', '<div id="app" data-signout="/bye"') : own;
     res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' });
     res.end(page);
     return;
   }
-  if (url.pathname === '/chat/') { file(res, 'index.html', { 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname.startsWith('/chat/assets/')) { file(res, url.pathname.slice('/chat/assets/'.length), { 'Cache-Control': 'private, no-cache' }); return; }
   if (url.pathname === '/chat/notify-worker.js') {
     if (!notify.workerText) { file(res, 'notify-worker.js', { 'Cache-Control': 'private, no-cache' }); return; }

@@ -1,13 +1,14 @@
 import { createStore, Provider, useAtomValue } from "jotai";
 import { createRoot } from "react-dom/client";
 import "../order/order.css";
-import { parseBoardRoute } from "../order/board";
+import { homeIn, parseBoardRoute } from "../order/board";
 import { BoardPage } from "../order/board-page";
 import { liveEndpoint } from "../order/endpoint";
 import { hashAtom, orderClientAtom, orderHomeAtom } from "../order/state";
 
 const host = document.getElementById("app");
 if (!host) throw new Error("the asks page needs #app");
+homeIn(host);
 const jotai = createStore();
 jotai.set(orderHomeAtom, "../");
 jotai.set(orderClientAtom, liveEndpoint(host));

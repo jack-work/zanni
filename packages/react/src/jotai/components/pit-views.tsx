@@ -4,39 +4,37 @@ import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
 import { EFFORT_KEY, FORKED_FROM_KEY, valueAt } from "../lib/pit-rows";
 import { PHASE_WORDS, labelOf } from "../lib/roster";
+import { ControlStatus } from "./control-status";
+import { EffortView } from "./effort";
 import { ModelsView } from "./models";
 import { OlderArias } from "./older";
+import { useOutfits } from "./outfits";
 import { QueueView } from "./queue-view";
+import { SettingsView } from "./settings";
 import { TopologyTree, FormTree } from "./tree-view";
 import { FormField, NewField } from "./form-fields";
-import { bootAtom } from "../state/boot";
 import { turnsAtom, linkAtom } from "../state/aria";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
 import { attendedFactsAtom, boundStateAtom, forkAtDraftAtom, pitSnapAtom, recentStateAtom, treeTakesFocusAtom } from "../state/pit";
 import { attendedRowAtom, rosterAtom } from "../state/roster";
-import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
+import { attendedAtom, goAtom, storeNameAtom } from "../state/route";
 import type { PitView } from "../lib/pit-rows";
 import { focusViewStart } from "../lib/pit-focus";
 
 function StateView() {
   const [editing, setEditing] = useState<Path>();
-  const link = useAtomValue(linkAtom);
   const store = useAtomValue(storeNameAtom);
   const attended = useAtomValue(attendedAtom);
-  const own = useAtomValue(attendedFactsAtom);
   const bound = useAtomValue(boundStateAtom);
-  const word = PHASE_WORDS[link] ?? "";
   const effort = valueAt(bound?.root, EFFORT_KEY);
   const from = valueAt(bound?.root, FORKED_FROM_KEY);
-  const mantra = own?.mantra ?? valueAt(bound?.root, "mantra");
-  const facts: [string, string, string?][] = [["Link", word], ["Store", store]];
-  if (attended) facts.push(["Aria", attended.aria]);
-  if (mantra) facts.push(["Mantra", mantra]);
-  if (from) facts.push(["Fork of", from]);
-  facts.push(["Effort", effort ?? (bound?.ready ? "unset" : "…"), EFFORT_KEY]);
+  const facts: [string, string, string?][] = [["store", store]];
+  if (from) facts.push(["fork of", from]);
+  facts.push(["effort", effort ?? (bound?.ready ? "unset" : "…"), EFFORT_KEY]);
   return (
     <>
+      {attended && <ControlStatus attended={attended} />}
       <dl className="fw-pit-state">
         {facts.map(([k, v, key]) => (
           <div key={k} className="fw-pit-fact" data-key={key}>
@@ -112,65 +110,13 @@ function TreeView() {
   return <TopologyTree autoFocus={focus} onVisit={() => setSnap("closed")} />;
 }
 
-function RecentView() {
-  const setSnap = useSetAtom(pitSnapAtom);
-  const recent = useAtomValue(recentStateAtom);
-  const attended = useAtomValue(attendedAtom);
-  const store = useAtomValue(storeNameAtom);
-  const go = useSetAtom(goAtom);
-  const rows = useAtomValue(rosterAtom).rows;
-  if (!recent) return <p className="fw-note">No store.</p>;
-  return (
-    <>
-      {!recent.ready && recent.rows.length === 0 && <p className="fw-note">{recent.error ? "No recent list: " + recent.error : "Loading"}</p>}
-      <PitList label="Recent">
-        {recent.rows.map((r) => (
-          <PitRow
-            key={r.id}
-            id={r.id}
-            glyph={r.state === "active" ? glyphs["state.here"] : glyphs["state.idle"]}
-            label={r.title || labelOf(rows.find((x) => x.id === r.id))}
-            meta={r.state}
-            current={attended?.aria === r.id}
-            onClick={() => {
-              setSnap("closed");
-              go({ store, aria: r.id });
-            }}
-          />
-        ))}
-      </PitList>
-      <OlderArias shown={new Set(recent.rows.map((r) => r.id))} more={recent.more} onVisit={() => setSnap("closed")} />
-    </>
-  );
-}
-
-interface OutfitsReply {
-  default?: string;
-  names?: string[];
-  outfits?: { name: string; path?: string; origin?: string }[];
-}
-
 function OutfitsView() {
   const setSnap = useSetAtom(pitSnapAtom);
-  const client = useAtomValue(clientAtom);
   const row = useAtomValue(attendedRowAtom);
   const bound = useAtomValue(boundStateAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
-  const [reply, setReply] = useState<OutfitsReply | undefined>();
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (!client) return;
-    let live = true;
-    client.connection.call<OutfitsReply>("angelus.outfits", {}).then(
-      (r) => live && setReply(r),
-      (err: unknown) => live && setError(err instanceof Error && err.message ? err.message : "network"),
-    );
-    return () => {
-      live = false;
-    };
-  }, [client]);
+  const { names, byDefault, error } = useOutfits();
   const applied = row?.outfit_name || valueAt(bound?.root, "system.outfit");
-  const names = reply?.outfits?.map((o) => o.name) ?? reply?.names ?? [];
   return (
     <>
       {applied && (
@@ -181,14 +127,14 @@ function OutfitsView() {
           </div>
         </dl>
       )}
-      {!reply && <p className="fw-note">{error ? "No outfit list: " + error : "Loading the outfits."}</p>}
+      {!names && <p className="fw-note">{error ? "No outfit list: " + error : "Loading the outfits."}</p>}
       <PitList label="Outfits">
-        {names.map((n) => (
+        {names?.map((n) => (
           <PitRow
             key={n}
             glyph={glyphs["pit.models"]}
             label={n}
-            meta={n === reply?.default ? "default" : ""}
+            meta={n === byDefault ? "default" : ""}
             current={n === applied}
             action="outfit"
             id={n}
@@ -199,13 +145,12 @@ function OutfitsView() {
           />
         ))}
       </PitList>
-      {reply && <p className="fw-note">Tap an outfit to make a new figaro in it.</p>}
+      {names && <p className="fw-note">Tap an outfit to make a new figaro in it.</p>}
     </>
   );
 }
 
 export default function PitViews({ view }: { view: PitView }) {
-  const { notify } = useAtomValue(bootAtom);
   const coarse = useCoarsePointer();
   useEffect(() => {
     const now = document.activeElement;
@@ -214,13 +159,13 @@ export default function PitViews({ view }: { view: PitView }) {
   return (
     <>
       {view === "state" && <StateView />}
+      {view === "effort" && <EffortView />}
       {view === "fork-at" && <ForkAtView />}
       {view === "tree" && <TreeView />}
-      {view === "recent" && <RecentView />}
       {view === "queue" && <QueueView />}
       {view === "models" && <ModelsView />}
       {view === "outfits" && <OutfitsView />}
-      {view === "notify" && notify && <notify.View />}
+      {view === "settings" && <SettingsView />}
     </>
   );
 }

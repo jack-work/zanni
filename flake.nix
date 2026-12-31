@@ -5,12 +5,8 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     figaro-forms = {
-      url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=refs/scratch/edge/figaro-forms-v0281&rev=02689aea599bfcc4fccca0b4a29b90151612c411";
+      url = "github:jack-work/figaro-forms/v0.28.1";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    figaro-forms-paced = {
-      url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=lane/fake-speech-paced&rev=e2fdb9296fbd0e81b6bca7e8f9819dd2c0e374f1";
-      flake = false;
     };
   };
 
@@ -20,7 +16,6 @@
       nixpkgs,
       flake-utils,
       figaro-forms,
-      figaro-forms-paced,
       ...
     }:
     let
@@ -131,12 +126,12 @@
               top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
               base = baseNameOf path;
             in
-            rel == "" || rel == "/test" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel || pkgs.lib.hasPrefix "/test/fixtures" rel
+            rel == "" || rel == "/test" || rel == "/test/figchat-server.js" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel || pkgs.lib.hasPrefix "/test/fixtures" rel
               || (builtins.elem top ([ "web" "packages" "assets" "bin" "examples" ] ++ extra) && !(builtins.elem base [ "node_modules" "dist" ]));
         };
         speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
           mkdir $out
-          cp ${figaro-forms-paced}/packages/bridge/test/fake-speech.ts $out/
+          cp ${./test/fuzz/fake-speech.ts} $out/
           ln -s ${gateway}/lib/node_modules $out/node_modules
         '';
       in
@@ -720,6 +715,7 @@
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/figaro-find.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/notify.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/pictures.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/beside.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/msg-tap.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/formula-browser.test.py ${self.packages.${system}.figchat-shell} ${./web/test/fixtures/formula-render.json} ${self.packages.${system}.zanni-react} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/msg-tap-row.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt

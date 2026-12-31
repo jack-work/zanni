@@ -358,7 +358,7 @@ describe("the buttons under a message", () => {
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { audioSession: platform }));
     await ready();
     act(() => held.set(handsFreeAtom, { ...held.get(handsFreeAtom), state: "listening" }));
-    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
+    act(() => (document.querySelector(".fw-status-name") as HTMLElement).click());
     await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
     press(".fw-voice");
     await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));
@@ -420,7 +420,7 @@ describe("the composer's pills", () => {
   it("offers no way to dictate: Voice reads aloud and leaves the input in place", async () => {
     attend(1);
     await live();
-    act(() => (document.querySelector(".zr-pit-knob") as HTMLElement).click());
+    act(() => (document.querySelector(".fw-status-name") as HTMLElement).click());
     await waitFor(() => expect(document.querySelector(".fw-voice")).toBeTruthy());
     act(() => (document.querySelector(".fw-voice") as HTMLElement).click());
     await waitFor(() => expect(document.querySelector(".fw-voice")!.getAttribute("aria-pressed")).toBe("true"));

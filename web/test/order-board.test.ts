@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { JsonObject } from "figaro-forms";
-import { ageLabel, ageTone, askGone, askId, BOSS, boardHash, boardOf, branchHref, parseBoardRoute, commitHref, datesIn, firstSentence, idsOf, LinkMemo, LINKS_PER_ASK, linksIn, logHref, SCAN_CHARS } from "../src/order/board";
+import { ageLabel, ageTone, askGone, askId, boardHash, boardOf, branchHref, commitHref, datesIn, firstSentence, idsOf, LinkMemo, LINKS_PER_ASK, linksIn, logHref, parseBoardRoute, SCAN_CHARS, setHome } from "../src/order/board";
 import type { FormRead, Read } from "../src/order/derive";
 
+const BOSS = "miller";
+beforeAll(() => setHome({ person: BOSS, keel: "https://keel.example.org/_keel/" }));
 const NOW = new Date(2026, 10, 25, 20, 0).getTime();
 const HOUR = 3_600_000;
 
@@ -65,7 +67,7 @@ describe("links an ask's text points at", () => {
       { label: "prep/c0de-cut", href: branchHref("zanni", "prep/c0de-cut") },
       { label: "c0ffee1", href: commitHref("zanni", "c0ffee1") },
     ]);
-    expect(commitHref("zanni", "c0ffee1")).toBe("https://keel.kelliher.info/_keel/jack-zanni/diff/c0ffee1");
+    expect(commitHref("zanni", "c0ffee1")).toBe("https://keel.example.org/_keel/jack-zanni/diff/c0ffee1");
   });
 
   it("falls back to the hint, and leaves a ref with no repo unlinked", () => {

@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.65.1",
+  "version": "0.66.0",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
@@ -685,6 +685,7 @@
             "treeRows",
             "useCalmTree",
             "useCoarsePointer",
+            "useDialog",
             "useLinger",
             "useMedia",
             "useRowWindow",
@@ -752,6 +753,7 @@
             "attendedRowAtom",
             "attendedRunningAtom",
             "audioSessionAtom",
+            "besideAtom",
             "bootAtom",
             "cancelSpeechAtom",
             "capturePlanOf",
@@ -815,6 +817,7 @@
             "muteHandsFreeAtom",
             "newFigaroAtom",
             "newFigaroDraftAtom",
+            "newOutfitAtom",
             "newTurnCache",
             "noteAtom",
             "notifyHereAtom",
@@ -827,6 +830,7 @@
             "pickRefused",
             "pickUnanswered",
             "pickWritten",
+            "pitSnapAtom",
             "planOf",
             "problemWith",
             "providerStatus",

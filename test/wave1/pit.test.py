@@ -99,7 +99,7 @@ def main():
 
             rep.run("pit gestures end clean", run)
             ctx.close()
-            ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx = browser.new_context(viewport={"width": 880, "height": 800})
             pg = ctx.new_page()
             rep.run("a cancel in the frame a drag begins", same_frame)
             ctx.close()

@@ -134,24 +134,24 @@ def screen(pg, endpoint):
     return got
 
 
-def open_pit_row(pg, touch):
+def tap_hands_free(pg, touch):
     hands_usable(pg)
-    pg.locator(".zr-pit-knob").focus()
-    pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
-    row = pg.locator(".fw-hands")
+    name = pg.locator(".fw-status-name")
+    (name.tap if touch else name.click)()
+    row = pg.locator(".fw-menu .fw-hands")
+    row.wait_for()
     row.scroll_into_view_if_needed()
     pg.wait_for_timeout(400)
     if touch:
         row.tap()
     else:
         row.click()
-    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".fw-menu", state="detached")
 
 
 def step(pg, endpoint, s, touch, setup, row):
     if s["do"] == "on":
-        open_pit_row(pg, touch)
+        tap_hands_free(pg, touch)
         pg.wait_for_selector(".fw-hands-free", timeout=STEP_MS)
         return True
     if s["do"] == "until":
@@ -192,8 +192,13 @@ def step(pg, endpoint, s, touch, setup, row):
         urllib.request.urlopen(endpoint.base + "/__forget?id=" + MAIN).read()
         return True
     if s["do"] == "drawer" and s["snap"] == "top":
-        pg.locator(".zr-pit-knob").focus()
-        pg.keyboard.press("Enter")
+        beside = pg.locator(".fw-beside [data-action=settings]")
+        if beside.count():
+            beside.click()
+            pg.locator(".zr-pit-knob").focus()
+        else:
+            pg.locator(".zr-pit-knob").focus()
+            pg.keyboard.press("Enter")
         for _ in range(3):
             pg.wait_for_timeout(400)
             pg.keyboard.press("ArrowUp")
@@ -208,7 +213,7 @@ def step(pg, endpoint, s, touch, setup, row):
         for _ in range(4):
             if pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count():
                 break
-            pg.keyboard.press("Enter" if not pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count() else "ArrowUp")
+            pg.keyboard.press("ArrowUp")
             pg.wait_for_timeout(500)
         return pg.locator(".zr-pit[data-snap='%s']" % s["snap"]).count() == 1
     if s["do"] == "shot":

@@ -148,7 +148,7 @@ with sync_playwright() as p:
     assert sizes and all(px >= 16 for _, px in sizes), "an input under 16px makes iOS zoom on focus: %s" % sizes
     pg.locator(".zr-pit-knob").focus()
     pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
+    pg.wait_for_selector(".zr-pit[data-snap='full']")
     pg.locator("[data-action='new']").tap()
     pg.wait_for_selector(".fw-new-form")
     sizes = pg.evaluate("[...document.querySelectorAll('textarea, input, select')].map(n => [n.className, parseFloat(getComputedStyle(n).fontSize)])")

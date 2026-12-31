@@ -6,7 +6,7 @@ not cover it, and while the pit is mounted the pill is not there to be hit
 under the pit. A tap on the corner of the target scrolls to the latest turn.
 390x844 as a touch phone and 1280x800 with a mouse.
 """
-from kit import Endpoint, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, pull_to_half, until
 
 from playwright.sync_api import sync_playwright
 
@@ -60,9 +60,11 @@ def main():
                     rep.check(t["box"]["w"] >= MIN and t["box"]["h"] >= MIN, "%s: the tap target is at least %dx%d: %s" % (tag, MIN, MIN, t))
                     rep.check(t["bottom"] <= t["composerTop"] + 0.5, "%s: the composer does not cover the target: %s" % (tag, t))
                     rep.check(t["right"] <= t["vw"] + 0.5 and t["box"]["x"] >= -0.5, "%s: the target is on screen: %s" % (tag, t))
-                    pg.locator(".zr-pit-knob").focus()
-                    pg.keyboard.press("Enter")
-                    pg.wait_for_selector(".zr-pit[data-snap='half']")
+                    if phone:
+                        pull_to_half(pg)
+                    else:
+                        pg.locator(".fw-beside [data-action='settings']").click()
+                        pg.wait_for_selector(".zr-pit[role=dialog]")
                     pg.wait_for_timeout(500)
                     under = pg.evaluate("""() => { const b = document.querySelector('.zr-latest'); if (!b) return 'gone'; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e === b || b.contains(e) ? 'on top' : 'covered'; }""")
                     rep.check(under != "covered", "%s: the pit does not sit over a live pill: %s" % (tag, under))
@@ -103,7 +105,8 @@ def main():
                         const r = c.getBoundingClientRect();
                         if (r.width && r.height && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) hit.push(c.className);
                       }
-                      return { centre: (b.left + b.right) / 2 / innerWidth, hit };
+                      const chat = document.querySelector('[data-zr-scroll]').getBoundingClientRect();
+                      return { centre: ((b.left + b.right) / 2 - chat.left) / chat.width, hit };
                     })()""")
                     rep.check(abs(over["centre"] - 0.5) < 0.05, "%s: the pill sits in the middle, clear of the controls at the edges: %s" % (tag, over))
                     rep.check(not over["hit"], "%s: the pill covers no turn control: %s" % (tag, over))

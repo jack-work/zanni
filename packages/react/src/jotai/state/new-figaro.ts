@@ -5,7 +5,7 @@ import type { AriaClient } from "figaro-forms/aria";
 import { goAtom, clientAtom, storeNameAtom } from "./route";
 import { rosterActionAtom } from "./roster";
 import { bootAtom } from "./boot";
-import { pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
+import { besideAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
 import { composerFocusAtom, type Done } from "./composer";
 
 export interface NewFigaroState {
@@ -18,7 +18,35 @@ export interface NewFigaroState {
 export const newFigaroAtom = atom<NewFigaroState>({ open: false, creating: false, note: "" });
 export const newFigaroDraftAtom = atom("");
 
-export const openNewFigaroAtom = atom(null, (_get, set, outfits?: string) => set(newFigaroAtom, { open: true, creating: false, note: "", ...(outfits ? { outfits } : {}) }));
+const OUTFIT_KEY = "fw.new.outfit";
+
+function readOutfit(): string {
+  try {
+    return window.localStorage.getItem(OUTFIT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+const keptOutfit = atom(readOutfit());
+
+export const newOutfitAtom = atom(
+  (get) => get(keptOutfit),
+  (_get, set, name: string) => {
+    set(keptOutfit, name);
+    try {
+      if (name) window.localStorage.setItem(OUTFIT_KEY, name);
+      else window.localStorage.removeItem(OUTFIT_KEY);
+    } catch {
+      return;
+    }
+  },
+);
+
+export const openNewFigaroAtom = atom(null, (get, set, asked?: string) => {
+  const outfits = asked || get(newOutfitAtom);
+  set(newFigaroAtom, { open: true, creating: false, note: "", ...(outfits ? { outfits } : {}) });
+});
 export const closeNewFigaroAtom = atom(null, (get, set) => {
   if (!get(newFigaroAtom).creating) set(newFigaroAtom, { open: false, creating: false, note: "" });
 });
@@ -89,9 +117,11 @@ export const landAtom = atom(null, async (get, set) => {
     .catch((err: unknown) => (OUTFIT_REFUSAL.test(reason(err)) ? createFigaro(client, []) : Promise.reject(err)))
     .catch(() => undefined);
   if (!id) return;
-  set(treeTakesFocusAtom, false);
-  set(pitViewAtom, "tree");
-  set(pitSnapAtom, "half");
+  if (!get(besideAtom)) {
+    set(treeTakesFocusAtom, false);
+    set(pitViewAtom, "tree");
+    set(pitSnapAtom, "half");
+  }
   void set(rosterActionAtom, "refresh");
   set(goAtom, { store, aria: id });
   set(composerFocusAtom, (n) => n + 1);

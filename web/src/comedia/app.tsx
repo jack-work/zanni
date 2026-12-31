@@ -182,7 +182,7 @@ function LivePane({ source, node, onNode, last, onLast }: PaneProps) {
     <>
       <TreeDetailPane source={source} shot={shot} node={node} onNode={onNode} />
       {work && <Broken lines={work.broken} at={() => issuePath(work.ref)} />}
-      {client && work && (
+      {client && work && person && (
         <ActPanel
           key={"acts " + node}
           client={client}

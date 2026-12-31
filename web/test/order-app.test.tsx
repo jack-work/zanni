@@ -1,14 +1,16 @@
 import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Dial } from "figaro-forms";
 import { AriaClient } from "figaro-forms/aria";
 import { App } from "../src/order/app";
-import { BOSS } from "../src/order/board";
+import { setHome } from "../src/order/board";
 import { orderClientAtom } from "../src/order/state";
 import { mock } from "./mock";
 
+const BOSS = "miller";
+beforeAll(() => setHome({ person: BOSS, keel: "https://keel.example.org/_keel/" }));
 type Role = { id: string; name: string; form: { queue?: Record<string, Record<string, unknown>> } & Record<string, unknown> };
 const fixture = JSON.parse(readFileSync("test/fixtures/order-queues.json", "utf8")) as { roles: Role[]; topology: Record<string, string> };
 const byName = (name: string): Role => fixture.roles.find((r) => r.name === name)!;

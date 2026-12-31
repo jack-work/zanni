@@ -33,7 +33,7 @@ describe("the table of options in docs/self-host.md", () => {
     const tag = /<div id="app"[^>]*>/.exec(page)![0];
     const shipped = new Map([...tag.matchAll(/data-([a-z]+)="([^"]*)"/g)].map((m) => [m[1]!, m[2]!]));
     for (const name of shipped.keys()) expect(rows.has(name), name).toBe(true);
-    for (const [name, row] of rows) if (name !== "store") expect(row.shipped, name).toBe(shipped.get(name) ?? "absent");
+    for (const [name, row] of rows) expect(row.shipped, name).toBe(shipped.get(name) ?? "absent");
   });
 
   it("says what is there without an attribute, and that an empty one hides the way", () => {

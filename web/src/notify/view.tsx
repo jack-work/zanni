@@ -1,7 +1,10 @@
+import { useAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Glyph, PitList, PitRow, warnGlyph } from "zanni-react";
 import { notifyCalls, type Night, type Notify, type NotifyCalls } from "./calls";
 import { can, deviceName, forget, idOf, subscribe, subscribed, type Can } from "./phone";
+import { baseHere } from "./says";
+import { standingAtom } from "./state";
 import "./notify.css";
 
 const WHAT = "This device rings when something waits for you, even with figaro closed.";
@@ -156,15 +159,21 @@ function Settings(p: {
 }
 
 export default function NotifyView() {
-  const calls = useMemo(
-    () => notifyCalls(document.getElementById("app")?.getAttribute("data-notify") || "notify/"),
-    [],
+  const calls = useMemo(() => notifyCalls(baseHere()), []);
+  const [{ state, own }, setStanding] = useAtom(standingAtom);
+  const setState = useCallback(
+    (next: Notify) => setStanding((was) => ({ ...was, state: next, broke: undefined })),
+    [setStanding],
   );
-  const [state, setState] = useState<Notify | undefined>();
-  const [own, setOwn] = useState<string | undefined>();
+  const setOwn = useCallback(
+    (id: string | undefined) => setStanding((was) => ({ ...was, own: id })),
+    [setStanding],
+  );
   const [able, setAble] = useState(can);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+
+  const known = useRef(state !== undefined);
 
   const during = useCallback(async (work: () => Promise<void>) => {
     setBusy(true);
@@ -183,10 +192,10 @@ export default function NotifyView() {
         setOwn(id);
         setState(read);
       }),
-    [calls, during],
+    [calls, during, setOwn, setState],
   );
   useEffect(() => {
-    void load();
+    if (!known.current) void load();
     const back = () => {
       if (document.visibilityState === "visible") setAble(can());
     };

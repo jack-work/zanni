@@ -54,16 +54,17 @@ The page never speaks to the daemon directly and holds no credential of its own.
 | `data-attach` | `attach` | file upload |
 | `data-otel` | `otel` | base of the page's traces and logs; empty turns them off |
 | `data-picture` | `picture` | pictures kept in an aria |
-| `data-notify` | `notify/` | notifications; without it the drawer has no tile |
-| `data-store` | the author's store | must equal the gateway's `--store` |
+| `data-notify` | `notify/` | notifications; without it the settings have no such line |
+| `data-signout` | absent, the host writes it | the address of the sign-out page, opened with `?rd=` and the address to come back to; without it the settings offer no Sign out |
+| `data-store` | absent | the store's name, `local` when absent; must equal the gateway's `--store` |
 | `data-order` | absent | `off`: no Order; its address leads to the chat |
-| `data-person` | absent | who acts in Order; absent, the author |
+| `data-person` | absent | the name under which the reader acts in Order; absent, he only reads and edits fields |
 | `data-environment` | absent | `dev` or `prod` in the traces; absent, told from the host |
 
 Every address is relative to the page. A host that lacks a way says so with an
 empty value (`data-audio=""`): the page then neither offers it nor asks for it.
-The order page (`web/order/index.html`) takes `data-person` too, and `data-keel`,
-the address its commits link to; empty, they are plain text.
+The order page (`web/order/index.html`) and the asks page (`web/asks/index.html`) take `data-person` too, and `data-keel`,
+the address its commits link to; without it they are plain text.
 
 More on the client: [figchat.md](figchat.md).
 
@@ -188,7 +189,7 @@ node bin/figchat-bundle OUT
   both ends (`/` alone for the root). It goes into the manifest's `start_url`
   and `scope`; every other address in the page is relative. The default is
   `/chat/`.
-- Set `data-store` in `OUT/index.html` to your gateway's `--store`. Change the
+- Write `data-store` with your gateway's `--store` on `#app` in `OUT/index.html`. Change the
   other `#app` attributes only if your paths differ.
 
 Serve `index.html` at the base path and every other file beside it under

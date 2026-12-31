@@ -7,7 +7,7 @@ import { forkSpecOf, keysOf, pathOf, planOf, refusalOf, shown, type Plan, type S
 import { parseDraft, pathProblem, refusalLine } from "../lib/form-edit";
 import type { PitView } from "../lib/pit-rows";
 import { forkAtom, interruptAtom, type Done } from "./composer";
-import { mintFigaroAtom } from "./new-figaro";
+import { mintFigaroAtom, newOutfitAtom } from "./new-figaro";
 import { traced } from "../telemetry/trace";
 import { attendedFactsAtom, treeStateAtom } from "./pit";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "./route";
@@ -147,7 +147,7 @@ export const runCommandAtom = atom(null, async (get, set, line: string): Promise
     case "troupe":
       return ok("", "tree");
     case "recent":
-      return ok("", "recent");
+      return ok("", "list");
     case "attend":
     case "listen":
     case "show": {
@@ -174,7 +174,7 @@ export const runCommandAtom = atom(null, async (get, set, line: string): Promise
       }
     }
     case "new": {
-      return set(mintFigaroAtom, { outfits: flags.outfit ?? "", text: prompt ?? "" });
+      return set(mintFigaroAtom, { outfits: flags.outfit ?? get(newOutfitAtom), text: prompt ?? "" });
     }
     case "fork": {
       const spec = forkSpecOf(args[0]);
