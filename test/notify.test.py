@@ -6,7 +6,7 @@ import sys
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 from figchat_kit import HANG_MS, MAIN, Endpoint, shot, still, until
 
@@ -431,7 +431,12 @@ def signing_out(p):
     open_settings(pg)
     row = sign_out_row(pg)
     row.click()
-    until(pg, "document.querySelector('%s')?.textContent.includes('did not open') || !document.querySelector('.fw')" % SIGN_OUT)
+    told = "document.querySelector('%s')?.textContent.includes('did not open') || !document.querySelector('.fw')" % SIGN_OUT
+    try:
+        until(pg, told)
+    except Error as e:
+        assert "context was destroyed" in str(e), e
+        until(pg, told)
     browser.close()
     print("ok   chromium: signing out takes the device off first, says so, and goes also when that fails")
 
