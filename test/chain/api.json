@@ -57,7 +57,7 @@
   {"what": "attach is not read", "ask": ["GET", "/chat/attach"], "answers": {"owner": 405, "out": 302, "stranger": 404}},
   {"what": "a new figaro for pictures", "call": "figaro.create", "with": {"outfits": ["default"]}, "answer": {"result": {}}, "keep": {"album": "result.figaro_id"}},
   {"what": "a message with a picture and a paper", "call": "figaro.qua", "with": {"figaro_id": "{album}", "text": "look, word-api-six", "attachments": ["{png}", "{pdf}"]}, "answer": {"result": {"ok": true}}},
-  {"what": "the model sees the picture, the chat holds the paper's words", "call": "figaro.read", "with": {"figaro_id": "{album}", "limit": 5, "backward": true}, "within": 15, "answer": {"result": "~The bridge is closed on Monday.*with 1 pictures"}, "keep": {"lt": "result.parts.0.lts.0"}},
+  {"what": "the model sees the picture, the chat holds the paper's words", "call": "figaro.read", "with": {"figaro_id": "{album}", "limit": 5, "backward": true}, "within": 15, "answer": {"result": "~The bridge is closed on Monday.*\"sealed\": true.*with 1 pictures"}, "keep": {"lt": "result.parts.0.lts.0"}},
   {"what": "the same picture a second time", "call": "figaro.qua", "with": {"figaro_id": "{album}", "text": "x", "attachments": ["{png}"]}, "answer": {"error": {"message": "~^gateway: "}}},
   {"what": "the picture of a message", "ask": ["GET", "/chat/picture/{album}/{lt}/0"], "answers": {
     "owner": {"status": 200, "headers": {"content-type": "image/png", "cache-control": "~immutable", "x-content-type-options": "nosniff"}}, "out": 302, "out, forged": 302, "stranger": 404, "stranger, forged": 404, "guest": 403, "guest, forged": 403}},

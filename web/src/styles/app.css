@@ -748,6 +748,11 @@ body.fw-page {
 .fw-status-line[data-kind="note"] { color: var(--z-warn); }
 .fw-status[data-note] { height: auto; min-height: calc(var(--fw-bar) + var(--fw-top)); }
 .fw-status-line[data-kind="note"] {
+  max-height: calc(3 * 1.25em + 6px);
+  overflow-y: auto;
+  background:
+    linear-gradient(var(--z-ground), var(--z-ground)) left bottom / 100% 2px no-repeat local,
+    linear-gradient(var(--z-warn), var(--z-warn)) left bottom / 6ch 2px no-repeat scroll;
   padding-block: 3px;
   line-height: 1.25;
   white-space: normal;

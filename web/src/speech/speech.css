@@ -98,6 +98,7 @@ html.sp-html:not([data-scheme]) { color-scheme: light dark; }
 .sp-controls { display: flex; flex: none; flex-direction: column; gap: var(--z-space-4); }
 .sp-row { display: flex; align-items: stretch; gap: var(--z-space-4); }
 .sp-note { min-height: 1.5em; margin: 0; color: var(--z-muted); font-size: 1rem; }
+.sp-note[data-failed] { color: var(--z-fail); }
 .sp-main, .sp-side {
   flex: 1;
   min-height: 52px;

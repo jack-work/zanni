@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.67.0",
+  "version": "0.67.1",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
@@ -706,9 +706,11 @@
             "browserMedia",
             "canRecord",
             "captureFrames",
+            "languageHere",
             "micFault",
             "openAudio",
             "setPlatformSession",
+            "spokenLanguage",
             "voce"
           ],
           "zanni-react/jotai": [

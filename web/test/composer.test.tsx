@@ -3,7 +3,7 @@ import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { bootAtom, handsFreeAtom } from "zanni-react/jotai";
-import { composerNoteAtom, draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
+import { attendedAtom, composerNoteAtom, draftAtom, SAVE_DELAY_MS } from "zanni-react/jotai";
 import { mockEndpoint, type MockCore } from "./mock";
 import type { Dial } from "figaro-forms";
 import { AriaClient } from "figaro-forms/aria";
@@ -96,6 +96,26 @@ describe("the composer", () => {
     core.mend();
     await live();
     expect(document.querySelector(".fw-status-line")!.textContent).toBe("Not sent: network");
+  });
+
+  it("shows a chat's note when he comes to it, however early it was set, and not again after he has left", async () => {
+    const lane = "c0ffee02".repeat(4);
+    const go = async (id: string) => {
+      act(() => void (window.location.hash = "#/home/" + id));
+      await waitFor(() => expect(held.get(attendedAtom)!.aria).toBe(id));
+      await act(() => new Promise<void>((r) => setTimeout(r, 30)));
+    };
+    const line = () => document.querySelector(".fw-status-line[data-kind=note]")?.textContent;
+    attend(1);
+    await live();
+    act(() => held.set(composerNoteAtom, { key: "home/" + lane, note: "Not sent: the disk is slow" }));
+    expect(line()).toBeUndefined();
+    await go(lane);
+    expect(line()).toBe("Not sent: the disk is slow");
+    await go(MAIN);
+    expect(line()).toBeUndefined();
+    await go(lane);
+    expect(line()).toBeUndefined();
   });
 
   it("does not send an empty draft", async () => {

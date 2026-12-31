@@ -7,7 +7,7 @@ import { rosterActionAtom } from "./roster";
 import { bootAtom } from "./boot";
 import { besideAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
 import { chatMadeAtom } from "./made";
-import { composerFocusAtom, type Done } from "./composer";
+import { composerFocusAtom, composerNoteAtom, draftAtom, keyOf, type Done } from "./composer";
 
 export interface NewFigaroState {
   readonly open: boolean;
@@ -91,7 +91,10 @@ export const mintFigaroAtom = atom(null, async (get, set, req: { outfits: string
     try {
       await client.peek(id).qua(text);
     } catch (err) {
-      return { ok: false, why: "Created " + shortId(id) + "; first message failed: " + reason(err) };
+      const key = keyOf(store, id);
+      set(draftAtom(key), text);
+      set(composerNoteAtom, { key, note: "Not sent: " + reason(err) });
+      return { ok: true, done: "Created " + shortId(id) + "; its first message was not sent." };
     }
   }
   return { ok: true, done: "Created " + shortId(id) + "." };

@@ -161,7 +161,13 @@ function Listen({ speech }: { speech: Speech }) {
         </div>
       </div>
       <footer className="sp-controls">
-        <p className="sp-note" role="status">{note}</p>
+        <p
+          className="sp-note"
+          role="status"
+          data-failed={(at.failed && note === at.note) || undefined}
+        >
+          {note}
+        </p>
         <div className="sp-row sp-meter">
           <span className="sp-time">
             {clock(at.heardMs)}{at.totalMs > 0 && ` of ${clock(at.totalMs)}`}

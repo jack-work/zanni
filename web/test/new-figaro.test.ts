@@ -1,6 +1,6 @@
 import { createStore } from "jotai";
 import { afterEach, describe, expect, it } from "vitest";
-import { bootAtom, landAtom, mintFigaroAtom } from "zanni-react/jotai";
+import { bootAtom, composerAtom, createFigaroAtom, draftAtom, landAtom, mintFigaroAtom, newFigaroAtom, newFigaroDraftAtom } from "zanni-react/jotai";
 import { mockEndpoint, type MockCore } from "./mock";
 import type { AriaClient } from "figaro-forms/aria";
 
@@ -29,13 +29,18 @@ afterEach(() => {
 });
 
 describe("making a figaro from the sheet", () => {
-  it("attends the figaro it made even when its first message fails, and says so", async () => {
+  it("lands in the chat it made when figaro refuses the first message, with the words in its box and the reason, and makes no second one", async () => {
     const store = endpoint({ method: "figaro.qua", message: "gateway: HTTP 500" });
     window.location.hash = "#/";
-    const done = await store.set(mintFigaroAtom, { outfits: "", text: "hello" });
-    expect(done.ok).toBe(false);
-    expect(!done.ok && done.why).toMatch(/^Created [0-9a-f]{8}; first message failed: gateway: HTTP 500$/);
+    store.set(newFigaroDraftAtom, "hello");
+    await store.set(createFigaroAtom, { outfits: "", text: "hello" });
     expect(window.location.hash).toMatch(/^#\/home\/[0-9a-f]{32}$/);
+    const key = window.location.hash.slice(2);
+    expect(store.get(draftAtom(key))).toBe("hello");
+    expect(store.get(composerAtom(key)).note).toBe("Not sent: gateway: HTTP 500");
+    expect(store.get(newFigaroAtom).open).toBe(false);
+    expect(store.get(newFigaroDraftAtom)).toBe("");
+    expect(created()).toHaveLength(1);
   });
 
   it("goes nowhere and says not created when the create itself fails", async () => {
