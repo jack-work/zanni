@@ -57,7 +57,7 @@ def table(callers, rows, names, say):
                 ok, got = one(callers, row, who, want, names)
             except Exception as e:
                 ok, got = False, f"{type(e).__name__}: {e}"
-            say("api", f"{row['what']}: {who}", ok, f"wanted {want}, got {got}", time.time() - begun)
+            say("api", f"{row['what']}: {who}", ok, f"wanted {want}, got {got}", time.time() - begun, row.get("red"))
 
 
 def talk(callers, rows, names, say):
@@ -95,5 +95,5 @@ def talk(callers, rows, names, say):
         except Exception as e:
             ok, got = False, f"{type(e).__name__}: {e}"
             lost = f"not asked, for the talk ended at: {row['what']}"
-        say("rpc", row["what"], ok, f"got {json.dumps(got)[:900]}", time.time() - begun)
+        say("rpc", row["what"], ok, f"wanted {fill(row.get('answer') or row.get('hear'), names)}, got {json.dumps(got)[:900]}", time.time() - begun, row.get("red"))
     socket.close()
