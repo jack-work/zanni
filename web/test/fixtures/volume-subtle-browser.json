@@ -1,0 +1,17 @@
+{
+  "about": "Fig-web playback-strip prototype only. A speaker opens the existing Voce transport; hiding controls must not stop playback. All data comes from the mock endpoint.",
+  "setups": [
+    { "name": "chromium-phone", "engine": "chromium", "width": 390, "height": 844, "touch": true, "playback": "stored", "active": "playing", "stopped": "paused" },
+    { "name": "chromium-narrow", "engine": "chromium", "width": 320, "height": 568, "touch": true, "playback": "stored", "active": "playing", "stopped": "paused" },
+    { "name": "webkit-native-popover-only", "engine": "webkit", "width": 390, "height": 844, "touch": true, "playback": "simulated-pcm", "active": "live", "stopped": "muted" },
+    { "name": "chromium-desktop", "engine": "chromium", "width": 1280, "height": 800, "touch": false, "playback": "stored", "active": "playing", "stopped": "paused" }
+  ],
+  "audio": { "seconds": 60, "sampleRate": 24000 },
+  "simulated": {
+    "reason": "Linux WebKit crashes on HTMLAudio.play even without app code, also on the unmodified baseline. This row proves native popover interaction only, not playback or iPhone behavior.",
+    "clock": 0,
+    "format": { "format": "pcm", "rate": 24000, "bits": 16, "channels": 1 }
+  },
+  "expect": { "target": 44, "glyph": 16, "edge": 8, "position": "0" },
+  "dismiss": ["same-tap", "outside", "escape"]
+}

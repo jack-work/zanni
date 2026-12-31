@@ -20,6 +20,7 @@ import {
   useCalmTree,
   type Fresh,
   type FreshRows,
+  type PictureStand,
   type Places,
   type TreeItem,
   type TreeNodeData,
@@ -31,6 +32,7 @@ import { SignedOut } from "zanni-react/jotai/components/signed-out";
 import { answerAt, post } from "../order/answer";
 import {
   answerUrlAtom,
+  frameAtom,
   hashAtom,
   linkAtom,
   moveUrlAtom,
@@ -44,14 +46,16 @@ import { FormsSource, formsOf, type Forms } from "../order/tree-forms";
 import { anyRootTree, resolveRoot, slug } from "./any-root";
 import { everythingTree } from "./everything";
 import { ActPanel } from "./act-panel";
+import { Broke, Caught } from "./caught";
 import { Broken } from "./broken";
 import { Fields, issueAt, spotsOf, UnsavedNote } from "./fields";
 import { KIN } from "./family";
+import { KinPanel, type LastKin } from "./kin-panel";
 import { Find, Hits } from "./find";
 import { useHang } from "./hang";
 import { PlaceBook, placesForm } from "./places";
 import { dressOf, focusOn, planOf } from "./focus";
-import { EVERYTHING, keepView, keptView, parsePlace, placeHash, type View } from "./route";
+import { EVERYTHING, inFrame, keepView, keptView, parsePlace, placeHash, type View } from "./route";
 import { Theme } from "./theme";
 import "./comedia.css";
 
@@ -150,9 +154,11 @@ interface PaneProps {
   readonly source: FormsSource;
   readonly node: string;
   readonly onNode: (id: string) => void;
+  readonly last: LastKin | undefined;
+  readonly onLast: (last: LastKin | undefined) => void;
 }
 
-function LivePane({ source, node, onNode }: PaneProps) {
+function LivePane({ source, node, onNode, last, onLast }: PaneProps) {
   const shot = useSyncExternalStore(source.subscribe, source.snapshot);
   const client = useAtomValue(orderClientAtom);
   const store = useStore();
@@ -170,7 +176,8 @@ function LivePane({ source, node, onNode }: PaneProps) {
     const inside = form?.look === "ready" ? issueAt(node)(form.root as JsonObject) : [];
     return inside.length > 0 ? inside : ["august"];
   };
-  const spots = client ? spotsOf(node, formsOf(client, store), work, own) : [];
+  const kin = node.startsWith(KIN);
+  const spots = client && !kin ? spotsOf(node, formsOf(client, store), work, own) : [];
   return (
     <>
       <TreeDetailPane source={source} shot={shot} node={node} onNode={onNode} />
@@ -186,7 +193,20 @@ function LivePane({ source, node, onNode }: PaneProps) {
           openAmong={openAmong}
         />
       )}
-      {client && <Fields key={node} client={client} node={node} spots={spots} />}
+      {client && !kin && <Fields key={node} client={client} node={node} spots={spots} />}
+      {client && kin && place && (
+        <KinPanel
+          key={node}
+          client={client}
+          place={place}
+          node={node}
+          items={shot.nodes}
+          me={person}
+          last={last}
+          onLast={onLast}
+          onNode={onNode}
+        />
+      )}
     </>
   );
 }
@@ -196,6 +216,15 @@ function LiveHead({ source, item }: { source: FormsSource; item: TreeItem }) {
   return <TreeStandingLine item={shot.nodes.find((n) => n.id === item.id) ?? item} />;
 }
 
+function Plain({ items, onPick }: { items: readonly TreeItem[]; onPick: (id: string) => void }) {
+  return (
+    <div className="com-plain">
+      <p>Nothing is lost: everything is in this list.</p>
+      <Hits items={items} onPick={onPick} />
+    </div>
+  );
+}
+
 const VIEWS: readonly (readonly [View, string])[] = [
   ["tree", "Tree"],
   ["focus", "Focus"],
@@ -203,10 +232,43 @@ const VIEWS: readonly (readonly [View, string])[] = [
 
 const always = () => true;
 
+const NO_FOLDS: ReadonlyMap<string, boolean> = new Map();
+
+const FIGARO = /^[0-9a-f]{32}$/;
+
+function useOwnHash(): string {
+  const base = useAtomValue(frameAtom)?.base;
+  const hash = useAtomValue(hashAtom);
+  const own = useRef(hash);
+  if (base === undefined || hash.startsWith(base)) own.current = hash;
+  return own.current;
+}
+
+interface Left {
+  readonly hash: string;
+  readonly stand: PictureStand | undefined;
+  readonly folds: ReadonlyMap<string, boolean>;
+}
+
+let leftAt: Left | undefined;
+let leftOrder: readonly string[] = [];
+
+const HANG_FLIES_MS = 260;
+const SEARCH_MOST_MS = 8000;
+
+type Sides = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+const HANG_EDGE = 12;
+
+const crosses = (a: Sides, b: Sides): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
 interface Aside {
   readonly focus: string | undefined;
   readonly places: Places;
 }
+
+const treeOf = new Map<string, string>();
 
 const NOT_ASIDE: Aside = { focus: undefined, places: {} };
 
@@ -230,11 +292,15 @@ interface BoardProps {
   readonly at: string;
   readonly foreign: boolean;
   readonly book: PlaceBook;
+  readonly forms: Forms;
+  readonly lost?: boolean;
 }
 
 function World({ client }: { client: AriaClient }) {
   const store = useStore();
-  const place = parsePlace(useAtomValue(hashAtom));
+  const frame = useAtomValue(frameAtom);
+  const setHash = useSetAtom(hashAtom);
+  const place = parsePlace(inFrame(useOwnHash(), frame?.base));
   const at = place?.root ?? EVERYTHING;
   const forms = useMemo(() => formsOf(client, store), [client, store]);
   const url = useAtomValue(answerUrlAtom);
@@ -248,6 +314,7 @@ function World({ client }: { client: AriaClient }) {
     },
     [forms, placeUrl],
   );
+  const [order] = useState(leftOrder);
   const everything = useMemo(
     () =>
       new FormsSource(
@@ -255,11 +322,20 @@ function World({ client }: { client: AriaClient }) {
         forms.roles,
         (_roots, read, now, before, opened) => {
           awaitPlaces(read);
-          return everythingTree(forms.arias(), read, now, opened, before);
+          const drawn = before?.nodes.map((n) => n.id) ?? [];
+          const stood = [...new Set([...order, ...drawn])];
+          return everythingTree(forms.arias(), read, now, opened, stood);
         },
         answer,
       ),
-    [forms, answer, awaitPlaces],
+    [forms, answer, awaitPlaces, order],
+  );
+  useEffect(
+    () => () => {
+      const drawn = everything.snapshot().nodes.map((n) => n.id);
+      leftOrder = [...new Set([...order, ...drawn])];
+    },
+    [everything, order],
   );
   const shot = useSyncExternalStore(everything.subscribe, everything.snapshot);
   const items = useMemo(() => new Map(shot.nodes.map((n) => [n.id, n])), [shot.nodes]);
@@ -277,15 +353,50 @@ function World({ client }: { client: AriaClient }) {
       answer,
     );
   }, [forms, foreign, at, answer, awaitPlaces]);
+  const named = place?.node;
+  const lost =
+    at === EVERYTHING &&
+    named !== undefined &&
+    FIGARO.test(named) &&
+    shot.standing !== "loading" &&
+    !items.has(named);
+  const { of, done } = everything.progress();
+  const [tired, setTired] = useState(false);
+  useEffect(() => {
+    if (!lost) return;
+    const clock = setTimeout(() => setTired(true), SEARCH_MOST_MS);
+    return () => {
+      clearTimeout(clock);
+      setTired(false);
+    };
+  }, [lost]);
+  const seat = lost
+    ? [...forms.arias().nodes.values()].find((n) => n.target === named && items.has(n.id))
+    : undefined;
+  const missing = lost && (seat !== undefined || tired || done >= of);
+  useEffect(() => {
+    if (!missing || named === undefined) return;
+    const [root, node] = seat ? [EVERYTHING, seat.id] : [named, named];
+    window.history.replaceState(null, "", placeHash(root, node, "focus", false, frame?.base));
+    setHash(window.location.hash);
+  }, [missing, named, seat, frame, setHash]);
   return other ? (
-    <Board key={at} source={other} at={at} foreign book={book} />
+    <Board key={at} source={other} at={at} foreign book={book} forms={forms} />
   ) : (
-    <Board key="everything" source={everything} at={at} foreign={false} book={book} />
+    <Board
+      key="everything"
+      source={everything}
+      at={at}
+      foreign={false}
+      book={book}
+      forms={forms}
+      lost={lost}
+    />
   );
 }
 
-function Board({ source, at, foreign, book }: BoardProps) {
-  const hash = useAtomValue(hashAtom);
+function Board({ source, at, foreign, book, forms, lost = false }: BoardProps) {
+  const hash = useOwnHash();
   const setHash = useSetAtom(hashAtom);
   const link = useAtomValue(linkAtom);
   const client = useAtomValue(orderClientAtom);
@@ -307,16 +418,28 @@ function Board({ source, at, foreign, book }: BoardProps) {
   }, [kept, hang.pending]);
   const items = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const all = useMemo(() => nestItems(nodes), [nodes]);
-  const place = parsePlace(hash);
+  const frame = useAtomValue(frameAtom);
+  const place = parsePlace(inFrame(hash, frame?.base));
   const root = at === EVERYTHING || foreign ? at : (idIn(items, at) ?? at);
   const whole = root === EVERYTHING || foreign;
   const home = foreign ? at : EVERYTHING;
   const branch = whole ? undefined : branchOf(all, root);
   const roots = useMemo(() => (branch ? [branch] : all), [branch, all]);
   const asks = useMemo(() => nodes.filter((n) => n.state.word.startsWith(ASKS)), [nodes]);
-  const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [back] = useState(() => (leftAt?.hash === hash ? leftAt : undefined));
+  const [chosen, setChosen] = useState(back?.folds ?? NO_FOLDS);
+  const leaving = useRef<Left>({ hash, stand: undefined, folds: chosen });
+  leaving.current = { hash, stand: undefined, folds: chosen };
+  const standing = useRef(back?.stand !== undefined);
+  if (hash !== back?.hash) standing.current = false;
+  useLayoutEffect(
+    () => () => {
+      leftAt = { ...leaving.current, stand: picture.current?.stand() };
+    },
+    [],
+  );
 
-  const plan = source.plan();
+  const { plan } = shot;
   const wanted = place?.view ?? keptView();
   const view: View = plan ? "tree" : wanted;
   const named = place?.node && (idIn(items, place.node) ?? place.node);
@@ -334,9 +457,10 @@ function Board({ source, at, foreign, book }: BoardProps) {
     [focus, width],
   );
   const go = (to: string, at?: string, how: View = view, pane = shows) => {
-    window.location.hash = placeHash(to, at, how === "focus" ? how : undefined, pane);
+    window.location.hash = placeHash(to, at, how === "focus" ? how : undefined, pane, frame?.base);
     setHash(window.location.hash);
   };
+  const see = (id: string) => go(treeOf.get(id) ?? EVERYTHING, id, view, true);
   const turn = (to: View) => {
     keepView(to);
     if (to !== view)
@@ -365,18 +489,42 @@ function Board({ source, at, foreign, book }: BoardProps) {
   const seen = useRef<FreshRows>(NO_NEWS);
   seen.current = newsIn(roots, open, fresh, seen.current);
   const item = node === undefined ? undefined : items.get(node);
+  if (item && !lost) treeOf.set(item.id, home);
   const there = item !== undefined;
   const focused = focus !== undefined;
   useEffect(() => {
     if (node === undefined || !there) return;
     if (focused) source.open(node);
-    else picture.current?.show(node);
+    else if (!standing.current) picture.current?.show(node);
   }, [node, there, root, focused, source]);
   useEffect(() => {
     if (hang.pending === undefined || hang.under === undefined) return;
     const room = box.current?.getBoundingClientRect();
     const bar = box.current?.querySelector(".com-hang")?.getBoundingClientRect();
-    if (!room || !bar || bar.width < room.width * 0.9) return;
+    if (!room || !bar) return;
+    if (bar.width < room.width * 0.9) {
+      const { left, right, height } = bar;
+      const bottom = room.bottom - HANG_EDGE;
+      const low = { left, right, bottom, top: bottom - height };
+      const clock = setTimeout(() => {
+        const cards = [hang.under, hang.pending].flatMap((id) => {
+          const card = box.current?.querySelector(
+            `.zr-tp-sheet [data-role="${CSS.escape(id ?? "")}"]`,
+          );
+          return card ? [card.getBoundingClientRect()] : [];
+        });
+        const el = box.current?.querySelector(".com-hang");
+        el?.toggleAttribute(
+          "data-high",
+          cards.some((card) => crosses(card, low)),
+        );
+        picture.current?.bringOut(
+          [hang.under, hang.pending].flatMap((id) => id ?? []),
+          0,
+        );
+      }, HANG_FLIES_MS);
+      return () => clearTimeout(clock);
+    }
     picture.current?.bringOut([hang.under, hang.pending], bar.bottom - room.top - 8);
   }, [hang.pending, hang.under, hang.said]);
   const family = plan !== undefined;
@@ -385,6 +533,7 @@ function Board({ source, at, foreign, book }: BoardProps) {
       Object.fromEntries(Object.entries(places).filter(([id]) => id.startsWith(KIN) === family)),
     [places, family],
   );
+  const [last, setLast] = useState<LastKin>();
   const [aside, setAside] = useState(NOT_ASIDE);
   if (aside.focus !== undefined && aside.focus !== focus?.node) setAside(NOT_ASIDE);
   const drawnAside = useMemo(() => {
@@ -416,13 +565,24 @@ function Board({ source, at, foreign, book }: BoardProps) {
       ]);
     }
     if (seat && !item.id.startsWith("@")) acts.push(["Its seat", () => go(home, seat)]);
+    const figaro = item.id.startsWith("@") ? forms.arias().nodes.get(item.id)?.target : item.id;
+    if (frame && figaro && forms.arias().nodes.has(figaro) && FIGARO.test(figaro))
+      acts.unshift(["Open its chat", () => window.location.assign(frame.chatOf(figaro))]);
     if (!plan) acts.push(["Copy id", () => void navigator.clipboard?.writeText(form)]);
   }
   const up = whole ? undefined : trailTo(items, root).at(-1);
 
   const bar = (
     <div className="com-bar">
-      <a className="com-mark" href={placeHash(EVERYTHING)}>
+      {frame && (
+        <a className="com-chats" href={frame.back()} aria-label="Back to the chat">
+          Chat
+        </a>
+      )}
+      <a
+        className="com-mark"
+        href={placeHash(EVERYTHING, undefined, undefined, false, frame?.base)}
+      >
         order
       </a>
       {root !== EVERYTHING && (
@@ -450,46 +610,59 @@ function Board({ source, at, foreign, book }: BoardProps) {
           ))}
         </div>
       )}
-      <Theme />
+      {!frame && <Theme />}
       <Status link={link} />
     </div>
   );
+  const fault = source.fault();
   const shown = useRef(false);
   if (shot.standing !== "loading") shown.current = true;
   const drawn = shown.current;
   const canvas = (
     <div ref={box} className="com-canvas" data-standing={shot.standing}>
-      {roots.length > 0 && drawn ? (
-        <TreePicture
-          key={root + " " + view}
-          ref={picture}
-          label="Everything"
-          places={focus ? drawnAside : own}
-          onPlace={focus ? putAside : book.put}
-          onTidy={focus ? () => setAside(NOT_ASIDE) : () => book.tidy(Object.keys(own))}
-          plan={look ? look.plan : plan}
-          dress={look?.dress}
-          onReturn={focus ? takeBack : book.forget}
-          pending={hang.pending}
-          mayHang={hang.mayHang}
-          onHang={(id, under) => {
-            hang.onHang?.(id, under);
-            setChosen((was) => new Map(was).set(under, true));
-          }}
-          roots={focus ? focus.roots : roots}
-          chosen={node}
-          fresh={seen.current}
-          open={focus ? always : open}
-          onToggle={toggle}
-          onChoose={(id) => go(root, id, view, focused && id === node ? !shows : shows)}
-        />
+      {lost ? (
+        <p className="com-note">Looking for its place.</p>
+      ) : roots.length > 0 && drawn ? (
+        <Caught
+          what="The picture"
+          again={roots}
+          also={<Plain items={nodes} onPick={(id) => go(root, id)} />}
+        >
+          <TreePicture
+            key={root + " " + view}
+            ref={picture}
+            label="Everything"
+            places={focus ? drawnAside : own}
+            onPlace={focus ? putAside : book.put}
+            onTidy={focus ? () => setAside(NOT_ASIDE) : () => book.tidy(Object.keys(own))}
+            plan={look ? look.plan : plan}
+            dress={look?.dress}
+            start={hash === back?.hash ? back.stand : undefined}
+            onReturn={focus ? takeBack : book.forget}
+            pending={hang.pending}
+            mayHang={hang.mayHang}
+            onHang={(id, under) => {
+              hang.onHang?.(id, under);
+              setChosen((was) => new Map(was).set(under, true));
+            }}
+            roots={focus ? focus.roots : roots}
+            chosen={node}
+            fresh={seen.current}
+            open={focus ? always : open}
+            onToggle={toggle}
+            onChoose={(id) => go(root, id, view, focused && id === node ? !shows : shows)}
+          />
+        </Caught>
       ) : (
-        <p className="com-note">
-          <Reading source={source} />
-        </p>
+        !fault && (
+          <p className="com-note">
+            <Reading source={source} />
+          </p>
+        )
       )}
+      {fault && <Broke what="The newest state" why={fault} />}
       {hang.bar}
-      {client && <UnsavedNote client={client} node={item?.id ?? ""} onSee={(id) => go(home, id)} />}
+      {client && <UnsavedNote client={client} node={item?.id ?? ""} onSee={see} />}
       {trouble && (
         <p className="com-kept" role="status">
           {"Places are kept on this device only. " + trouble}
@@ -509,7 +682,15 @@ function Board({ source, at, foreign, book }: BoardProps) {
           </button>
         ))}
       </p>
-      <LivePane source={source} node={item.id} onNode={(id) => go(root, id)} />
+      <Caught what="These details" again={shot}>
+        <LivePane
+          source={source}
+          node={item.id}
+          onNode={(id) => go(root, id)}
+          last={last}
+          onLast={setLast}
+        />
+      </Caught>
     </>
   );
   return (
@@ -525,6 +706,7 @@ function Board({ source, at, foreign, book }: BoardProps) {
       drawer={asks.length > 0 && <Hits items={asks} onPick={(id) => go(home, id)} />}
       drawerTitle={plural(asks.length, "question waits", "questions wait")}
       storage="comedia"
+      framed={frame !== undefined}
     />
   );
 }
@@ -534,5 +716,9 @@ export function Comedia() {
   const link = useAtomValue(linkAtom);
   if (!client) return <p className="com-note">There is no connection to figaro.</p>;
   if (link === "signedout") return <SignedOut client={client} />;
-  return <World client={client} />;
+  return (
+    <Caught what="Order" again={client}>
+      <World client={client} />
+    </Caught>
+  );
 }

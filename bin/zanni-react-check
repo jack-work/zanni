@@ -3,10 +3,11 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const addressOf = require('./zanni-react-address.js');
 
 const dir = process.argv[2];
 if (!dir || dir === '-h' || dir === '--help') {
-  process.stdout.write('usage: zanni-react-check BUNDLE_DIR\n\nChecks the output of zanni-react-bundle: each of react, react-speech and react-jotai holds exactly the manifest version (react with its parla.css beside index.css), whose\nSHA256SUMS matches its files; no file carries inline script or style, a data: or blob: module, eval or Function;\nreact, react-dom, jotai and figaro-forms are imports and not copies; the runtime holds exactly the five ESM files and their SHA256SUMS, with react.js, jsx-runtime.js and the glyphs standing alone and react-dom-client.js importing react only; react-speech imports nothing at all; react-jotai imports zanni-react and zanni-react/speech only for names\nthose bundles export; index.d.ts declares its module; the react bundle exports listed in the manifest are the bundles exports.\n');
+  process.stdout.write('usage: zanni-react-check BUNDLE_DIR\n\nChecks the output of zanni-react-bundle: each of react, react-speech, react-jotai and runtime holds exactly the directory BUNDLE_DIR/manifest.json names, whose address is the version and the hash of its SHA256SUMS; each of the first three holds exactly its files (react with its parla.css beside index.css), whose\nSHA256SUMS matches its files; no file carries inline script or style, a data: or blob: module, eval or Function;\nreact, react-dom, jotai and figaro-forms are imports and not copies; the runtime holds exactly the five ESM files and their SHA256SUMS, with react.js, jsx-runtime.js and the glyphs standing alone and react-dom-client.js importing react only; react-speech imports nothing at all; react-jotai imports zanni-react and zanni-react/speech only for names\nthose bundles export; index.d.ts declares its module; the react bundle exports listed in the manifest are the bundles exports.\n');
   process.exit(dir ? 0 : 2);
 }
 const root = path.join(__dirname, '..');
@@ -39,12 +40,24 @@ const modules = { react: 'zanni-react', 'react-speech': 'zanni-react/speech', 'r
 expect.react.push(...fs.readdirSync(path.join(root, 'assets', 'katex', 'fonts')).sort());
 for (const files of Object.values(expect)) { files.push('KaTeX-LICENSE.txt'); files.sort(); }
 const bundles = {};
+const published = fs.existsSync(path.join(dir, 'manifest.json')) ? JSON.parse(read(path.join(dir, 'manifest.json'))) : { paths: {} };
+if (published.version !== version) fail('manifest.json names version ' + published.version + ', expected ' + version);
+
+function publishedDir(name) {
+  const held = fs.readdirSync(path.join(dir, name)).map((d) => name + '/' + d);
+  if (held.length !== 1 || held[0] !== published.paths[name]) { fail(name + ' holds ' + held.join(', ') + ', manifest.json names ' + published.paths[name]); return null; }
+  const here = path.join(dir, held[0]);
+  const sums = path.join(here, 'SHA256SUMS');
+  const address = fs.existsSync(sums) ? name + '/' + addressOf(version, read(sums)) : 'none';
+  if (held[0] !== address) fail(held[0] + ' does not carry the hash of its bytes, expected ' + address);
+  return here;
+}
+
 for (const name of Object.keys(expect)) {
   const top = path.join(dir, name);
   if (!fs.existsSync(top)) { fail(name + ' is missing'); continue; }
-  const versions = fs.readdirSync(top);
-  if (versions.length !== 1 || versions[0] !== version) { fail(name + ' holds ' + versions.join(', ') + ', expected only ' + version); continue; }
-  const here = path.join(top, version);
+  const here = publishedDir(name);
+  if (!here) continue;
   const files = fs.readdirSync(here).sort();
   if (JSON.stringify(files) !== JSON.stringify(expect[name])) { fail(name + ' holds ' + files.join(', ') + ', expected ' + expect[name].join(', ')); continue; }
   const sums = read(path.join(here, 'SHA256SUMS')).trim().split('\n');
@@ -105,10 +118,8 @@ const runtimeForbidden = inlineScript.filter(([, what]) => what !== 'a script ta
 const runtimeTop = path.join(dir, 'runtime');
 if (!fs.existsSync(runtimeTop)) fail('runtime is missing');
 else {
-  const versions = fs.readdirSync(runtimeTop);
-  if (versions.length !== 1 || versions[0] !== version) fail('runtime holds ' + versions.join(', ') + ', expected only ' + version);
-  else {
-    const here = path.join(runtimeTop, version);
+  const here = publishedDir('runtime');
+  if (here) {
     const files = fs.readdirSync(here).sort();
     if (JSON.stringify(files) !== JSON.stringify(runtimeFiles)) fail('runtime holds ' + files.join(', ') + ', expected ' + runtimeFiles.join(', '));
     else {

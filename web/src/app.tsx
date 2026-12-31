@@ -1,14 +1,30 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
 import { useViewport } from "zanni-react";
+import { Caught } from "./comedia/caught";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  handsFreeAtom, handsFreeUsableAtom, landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
+  chatHashAtom,
+  handsFreeAtom, handsFreeUsableAtom, inOrderAtom,
+  landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
   SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
+const OrderPlace = lazy(() => import("./order-place"));
+
+function Order() {
+  const chat = useAtomValue(chatHashAtom);
+  const back = <a href={chat}>Back to the chat</a>;
+  return (
+    <Caught what="Order" again={chat} onAgain={() => window.location.reload()} also={back}>
+      <Suspense fallback={<p className="fw-note">Opening Order.</p>}>
+        <OrderPlace />
+      </Suspense>
+    </Caught>
+  );
+}
 
 function ListHint() {
   return (
@@ -46,6 +62,12 @@ export function App() {
   useEffect(() => {
     if (landing && link === "live") void land();
   }, [landing, link === "live"]);
+  const order = useAtomValue(inOrderAtom);
+  const keepChat = useSetAtom(chatHashAtom);
+  useEffect(() => {
+    if (order) keepChat();
+    else if (attended) keepChat(window.location.hash);
+  }, [attended, order, keepChat]);
   useViewport();
   const [diag, setDiag] = useDiagSwitch();
   const phase = useSyncExternalStore(
@@ -56,7 +78,7 @@ export function App() {
     <div
       className="fw zr-shell"
       data-link={link}
-      data-route={kind}
+      data-route={order ? "order" : kind}
       data-running={running ? "" : undefined}
       data-voice={voice ? "" : undefined}
       data-audio={phase}
@@ -72,16 +94,20 @@ export function App() {
             : hands.capture.gap
       }
     >
-      <StatusBar />
+      {!order && <StatusBar />}
       <div className="fw-body">
         <div className="fw-pane">
-          {attended ? <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
-            : route?.aria ? <NoStore store={route.store} />
-            : link === "signedout" ? <SignedOut /> : <ListHint />}
+          {order && (link === "signedout" ? <SignedOut /> : <Order />)}
+          {attended ? (
+            <div className="fw-chat" inert={order} data-behind={order ? "" : undefined}>
+              <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
+            </div>
+          ) : !order && (route?.aria ? <NoStore store={route.store} />
+            : link === "signedout" ? <SignedOut /> : <ListHint />)}
         </div>
       </div>
       <NewFigaro />
-      {!attended && <BoundPit />}
+      {(order || !attended) && <BoundPit />}
       {diag && (
         <Suspense fallback={null}>
           <Diag onClose={() => setDiag(false)} />

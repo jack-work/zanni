@@ -19,7 +19,7 @@ export function everythingTree(
   read: ReadForm,
   now: number,
   opened: ReadonlySet<string>,
-  before?: Drawn,
+  stood: readonly string[] = [],
 ): Drawn {
   const listed = rolesOf(tree);
   const indexes = listed.filter((r) => r.name.startsWith(INDEX_NAME));
@@ -58,7 +58,7 @@ export function everythingTree(
     const look = got?.look === "ready" ? lookIn(got.root) : undefined;
     return look ? { ...n, look } : n;
   });
-  const place = new Map(before?.nodes.map((n, i) => [n.id, i]));
+  const place = new Map(stood.map((id, i) => [id, i]));
   const rank = (n: TreeItem): number => place.get(n.id) ?? Infinity;
   const nodes = [...queues, ...dressed].map((n, i) => ({ n, i }));
   nodes.sort((a, b) => {

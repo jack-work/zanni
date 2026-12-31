@@ -21,6 +21,58 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+.voce.voce-compact { display: inline-flex; gap: var(--z-space-2, 4px); min-width: 0; }
+.voce-compact[data-state="playing"] .voce-toggle,
+.voce-compact:is([data-state="live"], [data-state="draining"]) .voce-toggle {
+  color: var(--accent-ink, var(--z-accent));
+}
+.voce-compact:is([data-state="live"], [data-state="draining"]) .voce-note { display: none; }
+.voce-toggle, .voce-halt {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--z-muted);
+  cursor: pointer;
+}
+.voce-toggle { width: 44px; padding: 0; }
+.voce-toggle::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  clip-path: path("M6 2h1v1h-1zM5 3h2v1h-2zM12 3h1v1h-1zM4 4h3v1h-3zM9 4h1v1h-1zM13 4h1v1h-1z\
+M0 5h7v6h-7zM10 5h1v6h-1zM14 5h1v6h-1zM4 11h3v1h-3zM9 11h1v1h-1zM13 11h1v1h-1zM5 12h2v1h-2z\
+M12 12h1v1h-1zM6 13h1v1h-1z");
+}
+.voce-toggle:hover, .voce-halt:hover { color: var(--z-ink); }
+.voce-toggle:focus-visible, .voce-halt:focus-visible {
+  outline: 2px solid var(--z-focus);
+  outline-offset: -2px;
+}
+.voce-popover {
+  grid-template-columns: var(--voce-hit) minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--z-space-3, 8px);
+  position: fixed;
+  inset: auto;
+  position-area: right;
+  position-try-fallbacks: left, top span-right, top span-left, bottom span-right;
+  margin: 0;
+  padding: 0 4px;
+  width: min(304px, 100vw - 68px);
+  border: 1px solid var(--z-line);
+  border-radius: var(--z-radius-1, 2px);
+  background: var(--z-ground);
+  color: var(--z-ink);
+  box-shadow: 0 4px 16px var(--z-shadow);
+}
+.voce-popover:popover-open { display: grid; }
+.voce:is([data-state="live"], [data-state="draining"]) .voce-halt { display: none; }
+.voce-popover .voce-play { background: transparent; color: var(--z-ink); border: 0; }
 .voce, .voce * { box-sizing: border-box; }
 .voce :is(button, input) { font: inherit; letter-spacing: inherit; }
 .voce-big { --voce-hit: 64px; --voce-thumb: 20px; --voce-bar: 8px; font-size: 1.375rem; }

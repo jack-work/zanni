@@ -21,6 +21,7 @@ from figchat_kit import FAKE_VISUAL_VIEWPORT, HANG_MS, MAIN, Endpoint, still, sy
 bundle = os.path.abspath(sys.argv[1])
 FIXTURE = json.load(open(sys.argv[2]))
 SHOTS = sys.argv[3] if len(sys.argv) > 3 else None
+ONLY = os.environ.get("DRAWER_ROW", "")
 failures = []
 
 LIFT = """() => { const inner = [];
@@ -109,6 +110,24 @@ CLOSING = """async (sel) => {
   return { frames: seen.length, open: !!document.querySelector('.zr-pit[role=dialog]'), wrong: [...new Set(seen.filter((s) => s !== 'ok'))] };
 }"""
 
+GLIDE = """async ([px, key]) => {
+  const top = () => document.querySelector('.zr-pit-head').getBoundingClientRect().top;
+  const seen = [top()];
+  const field = document.querySelector('.zr-pit-head .zr-input');
+  if (key) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  if (key) for (const to = performance.now() + 120; performance.now() < to;) { await new Promise(requestAnimationFrame); seen.push(top()); }
+  if (px) { field.focus(); window.__kb.open(px); }
+  else { document.activeElement.blur(); window.__kb.close(); }
+  for (const from = performance.now(), had = seen.length; seen.length < had + 8 || performance.now() - from < 800;) {
+    await new Promise(requestAnimationFrame);
+    seen.push(top());
+  }
+  const ends = [seen[0], seen[seen.length - 1]];
+  const past = Math.max(0, ...seen.map((y) => Math.max(y - Math.max(...ends), Math.min(...ends) - y)));
+  const there = seen.findIndex((y, i) => i > 0 && Math.abs(y - ends[1]) <= 1);
+  return { from: Math.round(ends[0]), to: Math.round(ends[1]), past: Math.round(past), there, frames: seen.length };
+}"""
+
 ROWS = """() => Object.fromEntries([...document.querySelectorAll('.zr-pit-body .zr-pit-row')].map((r) => { const b = r.getBoundingClientRect(); return [r.dataset.action, [Math.round(b.left), Math.round(b.top)]]; }))"""
 
 STATE = """() => { const p = document.querySelector('.zr-pit'), t = document.querySelector('.fw-pit-title');
@@ -172,6 +191,13 @@ def step(pg, finger, setup, s, name):
     elif "keyboard" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
         pg.evaluate("(px) => window.__kb.open(px)", s["keyboard"])
+    elif "glide" in s:
+        got = pg.evaluate(GLIDE, [s["glide"], s.get("closing")])
+        check(got["past"] <= 2 and got["frames"] > 5, "%s: the drawer goes from %d to %d and never past either, %d px (%d frames)" % (name, got["from"], got["to"], got["past"], got["frames"]))
+        if "within" in s:
+            check(got["there"] <= s["within"], "%s: it is there in frame %d of the first %d" % (name, got["there"], s["within"]))
+        if "path" in s:
+            check(abs(got["to"] - got["from"]) == s["path"], "%s: it moves %d px (%d)" % (name, s["path"], abs(got["to"] - got["from"])))
     elif "follow" in s:
         pg.evaluate("(px) => window.__kb.follow(px)", s["follow"])
         finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
@@ -195,7 +221,7 @@ def step(pg, finger, setup, s, name):
         finger.tap(finger.spot)
     elif "stop" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-composer [aria-label=\"Stop hands-free\"]')"))
-    elif "closing" in s:
+    elif "closing" in s and "glide" not in s:
         got = pg.evaluate(CLOSING, '.zr-composer [aria-label="%s"]' % s["closing"])
         check(not got["open"] and not got["wrong"], "%s: the composer's %s is on top in every frame of the close (%s)" % (name, s["closing"], got))
     elif "say" in s:
@@ -230,6 +256,8 @@ def step(pg, finger, setup, s, name):
 def run(p, setup, endpoint):
     browser = getattr(p, setup["engine"]).launch(args=setup.get("args", []))
     for row in FIXTURE["rows"]:
+        if ONLY not in row["name"]:
+            continue
         name = "%s: %s" % (setup["name"], row["name"])
         w, h = setup["viewport"]
         if setup["name"] not in row.get("setups", [x["name"] for x in FIXTURE["setups"] if not x.get("mouse")]):

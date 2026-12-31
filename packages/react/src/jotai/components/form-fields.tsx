@@ -1,17 +1,18 @@
 import { equal, getAt, isObject, type EditResult, type Json, type JsonObject, type Path, type Refusal, type Replica } from "figaro-forms";
-import type { AriaClient } from "figaro-forms/aria";
+import type { AriaClient, BoundFormState } from "figaro-forms/aria";
 import { boundFormAtom } from "figaro-forms/aria/jotai";
 import { refusalOf } from "figaro-forms/auth";
 import { useAtomValue } from "jotai";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { unsavedOf, type Unsaved, type UnsavedEdits } from "../lib/unsaved";
 import { Button } from "../../button";
-import { draftIn, FIELD_KINDS, holdsSecret, isSecretKey, kindOf, nameProblem, readDraft, tellRefusal, withHeld, type FieldKind } from "../lib/form-edit";
+import { draftIn, FIELD_KINDS, holdsSecret, isSecretKey, kindOf, nameProblem, pathProblem, readDraft, tellRefusal, withHeld, type FieldKind } from "../lib/form-edit";
 
 const LONG = 80;
 const OPEN_MOST = 8;
 const DEEPEST = 6;
 const KEYBOARD_MS = 350;
+const TAP_MS = 400;
 const CONFLICT = "conflict";
 const NEW_FIELD = "a new field";
 
@@ -21,9 +22,13 @@ export interface FieldRule {
   readonly parts?: boolean;
   readonly closed?: boolean;
   readonly open?: boolean;
+  readonly name?: string;
+  readonly plain?: boolean;
+  readonly hidden?: boolean;
 }
 
 interface Desk {
+  readonly always: (path: Path) => readonly string[];
   readonly origin: string | undefined;
   readonly form: string;
   readonly unsaved: UnsavedEdits;
@@ -50,22 +55,34 @@ function useLeaving(box: { readonly current: HTMLElement | null }, leave: () => 
   useEffect(() => {
     const own = (e: Event) => !!box.current && e.composedPath().includes(box.current);
     let inside = false;
+    let pressing = false;
+    let clock: ReturnType<typeof setTimeout> | undefined;
     const down = (e: Event) => {
+      clearTimeout(clock);
       inside = own(e);
+      pressing = !inside;
+    };
+    const letGo = () => {
+      clearTimeout(clock);
+      clock = setTimeout(() => (pressing = false), TAP_MS);
     };
     const elsewhere = (e: Event) => {
-      if (!own(e)) now.current();
+      if (!own(e) && !(pressing && e.type === "focusin")) now.current();
     };
     const blur = (e: FocusEvent) => {
-      if (own(e) && !inside && e.relatedTarget === null && document.hasFocus()) now.current();
+      if (own(e) && !inside && !pressing && e.relatedTarget === null && document.hasFocus()) now.current();
       inside = false;
     };
     document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", letGo, true);
+    document.addEventListener("pointercancel", letGo, true);
     document.addEventListener("click", elsewhere, true);
     document.addEventListener("focusin", elsewhere, true);
     document.addEventListener("focusout", blur, true);
     return () => {
       document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", letGo, true);
+      document.removeEventListener("pointercancel", letGo, true);
       document.removeEventListener("click", elsewhere, true);
       document.removeEventListener("focusin", elsewhere, true);
       document.removeEventListener("focusout", blur, true);
@@ -147,15 +164,16 @@ interface EditorProps {
   readonly name: string;
   readonly value: Json | undefined;
   readonly kept: Kept | undefined;
+  readonly plain?: boolean;
   readonly onSave: (value: Json, kept: Draft) => void;
   readonly onRemove: () => void;
   readonly onLeft: (kept: Kept) => void;
   readonly onDone: () => void;
 }
 
-function FieldEditor({ name, value, kept, onSave, onRemove, onLeft, onDone: onEnd }: EditorProps) {
+function FieldEditor({ name, value, kept, plain, onSave, onRemove, onLeft, onDone: onEnd }: EditorProps) {
   const [base, setBase] = useState(kept?.base ? kept.base.value : value);
-  const [kind, setKind] = useState(kept?.kind ?? kindOf(value));
+  const [kind, setKind] = useState<FieldKind>(kept?.kind ?? (plain && value === undefined ? "text" : kindOf(value)));
   const [draft, setDraft] = useState(kept?.draft ?? draftIn(value));
   const [why, setWhy] = useState("");
   const [sure, setSure] = useState(false);
@@ -248,7 +266,7 @@ function FieldEditor({ name, value, kept, onSave, onRemove, onLeft, onDone: onEn
         </div>
       )}
       <div className="zr-ff-foot" id={label}>
-        <KindChoice kind={kind} draft={draft} onKind={turn} />
+        {!plain && <KindChoice kind={kind} draft={draft} onKind={turn} />}
         {!moved && (
           <Button size="compact" variant="accent" onClick={() => save(false)}>
             Save
@@ -276,11 +294,12 @@ interface FieldProps {
   readonly path: Path;
   readonly value: Json | undefined;
   readonly onHold: (name: string, on: boolean) => void;
+  readonly start?: boolean;
 }
 
-function Field({ desk, path, value, onHold }: FieldProps) {
+function Field({ desk, path, value, onHold, start = false }: FieldProps) {
   const name = path[path.length - 1] as string;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(start);
   const kept = useSyncExternalStore(desk.unsaved.subscribe, () => desk.unsaved.at(desk.form, path));
   const setKept = (edit: Kept | undefined) => (edit ? desk.keep(path, edit) : desk.unsaved.drop(desk.form, path));
   const [saving, setSaving] = useState(0);
@@ -338,11 +357,13 @@ function Field({ desk, path, value, onHold }: FieldProps) {
     setGone(undefined);
     void save(gone.value, { kind: kindOf(gone.value), draft: draftIn(gone.value) });
   };
-  if (value === undefined && !needed) return null;
+  const stands = desk.always(path.slice(0, -1)).includes(name);
+  const label = rule?.name ?? name;
+  if (rule?.hidden || (value === undefined && !needed && !stands)) return null;
   if (gone && value === undefined) {
     return (
       <div className="zr-ff-row zr-ff-gone">
-        <span className="zr-ff-name">{name + " is removed."}</span>
+        <span className="zr-ff-name">{label + " is removed."}</span>
         <Button size="compact" onClick={putBack}>
           Put it back
         </Button>
@@ -350,7 +371,7 @@ function Field({ desk, path, value, onHold }: FieldProps) {
     );
   }
 
-  const parts = isObject(value) && path.length < DEEPEST ? value : undefined;
+  const parts = path.length >= DEEPEST ? undefined : isObject(value) ? value : value === undefined && desk.always(path).length > 0 ? {} : undefined;
   const text = draftIn(value);
   return (
     <div ref={own} className="zr-ff-row" data-field={path.join(".")} data-saving={saving > 0 || undefined} data-shut={!!shut || undefined}>
@@ -358,14 +379,14 @@ function Field({ desk, path, value, onHold }: FieldProps) {
         {parts ? (
           <button type="button" className="zr-ff-name" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span className="zr-ff-caret" aria-hidden="true" />
-            {name}
-            <span className="zr-ff-count">{Object.keys(parts).length}</span>
+            {label}
+            {!rule?.plain && <span className="zr-ff-count">{Object.keys(parts).length}</span>}
           </button>
         ) : (
-          <span className="zr-ff-name">{name}</span>
+          <span className="zr-ff-name">{label}</span>
         )}
         {saving > 0 && <span className="zr-ff-saving">saving</span>}
-        {parts && open && !shut && !rule?.parts && !editing && (
+        {parts && open && !shut && !rule?.parts && !rule?.plain && !editing && (
           <button type="button" className="zr-ff-whole" onClick={() => setEditing(true)}>
             {!isSecretKey(name) && holdsSecret(value) ? "as JSON, with its secrets" : "as JSON"}
           </button>
@@ -374,7 +395,7 @@ function Field({ desk, path, value, onHold }: FieldProps) {
       {editing ? (
         <>
           {rule?.note && <p className="zr-ff-note">{rule.note}</p>}
-          <FieldEditor name={name} value={value} kept={kept} onSave={(v, d) => void save(v, d)} onRemove={() => void remove()} onLeft={setKept} onDone={leave} />
+          <FieldEditor name={label} value={value} kept={kept} plain={rule?.plain} onSave={(v, d) => void (rule?.plain && v === "" ? (value === undefined ? leave() : remove()) : save(v, d))} onRemove={() => void remove()} onLeft={setKept} onDone={leave} />
         </>
       ) : (
         !parts &&
@@ -383,13 +404,13 @@ function Field({ desk, path, value, onHold }: FieldProps) {
             type="button"
             className="zr-ff-value"
             data-kind={kindOf(value)}
-            aria-label={(shut ? "" : "Edit ") + name}
+            aria-label={(shut ? "" : "Edit ") + label}
             onClick={() => {
               if (shut) return setAsked(!asked);
               setEditing(true);
             }}
           >
-            {text || <i>{value === "" ? "empty" : isObject(value) ? "{}" : "nothing"}</i>}
+            {text || <i>{value === undefined && stands ? "not known" : value === "" ? "empty" : isObject(value) ? "{}" : "nothing"}</i>}
           </button>
         ) : (
           <button type="button" className="zr-ff-value" onClick={() => setSeen(true)}>
@@ -422,11 +443,17 @@ function Field({ desk, path, value, onHold }: FieldProps) {
   );
 }
 
-function AddField({ desk, path, part }: RowsProps) {
+interface AddProps extends RowsProps {
+  readonly start?: boolean;
+  readonly deep?: boolean;
+  readonly onEnd?: () => void;
+}
+
+function AddField({ desk, path, part, start = false, deep = false, onEnd }: AddProps) {
   const drawer = "new in " + desk.form;
   const [left] = useState(() => desk.unsaved.at(drawer, [...path, NEW_FIELD]));
   const words = left ? (JSON.parse(left.draft) as { name: string; draft: string }) : { name: "", draft: "" };
-  const [open, setOpen] = useState(left !== undefined);
+  const [open, setOpen] = useState(start || left !== undefined);
   const [name, setName] = useState(words.name);
   const [kind, setKind] = useState<FieldKind>(left?.kind ?? "text");
   const [draft, setDraft] = useState(words.draft);
@@ -462,6 +489,7 @@ function AddField({ desk, path, part }: RowsProps) {
     setKind("text");
     setDraft("");
     setWhy("");
+    onEnd?.();
   };
   if (!open) {
     return (
@@ -472,12 +500,14 @@ function AddField({ desk, path, part }: RowsProps) {
   }
   const add = async () => {
     const key = name.trim();
-    const bad = nameProblem(key, part) || shutBy(desk, [...path, key]);
+    const to = [...path, ...(deep ? key.split(".") : [key])];
+    const taken = deep && getAt(part, to.slice(path.length)) !== undefined ? "There is a field of this name already." : "";
+    const bad = deep ? pathProblem(key) || shutBy(desk, to) || taken : nameProblem(key, part) || shutBy(desk, to);
     if (bad) return setWhy(bad);
     const read = readDraft(kind, draft);
     if (!read.ok) return setWhy(read.why);
     setBusy(true);
-    const got = await desk.set([...path, key], read.value as Json);
+    const got = await desk.set(to, read.value as Json);
     const told = got.ok ? "" : tellRefusal(got.refusal).said + " " + tellRefusal(got.refusal).why;
     if (!there.current) return got.ok ? undefined : keep(told);
     setBusy(false);
@@ -553,7 +583,8 @@ interface RowsProps {
 function Rows({ desk, path, part }: RowsProps) {
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   const before = useRef<readonly string[]>([]);
-  const names = withHeld(Object.keys(part), held, before.current);
+  const always = desk.always(path);
+  const names = withHeld([...always, ...Object.keys(part).filter((k) => !always.includes(k))], held, before.current);
   for (const name of desk.unsaved.namesIn(desk.form, path)) if (!names.includes(name)) names.push(name);
   useEffect(() => {
     before.current = names;
@@ -588,7 +619,10 @@ export interface FormFieldsProps {
   readonly origin?: string;
   readonly at?: (root: JsonObject) => Path;
   readonly rule?: (path: Path) => FieldRule | undefined;
+  readonly always?: (path: Path) => readonly string[];
 }
+
+const NONE: readonly string[] = [];
 
 async function write(client: AriaClient, form: string, edit: (r: Replica) => Promise<EditResult>): Promise<EditResult> {
   const replica = client.forms.retain(form);
@@ -599,23 +633,30 @@ async function write(client: AriaClient, form: string, edit: (r: Replica) => Pro
   }
 }
 
-export function FormFields({ client, form, title, note, origin, at, rule }: FormFieldsProps) {
-  const state = useAtomValue(boundFormAtom(client, form));
-  const [open, setOpen] = useState(true);
-  const root = state.root;
-  const base = at?.(root) ?? [];
-  const part = getAt(root, base);
+type DeskWish = Pick<FormFieldsProps, "origin" | "rule" | "always">;
+
+function deskOf(client: AriaClient, form: string, state: BoundFormState, { origin, rule, always }: DeskWish): Desk {
   const unsaved = unsavedOf(client);
-  const desk: Desk = {
+  return {
     origin,
     form,
     unsaved,
     keep: (path, edit) => unsaved.keep({ ...edit, form, path, ...(origin !== undefined && { origin }) }),
     rule: (path) => rule?.(path),
+    always: (path) => always?.(path) ?? NONE,
     refusal: (path) => refusalOf(state.access, path),
     set: (path, value) => write(client, form, (r) => r.set(path, value)),
     unset: (path) => write(client, form, (r) => r.unset(path)),
   };
+}
+
+export function FormFields({ client, form, title, note, origin, at, rule, always }: FormFieldsProps) {
+  const state = useAtomValue(boundFormAtom(client, form));
+  const [open, setOpen] = useState(true);
+  const root = state.root;
+  const base = at?.(root) ?? [];
+  const part = getAt(root, base);
+  const desk = deskOf(client, form, state, { origin, rule, always });
   const fields = isObject(part) ? part : undefined;
   const waits = state.phase !== "ready" && Object.keys(fields ?? {}).length === 0;
   const away = !waits && (state.phase !== "ready" || state.freshness === "stale");
@@ -633,5 +674,37 @@ export function FormFields({ client, form, title, note, origin, at, rule }: Form
       {open && state.access?.mode === "read" && <p className="zr-ff-note">You may read this form, not change it.</p>}
       {open && !waits && fields && <Rows key={keyOf(base)} desk={desk} path={base} part={fields} />}
     </section>
+  );
+}
+
+interface OneProps {
+  readonly client: AriaClient;
+  readonly form: string;
+  readonly onDone: () => void;
+}
+
+export function FormField({ client, form, path, onDone }: OneProps & { readonly path: Path }) {
+  const state = useAtomValue(boundFormAtom(client, form));
+  const held = useRef(false);
+  const hold = (_name: string, on: boolean) => {
+    if (held.current && !on) onDone();
+    held.current = on;
+  };
+  return (
+    <div className="zr-ff">
+      <Field desk={deskOf(client, form, state, {})} path={path} value={getAt(state.root, path)} onHold={hold} start />
+      <Button size="compact" variant="quiet" onClick={onDone}>
+        Back to the form
+      </Button>
+    </div>
+  );
+}
+
+export function NewField({ client, form, onDone }: OneProps) {
+  const state = useAtomValue(boundFormAtom(client, form));
+  return (
+    <div className="zr-ff">
+      <AddField desk={deskOf(client, form, state, {})} path={[]} part={state.root} start deep onEnd={onDone} />
+    </div>
   );
 }

@@ -331,6 +331,7 @@
           cp -r ${./packages} packages
           mkdir web
           cp -r ${./web/vendor} web/vendor
+          cp -r ${./web/worker} web/worker
           cp ${./web/package.json} web/package.json
           cp ${./web/package-lock.json} web/package-lock.json
           chmod -R u+w assets examples test bin web
@@ -420,23 +421,30 @@
           node immutable/check.mjs
           cp -r $bundle poisoned
           chmod -R u+w poisoned
-          v=$(ls poisoned/react)
-          printf '%s' 'document.body.innerHTML = "<script>x</script>";' >> poisoned/react/$v/index.js
+          at() { node -p 'JSON.parse(fs.readFileSync(process.argv[1] + "/manifest.json")).paths[process.argv[2]]' $bundle $1; }
+          react=$(at react) runtime=$(at runtime) jotai=$(at react-jotai)
+          printf '%s' 'document.body.innerHTML = "<script>x</script>";' >> poisoned/$react/index.js
           if node bin/zanni-react-check poisoned 2> err; then echo "an inline script went through"; exit 1; fi
           grep -q "does not match SHA256SUMS" err
           grep -q "carries a script tag" err
+          cp -r $bundle reused
+          chmod -R u+w reused
+          printf '\n' >> reused/$react/index.js
+          (cd reused/$react && sha256sum $(cut -c67- SHA256SUMS) > sums && mv sums SHA256SUMS)
+          if node bin/zanni-react-check reused 2> err; then echo "changed bytes kept their public path"; exit 1; fi
+          grep -q "$react does not carry the hash of its bytes" err
           cp -r $bundle poisoned-runtime
           chmod -R u+w poisoned-runtime
-          printf '%s' 'eval("1");' >> poisoned-runtime/runtime/$v/react.js
+          printf '%s' 'eval("1");' >> poisoned-runtime/$runtime/react.js
           if node bin/zanni-react-check poisoned-runtime 2> err; then echo "an eval in the runtime went through"; exit 1; fi
           grep -q "runtime/react.js does not match SHA256SUMS" err
           grep -q "runtime/react.js carries eval" err
           cp -r $bundle poisoned-notice
           chmod -R u+w poisoned-notice
-          printf '%s\n' 'altered' > poisoned-notice/react/$v/KaTeX-LICENSE.txt
+          printf '%s\n' 'altered' > poisoned-notice/$react/KaTeX-LICENSE.txt
           if node bin/zanni-react-check poisoned-notice 2> err; then echo "an altered KaTeX notice went through"; exit 1; fi
           grep -q "react KaTeX notice differs" err
-          rm poisoned-notice/react-jotai/$v/KaTeX-LICENSE.txt
+          rm poisoned-notice/$jotai/KaTeX-LICENSE.txt
           if node bin/zanni-react-check poisoned-notice 2> err; then echo "a missing KaTeX notice went through"; exit 1; fi
           grep -q "react-jotai holds .*expected .*KaTeX-LICENSE.txt" err
           touch $out
@@ -448,7 +456,7 @@
           zanni-inline ${./examples/card.src.html} -o built.html
           zanni-check built.html
           diff -u ${./examples/card.html} built.html \
-            || { echo "examples/card.html is stale: re-run make example"; exit 1; }
+            || { echo "examples/card.html is stale: copy the card.html of nix build .#example over it"; exit 1; }
           touch $out
         '';
 
@@ -694,6 +702,7 @@
           cp -r ${./packages} packages
           mkdir web
           cp -r ${./web/vendor} web/vendor
+          cp -r ${./web/worker} web/worker
           cp ${./web/package.json} web/package.json
           cp ${./web/package-lock.json} web/package-lock.json
           chmod -R u+w assets examples test bin web
@@ -709,6 +718,7 @@
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/audio-session.test.py ${self.packages.${system}.figchat-shell} ${./web/test/fixtures/audio-session-ownership.json} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/drawer-touch.test.py ${self.packages.${system}.figchat-shell} test/fixtures/drawer-touch.json 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/figaro-find.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
+          env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/notify.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/msg-tap.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/formula-browser.test.py ${self.packages.${system}.figchat-shell} ${./web/test/fixtures/formula-render.json} ${self.packages.${system}.zanni-react} 2>&1 | tee -a $out/log.txt
           env LD_LIBRARY_PATH=${pkgs.mesa}/lib:${pkgs.libglvnd}/lib __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless python3 test/msg-tap-row.test.py ${self.packages.${system}.figchat-shell} 2>&1 | tee -a $out/log.txt

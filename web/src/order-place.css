@@ -1,0 +1,35 @@
+@import "../../assets/ordine/ordine.css";
+@import "./order/status.css";
+@import "./comedia/comedia.css";
+
+.fw-pane > .com {
+  --com-top: var(--fw-top);
+  padding-bottom: max(34px, calc(18px + env(safe-area-inset-bottom)));
+}
+.fw[data-route="order"] .zr-pit:not([data-head]) {
+  min-height: max(12px, calc(env(safe-area-inset-bottom) - 4px));
+}
+.com-chats {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 43px;
+  color: var(--accent-ink);
+  font: 400 1.125rem / 1 var(--ord-mono);
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+.com-chats::before {
+  content: "";
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 6px;
+  background: currentColor;
+  clip-path: var(--fw-caret);
+  rotate: 180deg;
+}
+.fw .com-bar .ord-status[data-link="live"] { display: none; }
+@media (max-width: 760px) {
+  .fw .com-mark { display: none; }
+  .fw .com-bar .ord-status:not([data-link="live"]) { display: block; }
+}

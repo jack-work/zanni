@@ -8,7 +8,8 @@ description: figaro web, the React and Jotai client for the figaro-forms aria st
 The web chat for figaro. It attends one aria at a time over an endpoint that speaks
 the `figaro-forms/aria` contract (JSON-RPC over WebSocket), draws it in nodi's
 DOM shape, and lets its user send, steer, stop, fork and listen. It has no dictation
-button: the keyboard dictates.
+button: the keyboard dictates. The whole path from build to edge to gateway, and
+hosting the client elsewhere: [fig-web-architecture.md](fig-web-architecture.md).
 
 The visible title is "figaro web". Identifiers (`packages.figchat-shell`,
 `bin/figchat-bundle`, `test/figchat.test.*`) keep the old name.
@@ -42,7 +43,7 @@ proxy to `FIGCHAT_ENDPOINT` (default `http://127.0.0.1:8099`, run
 ## Deploy contract
 
 A flat directory: `index.html` served at `/chat/`, every other file under
-`/chat/assets/`. The page dials `rpc`, `audio`, `stt` and `attach` relative to itself,
+`/chat/assets/`, and `notify-worker.js` also at `/chat/notify-worker.js`. The page dials `rpc`, `audio`, `stt` and `attach` relative to itself,
 so behind the edge they reach `/chat/rpc`, `/chat/audio`, `/chat/stt` and
 `/chat/attach` (`lib/figchat-routes.nix` strips `/chat`; `attach` needs the edge
 route for the gateway's `POST /attach`, figaro-forms 0.11.1 and later). Same origin only, no inline script or
@@ -51,36 +52,95 @@ CSP would block it. `THIRD-PARTY.txt` carries the notices and the upstream map.
 
 ## Home screen
 
-The page installs to an iPhone home screen and opens standalone. `index.html`
-carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`, the
-`black-translucent` status bar style, the home screen title and a 180 px opaque
-`apple-touch-icon`. `web/vite.manifest.ts` emits the manifest and its three
-icons (192, 512 and a 512 maskable) as hashed assets and puts the manifest link
-and `theme-color` into the built page. The manifest's two colours and
-`theme-color` are `--stage` from `gesso.css`, which is the composer's colour.
-The icons are `web/icons/*.png`: the 26 px head from `assets/parla` on that
-colour, scaled by whole steps.
+The page installs to an iPhone home screen and opens standalone.
+
+### Page head
+
+`index.html` carries `apple-mobile-web-app-capable`, `mobile-web-app-capable`,
+the home screen title (`figaro`) and a 180 px opaque `apple-touch-icon`.
+`web/vite.manifest.ts` emits the manifest, its three icons (192, 512 and a 512
+maskable) and the launch images as hashed assets, and writes the manifest link,
+`theme-color` and the launch image links into the built page. The manifest's two
+colours and `theme-color` are `--stage` from `gesso.css`, the composer's colour.
+
+### Status bar
+
+The released page sets `black-translucent`, so its status row floats over the
+page in the flow and is not fixed; it stays so until the plain bar has been seen
+on a phone. On iOS 26 such an app is frosted under the status bar whatever the
+page paints, and launched upright it starts a status bar short, leaving an empty
+band at the bottom (WebKit bugs 301108 and 317153).
+
+iOS reads the style when the app is added. An app added while the page still set
+`black-translucent`, and some iOS 27 installs without it, run under the status
+bar: `env(safe-area-inset-top)` is the bar's height and the frost reaches about
+105 px down whatever the page paints. In a home screen app with a top inset the
+bar's padding adds `--top-clear` to the inset, and the full drawer stops at the
+same line (`--zr-top`), on a touch screen never closer to the top than its
+knob's reach (`--zr-pit-top`); with a bottom inset the composer adds `--bottom-clear`
+to its padding over the home indicator. Without an inset, and in a browser tab,
+neither applies. Both are set on `.fw` in `web/src/styles/app.css`; one line
+each retunes them.
+
+The numbers (chrome-half, 12-12). The v0.45.0 look the boss was used to put the
+status row's text at the inset plus 6 px (59 + 6 = 65 on a 393x852 iPhone) and,
+with its launch one status bar short, the input 79 px above the screen's
+bottom. For Liquid Glass, iphone-ui moved both down: 44 px above the row (the
+frost clearance, `--fw-band`) and one status bar below the input (the shell now
+reaches the bottom; the launch gap is the top inset, 59 px): the row's text at
+109, the input 20 px above the bottom. The boss asked for half of each move:
+`--top-clear` is half the 44 px band (22 px) and `--bottom-clear` half the
+launch gap (`env(safe-area-inset-top) / 2`, 29.5 px): the text at 87, the input
+49.5 px above the bottom. The row starts inside the frost's tail (about 105 px
+reach under black-translucent).
+
+### Icon
+
+iOS masks the icon to its own rounded square and a page cannot change the mask,
+so the icon is a bust that stands on its lower edge: the 26 px head from
+`assets/parla` with its paper backdrop cut away, the gaps in the hair closed and
+a gold line around it, on the page's two-colour dither. One head pixel is a
+whole number of icon pixels. Colours are the tokens in `gesso.css`. The 180, 192
+and 512 px icons are opaque (iOS paints a transparent icon black); the maskable
+one keeps everything but its ground inside the middle 80% circle, so there the
+line goes all the way round, as on the launch images.
+
+`bin/figchat-icons --out web/icons` draws the icons and the launch images.
+
+### Launch images
+
+Safari builds no launch screen from the manifest's `background_color` and icon
+(MDN lists no support, and iOS 26 notes say the same; not yet seen on a phone).
+It takes a `<link rel="apple-touch-startup-image">` whose media query names the
+screen's width, height and pixel ratio exactly. `web/icons/splash.json` lists
+the portrait screens of the iPhones iOS 26 runs on; `bin/figchat-icons` draws
+one image for each, the page's ground in its dither with the icon's bust
+at the centre, so opening the app does not flash another ground. Landscape
+launches and iPads get iOS's own screen.
+
+### What needs a reinstall
+
+iOS reads the status bar style, the icon and the launch images when the app is
+added to the home screen. A change to any of them shows only after the app is
+removed and added again.
+
+### Manifest and the edge
 
 The manifest's `start_url` and `scope` are the absolute path the shell is served
-at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev both
-serve `/chat/`). The link says `crossorigin="use-credentials"`:
-a manifest is fetched without cookies unless it does, and the edge signs people
-in before it serves anything under `/chat/`. The edge needs `manifest-src 'self'`
-in the page policy (`lib/figchat-routes.nix` has it) and should answer a
-`.webmanifest` under `/chat/assets/` as `application/manifest+json`; Caddy's
-mime table has no entry for the extension.
+at, `/chat/` unless `FIGCHAT_BASE` says otherwise at build time (prod and dev
+both serve `/chat/`). The link says `crossorigin="use-credentials"`: a manifest
+is fetched without cookies unless it does, and the edge signs people in before
+it serves anything under `/chat/`. The edge needs `manifest-src 'self'` in the
+page policy (`lib/figchat-routes.nix` has it) and should answer a `.webmanifest`
+under `/chat/assets/` as `application/manifest+json`; Caddy's mime table has no
+entry for the extension.
 
 ### Safe areas and the window
 
-In standalone the status bar floats over the page. `.fw-status` pads its top by
-`env(safe-area-inset-top)`, and in a home screen app with a top inset by
-`--top-clear` (22 px, half the 44 px band Liquid Glass first needed) more; the
-full drawer stops at the same line (`--zr-top`). With a bottom inset the
-composer lifts by `--bottom-clear`, half the launch gap
-(`env(safe-area-inset-top) / 2`). Without an inset, and in a browser tab,
-neither applies. The composer and the drawer's
-last row keep clear of the bottom inset, and in landscape the edges keep clear
-of the notch.
+`.fw-status` keeps clear of the top inset (above), the composer and the
+drawer's last row keep clear of the bottom inset, the drawer's full stop sits
+under the top inset and the band, and in landscape the edges keep clear of the
+notch.
 
 A home screen app drawn under the status bar can launch with a window one
 status bar short: `innerHeight`, `dvh` and the visual viewport read the screen
@@ -99,6 +159,9 @@ counts as open while a field has focus and the visual viewport is at least
 home indicator's padding. If iOS scrolled the document to reveal the field, it
 is put back at the top before the shell is pinned (a band the keyboard's height
 between composer and keyboard otherwise, MashellHan/mymausbot 1542).
+The drawer is lifted over the keyboard by its transform and not by its `bottom`:
+at full height the two changes cancel and it stands still, at half it glides, and
+at rest (`data-rest`) it follows the keyboard at once.
 
 Nothing drags the window against the browser chrome: the document never scrolls
 (`html` hidden, `body` fixed, both `overscroll-behavior: none`), and the
@@ -106,9 +169,10 @@ transcript's scroller scrolls by itself and keeps its pulls (`contain`).
 
 `test/standalone.test.py` checks the insets with Chromium's safe area override,
 and an app drawn under the status bar by applying the page's home screen rules;
-in both engines it reads the overscroll values and checks the scroller still
-moves. `test/ios-composer.test.py` covers the keyboard, including a window that
-shrinks with it.
+in both engines it runs the vendored top edge check and wants `.fw-status` in
+the composer's colour, reads the overscroll values, and checks the scroller
+still moves. `test/ios-composer.test.py` covers the keyboard, including a window
+that shrinks with it.
 
 ### Diagnostics
 
@@ -127,6 +191,40 @@ The panel stays on through reloads and relaunches (`localStorage` `fw.diag`);
 and may open at the manifest's `start_url` without the query, so five taps on
 the status bar within two seconds toggle it too. The panel's code loads only
 when it opens.
+
+## Notifications
+
+The drawer's Notifications row, among its details, opens `web/src/notify/view.tsx`, loaded only then.
+`data-notify` on `#app` names the server's base (`notify/`, so `/chat/notify/`);
+a host without the attribute has no tile. The first opening of the drawer asks that
+address once in a page's life (`here.ts`): a 200 is remembered on the device and shows
+the tile, from then on at once; a 404 hides it; anything else leaves it as it was. fig's
+start asks nothing, no worker is registered, and the device's own question comes only from Turn on.
+`calls.ts` is the server's half as the page knows it, `phone.ts` the browser's.
+The page gets the public key and the devices' names, never a subscription back;
+it knows its own device by the first 16 hex of SHA-256 of its endpoint.
+
+A push is Apple's declarative JSON (`web_push: 8030`, `notification` with
+`title`, `body`, `tag`, `navigate`). There are two ways to receive it:
+
+- A browser with `window.pushManager` (Safari and home screen apps from iOS 18.4)
+  subscribes there, and no service worker is installed: iOS draws the
+  notification and opens `navigate` by itself.
+- Elsewhere the page registers `web/worker/notify-worker.js`, served at
+  `/chat/notify-worker.js`, scope `/chat/`. It handles push and tap and nothing
+  else: no `fetch`, no cache, so it never stands between a reader and a new fig.
+  `away: [tag]` in a push closes those notifications. A tap moves an open page or
+  opens one, at an address under the worker's scope or on the sites `order.` and
+  `approvals.` beside it; any other address opens fig. A push that `stands_out`
+  stays until it is touched. No notification carries a button.
+
+The worker's update: the browser compares the file, byte for byte, on a load of
+the page and on a push after a day; the new one takes over at once
+(`skipWaiting`, `claim`). Its removal: switching this device off in the list
+unsubscribes and unregisters it. To remove it from every device, serve
+`web/worker/gone.js` under the worker's name: it replaces the old one and
+unregisters itself. A 404 does not remove a worker. `test/notify.test.py` does all
+three. What it can not do: a real push service, and WebKit's own notifications.
 
 ## Routes
 
@@ -154,8 +252,9 @@ not in atoms.
 
 ## What the app does
 
-- State: the bound form as the same Tree; a tap or `c` on a value opens Set and
-  Unset, and Set a key adds one, all through figaro-forms' `boundFormWriterOf`.
+- State: the bound form as the same Tree; a tap or `c` on a value opens the
+  field editor Order uses too (`form-fields.tsx`), and Set a key adds one, whose
+  name may be a path with dots. An edit over a newer value is refused and shown.
   The daemon refuses `system.*`, `runtime.*`, `name` and `role-name`, and the
   pit shows its reason.
 - List: the topology Tree, the pager's `l` (`:ls`) and not `figaro ls`: the
@@ -172,22 +271,11 @@ not in atoms.
   `F` toggles half and full; `x` says "press x again to kill <handle>" and a
   second `x` asks the endpoint, which the delegated gateway refuses, and the
   refusal is shown; `X` kills at once, as the pager's does. A bare root creates an aria and attends it with the pit on the Tree.
-- Asks: the pit's Asks view lists the boss's orders, read from the orders form
-  by its name, `@figchat-orders` (`ASKS_FORM` in
-  `packages/react/src/jotai/state/asks.ts`), through `boundFormAtom`; the
-  daemon resolves the name and figaro-forms binds to the id it answers with. Each `orders.<id>` is an object with `text`, `owner`,
-  `from`, `lane`, `tag`, `box`, `note`, `state` and `stages`, a map from
-  stage to an ISO time. The stages run filed, lane, ready, cut, live,
-  validated; the old states `new`, `taken` and `shipped` read as filed, lane
-  and live, and `filed` stands in for `stages.filed` when that is absent. An
-  order's stage is the furthest of its latest stamped stage and its `state`.
-  Rows sort by stage, then oldest filed first, then id. A row shows the stage's
-  glyph, the text, the owner ("no owner" when empty), the stage, "asked <age>
-  ago", and how long it sat in each stage it passed ("waited 2h for lane · in
-  lane 40m"); the open stage counts up to now, validated does not. A tap opens
-  the facts that are set and each stage's time. Ages tick once a minute. The
-  pit's nav shows the number of orders, validated ones included. The fold is
-  `lib/asks.ts`, tested in `web/test/asks.test.ts`.
+- Order: a tile in the drawer, with the number of questions that wait, opens the
+  page of `docs/order-trees.md` inside fig at `#/order`, on fig's own connection
+  and loaded only then (`web/src/order-place.tsx`). The sign at the right of the
+  status bar shows the attended figaro's place in it, `Open its chat` in the pane
+  leads back. No store may be called `order`.
 - Forks: after one the alternative is attended (`#/<store>/<alt>`, no turn), the
   transcript is the alternative's own history followed to its end, the status bar
   names it by handle and mantra, and there is no banner and no fork glyph there.
@@ -450,9 +538,11 @@ The gateway contract (`audio.start`, `audio.chunk`, `audio.end`,
 The microphone (U+F130, `glyphs.voice`, hands-free's), the paperclip
 (U+F0C6, `glyphs.attach`) from figaro-forms 0.18.3, the speaker (U+F028,
 `glyphs['audio.play']`, Read aloud and the Voice row) and the copy pages
-(U+F0C5, zanni's `copyGlyph`, a message's Copy) come from a four-glyph
+(U+F0C5, zanni's `copyGlyph`, a message's Copy), the bell (U+F0F3, `bellGlyph`,
+Notifications) and the warning sign (U+F071, `warnGlyph`, a kind that stands out)
+come from a six-glyph
 subset of Symbols Nerd Font (`assets/fontpack/fonts/symbols-nerd-subset.woff2`,
-1028 bytes) declared as the family "Nerd Icons" and listed right
+1248 bytes) declared as the family "Nerd Icons" and listed right
 after VT323 in the mono stacks, so no other text falls through to it. The
 subset is SIL OFL 1.1 (`OFL-symbols-nerd.txt`); the icons are Font Awesome 4 by
 Dave Gandy, CC BY 4.0, credited in `THIRD-PARTY.txt`.
@@ -485,8 +575,8 @@ Build stats. Every asset name Vite emits already carries a content hash, so
 the files are immutable by name; `bin/figchat-bundle` now refuses an asset
 whose name has none. It writes `STATS.json` beside `index.html` (served at
 `/chat/assets/STATS.json`): `{version, total: {raw, gzip}, files: {name: {raw,
-gzip, hashed}}}`, gzip at level 9, `hashed` false only for `index.html` and
-`THIRD-PARTY.txt`.
+gzip, hashed}}}`, gzip at level 9, `hashed` false only for `index.html`,
+`notify-worker.js` and `THIRD-PARTY.txt`.
 
 Stable hooks. `data-testid` on `composer-input` (the textarea), `send`,
 `transcript-scroller` (the `[data-zr-scroll]` element), `pit-grip`, and on

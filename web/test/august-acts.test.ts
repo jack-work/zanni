@@ -62,6 +62,27 @@ describe("an action of August, written straight to the form as one patch", () =>
     expect(own(step(theirs, "claim")).claim).toEqual({ by: ME, until: "2026-01-06T12:00:00Z" });
   });
 
+  it("leaves nothing of what stood in a claim, an offer or a closing before", () => {
+    const old = { by: { figaro: "7e1a00000000000000000000000000aa", role: LEAD }, until: "2026-01-05T11:00:00Z", left: "over" };
+    const proof = { kind: "PAGE", value: "old.md", left: "over" };
+    const stale = { claim: old, offered: proof, close: { by: old.by, result: "DONE", proof, work_by: LEAD, superseded_by: F, left: "over" } };
+    const clean = { NEW: {}, CLAIMED: { claim: { by: ME, until: old.until } }, REVIEW: { claim: { by: ME, until: old.until }, offered: { kind: "PAGE", value: "page.md" } }, CLOSED: {} };
+    const written: Record<string, string[]> = { claim: ["claim"], "to be read": ["offered"], done: ["close"], "end undone": ["close"] };
+    let tried = 0;
+    for (const [state, more] of Object.entries(clean)) {
+      for (const { name } of actsOn(issue({ ...stale, state }), NOW)) {
+        for (const result of ["WONT_DO", "SUPERSEDED"] as const) {
+          const given = { ...GIVEN, result, by: F + "#7e1a0000000b" };
+          const after = (r: JsonObject) => own(applyRoot(writeAct(r, ["august"], name, given, ME, NOW, "7e1a00000199").patch, r));
+          const [dirty, fresh] = [after(root({ ...more, ...stale, state })), after(root({ ...more, state }))];
+          for (const key of written[name] ?? []) expect([state, name, key, dirty[key]]).toEqual([state, name, key, fresh[key]]);
+          tried += (written[name] ?? []).length;
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(12);
+  });
+
   it("writes an item that lies inside its parent under its own path", () => {
     const item = issue({ id: "7e1a0000000b", type: "REVIEW", subject: "abc", blocks: true }) as Record<string, unknown>;
     delete item.spec;

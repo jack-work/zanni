@@ -8,6 +8,7 @@ import { PAUSE_GLYPH, STATUS_SPINNER, ctxLine, stateGlyph } from "../lib/status"
 import { contextTokensAtom, endStateAtom, linkAtom, runningAtom, workAtom } from "../state/aria";
 import { composerAtom, interruptAtom, keyOf } from "../state/composer";
 import { boundStateAtom, forkOfAtom, pitSnapAtom, treeStateAtom } from "../state/pit";
+import { bootAtom } from "../state/boot";
 import { attendedAtom, type Attended } from "../state/route";
 
 function StateGlyph({ link, running, failed, interrupted }: { link: string; running: boolean; failed: boolean; interrupted: boolean }) {
@@ -41,6 +42,7 @@ function Bar({ attended }: { attended: Attended }) {
   const handle = node?.handle && node.handle !== mantra ? node.handle : shortId(aria);
   const used = node?.ctx ?? context;
   const ctx = ctxLine(used, node?.ctxLimit);
+  const { order } = useAtomValue(bootAtom);
   const open = snap !== "closed";
   const line = note || (running ? work.verb : "");
   return (
@@ -73,6 +75,11 @@ function Bar({ attended }: { attended: Attended }) {
         </button>
       )}
       {ctx && <span className="fw-status-ctx">{ctx}</span>}
+      {order && (
+        <a className="fw-status-order" href={order.placeOf(aria)} aria-label="Show its place in Order" title="Its place in Order">
+          {glyphs["pit.troupe"]}
+        </a>
+      )}
     </header>
   );
 }

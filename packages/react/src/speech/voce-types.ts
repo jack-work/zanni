@@ -24,6 +24,7 @@ export interface VoceOptions {
   src(key: string): string;
   status(key: string): Promise<number>;
   label?: string;
+  compact?: boolean;
   change?(state: string, event: string): void;
 }
 

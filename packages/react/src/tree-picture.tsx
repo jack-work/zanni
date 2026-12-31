@@ -5,7 +5,7 @@ import { useMedia } from "./lib/media";
 import type { FreshRows } from "./tree-calm";
 import { treeRows, type TreeNodeData, type TreeRowData } from "./tree-rows";
 import { linesIn, morphInside, moveCard, sameLaid, seatCards, type Kept, type Lines, type Offsets } from "./tree-picture-draw";
-import { columnsFor, drawList, gatherLists, linesWithin, type CardRow, type Held, type ListLook } from "./tree-picture-list";
+import { columnsFor, drawList, gatherLists, linesWithin, listed, type CardRow, type Held, type ListLook } from "./tree-picture-list";
 import { branchOf, coveredBy, layPicture, ranksOf, stayingPut, type Box, type Laid, type PictureLayout, type PicturePlan, type Places, type Point } from "./tree-picture-layout";
 
 export type { Knot, PictureLayout, PicturePlan, Places, Planned } from "./tree-picture-layout";
@@ -14,6 +14,14 @@ export interface TreePictureHandle {
   show(id: string): void;
   fit(): void;
   bringOut(ids: readonly string[], covered: number): void;
+  stand(): PictureStand | undefined;
+}
+
+export interface PictureStand {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly zoom: number;
 }
 
 export interface PictureDress {
@@ -25,6 +33,7 @@ export interface TreePictureProps {
   readonly roots: readonly TreeNodeData[];
   readonly label: string;
   readonly chosen?: string;
+  readonly lately?: string;
   readonly fresh?: FreshRows;
   readonly open: (node: TreeNodeData, depth: number) => boolean;
   readonly onToggle: (node: TreeNodeData, open: boolean) => void;
@@ -38,7 +47,9 @@ export interface TreePictureProps {
   readonly pending?: string;
   readonly layout?: PictureLayout;
   readonly plan?: PicturePlan;
+  readonly listsAtLeft?: boolean;
   readonly dress?: (id: string) => PictureDress | undefined;
+  readonly start?: PictureStand;
   readonly ref?: Ref<TreePictureHandle>;
 }
 
@@ -63,6 +74,7 @@ interface Sheet {
   readonly cards: HTMLElement;
   scheduleFit(): void;
   fitAll(): void;
+  stand(to: Point & { readonly zoom: number }): void;
   glideTo(id: string, least?: number): void;
   bringIn(box: Omit<Box, "id">): void;
   detach(): void;
@@ -103,8 +115,13 @@ const WIDE: Look = { width: 212, seat: 212, indent: 24, readable: 0.8, list: { c
 const NARROW: Look = { width: 256, seat: 256, indent: 18, readable: 0.9, list: { column: 336, line: 42, most: 1, zoom: 0.9 } };
 const HOMELY: Look = { width: 236, seat: 236, indent: 20, readable: 1, list: { column: 320, line: 34, most: 4, zoom: 1 } };
 const PERSON = 196;
+const BROAD = 300;
 const BRIEF = 320;
 const NEAR = 0.85;
+const CLEAR_ENOUGH = 0.7;
+const BESIDE = 90;
+const AIM_MS = 700;
+const EDGE = 16;
 const FIRST_KIDS = 3;
 const NO_PLACES: Places = {};
 const NO_OFFSETS: Offsets = new Map();
@@ -135,7 +152,7 @@ function saidOf({ row, lines }: CardRow, columns: number) {
   const pressing = (counted ? undefined : item?.tags?.find((t) => t.tone === "bad")?.word) ?? item?.fault;
   return {
     title: item?.title ?? row.label,
-    line: item?.face?.open === undefined ? [item?.state.word, item?.who].filter(Boolean).join("  ") : "open",
+    line: item?.face?.open === undefined ? [item?.state.word, item?.who].filter(Boolean).join("  ") : (item.face.counted ?? "open"),
     pressing,
     tone: item?.state.tone ?? "idle",
     color: item?.look?.color,
@@ -169,7 +186,11 @@ function wear(sheet: Sheet, card: HTMLElement, said: Said) {
     pick.append(el);
     return el;
   };
-  if (said.kind === "queue") {
+  if (said.kind === "folder") {
+    const steps = said.title.match(/[^/]+\/?/g) ?? [];
+    card.querySelector(".ordine-name")?.replaceChildren(...steps.flatMap((step) => [step, sheet.el("wbr")]));
+  }
+  if (listed(said.kind)) {
     if (said.open !== undefined) add(String(said.open), "zr-tp-count");
     if (said.now) add(said.now + " now", "zr-tp-now");
     if (said.lines.length > 0) card.append(drawList(sheet.el, said.lines, said.columns));
@@ -227,7 +248,7 @@ function nearestTo(sheet: Sheet, chosen: string | undefined, stays: ReadonlySet<
 }
 
 export default function TreePicture(props: TreePictureProps) {
-  const { roots, label, chosen, fresh, open, places = NO_PLACES, onTidy, pending, layout = "auto", plan, dress, ref } = props;
+  const { roots, label, chosen, lately, fresh, open, places = NO_PLACES, onTidy, pending, layout = "auto", plan, dress, start, ref } = props;
   const host = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const gauge = useRef<HTMLDivElement>(null);
@@ -250,6 +271,11 @@ export default function TreePicture(props: TreePictureProps) {
   const unfolded = useRef<string | undefined>(undefined);
   const wanted = useRef<string | undefined>(undefined);
   const touched = useRef(false);
+  const started = useRef(false);
+  const holds = useRef<string | undefined>(undefined);
+  const lastChosen = useRef(chosen);
+  if (chosen !== undefined) lastChosen.current = chosen;
+  const aimed = useRef({ id: "", until: 0 });
   const offsets = useRef<Offsets>(NO_OFFSETS);
   const flight = useRef<Flight | undefined>(undefined);
   const frame = useRef(0);
@@ -257,6 +283,10 @@ export default function TreePicture(props: TreePictureProps) {
   const cover = useRef(0);
   const home = useRef<string | undefined>(undefined);
   const again = () => setTurn((n) => n + 1);
+  const aimAgain = (on: Sheet) => {
+    const { id, until } = aimed.current;
+    if (now.current.props.listsAtLeft && performance.now() < until && on.graph()?.inLists.has(id)) aim(on, id);
+  };
   const elementOf = (id: string): HTMLElement | undefined => {
     const card = kept.current.get(id)?.card;
     if (card) return card;
@@ -360,7 +390,7 @@ export default function TreePicture(props: TreePictureProps) {
         const branch = new Set([...branchOf(laid, id)].filter((one) => !left.has(one)));
         land(mounted);
         for (const one of branch) kept.current.get(one)?.card.classList.add("zr-tp-lifted");
-        const home = up !== undefined && now.current.nodes.get(id)?.node.item?.face && now.current.nodes.get(up)?.node.item?.face?.kind === "queue" ? up : undefined;
+        const home = up !== undefined && now.current.nodes.get(id)?.node.item?.face && listed(now.current.nodes.get(up)?.node.item?.face?.kind) ? up : undefined;
         lifted.current = { id, branch, home, stay: stays };
         touched.current = true;
         if (touch && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
@@ -431,7 +461,11 @@ export default function TreePicture(props: TreePictureProps) {
         const x = Math.min(...boxes.map((b) => b.x));
         return { x, width: Math.max(...boxes.map((b) => b.x + b.width)) - x };
       },
-      anchor: () => now.current.props.chosen ?? now.current.rows[0]?.id,
+      anchor: () => {
+        const last = lastChosen.current;
+        const stands = last !== undefined && mounted.graph()?.nodes.some((n) => n.id === last);
+        return now.current.props.chosen ?? (stands ? last : now.current.rows[0]?.id);
+      },
       grab,
       onCamera: ({ held }: { held: boolean }) => {
         touched.current ||= held;
@@ -442,15 +476,20 @@ export default function TreePicture(props: TreePictureProps) {
     lines.current = linesIn(mounted.lines, (tag, attrs) => mounted.svg(tag, attrs));
     touched.current = false;
     mounted.viewport.addEventListener("pointerdown", follow, true);
+    const letGo = () => (holds.current = undefined);
+    for (const by of ["pointerdown", "wheel", "keydown"]) mounted.viewport.addEventListener(by, letGo, { capture: true, passive: true });
     mounted.viewport.addEventListener("pointermove", follow, true);
     host.current?.append(mounted.viewport);
     tools.current?.replaceChildren(...mounted.controls);
     setSheet(mounted);
+    const sized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => aimAgain(mounted));
+    sized?.observe(mounted.viewport);
     document.fonts?.addEventListener("loadingdone", measureAnew);
     return () => {
       document.fonts?.removeEventListener("loadingdone", measureAnew);
       cancelAnimationFrame(frame.current);
       flight.current = undefined;
+      sized?.disconnect();
       mounted.detach();
       mounted.viewport.remove();
     };
@@ -461,7 +500,7 @@ export default function TreePicture(props: TreePictureProps) {
     const worn = dress?.(c.id);
     const wanted = columnsFor(c.lines.length, look.list, window.innerHeight);
     const said = saidOf(c, worn ? Math.min(wanted, Math.max(1, Math.floor(worn.width / look.list.column))) : wanted);
-    const brief = worn?.size === "small" && worn.width < BRIEF && said.kind !== "queue";
+    const brief = worn?.size === "small" && worn.width < BRIEF && !listed(said.kind);
     return { ...said, ...(homely && { head: false }), ...(brief && { line: c.row.item?.state.word ?? "" }), dress: worn };
   });
   const shape = JSON.stringify([way, held, cardRows.map((c, i) => [c.id, c.parent, faces[i], c.row.item?.look])]);
@@ -471,7 +510,7 @@ export default function TreePicture(props: TreePictureProps) {
     const cards = new Map<string, Kept>();
     const measure: { readonly kept: Kept; readonly card: HTMLElement }[] = [];
     const plain = (kind: string | undefined) => (kind === "seat" ? look.seat : kind === "person" ? PERSON : look.width);
-    const widths = new Map(cardRows.map((c, i) => [c.id, dress?.(c.id)?.width ?? (c.lines.length > 0 ? (faces[i] as Said).columns * look.list.column : plain(c.row.item?.face?.kind))]));
+    const widths = new Map(cardRows.map((c, i) => [c.id, dress?.(c.id)?.width ?? (c.lines.length > 0 ? (faces[i] as Said).columns * look.list.column : c.row.item?.face?.wide ? BROAD : plain(c.row.item?.face?.kind))]));
     const widthOf = (id: string) => widths.get(id) ?? look.width;
     cardRows.forEach(({ row }, i) => {
       const said = faces[i] as Dressed;
@@ -544,14 +583,21 @@ export default function TreePicture(props: TreePictureProps) {
     }
     const rest = before !== null && sameLaid(before, laid);
     if (!rest) {
-      const still = keep.current ?? (before ? nearestTo(sheet, chosen, new Set(laid.byId.keys())) : undefined);
+      const back = holds.current !== undefined && laid.byId.has(holds.current) ? holds.current : undefined;
+      const still = keep.current ?? back ?? (before ? nearestTo(sheet, chosen, new Set(laid.byId.keys())) : undefined);
       const place = chosen + " " + sheet.viewport.clientWidth;
       const goes = homely && home.current !== place;
       home.current = place;
       const was = cameraOf(sheet);
       const tall = homely ? Math.max(laid.height, sheet.viewport.clientHeight - 24) : laid.height;
       const slid = sheet.show({ ...laid, height: tall, nodes: [...laid.nodes, ...inLists.values()], own: laid, inLists, segments: [], junctions: [], edges: [] }, goes ? undefined : still);
-      if (goes) sheet.fitAll();
+      const first = started.current || touched.current || !start ? undefined : laid.byId.get(start.id);
+      if (first && start) {
+        started.current = true;
+        holds.current = start.id;
+        touched.current = true;
+        sheet.stand({ zoom: start.zoom, x: start.x - first.x * start.zoom, y: start.y - first.y * start.zoom });
+      } else if (goes) sheet.fitAll();
       const is = cameraOf(sheet);
       const shift = goes ? HOME : slid;
       seatCards(sheet.cards, laid.nodes.map((n) => (cards.get(n.id) as Kept).card));
@@ -592,6 +638,7 @@ export default function TreePicture(props: TreePictureProps) {
     }
     keep.current = undefined;
     if (wanted.current !== undefined && (laid.byId.has(wanted.current) || inLists.has(wanted.current))) light(sheet, wanted.current);
+    else if (!rest) aimAgain(sheet);
   }, [sheet, shape, places, plan, held, look, turn]);
 
   useLayoutEffect(() => {
@@ -606,6 +653,7 @@ export default function TreePicture(props: TreePictureProps) {
       for (const li of one.card.querySelectorAll<HTMLElement>(".zr-tp-line")) {
         const own = li.dataset.role as string;
         li.classList.toggle("ordine-picked", own === chosen);
+        li.classList.toggle("zr-tp-lately", own === lately && own !== chosen);
         li.querySelector(".ordine-pick")?.setAttribute("aria-pressed", String(own === chosen));
         const line = fresh?.get(own)?.kind;
         if (line) li.dataset.fresh = line;
@@ -617,17 +665,27 @@ export default function TreePicture(props: TreePictureProps) {
       if (news) one.card.dataset.fresh = news;
       else delete one.card.dataset.fresh;
     }
-  }, [sheet, shape, turn, chosen, fresh]);
+  }, [sheet, shape, turn, chosen, lately, fresh]);
 
   useLayoutEffect(() => {
     const laid = sheet?.graph()?.own;
     if (laid && !lifted.current) lines.current?.draw(laid, offsets.current, chosen, pending);
   }, [sheet, chosen, turn, pending]);
 
+  const aim = (on: Sheet, id: string) => {
+    const list = now.current.props.listsAtLeft && on.graph()?.inLists.get(id);
+    const own = list && [...kept.current.values()].find((one) => one.lines.some((l) => l.id === id))?.box;
+    const { zoom } = cameraOf(on);
+    const seenWhole = list && own && (list.x + list.width - own.x) * zoom <= on.viewport.clientWidth - 2 * EDGE;
+    if (list && own && zoom >= CLEAR_ENOUGH) on.bringIn({ x: seenWhole ? own.x : list.x, width: seenWhole ? Infinity : list.width, y: list.y - BESIDE, height: list.height + 2 * BESIDE });
+    else on.glideTo(id, NEAR);
+  };
   const light = (on: Sheet, id: string) => {
+    holds.current = undefined;
     wanted.current = undefined;
     touched.current = true;
-    on.glideTo(id, NEAR);
+    aimed.current = { id, until: performance.now() + AIM_MS };
+    aim(on, id);
     const card = elementOf(id);
     if (!card) return;
     card.classList.remove("zr-tp-lit");
@@ -646,6 +704,14 @@ export default function TreePicture(props: TreePictureProps) {
       for (const { node, depth } of trail) if (!at.open(node, depth)) at.onToggle(node, true);
     },
     fit: () => sheet?.fitAll(),
+    stand() {
+      const laid = sheet?.graph()?.own;
+      const id = laid && nearestTo(sheet as Sheet, now.current.props.chosen, new Set(laid.byId.keys()));
+      const box = id === undefined ? undefined : laid?.byId.get(id);
+      if (!sheet || !box) return undefined;
+      const { x, y, zoom } = cameraOf(sheet);
+      return { id: box.id, x: x + box.x * zoom, y: y + box.y * zoom, zoom };
+    },
     bringOut(ids, covered) {
       const boxes = ids.flatMap((id) => sheet?.graph()?.nodes.find((n) => n.id === id) ?? []);
       if (!sheet || boxes.length === 0) return;

@@ -16,14 +16,14 @@ from figchat_kit import Endpoint, reusing, settle  # noqa: E402
 site = os.path.realpath(sys.argv[1])
 fixture = json.loads(Path(sys.argv[2]).read_text())
 library = os.path.realpath(sys.argv[3]) if len(sys.argv) > 3 else None
-version = next((Path(library) / 'react').iterdir()).name if library else None
+paths = json.loads((Path(library) / 'manifest.json').read_text())['paths'] if library else {'react': None, 'runtime': None}
 imports = json.dumps({'imports': {
-    'react': f'/zanni/runtime/{version}/react.js',
-    'react/jsx-runtime': f'/zanni/runtime/{version}/jsx-runtime.js',
-    'react-dom': f'/zanni/runtime/{version}/react-dom-client.js',
-    'react-dom/client': f'/zanni/runtime/{version}/react-dom-client.js',
-    'figaro-forms/glyphs': f'/zanni/runtime/{version}/figaro-forms-glyphs.js',
-    'zanni-react': f'/zanni/react/{version}/index.js',
+    'react': f'/zanni/{paths["runtime"]}/react.js',
+    'react/jsx-runtime': f'/zanni/{paths["runtime"]}/jsx-runtime.js',
+    'react-dom': f'/zanni/{paths["runtime"]}/react-dom-client.js',
+    'react-dom/client': f'/zanni/{paths["runtime"]}/react-dom-client.js',
+    'figaro-forms/glyphs': f'/zanni/{paths["runtime"]}/figaro-forms-glyphs.js',
+    'zanni-react': f'/zanni/{paths["react"]}/index.js',
 }})
 import_hash = base64.b64encode(hashlib.sha256(imports.encode()).digest()).decode()
 policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'"
@@ -64,7 +64,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def library_page():
     return f"""<!doctype html><html><head><meta charset=utf-8>
-<link rel=stylesheet href=/zanni/react/{version}/index.css>
+<link rel=stylesheet href=/zanni/{paths["react"]}/index.css>
 <script type=importmap>{imports}</script>
 <script type=module src=/library.js></script></head><body><main id=root></main></body></html>"""
 
@@ -122,7 +122,7 @@ def library_check(browser, engine):
     assert got['page'] <= 390, got
     assert len(got['ops']) >= 2 and all(w >= 8 and h >= 10 for w, h in got['ops']), got['ops']
     page.close()
-    return {'engine': engine, 'library': version, 'math': got['math'], 'fonts': sorted(set(got['loaded']))}
+    return {'engine': engine, 'library': paths['react'], 'math': got['math'], 'fonts': sorted(set(got['loaded']))}
 
 
 with sync_playwright() as p:

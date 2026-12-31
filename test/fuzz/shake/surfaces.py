@@ -15,7 +15,7 @@ PROFILES = {
     "webkit-1280": ("webkit", dict(viewport={"width": 1280, "height": 800})),
 }
 
-VIEWS = ["state", "tree", "models", "recent", "asks", "queue", "outfits", "fork-at"]
+VIEWS = ["state", "tree", "models", "recent", "queue", "outfits", "fork-at"]
 
 TARGETS = """(coarse) => {
   const layer = document.querySelector('[aria-modal="true"]') || document;

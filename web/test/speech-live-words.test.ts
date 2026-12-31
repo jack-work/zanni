@@ -7,6 +7,7 @@ interface Want {
   readonly firm?: string;
   readonly pale?: string;
   readonly note?: string;
+  readonly quiet?: boolean;
   readonly said?: readonly string[];
   readonly sentBytes?: number;
   readonly microphone?: string;

@@ -88,6 +88,10 @@ function translateOf(el: HTMLElement): number | null {
   return new DOMMatrixReadOnly(t).m42;
 }
 
+function keyboardLift(el: HTMLElement): number {
+  return parseFloat(getComputedStyle(el).getPropertyValue("--zr-kb")) || 0;
+}
+
 function selecting(target: HTMLElement): boolean {
   const box = target.closest("textarea, input");
   return !!box && box === document.activeElement && (box as HTMLTextAreaElement).selectionStart !== (box as HTMLTextAreaElement).selectionEnd;
@@ -109,6 +113,7 @@ interface Drag {
   y: number;
   moved: boolean;
   slop: number;
+  lift: number;
   frame: PitFrame;
   snaps: PitSnap[];
   samples: { t: number; y: number }[];
@@ -199,8 +204,10 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
       const cur = live.current;
       const options = cur.snap === "closed" ? pitDetents(cur.detents, f.view) : cur.snaps;
       if (cur.snap === "closed") decided.current = options;
-      const from = translateOf(el) ?? pitStop(cur.snap, f);
-      drag.current = { startY: y, startX: x, from, y: from, moved: false, slop, frame: f, snaps: options, samples: [{ t, y }] };
+      const lift = keyboardLift(el);
+      const at = translateOf(el);
+      const from = at === null ? pitStop(cur.snap, f) : at + lift;
+      drag.current = { startY: y, startX: x, from, y: from, moved: false, slop, lift, frame: f, snaps: options, samples: [{ t, y }] };
       return true;
     },
     [frame],
@@ -210,7 +217,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
     const el = drawer.current;
     const g = drag.current;
     if (!el || !g) return;
-    el.style.transform = "translate3d(0," + y + "px,0)";
+    el.style.transform = "translate3d(0," + (y - g.lift) + "px,0)";
     if (scrim.current) scrim.current.style.opacity = String(pitDim(y, g.frame, g.snaps));
   };
 
@@ -420,6 +427,7 @@ export function Pit({ snap: asked, onSnapChange, label, detents = ALL, head, kno
         data-snap={snap}
         data-open={snap !== "closed" ? "" : undefined}
         data-dragging={dragging ? "" : undefined}
+        data-rest={mounted ? undefined : ""}
         data-docked={side ? "" : undefined}
         data-head={head ? "" : undefined}
         onPointerDown={onPointerDown}

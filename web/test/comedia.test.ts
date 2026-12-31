@@ -40,6 +40,13 @@ describe("everything on one canvas", () => {
     expect(outline(everythingTree(odd, reader(forms, [form(5)]), NOW, new Set()))).toEqual({ Miller: undefined });
   });
 
+  it("keeps the order things stood in, whatever comes late", () => {
+    const stood = [form(2), form(1)];
+    const ids = (mute: string[]) => everythingTree(whole, reader(forms, mute), NOW, new Set(), stood).nodes.map((n) => n.id);
+    expect(ids([]).slice(0, 2)).toEqual(stood);
+    expect(ids([form(5)]).slice(0, 2)).toEqual(stood);
+  });
+
   it("gives each kind its face, with the numbers of its own", () => {
     const t = everythingTree(whole, reader(forms), NOW, new Set());
     expect(Object.fromEntries(t.nodes.map((n) => [n.title, n.face]))).toEqual({

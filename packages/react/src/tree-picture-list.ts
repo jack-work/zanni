@@ -27,7 +27,9 @@ export interface Held {
   readonly stay?: Places;
 }
 
-const isList = (row: TreeRowData): boolean => row.open && row.item?.face?.kind === "queue";
+export const listed = (kind: string | undefined): boolean => kind === "queue" || kind === "folder";
+
+const isList = (row: TreeRowData): boolean => row.open && listed(row.item?.face?.kind);
 
 function lineOf(row: TreeRowData, depth: number, held: boolean, loose: boolean): ListLine {
   const item = row.item;

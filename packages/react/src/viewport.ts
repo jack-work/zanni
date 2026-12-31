@@ -180,6 +180,6 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
   };
 }
 
-export function useViewport(): void {
-  useEffect(() => trackViewport(), []);
+export function useViewport(on = true): void {
+  useEffect(() => (on ? trackViewport() : undefined), [on]);
 }

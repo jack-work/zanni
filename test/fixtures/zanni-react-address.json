@@ -1,0 +1,27 @@
+{
+  "version": "1.0.0-dev.1",
+  "files": {
+    "dist-react/index.js": "a",
+    "dist-react/index.css": "b",
+    "dist-react-speech/index.js": "c",
+    "dist-react-speech/pcm-worklet.js": "d",
+    "dist-react-jotai/index.js": "e",
+    "dist-runtime/react.js": "f",
+    "dist-runtime/jsx-runtime.js": "g",
+    "dist-runtime/react-dom-client.js": "h",
+    "dist-runtime/figaro-forms-glyphs.js": "i",
+    "dist-types/packages/react/src/index.d.ts": "export {};\n",
+    "dist-types/packages/react/src/speech.d.ts": "export {};\n",
+    "dist-types/packages/react/src/jotai.d.ts": "export {};\n"
+  },
+  "rows": [
+    { "name": "the same bytes keep every path", "write": {}, "moves": [] },
+    { "name": "one byte of the core script moves the core alone", "write": { "dist-react/index.js": "A" }, "moves": ["react"] },
+    { "name": "one byte of the core stylesheet moves the core alone", "write": { "dist-react/index.css": "B" }, "moves": ["react"] },
+    { "name": "one byte of the worklet moves the speech bundle alone", "write": { "dist-react-speech/pcm-worklet.js": "D" }, "moves": ["react-speech"] },
+    { "name": "one byte of the jotai script moves it alone", "write": { "dist-react-jotai/index.js": "E" }, "moves": ["react-jotai"] },
+    { "name": "one byte of react-dom moves the runtime alone", "write": { "dist-runtime/react-dom-client.js": "H" }, "moves": ["runtime"] },
+    { "name": "a changed declaration moves its bundle", "write": { "dist-types/packages/react/src/index.d.ts": "export type A = 1;\n" }, "moves": ["react"] },
+    { "name": "a new version moves every path", "version": "1.0.0", "write": {}, "moves": ["react", "react-jotai", "react-speech", "runtime"] }
+  ]
+}

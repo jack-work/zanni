@@ -28,10 +28,10 @@
     <div class="z2-scroll"><table class="z2-table" id="nodes">
       <thead><tr><th data-sort="node">node</th><th data-sort="load" class="num">load / core</th><th data-sort="disk" class="num">disk free GiB</th><th>trend</th><th>note</th></tr></thead>
       <tbody>
-        <tr><td>barr</td><td class="num">0.31</td><td class="num">252</td><td data-spark="3,4,4,6,5,7,9,8"></td><td></td></tr>
-        <tr><td>leob</td><td class="num">0.12</td><td class="num">734</td><td data-spark="2,2,,,3,2,2,1"></td><td>a gap stays a gap</td></tr>
-        <tr><td>ross</td><td class="num">1.40</td><td class="num">892</td><td data-spark="5,8,12,14,13,15,16,18"></td><td></td></tr>
-        <tr><td>gioco</td><td class="num">—</td><td class="num">—</td><td></td><td>no source: sorts last</td></tr>
+        <tr><td>oak1</td><td class="num">0.31</td><td class="num">252</td><td data-spark="3,4,4,6,5,7,9,8"></td><td></td></tr>
+        <tr><td>oak2</td><td class="num">0.12</td><td class="num">734</td><td data-spark="2,2,,,3,2,2,1"></td><td>a gap stays a gap</td></tr>
+        <tr><td>oak3</td><td class="num">1.40</td><td class="num">892</td><td data-spark="5,8,12,14,13,15,16,18"></td><td></td></tr>
+        <tr><td>oak4</td><td class="num">—</td><td class="num">—</td><td></td><td>no source: sorts last</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -49,7 +49,7 @@
 <script>
   const k = document.getElementById("k");
   z2.kpi(k, { label: "workers up", value: "6/6", note: "reporting" });
-  z2.kpi(k, { label: "hottest load", value: "1.40", note: "/core · ross · line 1.0", cls: "warn" });
+  z2.kpi(k, { label: "hottest load", value: "1.40", note: "/core · oak3 · line 1.0", cls: "warn" });
   z2.kpi(k, { label: "oldest ready", value: "25.8 h", note: "gate.change", cls: "bad" });
   z2.kpi(k, { label: "no answer", value: null, note: "a dash, never a zero" });
   for (const td of document.querySelectorAll("td[data-spark]"))

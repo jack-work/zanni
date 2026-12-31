@@ -19,6 +19,7 @@ export default defineConfig({
       { find: /^zanni-react\/jotai$/, replacement: resolve(pkg, "jotai.ts") },
       { find: /^zanni-react\/jotai\/(.+)$/, replacement: resolve(pkg, "jotai") + "/$1" },
       { find: /^zanni-react\/speech$/, replacement: resolve(pkg, "speech.ts") },
+      ...(process.env.VITEST ? [] : [{ find: /^node:(fs|path|util)$/, replacement: resolve(import.meta.dirname, "src/tree/node-only.ts") }]),
       { find: /^zanni-react$/, replacement: resolve(pkg, "index.ts") },
     ],
     dedupe: ["react", "react-dom", "jotai", "figaro-forms"],
@@ -29,9 +30,9 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     assetsInlineLimit: 0,
-    cssCodeSplit: false,
+    cssCodeSplit: true,
     modulePreload: { polyfill: false },
-    rollupOptions: { treeshake: { moduleSideEffects: (id) => !id.endsWith("/packages/react/src/tree.tsx") } },
+    rollupOptions: { treeshake: { moduleSideEffects: (id) => !/\/packages\/react\/src\/(tree|stage)[a-z-]*\.tsx?$|\/albero\/albero\.js$/.test(id) } },
   },
   server: {
     fs: { allow: [resolve(import.meta.dirname, "..")] },
@@ -39,6 +40,7 @@ export default defineConfig({
       "/rpc": { target: endpoint, ws: true },
       "/audio": { target: endpoint, ws: true },
       "/stt": { target: endpoint },
+      "/notify": { target: endpoint },
     },
   },
   test: {

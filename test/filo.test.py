@@ -73,6 +73,50 @@ def play(pg):
     pg.wait_for_function(f"!{MEDIA}.paused")
 
 
+def sound(pg, tap):
+    box, speaker = pg.locator(".filo-sound-box"), pg.locator(".filo-sound")
+    press = speaker.tap if tap else speaker.click
+    away = pg.touchscreen.tap if tap else pg.mouse.click
+    quiet = pg.evaluate(f"{MEDIA}.paused")
+    assert box.is_hidden(), "the volume waits behind the speaker"
+    pg.mouse.move(*centre(speaker))
+    assert box.is_hidden(), "the pointer over the speaker opens nothing"
+    press()
+    assert box.is_visible() and speaker.get_attribute("aria-expanded") == "true"
+    b, width = box.bounding_box(), pg.viewport_size["width"]
+    assert b["x"] >= 0 and b["x"] + b["width"] <= width and b["y"] >= 0, f"on screen: {b}"
+    assert b["width"] <= 172 and b["height"] <= 48, f"small: {b}"
+    pg.locator(".filo-level").fill("0.4")
+    assert pg.evaluate(f"{MEDIA}.volume") == 0.4 and box.is_visible()
+    press()
+    assert box.is_hidden() and speaker.get_attribute("aria-expanded") == "false"
+    press()
+    away(5, pg.viewport_size["height"] - 5)
+    assert box.is_hidden(), "a tap outside the player closes it"
+    press()
+    away(*centre(pg.locator(".filo-title")))
+    assert box.is_hidden(), "a tap elsewhere on the player closes it"
+    assert pg.evaluate(f"{MEDIA}.paused") == quiet, "and does no more than that"
+    press()
+    pg.locator(".filo-mute").focus()
+    pg.keyboard.press("Escape")
+    assert box.is_hidden() and pg.evaluate("document.activeElement.className").endswith("filo-sound")
+    press()
+    pg.locator("#field").focus()
+    pg.evaluate("document.activeElement.blur()")
+    pg.keyboard.press("Escape")
+    assert box.is_hidden(), "Escape closes it from anywhere"
+    press()
+    pg.locator(".filo-more").tap() if tap else pg.locator(".filo-more").click()
+    assert box.is_hidden() and pg.evaluate("document.querySelector('.filo-menu').hidden") is False
+    pg.keyboard.press("Escape")
+
+
+def centre(loc):
+    b = loc.bounding_box()
+    return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+
 def pause(pg):
     pg.evaluate(f"{MEDIA}.pause()")
     pg.wait_for_function(f"{MEDIA}.paused")
@@ -344,6 +388,19 @@ with sync_playwright() as p:
         assert row["min"] <= got["w"] <= row["max"] and row["min"] <= got["h"] <= row["max"], f"{name}: hit box {got['w']}x{got['h']} outside {row['min']}..{row['max']}"
         assert filled == row["filled"], f"{name}: filled background {got['bg']}"
         cx.close()
+    for row in controls["narrow"]:
+        cx = b.new_context(viewport={"width": 390 if row["touch"] else 1000, "height": 844}, has_touch=row["touch"], is_mobile=row["touch"])
+        cp = cx.new_page()
+        ready(cp, controls["page"])
+        got = cp.evaluate("""w => { const card = document.querySelector('.filo-audio');
+          card.style.boxSizing = 'border-box'; card.style.width = w + 'px';
+          const shown = [...card.querySelectorAll('button')].filter(e => e.getBoundingClientRect().width);
+          return {big: shown.some(e => e.matches('.filo-back-big, .filo-fwd-big')),
+            over: Math.round(Math.max(...shown.map(e => e.getBoundingClientRect().right)) - card.getBoundingClientRect().right)} }""", row["width"])
+        name = f"a card of {row['width']}px, touch {row['touch']}"
+        assert got["over"] <= 0, f"{name}: a button runs {got['over']}px out of it"
+        assert got["big"] == row["big"], f"{name}: the 30 s buttons shown {got['big']}"
+        cx.close()
     spec = controls["contrast"]
     cx = b.new_context(viewport={"width": 390, "height": 844})
     cp = cx.new_page()
@@ -486,7 +543,7 @@ with sync_playwright() as p:
     ph2.wait_for_timeout(250)
     narrow = ph2.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect(); const box = r('.filo');
       return { art: Math.round(r('.filo-art').width), above: r('.filo-art').bottom <= r('.filo-title').top, h: Math.round(r('.filo-wave').height),
-        inside: [...document.querySelectorAll('.filo-wave, .filo-remaining, .filo-fwd-big, .filo-extras')].every(n => { const q = n.getBoundingClientRect(); return q.right <= box.right + 0.5 && q.left >= box.left - 0.5 }) } }""")
+        inside: [...document.querySelectorAll('.filo-wave, .filo-remaining, .filo-fwd-big, .filo-extras')].filter(n => n.getClientRects().length).every(n => { const q = n.getBoundingClientRect(); return q.right <= box.right + 0.5 && q.left >= box.left - 0.5 }) } }""")
     assert narrow == {"art": 140, "above": True, "h": 56, "inside": True}, f"a phone stacks a 140px art over the text and fits the box, got {narrow}"
     ph2.close()
     pg.evaluate("player.setItem({title: 'next', waveform: null})")
@@ -623,6 +680,22 @@ with sync_playwright() as p:
     assert not lk.evaluate("document.querySelector('audio.filo-background')") and not lk.evaluate("player.background"), "no background, no handoff"
     flip(lk, "visible")
     lk.close()
+
+    for query, view in (("", (1000, 760)), ("?kind=audio", (1000, 760)), ("?kind=audio", (820, 1180)), ("", (390, 844)), ("?docked=1&title=x&kind=audio", (1000, 760))):
+        tap = view[0] < 1000
+        loud = b.new_page(viewport={"width": view[0], "height": view[1]}, has_touch=tap, is_mobile=tap)
+        loud.on("pageerror", lambda e: errors.append(str(e)))
+        ready(loud, query)
+        sound(loud, tap)
+        loud.close()
+
+    fixed = b.new_page(viewport={"width": 820, "height": 1180}, has_touch=True)
+    fixed.add_init_script("Object.defineProperty(HTMLMediaElement.prototype, 'volume', { get: () => 1, set() {} })")
+    ready(fixed, "?kind=audio")
+    fixed.locator(".filo-mute").tap()
+    assert fixed.evaluate(f"{MEDIA}.muted"), "where the page may not set the volume the speaker mutes at once"
+    assert fixed.locator(".filo-sound").count() == 0 and fixed.locator(".filo-level").count() == 0
+    fixed.close()
 
     assert not errors, errors
     b.close()

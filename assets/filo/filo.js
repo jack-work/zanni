@@ -99,6 +99,12 @@
     if (p) p.setAttribute('d', ICONS[name]);
   }
 
+  function levelSettable() {
+    var probe = document.createElement('audio');
+    probe.volume = 0.5;
+    return probe.volume === 0.5;
+  }
+
   function clock(t) {
     if (!isFinite(t) || t < 0) return '--:--';
     t = Math.floor(t);
@@ -393,6 +399,8 @@
       fwd: skipButton('filo-fwd', 1, o.step),
       fwdBig: skipButton('filo-fwd-big', 1, o.big),
       volume: el('div', 'filo-volume'),
+      sound: button('filo-sound', 'Volume', 'vol'),
+      soundBox: el('div', 'filo-sound-box', { role: 'group', 'aria-label': 'Volume', hidden: '' }),
       mute: button('filo-mute', 'Mute', 'vol'),
       level: el('input', 'filo-level',
         { type: 'range', min: '0', max: '1', step: '0.05', 'aria-label': 'Volume' }),
@@ -431,7 +439,12 @@
     $.head.append($.thumb);
     $.at.append($.ghost, $.flag);
     $.track.append($.rail, $.head, $.at);
-    $.volume.append($.mute, $.level);
+    var levelled = levelSettable();
+    if (levelled) {
+      $.sound.setAttribute('aria-expanded', 'false');
+      $.soundBox.append($.mute, $.level);
+      $.volume.append($.sound, $.soundBox);
+    } else $.volume.append($.mute);
     $.row.append($.play, $.backBig, $.back, $.fwd, $.fwdBig, $.volume, $.elapsed, $.sep, $.total,
       $.remaining, $.now, $.gap, $.more, $.pip, $.full, $.expand, $.close, $.extras);
     $.chrome.append($.track, $.row);
@@ -717,6 +730,7 @@
     function paintVolume() {
       var silent = media.muted || media.volume === 0;
       setIcon($.mute, silent ? 'muted' : 'vol');
+      setIcon($.sound, silent ? 'muted' : 'vol');
       $.mute.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
       $.mute.title = silent ? 'Unmute' : 'Mute';
       $.level.value = String(media.muted ? 0 : media.volume);
@@ -914,7 +928,8 @@
 
     function holding() {
       var focused = tvFocus && $.chrome.contains(document.activeElement);
-      return dragging || pending != null || !$.menu.hidden || !$.help.hidden || focused;
+      return dragging || pending != null || !$.menu.hidden || !$.help.hidden ||
+        !$.soundBox.hidden || focused;
     }
 
     function armHide() {
@@ -932,6 +947,7 @@
     function controls(v) {
       var shown = v == null ? !active : !!v;
       closeMenu();
+      sound(false);
       help(false);
       tvFocus = shown;
       box.classList.toggle('filo-tv-focus', shown);
@@ -1054,6 +1070,7 @@
         s.setProperty('display', 'grid');
         if (fullscreenElement() === box) fullscreen(false);
         closeMenu();
+        sound(false);
         help(false);
         docked = true;
         box.classList.add('filo-docked');
@@ -1204,6 +1221,7 @@
       var open = v == null ? $.menu.hidden : !!v;
       if (open) {
         help(false);
+        sound(false);
         menuReturn = box.contains(document.activeElement) ? document.activeElement : null;
         $.menu.hidden = false;
         box.classList.add('filo-menu-open');
@@ -1211,6 +1229,30 @@
         wake();
         renderMenu('root');
       } else closeMenu();
+    }
+
+    function sound(v) {
+      var open = v == null ? $.soundBox.hidden : !!v;
+      if (open === !$.soundBox.hidden) return;
+      if (open) {
+        closeMenu();
+        help(false);
+        $.soundBox.hidden = false;
+        placeSound();
+        wake();
+      } else {
+        var hadFocus = $.soundBox.contains(document.activeElement);
+        $.soundBox.hidden = true;
+        if (hadFocus) $.sound.focus({ preventScroll: true });
+        armHide();
+      }
+      $.sound.setAttribute('aria-expanded', String(open));
+    }
+
+    function placeSound() {
+      $.soundBox.classList.remove('filo-sound-left');
+      var spill = $.soundBox.getBoundingClientRect().right > document.documentElement.clientWidth;
+      $.soundBox.classList.toggle('filo-sound-left', spill);
     }
 
     function closeMenu() {
@@ -1250,6 +1292,7 @@
       if (open === !$.help.hidden) return;
       if (open) {
         closeMenu();
+        sound(false);
         renderHelp();
         $.help.hidden = false;
         box.classList.add('filo-help-open');
@@ -1267,6 +1310,7 @@
       if (!$.help.hidden) { help(false); return true; }
       if (menuView && menuView !== 'root') { renderMenu('root'); return true; }
       if (!$.menu.hidden) { closeMenu(); return true; }
+      if (!$.soundBox.hidden) { sound(false); return true; }
       return false;
     }
 
@@ -1275,6 +1319,7 @@
       pending = null;
       endPreview();
       closeMenu();
+      sound(false);
       help(false);
       filoPaused = true;
       media.pause();
@@ -1767,6 +1812,11 @@
       var inside = path.indexOf(box) >= 0;
       if (inside) e.filoOwned = true;
       if (typing(path)) return;
+      if (e.key === 'Escape' && !inside && !$.soundBox.hidden) {
+        sound(false);
+        e.preventDefault();
+        return;
+      }
       if (!(o.globalKeys && !docked) && !inside) return;
       if (e.key === 'Escape') {
         if (dismiss()) e.preventDefault();
@@ -1890,6 +1940,7 @@
     on($.fwd, 'click', function () { skip(o.step); });
     on($.bigBack, 'click', function (e) { e.stopPropagation(); skip(-o.step); });
     on($.bigFwd, 'click', function (e) { e.stopPropagation(); skip(o.step); });
+    on($.sound, 'click', function (e) { e.stopPropagation(); sound(); });
     on($.mute, 'click', function () { mute('user'); });
     on($.level, 'input', function () {
       var v = Number($.level.value);
@@ -1946,6 +1997,10 @@
         closeMenu();
         swallow = !interactive(e.target);
       }
+      if (!$.soundBox.hidden && !$.volume.contains(e.target)) {
+        sound(false);
+        swallow = !interactive(e.target);
+      }
     });
     on(box, 'pointermove', function (e) {
       if (e.pointerType === 'mouse') wake();
@@ -1979,6 +2034,7 @@
     });
     on(document, 'pointerdown', function (e) {
       if (!$.menu.hidden && !box.contains(e.target)) closeMenu();
+      if (!$.soundBox.hidden && !box.contains(e.target)) sound(false);
     });
     on(document, 'fullscreenchange', function () {
       paintFull();

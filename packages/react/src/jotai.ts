@@ -14,7 +14,6 @@ export * from "./jotai/lib/turns";
 export * from "./jotai/lib/route";
 export * from "./jotai/lib/command";
 export * from "./jotai/lib/attach";
-export * from "./jotai/lib/asks";
 export * from "./jotai/lib/control-rows";
 export * from "./jotai/lib/tail-client";
 export * from "./jotai/lib/hold";

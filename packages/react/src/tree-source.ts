@@ -1,3 +1,4 @@
+import type { PicturePlan } from "./tree-picture-layout";
 import type { TreeNodeData } from "./tree-rows";
 
 export type TreeTone = "idle" | "active" | "waiting" | "blocked" | "good" | "bad" | "off";
@@ -15,8 +16,10 @@ export interface TreeLook {
 }
 
 export interface TreeFace {
-  readonly kind: "seat" | "figaro" | "queue" | "issue" | "question" | "person";
+  readonly kind: "seat" | "figaro" | "queue" | "issue" | "question" | "person" | "folder" | "file";
   readonly open?: number;
+  readonly counted?: string;
+  readonly wide?: boolean;
   readonly now?: number;
   readonly done?: number;
   readonly of?: number;
@@ -41,6 +44,7 @@ export type TreeStanding = "loading" | "live" | "stale" | "refused" | "gone";
 
 export interface TreeSnapshot {
   readonly nodes: readonly TreeItem[];
+  readonly plan?: PicturePlan;
   readonly standing: TreeStanding;
   readonly left: number;
 }

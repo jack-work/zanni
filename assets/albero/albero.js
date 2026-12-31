@@ -858,6 +858,14 @@ var albero = (function () {
         bend();
       },
       glideTo,
+      stand(to) {
+        stopGlide();
+        held = true;
+        zoom = to.zoom;
+        pan = { x: to.x, y: to.y };
+        applyCamera();
+        bend();
+      },
       fitAll() {
         stopGlide();
         held = false;

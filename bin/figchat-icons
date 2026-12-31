@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import re
+import struct
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+HEAD = os.path.join(ROOT, "assets", "parla", "figaro-head.png")
+GESSO = os.path.join(ROOT, "assets", "gesso", "gesso.css")
+DEVICES = os.path.join(ROOT, "web", "icons", "splash.json")
+CELLS = 26
+
+
+def hexrgb(text):
+    return tuple(int(text[i : i + 2], 16) for i in (1, 3, 5))
+
+
+def tokens():
+    css = open(GESSO).read()
+    found = dict(re.findall(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;", css))
+    return {name: hexrgb(value) for name, value in found.items()}
+
+
+def mixed(under, over, part):
+    return tuple(round(u * (1 - part) + o * part) for u, o in zip(under, over))
+
+
+def read_head():
+    body = open(HEAD, "rb").read()
+    pos, idat, palette = 8, b"", []
+    while pos < len(body):
+        size, kind = struct.unpack(">I4s", body[pos : pos + 8])
+        chunk = body[pos + 8 : pos + 8 + size]
+        pos += 12 + size
+        if kind == b"IHDR":
+            width, height, depth, colour = struct.unpack(">IIBB", chunk[:10])
+            if (width, height, depth, colour) != (CELLS, CELLS, 8, 3):
+                raise SystemExit("the head is a %dx%d 8-bit palette PNG" % (CELLS, CELLS))
+        elif kind == b"PLTE":
+            palette = [tuple(chunk[i : i + 3]) for i in range(0, len(chunk), 3)]
+        elif kind == b"IDAT":
+            idat += chunk
+    raw = zlib.decompress(idat)
+    rows, prev = [], bytearray(CELLS)
+    for y in range(CELLS):
+        at = y * (CELLS + 1)
+        kind, line = raw[at], bytearray(raw[at + 1 : at + 1 + CELLS])
+        for x in range(CELLS):
+            a = line[x - 1] if x else 0
+            b = prev[x]
+            c = prev[x - 1] if x else 0
+            if kind == 1:
+                line[x] = (line[x] + a) & 255
+            elif kind == 2:
+                line[x] = (line[x] + b) & 255
+            elif kind == 3:
+                line[x] = (line[x] + ((a + b) >> 1)) & 255
+            elif kind == 4:
+                guess = a + b - c
+                pa, pb, pc = abs(guess - a), abs(guess - b), abs(guess - c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append(line)
+        prev = line
+    return [[palette[i] for i in line] for line in rows]
+
+
+def slots(head, t):
+    names = {
+        t["paper"]: "paper",
+        t["paper-2"]: "paper2",
+        t["stage-muted"]: "mid",
+        t["muted"]: "shade",
+        t["ink"]: "ink",
+        t["stage"]: "stage",
+    }
+    out = []
+    for line in head:
+        row = []
+        for rgb in line:
+            if rgb not in names:
+                raise SystemExit("the head carries %s, which gesso names no token for" % (rgb,))
+            row.append(names[rgb])
+        out.append(row)
+    return out
+
+
+def palette(t):
+    return {
+        "head": {"paper": t["paper"], "paper2": t["paper-2"], "mid": t["stage-muted"], "shade": t["muted"], "ink": t["ink"], "stage": t["stage"]},
+        "ground": (t["stage"], mixed(t["stage"], t["stage-ink"], 0.05)),
+        "ring": t["gold-bright"],
+    }
+
+
+CROSS = ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))
+BLOCK = tuple((x, y) for x in (-1, 0, 1) for y in (-1, 0, 1))
+
+
+def grown(cells, by):
+    return {(x + dx, y + dy) for x, y in cells for dx, dy in by}
+
+
+def shrunk(cells, by):
+    return {(x, y) for x, y in cells if all((x + dx, y + dy) in cells for dx, dy in by)}
+
+
+def backdrop(grid):
+    seen, todo = set(), [(x, y) for x in range(CELLS) for y in range(CELLS) if x in (0, CELLS - 1) or y in (0, CELLS - 1)]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in seen or not (0 <= x < CELLS and 0 <= y < CELLS) or grid[y][x] != "paper":
+            continue
+        seen.add((x, y))
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return seen
+
+
+def bust(grid):
+    gone = backdrop(grid)
+    drawn = {(x, y): grid[y][x] for y in range(CELLS) for x in range(CELLS) if (x, y) not in gone}
+    standing = set(drawn) | {(x, CELLS - 1 + below) for x, y in drawn if y == CELLS - 1 for below in (1, 2, 3)}
+    closed = shrunk(grown(standing, BLOCK), BLOCK) | standing
+    whole = {(x, y) for x, y in closed if y < CELLS}
+    whole = {(x, y) for x, y in whole if y == CELLS - 1 or sum((x + dx, y + dy) in whole for dx, dy in CROSS) > 2}
+    return {(x, y): drawn.get((x, y), "mid" if (x + y) % 3 else "paper2") for x, y in whole}
+
+
+def bounds(cells):
+    xs, ys = [x for x, _ in cells], [y for _, y in cells]
+    return min(xs), min(ys), max(xs) + 1, max(ys) + 1
+
+
+def centre(cells):
+    left, top, right, bottom = bounds(cells)
+    return (left + right) / 2, (top + bottom) / 2
+
+
+def edge(head):
+    return grown(head, BLOCK) - set(head)
+
+
+def art_painter(head, pal):
+    ring = edge(head)
+
+    def paint(cx, cy):
+        if (cx, cy) in head:
+            return pal["head"][head[cx, cy]]
+        return pal["ring"] if (cx, cy) in ring else None
+    return paint
+
+
+def layout(head, size, purpose):
+    cells = set(head) | edge(head)
+    left, _, right, _ = bounds(cells)
+    cx, cy = centre(cells)
+    if purpose == "maskable":
+        reach = max(((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5 for x, y in cells) + 0.75
+        cell = int(0.4 * size / reach)
+        return cell, round(size / 2 - cx * cell), round(size / 2 - cy * cell)
+    cell = round(0.86 * size / (right - left))
+    return cell, round(size / 2 - cx * cell), size - CELLS * cell
+
+
+def png(width, height, rows, palette=None):
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    if palette is None:
+        header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+        extra = b""
+    else:
+        header = struct.pack(">IIBBBBB", width, height, 8, 3, 0, 0, 0)
+        extra = chunk(b"PLTE", b"".join(bytes(c) for c in palette))
+    raw = b"".join(b"\x00" + row for row in rows)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + extra + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+
+
+def render(width, height, cell, ox, oy, paint):
+    cache, rows = {}, []
+    first = (0 - ox) // cell
+    spans = [(x - ox) // cell for x in range(width)]
+    for y in range(height):
+        cy = (y - oy) // cell
+        row = cache.get(cy)
+        if row is None:
+            line = {cx: paint(cx, cy) for cx in range(first, spans[-1] + 1)}
+            row = cache[cy] = b"".join(bytes(line[cx]) for cx in spans)
+        rows.append(row)
+    return rows
+
+
+def icon(head, pal, size, purpose):
+    cell, ox, oy = layout(head, size, purpose)
+    art = art_painter(head, pal)
+    ground = pal["ground"]
+
+    def paint(cx, cy):
+        return art(cx, cy) or ground[(cx + cy) & 1]
+    return png(size, size, render(size, size, cell, ox, oy, paint))
+
+
+def splash(head, pal, width, height, ratio):
+    art = art_painter(head, pal)
+    ground = pal["ground"]
+    dither = 3 * ratio
+    cell = 2 * dither
+    mid = centre(set(head) | edge(head))
+    left = (round(width / 2 - mid[0] * cell)) // dither * dither
+    top = (round(height * 0.46 - mid[1] * cell)) // dither * dither
+    colours = sorted(set(list(pal["head"].values()) + [pal["ring"]] + list(ground)))
+    index = {c: i for i, c in enumerate(colours)}
+    reach = 4
+    rows, cache = [], {}
+    for y in range(height):
+        ay = (y - top) // cell
+        key = (y // dither, ay if -reach <= ay < CELLS + reach else None)
+        row = cache.get(key)
+        if row is None:
+            line = bytearray(width)
+            for x in range(width):
+                colour = None
+                if key[1] is not None:
+                    ax = (x - left) // cell
+                    if -reach <= ax < CELLS + reach:
+                        colour = art(ax, ay)
+                if colour is None:
+                    colour = ground[(x // dither + y // dither) & 1]
+                line[x] = index[colour]
+            row = cache[key] = bytes(line)
+        rows.append(row)
+    return png(width, height, rows, colours)
+
+
+def devices():
+    return json.load(open(DEVICES))
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as out:
+        out.write(data)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Draw the home screen icons and launch images from the 26 px head.")
+    ap.add_argument("--out", required=True, help="write the icons and splash/ under OUT")
+    args = ap.parse_args()
+    t = tokens()
+    head, pal = bust(slots(read_head(), t)), palette(t)
+    write(os.path.join(args.out, "apple-touch-icon.png"), icon(head, pal, 180, "any"))
+    write(os.path.join(args.out, "icon-192.png"), icon(head, pal, 192, "any"))
+    write(os.path.join(args.out, "icon-512.png"), icon(head, pal, 512, "any"))
+    write(os.path.join(args.out, "icon-maskable-512.png"), icon(head, pal, 512, "maskable"))
+    for d in devices():
+        w, h = d["w"] * d["ratio"], d["h"] * d["ratio"]
+        write(os.path.join(args.out, "splash", "%dx%d.png" % (w, h)), splash(head, pal, w, h, d["ratio"]))
+
+
+if __name__ == "__main__":
+    main()

@@ -172,7 +172,7 @@ function Listen({ speech }: { speech: Speech }) {
           {resting
             ? <button type="button" className="sp-main"
                 disabled={away || at.state === "unsupported"}
-                onClick={() => words.record()}>Record</button>
+                onClick={() => words.record()}>{at.quiet ? "Go on" : "Record"}</button>
             : <button type="button" className="sp-main" disabled={at.state === "finishing"}
                 onClick={() => words.stop()}>Stop</button>}
           <button type="button" className="sp-side" disabled={away || !resting}

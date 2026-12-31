@@ -1,3 +1,4 @@
+import { wayBetween } from "./tree-picture-way";
 import { forksOf, retie, route, strokeOf, tipOf, type Box, type Knot, type Laid, type Point, type TiedKnot } from "./tree-picture-layout";
 
 export interface Kept {
@@ -83,6 +84,7 @@ export function moveCard(kept: Kept, by: Point, fade: number): void {
 
 interface Bunch {
   readonly caption?: Knot["caption"];
+  readonly far?: boolean;
   readonly ends: readonly string[];
   readonly ink: (still: boolean) => { readonly routes: readonly (readonly Point[])[]; readonly tipped: readonly (readonly Point[])[] };
 }
@@ -131,6 +133,10 @@ export function linesIn(root: SVGElement, svg: MakeSvg): Lines {
       const boxOf = (id: string, still: boolean): Box => (still ? (laid.byId.get(id) as Box) : shifted(laid.byId.get(id) as Box, of(id)));
       const line = (up: string, kid: string, still = false) => route(boxOf(up, still), boxOf(kid, still), laid.falls.get(up), laid.turns.get(kid));
       const tie = (knot: TiedKnot, still: boolean): Pick<Knot, "joint" | "legs"> => {
+        if (knot.far) {
+          const [a, b] = knot.ups.map((one) => boxOf(one, still)) as [Box, Box];
+          return { joint: (still && wayBetween(a, b, laid.nodes)) || route(a, b, undefined), legs: [] };
+        }
         if (!knot.apart) return still && knot.still ? knot : retie(knot, (one) => boxOf(one, still));
         const up = knot.ups[0] as string;
         const by = still ? NOWHERE : of(up);
@@ -142,7 +148,7 @@ export function linesIn(root: SVGElement, svg: MakeSvg): Lines {
       };
       const bunches = new Map<string, Bunch>();
       if (laid.knots) for (const [id, knot] of laid.knots) {
-        bunches.set(id, { caption: knot.caption, ends: [...knot.ups, ...knot.downs], ink: (still) => { const { joint, legs } = tie(knot, still); const saved = legs.filter((_, i) => knot.downs[i] !== pending); return { routes: [joint, ...saved].filter((r) => r.length > 0), tipped: saved }; } });
+        bunches.set(id, { caption: knot.caption, far: knot.far, ends: [...knot.ups, ...knot.downs], ink: (still) => { const { joint, legs } = tie(knot, still); const saved = legs.filter((_, i) => knot.downs[i] !== pending); return { routes: [joint, ...saved].filter((r) => r.length > 0), tipped: saved }; } });
       }
       else for (const [up, kids] of laid.under) {
         bunches.set(up, { ends: [up, ...kids], ink: (still) => { const routes = kids.filter((kid) => kid !== pending).map((kid) => line(up, kid, still)); return { routes, tipped: routes }; } });
@@ -153,11 +159,13 @@ export function linesIn(root: SVGElement, svg: MakeSvg): Lines {
         wires.delete(id);
       }
       const bending = new Set<string>();
-      for (const [id, { ends, ink, caption }] of bunches) {
+      for (const [id, { ends, ink, caption, far }] of bunches) {
         const by = of(ends[0] as string);
         const whole = ends.every((one) => same(of(one), by));
         if (!whole) bending.add(id);
         const wire = wireFor(id);
+        const look = far ? "zr-tp-far" + (chosen !== undefined && ends.includes(chosen) ? " zr-tp-far-lit" : "") : "";
+        write(wire.g, "class", look);
         write(wire.g, "transform", whole && !same(by, NOWHERE) ? `translate(${by.x},${by.y})` : "");
         if (settled && whole && !bent.has(id)) continue;
         const { routes, tipped } = ink(whole);
@@ -169,7 +177,7 @@ export function linesIn(root: SVGElement, svg: MakeSvg): Lines {
         }
         write(wire.strokes, "d", routes.map(strokeOf).join(""));
         write(wire.tips, "d", tipped.map(tipOf).join(""));
-        write(wire.forks, "d", forksOf(routes).map((p) => `M${p.x - 2.4},${p.y}a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0`).join(""));
+        write(wire.forks, "d", (far ? routes.flatMap((r) => [r[0], r.at(-1)] as Point[]) : forksOf(routes)).map((p) => `M${p.x - 2.4},${p.y}a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0`).join(""));
       }
       bent = bending;
       drawn = laid;
@@ -177,6 +185,7 @@ export function linesIn(root: SVGElement, svg: MakeSvg): Lines {
       const routes: (readonly Point[])[] = [];
       const tipped: (readonly Point[])[] = [];
       if (chosen !== undefined && laid.knots) for (const knot of laid.knots.values()) {
+        if (knot.far) continue;
         const above = knot.ups.includes(chosen);
         if (!above && !knot.downs.includes(chosen)) continue;
         const ends = [...knot.ups, ...knot.downs];

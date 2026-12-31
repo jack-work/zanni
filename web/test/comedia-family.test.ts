@@ -71,9 +71,13 @@ describe("a family tree on the canvas", () => {
     expect(matching(drawn.nodes, "census")).toEqual([]);
   });
 
-  it("a tree that can not be drawn says so, and names nobody", () => {
-    const broken = familyTree(form, { people: { a: { name: "Orrin" } }, unions: { u: { partners: { a: { order: 0 } } } } });
-    expect(broken.nodes).toHaveLength(1);
-    expect(JSON.stringify(broken.nodes)).not.toContain("Orrin");
+  it("an empty tree says that it can not be drawn", () => {
+    const [only, ...more] = familyTree(form, { people: {}, unions: {} }).nodes;
+    expect([only?.state.word, more.length]).toEqual(["can not be drawn as a family tree", 0]);
+  });
+
+  it("one person alone is drawn as one card", () => {
+    const alone = familyTree(form, { people: { a: { name: "Orrin" } }, unions: { u: { partners: { a: { order: 0 } } } } });
+    expect(alone.nodes.map((n) => [n.title, n.tags])).toEqual([["Orrin", undefined]]);
   });
 });

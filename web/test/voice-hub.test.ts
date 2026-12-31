@@ -149,6 +149,7 @@ describe("the voice hub", () => {
     await settle();
     expect(r.log).toEqual(["p1 start", "p1 push", "p1 push", "p1 end home/" + ARIA + ":27/out"]);
     expect(r.slots.get("27:1")!.querySelector("[data-for='27']")).toBeTruthy();
+    expect(r.created[0]?.compact).toBe(true);
     expect(r.spoken).toEqual([{ turn: 27, node: 1, chars: 5 }, { turn: 27, node: 1, chars: 12 }, null]);
   });
 

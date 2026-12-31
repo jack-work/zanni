@@ -2,6 +2,7 @@
 @import "../../../packages/react/src/tree-picture.css";
 
 .com {
+  --com-top: env(safe-area-inset-top, 0px);
   --ord-prose: "Source Serif 4", Georgia, serif;
   --ord-mono: "VT323", ui-monospace, monospace;
   --zr-prose: var(--ord-prose);
@@ -13,7 +14,7 @@
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: calc(4px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px
+  padding: calc(4px + var(--com-top)) max(12px, env(safe-area-inset-right)) 4px
     max(16px, env(safe-area-inset-left));
 }
 .com-mark {
@@ -121,6 +122,10 @@
   color: var(--z-ink);
   box-shadow: 0 0.6rem 1.6rem -0.8rem var(--z-shadow);
 }
+.com-hang[data-high] {
+  top: 12px;
+  bottom: auto;
+}
 .com-hang p {
   margin: 0 0 8px;
   overflow-wrap: anywhere;
@@ -156,6 +161,27 @@
 .com-btn:disabled {
   opacity: 0.55;
   cursor: default;
+}
+.com-broke {
+  position: relative;
+  max-width: 34rem;
+  margin: 24px;
+  padding: 14px 18px;
+  border: 2px solid var(--z-fail);
+  background: var(--z-ground);
+}
+.com-canvas:has(> .com-broke) {
+  overflow: auto;
+}
+.com-plain {
+  margin-top: 16px;
+}
+.com-broke p {
+  margin: 0 0 8px;
+}
+.com-broke .com-broke-why {
+  color: var(--z-fail);
+  overflow-wrap: anywhere;
 }
 .com-unsaved {
   position: absolute;
@@ -279,10 +305,22 @@
   }
   .com-bar {
     gap: 6px;
+    min-height: calc(43px + var(--com-top));
+    padding-top: var(--com-top);
+    padding-bottom: 0;
+  }
+  .com-bar .com-btn {
+    position: relative;
+  }
+  .com-bar .com-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
   }
   .com-found {
     position: fixed;
-    top: 56px;
+    top: calc(48px + var(--com-top));
+    max-height: calc(var(--zr-vv-h, 100dvh) - 64px - var(--com-top));
     left: 12px;
     right: 12px;
     width: auto;
@@ -312,3 +350,72 @@
 .zr-stage[data-narrow][data-pane] .zr-tp-sheet {
   height: 100%;
 }
+.com-kin { margin-top: 20px; }
+.com-kin .zr-act { display: flex; flex-direction: column; gap: 10px; scroll-margin: 12px; }
+.com-kin p { margin: 0; }
+.com-kin .com-acts { margin-bottom: 12px; }
+.com-kin-found { border: 1px solid var(--z-line); }
+.com-kin-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 0;
+  scroll-margin: 12px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--z-ok);
+  background: color-mix(in srgb, var(--z-ok) 10%, transparent);
+}
+.com-kin-removed { margin: 24px 0 0; }
+.com-kin-removed summary {
+  min-height: 36px;
+  font: 400 1.125rem / 36px var(--ord-mono);
+  color: var(--z-muted);
+  cursor: pointer;
+}
+.com-kin-removed ul { margin: 0; padding: 0; list-style: none; }
+.com-kin-removed li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--z-rule);
+}
+.com-kin-removed li { flex-wrap: wrap; }
+.com-kin-removed li p { flex: 1 0 100%; margin: 0; scroll-margin: 16px; }
+.com-kin-removed time { font: 400 1.0625rem / 1 var(--ord-mono); color: var(--z-muted); }
+.com-bits { margin: 20px 0 0; }
+.com-bits h3 {
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--z-rule);
+  font: 400 1.25rem / 1.3 var(--ord-mono);
+  color: var(--accent-ink);
+}
+.com-bits ul { margin: 0; padding: 0; list-style: none; }
+.com-bits li + li { border-top: 1px solid var(--z-rule); }
+.com-bit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--z-ink);
+  font: inherit;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.com-bit:hover { background: color-mix(in srgb, var(--z-accent) 9%, transparent); }
+.com-bit small { font: 400 1.0625rem / 1.25 var(--ord-mono); color: var(--z-muted); }
+.com-bit-edit { margin: 8px 0; scroll-margin: 12px; }
+.com-bit-edit label { display: flex; flex-direction: column; gap: 4px; }
+.com-bit-edit .zr-input { resize: vertical; }
+.com-bits .zr-ff-add { min-height: 44px; }
+.com-kin .com-kin-hole { margin-bottom: 12px; }

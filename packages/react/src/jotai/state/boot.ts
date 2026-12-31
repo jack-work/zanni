@@ -1,5 +1,17 @@
 import { atom } from "jotai";
+import type { ComponentType } from "react";
 import type { AriaClient } from "figaro-forms/aria";
+
+export interface OrderPlace {
+  readonly Count: ComponentType;
+  readonly placeOf: (aria: string) => string;
+}
+
+export interface NotifyPlace {
+  readonly View: ComponentType;
+  readonly known: boolean;
+  readonly ask: () => Promise<boolean>;
+}
 
 export interface Boot {
   readonly stores: Readonly<Record<string, AriaClient>>;
@@ -9,6 +21,17 @@ export interface Boot {
   readonly attachUrl?: string;
   readonly mark: string;
   readonly landing?: boolean;
+  readonly order?: OrderPlace;
+  readonly notify?: NotifyPlace;
 }
 
 export const bootAtom = atom<Boot>({ stores: {}, store: "local", audioUrl: "audio", sttUrl: "stt", mark: "" });
+
+const notifyAnswer = atom<boolean | undefined>(undefined);
+
+export const notifyHereAtom = atom((get) => get(notifyAnswer) ?? get(bootAtom).notify?.known ?? false);
+
+export const askNotifyHereAtom = atom(null, async (get, set) => {
+  const { notify } = get(bootAtom);
+  if (notify) set(notifyAnswer, await notify.ask());
+});

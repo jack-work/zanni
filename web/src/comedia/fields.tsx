@@ -57,6 +57,7 @@ export interface Spot {
   readonly note?: string;
   readonly at?: (root: JsonObject) => Path;
   readonly rule?: (path: Path) => FieldRule | undefined;
+  readonly always?: (path: Path) => readonly string[];
 }
 
 const board = (id: string, name: string): Spot => ({

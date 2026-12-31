@@ -46,14 +46,6 @@ describe("fixtures never come from a real store", () => {
   it("the find corpus says it is synthetic", () => {
     expect(JSON.parse(readFileSync("test/fixtures/find/corpus.json", "utf8")).synthetic).toBe(true);
   });
-
-  it("the order queue says it is a sample and keeps to sample lanes", () => {
-    for (const path of ["test/fixtures/orders.json", "../test/wave1/fixtures/orders.json"]) {
-      const form = JSON.parse(readFileSync(path, "utf8")) as { name: string; orders: Record<string, { lane: string }> };
-      expect(form.name, path).toBe("sample-orders");
-      for (const [slug, order] of Object.entries(form.orders)) expect(order.lane.startsWith("fleet.lane.sample."), path + " " + slug).toBe(true);
-    }
-  });
 });
 
 describe("ids in fixtures and tests are invented ones", () => {
