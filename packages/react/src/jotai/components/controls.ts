@@ -31,10 +31,10 @@ export function useControls(): Controls {
   const usable = useAtomValue(handsFreeUsableAtom);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const fork = useSetAtom(forkAtom);
-  const onChat = new Set<PitRowId>(["state", "fork-at", "outfits", "queue"]);
+  const onChat = new Set<PitRowId>(["state", "effort", "fork-at", "outfits", "queue"]);
   return {
     meta: {
-      state: valueAt(bound?.root, EFFORT_KEY) ?? "",
+      effort: valueAt(bound?.root, EFFORT_KEY) ?? "",
       queue: queue?.rows.length ? String(queue.rows.length) : "",
       models: valueAt(bound?.root, MODEL_KEY) ?? "",
       outfits: row?.outfit_name ?? "",
@@ -47,6 +47,7 @@ export function useControls(): Controls {
         void fork(0);
       },
       state: () => openView("state"),
+      effort: () => openView("effort"),
       "fork-at": () => openView("fork-at"),
       queue: () => openView("queue"),
       models: () => openView("models"),

@@ -2,7 +2,7 @@ import { type PitSnap, Pit as ZPit, PitList, PitRow, glyphs, onTopDialog, useCoa
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import type { PitView } from "../lib/pit-rows";
 import { ChatPanel } from "./chat-panel";
-import { Gear } from "./gear";
+import { Bars, Chip, Gear, Lines, Shirt } from "./signs";
 import { askNotifyHereAtom, bootAtom } from "../state/boot";
 import { besideAtom, pitSearchingAtom, pitSnapAtom, pitViewAtom } from "../state/pit";
 import { inOrderAtom } from "../state/route";
@@ -80,20 +80,22 @@ const TITLES: Record<PitView, string> = {
   "fork-at": "Fork at turn",
   tree: "Tree",
   queue: "Queue",
+  effort: "Effort",
   models: "Models",
   outfits: "Outfits",
   settings: "Settings",
 };
 
-const FACE: Record<PitView, string> = {
+const FACE: Record<PitView, ReactNode> = {
   list: glyphs["pit.form"],
-  state: glyphs["pit.form"],
+  state: <Lines />,
   "fork-at": glyphs.fork,
   tree: glyphs["pit.troupe"],
   queue: glyphs["pit.queue"],
-  models: glyphs["pit.models"],
-  outfits: glyphs["pit.models"],
-  settings: glyphs["pit.form"],
+  effort: <Bars />,
+  models: <Chip />,
+  outfits: <Shirt />,
+  settings: <Gear />,
 };
 
 const HEAD_ONLY: PitSnap[] = ["closed"];
@@ -126,7 +128,7 @@ export function Pit({ head, chat = false }: { head?: ReactNode; chat?: boolean }
     <ZPit className="fw-pit" label={view === "list" ? "Chats" : TITLES[view]} snap={snap} onSnapChange={setSnap} detents={headOnly ? HEAD_ONLY : undefined} data={beside ? { "data-beside": "" } : undefined} head={head} tapTo="full" still={view === "list" && !searching}>
       {view !== "list" && (
         <h2 className="fw-pit-title">
-          {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{view === "settings" ? <Gear /> : FACE[view]}</span>}
+          {snap === "full" && mark ? <img className="fw-head" alt="" src={mark} /> : <span className="fw-pit-glyph" aria-hidden="true">{FACE[view]}</span>}
           {TITLES[view]}
         </h2>
       )}

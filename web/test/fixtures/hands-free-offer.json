@@ -1,6 +1,6 @@
 {
   "about": "The Hands-free row of the chat's menu through the app, against a gateway that answers each socket at once. gateway: say answers /audio?follow=say, probe answers /stt/handsfree?reply_stream=probe, session answers a hands-free session; 404 closes the socket before it opens. Steps: open waits for the live link; drawer opens the menu, waits for every probe to be answered and reads the tiles; shut closes it; tap taps the Hands-free tile if there is one; gateway merges new answers; later moves the clock 31 s; withdraw takes the offer back under a running session; start starts a session from outside the drawer. The drawer takes its tiles when it opens. tile: absent, off, on (pressed) or greyed (drawn at the opening and not usable any more). last: the tile stands after all the others. others is the order of the remaining tiles, checked every time the drawer is read. sessions and mics count the hands-free sockets opened and the microphone requests by the end of the row.",
-  "others": ["tail-fork", "fork-at", "voice", "queue", "models", "outfits", "state"],
+  "others": ["tail-fork", "fork-at", "voice", "queue", "models", "effort", "outfits", "state"],
   "rows": [
     {
       "name": "a gateway that says handsfree false: no tile, the others keep their order, nothing is sent",

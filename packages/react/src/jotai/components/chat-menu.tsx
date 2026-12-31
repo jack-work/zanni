@@ -1,13 +1,16 @@
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PitList, PitRow, glyphs, useDialog } from "../../index";
-import { PIT_ROWS } from "../lib/pit-rows";
+import { PIT_ROWS, type PitRowId } from "../lib/pit-rows";
 import { bootAtom } from "../state/boot";
 import { keyOf } from "../state/composer";
 import { askHandsFreeOfferAtom, handsFreeAtom, handsFreeLive, handsFreeUsableAtom } from "../state/hands-free";
 import { chatMenuAtom } from "../state/pit";
 import type { Attended } from "../state/route";
 import { useControls } from "./controls";
+import { Bars, Chip, Lines, Shirt } from "./signs";
+
+const SIGNS: Partial<Record<PitRowId, ReactNode>> = { models: <Chip />, outfits: <Shirt />, effort: <Bars />, state: <Lines /> };
 
 export function ChatMenu({ attended, name }: { attended: Attended; name: string }) {
   const [open, setOpen] = useAtom(chatMenuAtom);
@@ -38,7 +41,7 @@ function Menu({ aria, target, name, onClose }: { aria: string; target: string; n
           {rows.map((r) => (
             <PitRow
               key={r.id}
-              glyph={r.glyph}
+              glyph={r.glyph ?? SIGNS[r.id]}
               label={r.label}
               meta={meta[r.id]}
               action={r.id}

@@ -7,12 +7,13 @@ import { toggleVoiceAtom, voiceAtom } from "../state/audio";
 import { bootAtom, notifyHereAtom } from "../state/boot";
 import { newOutfitAtom } from "../state/new-figaro";
 import { useOutfits } from "./outfits";
+import { HalfMoon, Phone } from "./signs";
 
 type GroupId = "notify" | "voice" | "look" | "new" | "device";
 
 interface Group {
   readonly id: GroupId;
-  readonly glyph: string;
+  readonly glyph: ReactNode;
   readonly label: string;
   readonly says: ReactNode;
   readonly body: () => ReactNode;
@@ -64,9 +65,9 @@ function useGroups(): Group[] {
   return [
     ...(notify && rings ? [{ id: "notify" as const, glyph: bellGlyph, label: "Notifications", says: <notify.Says />, body: () => <notify.View /> }] : []),
     { id: "voice", glyph: glyphs["audio.play"], label: "Voice", says: voice ? "Replies are read aloud" : "Replies stay silent", body: () => <VoiceSettings /> },
-    ...(look ? [{ id: "look" as const, glyph: glyphs["pit.models"], label: "Looks", says: <look.Says />, body: () => <look.View /> }] : []),
+    ...(look ? [{ id: "look" as const, glyph: <HalfMoon />, label: "Looks", says: <look.Says />, body: () => <look.View /> }] : []),
     { id: "new", glyph: glyphs.composer, label: "New chats", says: outfit ? "In the outfit " + outfit : "In the default outfit", body: () => <NewChatSettings /> },
-    { id: "device", glyph: glyphs["pit.form"], label: "This device", says: link === "live" ? "Signed in and connected" : PHASE_WORDS[link] || "Not connected", body: () => <DeviceSettings signOut={signOut} /> },
+    { id: "device", glyph: <Phone />, label: "This device", says: link === "live" ? "Signed in and connected" : PHASE_WORDS[link] || "Not connected", body: () => <DeviceSettings signOut={signOut} /> },
   ];
 }
 

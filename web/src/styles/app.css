@@ -320,6 +320,7 @@ body.fw-page {
 .fw-pit-glyph { color: var(--accent-ink); }
 .fw-pit-glyph svg { display: block; }
 .fw-top { display: grid; grid-template-columns: 1fr 1fr; gap: var(--z-space-3, 8px); }
+.fw-top:focus { outline: none; }
 .fw-top[data-searching], .fw-top:has(.fw-find-input:focus) { grid-template-columns: 1fr; }
 .fw-top[data-searching] .fw-new-chat,
 .fw-top:has(.fw-find-input:focus) .fw-new-chat { display: none; }
@@ -411,6 +412,8 @@ body.fw-page {
   padding: var(--z-space-2, 4px) 0 var(--z-space-5, 16px) calc(2rem + var(--z-space-3, 8px));
   min-width: 0;
 }
+.fw-pit-view > .zr-pit-list + .zr-pit-list { border-top: 0; }
+.zr-pit-row-glyph > svg { display: block; margin-inline: auto; }
 .fw-set > .zr-pit-li > .zr-pit-row { min-height: 60px; }
 .fw-set > .zr-pit-li > .zr-pit-row .zr-pit-row-glyph { color: var(--accent-ink); }
 .fw-set-body .zr-pit-row[aria-pressed="true"] .zr-pit-row-meta { color: var(--accent-ink); }

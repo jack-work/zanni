@@ -1166,7 +1166,7 @@ try:
             close_pit(pg)
             open_menu(pg)
             first = pg.locator(".fw-menu .zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert first == ["tail-fork", "fork-at", "voice", "hands-free", "queue", "models", "outfits", "state", "place"], first
+            assert first == ["tail-fork", "fork-at", "voice", "hands-free", "queue", "models", "effort", "outfits", "state", "place"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()
             assert [glyph("state"), glyph("fork-at")] == ["웃", "⑂"], "each row wears its pager glyph"
             close_menu(pg)

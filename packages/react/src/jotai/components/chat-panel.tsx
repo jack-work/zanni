@@ -9,7 +9,7 @@ import { openNewFigaroAtom } from "../state/new-figaro";
 import { openPitViewAtom, recentStateAtom } from "../state/pit";
 import { attendedAtom, goAtom, inOrderAtom, storeNameAtom } from "../state/route";
 import { FigaroSearch } from "./figaro-search";
-import { Gear } from "./gear";
+import { Gear } from "./signs";
 import { OlderArias } from "./older";
 
 export interface ChatPanelProps {
@@ -28,7 +28,7 @@ export function ChatPanel({ onGone, hold = false }: ChatPanelProps) {
       <FigaroSearch
         onVisit={onGone}
         lead={
-          <button type="button" className="fw-new-chat" data-action="new" data-autofocus="" onClick={start}>
+          <button type="button" className="fw-new-chat" data-action="new" onClick={start}>
             <span aria-hidden="true">{glyphs.composer}</span> New chat
           </button>
         }

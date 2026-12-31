@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { AriaRow } from "figaro-forms/aria";
 import { FIND_DEBOUNCE_MS, FIND_METHOD, findParams, morePage, findQuery, findSummary, foundLabel, foundMeta, rankFound, readFindReply } from "../lib/find";
 import { pitSearchingAtom, pitSnapAtom } from "../state/pit";
-import { Lens } from "./gear";
+import { Lens } from "./signs";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
 
 interface Found {
@@ -61,7 +61,7 @@ export function FigaroSearch({ lead, onVisit, children }: { lead?: ReactNode; on
   }, [searching, setSearching]);
   return (
     <>
-      <div className="fw-top" data-searching={searching ? "" : undefined}>
+      <div className="fw-top" tabIndex={-1} data-autofocus="" data-searching={searching ? "" : undefined}>
         {lead}
         <form
           className="fw-find"

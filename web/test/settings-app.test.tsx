@@ -8,6 +8,7 @@ import { mockEndpoint } from "./mock";
 
 const MAIN = "c0ffee01".repeat(4);
 
+let core: ReturnType<typeof mockEndpoint>["core"];
 let client: AriaClient;
 let store: ReturnType<typeof createStore>;
 
@@ -17,7 +18,7 @@ const live = () => waitFor(() => expect(row(".fw").dataset.link).toBe("live"));
 
 beforeEach(async () => {
   localStorage.clear();
-  ({ client } = mockEndpoint(1));
+  ({ core, client } = mockEndpoint(1));
   window.location.hash = "#/home/" + MAIN;
   store = createStore();
   store.set(bootAtom, {
@@ -87,6 +88,22 @@ describe("the settings behind the gear", () => {
   });
 });
 
+describe("the list of chats", () => {
+  it("marks who works now, under Today, and nobody else", async () => {
+    const lane = "c0ffee02".repeat(4);
+    const inner = core as unknown as { arias: Record<string, { row: { state: string } }>; pushForm: (id: string) => void };
+    inner.arias[lane]!.row.state = "active";
+    inner.pushForm("@recent");
+    tap(screen.getByRole("button", { name: "Open controls" }));
+    const chat = (id: string) => row("[data-action=chat][data-id=\"" + id + "\"]");
+    await waitFor(() => expect(chat(lane)?.querySelector(".zr-pit-row-meta")!.textContent).toBe("now"));
+    expect(chat(lane).closest("section")!.querySelector("h3")!.textContent).toBe("Today");
+    expect(chat(lane).querySelector(".zr-pit-row-glyph")!.textContent).toMatch(/^[\u2800-\u28ff]$/);
+    const others = [...document.querySelectorAll<HTMLElement>("[data-action=chat]")].filter((n) => n.dataset.id !== lane && n.dataset.id !== MAIN);
+    expect(others.map((n) => n.querySelector(".zr-pit-row-glyph")!.textContent).join("")).toBe("");
+  });
+});
+
 describe("the menu at the chat's name", () => {
   const name = () => row(".fw-status-name");
   const menu = () => row(".fw-menu");
@@ -94,7 +111,7 @@ describe("the menu at the chat's name", () => {
   it("holds what belongs to this chat, and closes on the name, Escape and beside it", async () => {
     tap(name());
     const ids = [...menu().querySelectorAll<HTMLElement>("[data-action]")].map((n) => n.dataset.action);
-    expect(ids).toEqual(["tail-fork", "fork-at", "voice", "queue", "models", "outfits", "state", "place"]);
+    expect(ids).toEqual(["tail-fork", "fork-at", "voice", "queue", "models", "effort", "outfits", "state", "place"]);
     tap(name());
     expect(menu()).toBeNull();
     tap(name());
@@ -103,6 +120,20 @@ describe("the menu at the chat's name", () => {
     tap(name());
     tap(row(".fw-menu-scrim"));
     expect(menu()).toBeNull();
+  });
+
+  it("says the effort in a line of its own and says why when the gateway keeps it", async () => {
+    tap(name());
+    const line = (id: string) => menu().querySelector("[data-action=" + id + "] .zr-pit-row-meta")?.textContent;
+    await waitFor(() => expect(line("effort")).toBe("high"));
+    expect(line("state")).toBeUndefined();
+    tap(menu().querySelector<HTMLElement>("[data-action=effort]")!);
+    expect(await screen.findByRole("dialog", { name: "Effort" })).toBeTruthy();
+    const pick = (e: string) => row("[data-action=effort-pick][data-id=" + e + "]");
+    await waitFor(() => expect(pick("high")?.getAttribute("aria-current")).toBe("true"));
+    tap(pick("low"));
+    expect(await screen.findByText(/^system.thinking_effort is read-only here: .*reserved/)).toBeTruthy();
+    expect(pick("high").getAttribute("aria-current")).toBe("true");
   });
 
   it("opens a view of the drawer in one tap", async () => {

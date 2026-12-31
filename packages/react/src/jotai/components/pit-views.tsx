@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { EFFORT_KEY, FORKED_FROM_KEY, valueAt } from "../lib/pit-rows";
 import { PHASE_WORDS, labelOf } from "../lib/roster";
 import { ControlStatus } from "./control-status";
+import { EffortView } from "./effort";
 import { ModelsView } from "./models";
 import { OlderArias } from "./older";
 import { useOutfits } from "./outfits";
@@ -158,6 +159,7 @@ export default function PitViews({ view }: { view: PitView }) {
   return (
     <>
       {view === "state" && <StateView />}
+      {view === "effort" && <EffortView />}
       {view === "fork-at" && <ForkAtView />}
       {view === "tree" && <TreeView />}
       {view === "queue" && <QueueView />}
