@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AriaClient } from "figaro-forms/aria";
-import { bootAtom, mintFigaroAtom, newFigaroAtom } from "zanni-react/jotai";
+import { bootAtom, forkAtom, mintFigaroAtom, newFigaroAtom } from "zanni-react/jotai";
 import { App } from "../src/app";
 import { mockEndpoint } from "./mock";
 
@@ -134,6 +134,24 @@ describe("the drawer's list", () => {
     const third = await make();
     await open();
     expect(chats()).toContain(third);
+  });
+
+  it.each([
+    ["a new chat", (): Promise<unknown> => store.set(mintFigaroAtom, { outfits: "", text: "" })],
+    ["a fork", (): Promise<unknown> => store.set(forkAtom, 0)],
+  ])("has %s he made before the feed has it, and moves nothing when the feed follows", async (_, his) => {
+    await open();
+    const before = chats();
+    await shut();
+    const inner = core as unknown as { pushForm: (id: string) => void; holdForm: (id: string, on: boolean) => void };
+    inner.holdForm("@recent", true);
+    await act(async () => void (await his()));
+    const mine = window.location.hash.split("/").pop()!;
+    await open();
+    expect(chats()).toEqual([mine, ...before]);
+    act(() => inner.holdForm("@recent", false));
+    await act(() => new Promise<void>((r) => setTimeout(r, 60)));
+    expect(chats()).toEqual([mine, ...before]);
   });
 });
 
