@@ -41,7 +41,7 @@ class Hand:
 
         def took(ws):
             if self.is_cut:
-                return ws.close(code=1012)
+                return ws._loop.create_task(ws._impl_obj.close(code=1012))
             far = ws.connect_to_server()
             self.open.append(ws)
             far.on_message(lambda m: self.held.append((ws, m)) if self.holding and self.holding in m and "form.delta" in m else ws.send(m))
