@@ -20,8 +20,12 @@ export class TailClient extends AriaClient {
   private readonly sent = new Map<string, number>();
 
   override qua(aria: string, text: string, o?: QuaOptions): Promise<QuaResponse> {
-    this.sent.set(aria, performance.now());
+    this.sending(aria);
     return super.qua(aria, text, o);
+  }
+
+  sending(aria: string): void {
+    this.sent.set(aria, performance.now());
   }
 
   override async read(aria: string, req: Read = {}): Promise<Page> {

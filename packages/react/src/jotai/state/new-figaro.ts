@@ -7,6 +7,7 @@ import { rosterActionAtom } from "./roster";
 import { bootAtom } from "./boot";
 import { besideAtom, chatMenuAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
 import { chatMadeAtom } from "./made";
+import { postAtom, takesIds } from "./outbox";
 import { composerFocusAtom, composerNoteAtom, draftAtom, keyOf, type Done } from "./composer";
 
 export interface NewFigaroState {
@@ -117,7 +118,8 @@ export const mintFigaroAtom = atom(null, async (get, set, req: { outfits: string
   set(chatMadeAtom, { store, id, name: text });
   void set(rosterActionAtom, "refresh");
   set(goAtom, { store, aria: id });
-  if (text) {
+  if (text && takesIds(client)) set(postAtom, { client, store, aria: id }, text);
+  else if (text) {
     try {
       await client.peek(id).qua(text);
     } catch (err) {

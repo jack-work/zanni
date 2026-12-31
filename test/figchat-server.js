@@ -21,6 +21,7 @@ const work = process.env.FIGCHAT_WORK ? JSON.parse(fs.readFileSync(process.env.F
 const bench = { pageBytes: flags.page || 3000 };
 if (flags.figaros) bench.figaros = flags.figaros;
 if (flags.window) bench.window = flags.window;
+if (flags.ids) bench.quaIds = true;
 if (flags.history !== undefined) bench.history = flags.history;
 if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream = Object.fromEntries(['fps', 'bytes', 'chunk'].filter((k) => flags[k] !== undefined).map((k) => [k, flags[k]]));
 const core = mock.create(Object.assign({ step, fixture, orders }, work, bench));

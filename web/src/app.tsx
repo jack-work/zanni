@@ -11,7 +11,7 @@ import {
   besideAtom, chatHashAtom, pitSnapAtom,
   handsFreeAtom, handsFreeUsableAtom, inOrderAtom,
   landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
-  SignedOut, StatusBar,
+  SendAgain, SignedOut, StatusBar,
 } from "zanni-react/jotai";
 
 const Diag = lazy(() => import("./diag"));
@@ -124,6 +124,7 @@ export function App() {
       }
     >
       <KeepChats />
+      <SendAgain />
       {beside && <Beside />}
       <div className="fw-stand">
         {!order && <StatusBar />}

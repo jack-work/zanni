@@ -13,6 +13,7 @@ import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, 
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
 import { QueuePile } from "./queue-pile";
 import { SignedOut } from "./signed-out";
+import { UnsentHere } from "./unsent";
 import type { Attended } from "../state/route";
 
 function CommandHints({ line, why, shut, onPick, onShut, onOpen, tab, esc }: { line: string; why: string; shut: boolean; onPick: (item: Candidate) => void; onShut: () => void; onOpen: () => void; tab: { current: (() => void) | undefined }; esc: { current: (() => boolean) | undefined } }) {
@@ -240,6 +241,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   return (
     <>
     {voice}
+    {snap === "closed" && <UnsentHere />}
     {snap === "closed" && <QueuePile />}
     <ZComposer
       className="fw-composer"

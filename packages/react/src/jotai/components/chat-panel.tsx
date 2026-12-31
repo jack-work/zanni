@@ -6,6 +6,7 @@ import { byDay, holdDays, whenOf, type DayGroup } from "../lib/chat-days";
 import { ORDER_HASH } from "../lib/route";
 import { bootAtom, notifyHereAtom } from "../state/boot";
 import { chatsListedAtom, forksAtom, ownChatsAtom } from "../state/made";
+import { unsentChatsAtom } from "../state/outbox";
 import { openNewFigaroAtom } from "../state/new-figaro";
 import { openPitViewAtom, recentSeenAtom, recentStateAtom } from "../state/pit";
 import { attendedAtom, goAtom, inOrderAtom, storeNameAtom } from "../state/route";
@@ -87,6 +88,7 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
   const held = useRef(false);
   const own = useAtomValue(ownChatsAtom);
   const forks = useAtomValue(forksAtom);
+  const unsent = useAtomValue(unsentChatsAtom);
   useEffect(() => seen(true), [seen]);
   useEffect(() => {
     const now = atoms.get(recentStateAtom);
@@ -118,10 +120,10 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
                       <span className="fw-row-fork" role="img" aria-label="Fork">
                         {glyphs.fork}
                       </span>
-                      {whenOf(r, now)}
+                      {unsent.has(r.id) ? "not sent" : whenOf(r, now)}
                     </>
                   ) : (
-                    whenOf(r, now)
+                    unsent.has(r.id) ? "not sent" : whenOf(r, now)
                   )
                 }
                 current={attended?.aria === r.id}
