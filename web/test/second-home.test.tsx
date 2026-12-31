@@ -6,7 +6,7 @@ import { askHandsFreeOfferAtom, bootAtom } from "zanni-react/jotai";
 import { environmentOf } from "../../packages/react/src/jotai/telemetry/trace";
 import { App } from "../src/app";
 import { wordsOf } from "../src/host";
-import { boardOf, commitHref, linksIn, setHome } from "../src/order/board";
+import { boardOf, commitHref, homeIn, linksIn, setHome } from "../src/order/board";
 import { mockEndpoint } from "./mock";
 
 const hostOf = (words: Record<string, string>): Element => {
@@ -52,7 +52,7 @@ describe("the page of the orders on another home", () => {
 
   it("links to the keel of the host, and without one keeps the words and links nowhere", () => {
     const text = "zanni c0ffee2 and 2026/01/05/a.md";
-    setHome({ keel: "https://keel.mill.example" });
+    homeIn(hostOf({ person: "miller", keel: "https://keel.mill.example" }));
     expect(commitHref("zanni", "c0ffee2")).toBe("https://keel.mill.example/jack-zanni/diff/c0ffee2");
     setHome({ keel: "" });
     expect(linksIn(text).map((l) => [l.label, l.href])).toEqual([["2026/01/05/a.md", undefined], ["c0ffee2", undefined]]);

@@ -103,6 +103,12 @@ const BRANCH_PREFIXES = [
 const home = { person: "", keel: "" };
 export const setHome = (said: Partial<typeof home>): void => void Object.assign(home, said);
 
+export function homeIn(host: Element): string {
+  const person = host.getAttribute("data-person") ?? "";
+  setHome({ person, keel: host.getAttribute("data-keel") ?? "" });
+  return person;
+}
+
 const inKeel = (repo: string, path: string): string | undefined =>
   home.keel ? home.keel.replace(/\/?$/, "/") + KEEL_OWNER + "-" + repo + path : undefined;
 
