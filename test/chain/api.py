@@ -1,99 +1,127 @@
 import json
+import re
 import time
 
-from way import Refused, Socket, ask, chain, fill, fits, sign_in
+from websockets.exceptions import ConnectionClosed
+
+from way import FILES, Refused, Socket, ask, chain, fill, fits, reach, sign_in
 
 FORGED = {
     "Remote-User": "admin", "Remote-Groups": "lldap_admin,site-fig-access", "Remote_User": "admin", "X-Forwarded-User": "admin",
     "X-Auth-Request-Preferred-Username": "admin", "X-Figaro-Edge": "0", "X-Figaro-On-Behalf-Of": "admin", "X-Forwarded-Host": "auth.kelliher.info",
 }
+SESSION = "fig-rows-api"
+QUIET_SOUND = b"\x10\x00\x20\x00" * 800
 
 
 class Callers:
     def __init__(self):
         self.cookies = {p: {"Cookie": sign_in(p)} for p in ("owner", "guest", "stranger")}
-        self.own = chain["fig"]
+        self.lines = {}
 
-    def headers(self, who):
+    def headers(self, who, site):
         person, _, manner = who.partition(", ")
         assert manner in ("", "forged", "foreign", "bearer"), who
         cookie = {} if person == "out" else self.cookies[person]
         more = {"forged": FORGED, "bearer": {"Authorization": "Bearer aaaa.bbbb.cccc"}}.get(manner, {})
-        return {**cookie, **more}, "https://evil.test" if manner == "foreign" else self.own
+        return {**cookie, **more}, "https://evil.test" if manner == "foreign" else chain[site]
+
+    def open(self, who, site, path):
+        headers, origin = self.headers(who, site)
+        return Socket(chain[site] + path, headers, origin)
+
+    def line(self):
+        if "rpc" not in self.lines:
+            self.lines["rpc"] = self.open("owner", "fig", f"/chat/rpc?session={SESSION}")
+        return self.lines["rpc"]
 
 
-def one(callers, row, who, want, names):
-    headers, origin = callers.headers(who)
-    row = fill(row, names)
+def request(callers, row, who):
+    site = row.get("on", "fig")
     if "socket" in row:
         try:
-            Socket(callers.own + row["socket"], headers, origin).close()
-            got = {"status": 101}
+            callers.open(who, site, row["socket"]).close()
+            return {"status": 101}
         except Refused as e:
-            got = {"status": e.args[0]}
-    else:
-        method, path = row["ask"]
-        body = row.get("body")
-        if isinstance(body, str):
-            body = names[body[1:]] if body.startswith("@") else body.encode()
-        status, said, heard = ask(method, callers.own + path, {**({} if method in ("GET", "HEAD") else {"Origin": origin}), **headers, **row.get("headers", {})}, body)
-        got = {"status": status, "body": said.decode(errors="replace"), "headers": {k.lower(): v for k, v in heard.items()}}
-        try:
-            got["json"] = json.loads(said)
-        except ValueError:
-            pass
-    want = fill({"status": want} if isinstance(want, int) else want, names)
-    for name, path in row.get("keep", {}).items():
-        if who == "owner" and "json" in got:
-            names[name] = got["json"].get(path)
-    return fits(want, got), {**got, "body": got.get("body", "")[:200]}
+            return {"status": e.args[0]}
+    headers, origin = callers.headers(who, site)
+    method, path = row["ask"]
+    body = row.get("body")
+    said_from = {} if method in ("GET", "HEAD") else {"Origin": origin}
+    status, said, heard = ask(method, chain[site] + path, {**said_from, **headers, **row.get("headers", {})}, FILES[body] if isinstance(body, str) else body)
+    got = {"status": status, "body": said.decode(errors="replace") if len(said) < 20000 else said[:20000].decode(errors="replace"), "size": len(said), "headers": {k.lower(): v for k, v in heard.items()}}
+    try:
+        got["json"] = json.loads(said)
+    except ValueError:
+        pass
+    return got
 
 
-def table(callers, rows, names, say):
-    for row in rows:
-        for who, want in row["answers"].items():
-            begun = time.time()
+def told(callers, row, names):
+    end = time.time() + row.get("within", 0)
+    while True:
+        got = callers.line().call(row["call"], row.get("with", {}))
+        if fits(row["answer"], got) or time.time() > end:
+            return got
+        time.sleep(0.1)
+
+
+def heard(callers, row):
+    line = callers.line()
+    return next((f for f in line.heard if fits(row["hear"], f)), None) or line.until(lambda f: fits(row["hear"], f), row.get("within", 20))
+
+
+def dialog(callers, row):
+    line, got = callers.open("owner", row.get("on", "fig"), row["dialog"]), {}
+    for step in row["steps"]:
+        (verb, given), = step.items()
+        if verb == "send":
+            line.ws.send(json.dumps(given))
+        elif verb == "sound":
+            for _ in range(given // 100):
+                line.ws.send(QUIET_SOUND)
+        elif verb == "call":
+            callers.line().call(*given)
+        elif verb == "hear":
+            got = line.until(lambda f: fits(given, f))
+        elif verb == "end":
             try:
-                ok, got = one(callers, row, who, want, names)
+                line.until(lambda f: False, 10)
+            except ConnectionClosed as e:
+                got["closed"] = e.rcvd.code if e.rcvd else None
+            assert got["closed"] == given, got
+        else:
+            raise KeyError(verb)
+    line.close()
+    return got
+
+
+def cells(callers, row, names):
+    if "answers" in row:
+        for who, want in row["answers"].items():
+            yield f"{row['what']}: {who}", {"status": want} if isinstance(want, int) else want, lambda r, who=who: request(callers, r, who)
+    elif "call" in row:
+        yield row["what"], row["answer"], lambda r: told(callers, r, names)
+    elif "hear" in row:
+        yield row["what"], row["hear"], lambda r: heard(callers, r)
+    else:
+        yield row["what"], row.get("answer", {}), lambda r: dialog(callers, r)
+
+
+def walk(callers, rows, names, say, only=""):
+    for row in rows:
+        for what, want, go in cells(callers, row, names):
+            needed = row.get("keep") and ("answers" not in row or what.endswith(": owner"))
+            begun, got = time.time(), None
+            want = fill(want, names)
+            try:
+                got = go(fill(row, names))
+                ok = fits(want, got)
+                if needed and ok:
+                    names |= {name: re.search(path[1:], got["body"])[1] if path.startswith("~") else reach(path, got) for name, path in row["keep"].items()}
             except Exception as e:
                 ok, got = False, f"{type(e).__name__}: {e}"
-            say("api", f"{row['what']}: {who}", ok, f"wanted {want}, got {got}", time.time() - begun, row.get("red"))
-
-
-def talk(callers, rows, names, say):
-    headers, origin = callers.headers("owner")
-    try:
-        socket = Socket(callers.own + "/chat/rpc?session=fig-rows-api", headers, origin)
-    except Exception as e:
-        for row in rows:
-            say("rpc", row["what"], False, f"the socket did not open: {type(e).__name__}: {e}", 0)
-        return
-    lost = ""
-    for row in rows:
-        begun, got, ok = time.time(), None, False
-        if lost:
-            say("rpc", row["what"], False, lost, 0)
-            continue
-        try:
-            if "hear" in row:
-                want = fill(row["hear"], names)
-                got = next((f for f in socket.heard if fits(want, f)), None) or socket.until(lambda f: fits(want, f), row.get("within", 20))
-                ok = True
-            else:
-                end = time.time() + row.get("within", 0)
-                while True:
-                    got = socket.call(row["call"], fill(row.get("with", {}), names))
-                    ok = fits(fill(row["answer"], names), got)
-                    if ok or time.time() > end:
-                        break
-                    time.sleep(0.1)
-                for name, path in row.get("keep", {}).items():
-                    at = got
-                    for step in path.split("."):
-                        at = at[int(step)] if isinstance(at, list) else at[step]
-                    names[name] = at
-        except Exception as e:
-            ok, got = False, f"{type(e).__name__}: {e}"
-            lost = f"not asked, for the talk ended at: {row['what']}"
-        say("rpc", row["what"], ok, f"wanted {fill(row.get('answer') or row.get('hear'), names)}, got {json.dumps(got)[:900]}", time.time() - begun, row.get("red"))
-    socket.close()
+            if isinstance(got, dict) and "body" in got:
+                got["body"] = got["body"][:160]
+            if re.search(only, what):
+                say("api", what, ok, f"wanted {json.dumps(want)}, got {json.dumps(got)[:900]}", time.time() - begun, red if (red := row.get("red")) and red["at"] in what else None, what)

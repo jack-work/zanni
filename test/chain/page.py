@@ -4,20 +4,35 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 
-from way import chain, code, fill
+from way import FILES, chain, code, fill
 
 SETUPS = {
     "phone": ("webkit", {"viewport": {"width": 393, "height": 852}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True}),
     "wide": ("chromium", {"viewport": {"width": 1200, "height": 850}}),
 }
 P256 = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+HERE = os.path.dirname(os.path.abspath(__file__))
 WAIT = int(os.environ.get("FIG_ROWS_WAIT", "20000"))
 
 
 class Hand:
     def __init__(self, page, touch, out, names):
         self.page, self.touch, self.out, self.names = page, touch, out, names
-        self.trouble, self.wait = [], WAIT
+        self.trouble, self.wait, self.query = [], WAIT, ""
+        self.wire_tape, begun = [], time.time()
+
+        def tape(way, path, said):
+            self.wire_tape.append(f"{time.time() - begun:8.3f} {way} {path} {said if isinstance(said, str) else f'{len(said)} bytes'}")
+
+        def line(ws):
+            path = ws.url.split("/chat/")[-1].split("?")[0]
+            ws.on("framesent", lambda said: tape(">", path, said))
+            ws.on("framereceived", lambda said: tape("<", path, said))
+            ws.on("close", lambda _: tape("x", path, "closed"))
+
+        self.done = []
+        page.on("response", lambda r: r.request.method == "POST" and self.done.append(f"{r.status} {r.url}"))
+        page.on("websocket", line)
         page.on("pageerror", lambda e: self.trouble.append(str(e)))
         page.on("console", lambda m: self.trouble.append(m.text) if "Content Security Policy" in m.text else None)
 
@@ -66,13 +81,31 @@ class Hand:
         at.tap(timeout=self.wait) if self.touch else at.click(timeout=self.wait)
 
     def go(self, path):
-        self.page.goto(path if path.startswith("https:") else chain["fig"] + path, timeout=self.wait)
+        url, mark, place = (path if path.startswith("https:") else chain["fig"] + path).partition("#")
+        self.page.goto(url + self.query + mark + place, timeout=self.wait)
+
+    def file(self, sel, *names):
+        kinds = {".png": ("image/png", "@png"), ".pdf": ("application/pdf", "@pdf"), ".txt": ("text/plain", "@text"), ".webm": ("audio/webm", "@webm")}
+        given = [(n, *kinds[os.path.splitext(n)[1]]) for n in names]
+        self.page.locator(sel).set_input_files([{"name": n, "mimeType": kind, "buffer": FILES[body]} for n, kind, body in given])
+
+    def drawn(self, sel):
+        self.see(sel)
+        until = "e => e.complete && e.naturalWidth > 0"
+        end = time.time() + self.wait / 1000
+        while not self.find(sel).evaluate(until):
+            assert time.time() < end, f"{sel} is not drawn"
+            self.page.wait_for_timeout(50)
 
     def reload(self, _):
         self.page.reload(timeout=self.wait)
 
     def type(self, sel, text):
         self.find(sel).fill(text, timeout=self.wait)
+
+    def choose(self, sel, value):
+        expect(self.find(sel)).to_be_enabled(timeout=self.wait)
+        self.find(sel).select_option(value, timeout=self.wait)
 
     def press(self, key):
         self.page.keyboard.press(key)
@@ -95,17 +128,22 @@ class Hand:
         expect(self.page).to_have_url(re.compile(url), timeout=self.wait)
 
     def list(self, _):
-        if self.page.locator(".fw-beside").count() == 0:
-            self.tap(".zr-pit-knob")
+        if self.page.locator(".fw-beside").count() == 0 and not self.page.locator(".fw-new-chat").locator("visible=true").count():
+            back = self.page.locator(".fw-pit-back").locator("visible=true")
+            self.tap(".fw-pit-back" if back.count() else ".zr-pit-knob")
         self.see(".fw-new-chat")
+
+    def landed(self, _):
+        self.go("/chat/")
+        self.at("#/[^/]+/[0-9a-f]{32}$")
+        self.see(".fw[data-link=live]", ".zr-input")
 
     def keep(self, name, pattern):
         self.at(pattern)
         self.names[name] = re.search(pattern, self.page.url)[1]
 
     def chat(self, text):
-        self.go("/chat/")
-        self.see(".fw[data-link=live]")
+        self.landed(True)
         self.list("open")
         self.tap(".fw-new-chat")
         self.type(".fw-new-sheet textarea", text)
@@ -140,6 +178,61 @@ class Hand:
     def holds(self, sel, value):
         expect(self.find(sel)).to_have_value(re.compile(value), timeout=self.wait)
 
+    def box(self, sel):
+        self.see(sel)
+        at = self.find(sel).bounding_box()
+        return at["x"], at["y"], at["width"], at["height"]
+
+    def still(self, sel):
+        was = None
+        while was != (was := self.box(sel)):
+            self.page.wait_for_timeout(250)
+        return was
+
+    def drag(self, sel, to):
+        x, y, w, h = self.still(sel)
+        x, y = x + min(w / 2, 40), y + h / 2
+        X, Y = (x + to[0], y + to[1]) if isinstance(to, list) else (lambda b: (b[0] + b[2] / 2, b[1] + b[3] / 2))(self.still(to))
+        ways = [(x + (X - x) * i / 12, y + (Y - y) * i / 12) for i in range(1, 13)]
+        if self.touch:
+            finger = lambda *a: self.page.evaluate("a => window.finger(...a)", list(a))
+            finger("down", x, y)
+            self.page.wait_for_timeout(450)
+            for a, b in ways:
+                finger("move", a, b)
+                self.page.wait_for_timeout(16)
+            self.page.wait_for_timeout(250)
+            return finger("up", X, Y)
+        self.page.mouse.move(x, y)
+        self.page.mouse.down()
+        for a, b in ways:
+            self.page.mouse.move(a, b)
+            self.page.wait_for_timeout(16)
+        self.page.wait_for_timeout(250)
+        self.page.mouse.up()
+
+    def kept(self, path):
+        end = time.time() + self.wait / 1000
+        while not any(r.endswith(path) and r.startswith("200") for r in self.done):
+            assert time.time() < end, f"nothing was sent to {path}: {self.done[-5:]}"
+            self.page.wait_for_timeout(50)
+
+    def apart(self, one, other):
+        (a, b, *_), (c, d, *_) = self.still(one), self.still(other)
+        return round(c - a), round(d - b)
+
+    def mark(self, one, other):
+        self.marked = self.apart(one, other)
+
+    def shifted(self, one, other):
+        now = self.apart(one, other)
+        assert max(abs(now[0] - self.marked[0]), abs(now[1] - self.marked[1])) > 40, f"{other} stands where it stood: {self.marked}, {now}"
+        self.marked = now
+
+    def stands(self, one, other):
+        now = self.apart(one, other)
+        assert max(abs(now[0] - self.marked[0]), abs(now[1] - self.marked[1])) < 6, f"{other} does not stand where it was put: {self.marked}, {now}"
+
     def signin(self, person):
         who = chain["people"][person]
         self.at("^" + re.escape(chain["login"]))
@@ -155,39 +248,67 @@ class Hand:
         getattr(self, verb)(*(given if isinstance(given, list) else [given]))
 
 
+def steps(hand, row):
+    if any("cut" in s or "hold" in s for s in row["steps"]):
+        hand.wire()
+    at = None
+    try:
+        for at in row["steps"]:
+            hand.step(at)
+        return at, f"the page complained: {hand.trouble[:3]}" if hand.trouble else ""
+    except Exception as e:
+        return at, f"at {at}: {str(e)[:500]}"
+
+
+def evidence(hand, kept, why):
+    trouble = hand.trouble[:3]
+    try:
+        hand.page.screenshot(path=kept + ".png")
+        seen = " | ".join(t for t in hand.page.locator("body").inner_text(timeout=5000).splitlines() if t.strip())[:500]
+    except Exception as e:
+        seen = f"nothing, {str(e)[:200]}"
+    if not why:
+        return why
+    with open(kept + ".wire", "w") as f:
+        f.write("\n".join(hand.wire_tape))
+    return f"{why}\n      on {hand.page.url}\n      it reads: {seen}\n      {trouble}"
+
+
 def walk(rows, names, say, out, only=None):
     with sync_playwright() as p:
         for setup, (kind, look) in SETUPS.items():
             if only and only != setup:
                 continue
-            browser = getattr(p, kind).launch(proxy={"server": chain["proxy"]}, args=["--no-sandbox"] if kind == "chromium" else [])
-            states = {}
+            start = lambda: getattr(p, kind).launch(proxy={"server": chain["proxy"]}, args=["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] if kind == "chromium" else [])
+            browser, states = start(), {}
             for row in rows:
                 if setup not in row.get("at", list(SETUPS)):
                     continue
                 if row.get("as") and row["as"] not in states:
                     say(setup, row["name"], False, "nobody could sign in", 0)
                     continue
-                here = {**names, "word": f"word-{setup}-{len(say.told)}"}
+                here = {**names, **chain.get("orders", {}).get(setup, {}), "word": f"word-{setup}-{len(say.told)}"}
                 context = browser.new_context(ignore_https_errors=True, storage_state=states.get(row.get("as")), **look)
-                hand = Hand(context.new_page(), look.get("has_touch", False), out, here)
+                hand, crashed = Hand(context.new_page(), look.get("has_touch", False), out, here), []
+                hand.page.on("crash", lambda _: crashed.append(True))
+                if kind == "webkit":
+                    context.add_init_script(open(HERE + "/finger.js").read())
+                if row.get("sound") and kind == "webkit":
+                    context.add_init_script(open(HERE + "/../handsfree-capture-rig.js").read())
+                    context.add_init_script(open(HERE + "/silent.js").read())
+                    hand.query = '?rig={"audio":"fake"}'
                 if row.get("red"):
                     hand.wait = min(WAIT, 9000)
-                if any("cut" in s or "hold" in s for s in row["steps"]):
-                    hand.wire()
-                begun, at, why = time.time(), None, ""
-                try:
-                    for at in row["steps"]:
-                        hand.step(at)
-                    if row.get("state"):
-                        states[row["state"]] = context.storage_state()
-                    if hand.trouble:
-                        why = f"the page complained: {hand.trouble[:3]}"
-                except Exception as e:
-                    seen = " | ".join(t for t in hand.page.locator("body").inner_text().splitlines() if t.strip())[:500]
-                    why = f"at {at}: {str(e)[:500]}\n      on {hand.page.url}\n      it reads: {seen}\n      {hand.trouble[:3]}"
+                begun = time.time()
+                at, why = steps(hand, row)
+                if row.get("state") and not why:
+                    states[row["state"]] = context.storage_state()
                 if why or row.get("shot"):
-                    hand.page.screenshot(path=f"{out}/{setup}-{re.sub('[^a-z0-9]+', '-', row['name'].lower())[:60]}.png")
-                say(setup, row["name"], not why, why, time.time() - begun, row.get("red"), str(at))
-                context.close()
+                    why = evidence(hand, f"{out}/{setup}-{re.sub('[^a-z0-9]+', '-', row['name'].lower())[:60]}", why)
+                say(setup, row["name"], not why, ("the browser's page crashed, " if crashed else "") + why, time.time() - begun, row.get("red"), str(at))
+                if crashed:
+                    browser.close()
+                    browser = start()
+                else:
+                    context.close()
             browser.close()

@@ -38,21 +38,14 @@ def wanted(rows, key):
     return [r for r in rows if re.search(given.only, r[key]) or r.get("state") or r.get("keep")]
 
 
-def cells(rows):
-    kept = [{**r, "answers": {w: a for w, a in r["answers"].items() if re.search(given.only, f"{r['what']}: {w}") or (w == "owner" and r.get("keep"))}} for r in rows]
-    return [r for r in kept if r["answers"]]
-
-
 say, begun = Say(), time.time()
-names = {"store": chain["store"], "fig": chain["fig"], "login": chain["login"]}
+names = {k: chain[k] for k in ("store", "fig", "speech", "order", "login")} | chain["orders"]["api"]
 if given.half != "page":
-    book = load("api.json")
     try:
         callers = api.Callers()
     except Exception as e:
         sys.exit(f"FAIL  nobody can sign in: {type(e).__name__}: {e}")
-    api.table(callers, cells(book["table"]), names, say)
-    api.talk(callers, wanted(book["talk"], "what"), names, say)
+    api.walk(callers, load("api.json"), names, say, given.only)
 if given.half != "api":
     page.walk(wanted(load("page.json"), "name"), names, say, given.out, given.at)
 bad = [t for t in say.told if not t[2]]

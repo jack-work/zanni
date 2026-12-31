@@ -49,7 +49,8 @@ class Model(http.server.BaseHTTPRequestHandler):
         model, messages = asked["model"], asked["messages"]
         users = [m["content"] for m in messages if m["role"] == "user"]
         text = said(users[-1]) if users else ""
-        print(json.dumps({"model": model, "effort": asked.get("reasoning_effort"), "pictures": sum(map(pictures, users)), "last": text[-300:]}), flush=True)
+        seen = sum(map(pictures, users))
+        print(json.dumps({"model": model, "effort": asked.get("reasoning_effort"), "pictures": seen, "last": text[-300:]}), flush=True)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -60,7 +61,7 @@ class Model(http.server.BaseHTTPRequestHandler):
         else:
             word = re.findall(r"word-[a-z0-9-]+", text)
             slow = re.search(r"slowly-(\d+)", text)
-            for piece in ["The answer ", "of " + model + (", effort " + asked["reasoning_effort"] if asked.get("reasoning_effort") else "") + " to ", word[-1] if word else "you", ". It has two sentences."]:
+            for piece in ["The answer ", "of " + model + (", effort " + asked["reasoning_effort"] if asked.get("reasoning_effort") else "") + (f", with {seen} pictures" if seen else "") + " to ", word[-1] if word else "you", ". It has two sentences."]:
                 self.chunk(model, {"role": "assistant", "content": piece})
                 time.sleep(int(slow[1]) / 4 if slow else 0.02)
             self.chunk(model, {}, "stop")
