@@ -1,16 +1,26 @@
-import { AriaClient, type Page, type ReadRequest } from "figaro-forms/aria";
+import { AriaClient, ariaMethod, type AriaFrame, type Page, type ReadRequest } from "figaro-forms/aria";
 import type { ConnectionState } from "figaro-forms";
 
 export const CATCH_UP_PAGES = 4;
 
+const OPENING_AGE_MS = 60_000;
+const OPENING_WAIT_MS = 1000;
+
 type Read = Omit<ReadRequest, "figaro_id">;
+
+function maybeStillOpening(page: Page, req: Read): number | undefined {
+  if (page.more.after || (req.at && req.backward)) return undefined;
+  const last = page.parts.at(-1);
+  if (!last?.sealed || last.nodes?.length || last.from > 0 || last.clipped_head || last.clipped_tail) return undefined;
+  return last.at === undefined || Math.abs(Date.now() - last.at) < OPENING_AGE_MS ? last.turn : undefined;
+}
 
 export class TailClient extends AriaClient {
   private readonly ahead = new Map<string, number>();
 
   override async read(aria: string, req: Read = {}): Promise<Page> {
-    if (req.at === undefined || req.backward) return super.read(aria, req);
-    const page = await super.read(aria, req);
+    if (req.at === undefined || req.backward) return this.readOpened(aria, req);
+    const page = await this.readOpened(aria, req);
     if (!page.more.after) {
       this.ahead.delete(aria);
       return page;
@@ -21,7 +31,35 @@ export class TailClient extends AriaClient {
       return page;
     }
     this.ahead.delete(aria);
-    return super.read(aria, { backward: true, ...(req.limit ? { limit: req.limit } : {}) });
+    return this.readOpened(aria, { backward: true, ...(req.limit ? { limit: req.limit } : {}) });
+  }
+
+  private async readOpened(aria: string, req: Read): Promise<Page> {
+    const opened = new Set<number>();
+    let heard = () => {};
+    const off = this.connection.on(ariaMethod.frame, (p) => {
+      const frame = p as unknown as AriaFrame;
+      if (frame.figaro_id !== aria) return;
+      for (const part of frame.parts) if (!part.sealed) opened.add(part.turn);
+      heard();
+    });
+    try {
+      const page = await super.read(aria, req);
+      const turn = maybeStillOpening(page, req);
+      if (turn === undefined) return page;
+      if (!opened.has(turn))
+        await new Promise<void>((done) => {
+          const enough = setTimeout(done, OPENING_WAIT_MS);
+          heard = () => {
+            if (!opened.has(turn)) return;
+            clearTimeout(enough);
+            done();
+          };
+        });
+      return opened.has(turn) ? await super.read(aria, req) : page;
+    } finally {
+      off();
+    }
   }
 
   protected override connected(generation: number): void {

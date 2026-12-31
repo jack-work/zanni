@@ -198,6 +198,66 @@ async function sleepThrough(shapes: (base: number) => Shape[], per: number) {
   return { c, st, asked, base };
 }
 
+describe("a turn read in the moment it is opened", () => {
+  const ago = (ms: number) => Date.now() - ms;
+  const page = (...parts: object[]) => ({ parts, more: {} }) as unknown as Page;
+  const empty = (at: number) => ({ turn: 1, from: 0, inquiry: "say it", sealed: true, at });
+  const answered = { turn: 1, from: 0, inquiry: "say it", sealed: true, nodes: [{ type: "prose", id: "0", markdown: "it is said" }] };
+  const opening = { turn: 1, from: 0, inquiry: "say it", sealed: false };
+  const saying = { turn: 1, from: 0, sealed: false, live: { from: 0, v: 0, nodes: [{ id: 0, set: { type: "prose", markdown: "it is said" } }] } };
+
+  async function open(pages: Page[], pushes: { early?: object; late?: object[] }) {
+    const core = mock.create({ step: 1 });
+    let tell = (_: object) => {};
+    const dial: Dial = (events) => {
+      tell = (part) => events.message(JSON.stringify({ jsonrpc: "2.0", method: "figaro.aria", params: { figaro_id: core.ids.main, parts: [part], more: {} } }));
+      return core.dial(events);
+    };
+    let reads = 0;
+    const spy = vi.spyOn(AriaClient.prototype, "read").mockImplementation(async () => {
+      if (reads === 0) {
+        if (pushes.early) tell(pushes.early);
+        setTimeout(() => pushes.late?.forEach(tell), 5);
+      }
+      return pages[Math.min(reads++, pages.length - 1)]!;
+    });
+    const c = new TailClient({ dial });
+    const st = c.attach(core.ids.main);
+    const since = Date.now();
+    await st.ready();
+    const took = Date.now() - since;
+    await wait(30);
+    spy.mockRestore();
+    const view = JSON.stringify(st.transcript.view());
+    c.close();
+    return { view, reads, took };
+  }
+
+  it("is read once more when a push says that it is open, before or after the page came, and its answer is shown", async () => {
+    for (const pushes of [{ early: opening, late: [saying] }, { late: [opening, saying] }]) {
+      const seen = await open([page(empty(ago(5))), page({ ...opening, live: { from: 0, v: 0 } })], pushes);
+      expect(seen.view).toContain("it is said");
+      expect(seen.reads).toBe(2);
+      expect(seen.took).toBeLessThan(500);
+    }
+  });
+
+  it("is believed as read the second time, answered or taken away", async () => {
+    expect((await open([page(empty(ago(5))), page(answered)], { late: [opening] })).view).toContain("it is said");
+    expect((await open([page(empty(ago(5))), page()], { early: opening })).view).not.toContain("it is said");
+  });
+
+  it("costs an old empty turn neither a wait nor a second read, and a new one no second read", async () => {
+    const old = await open([page(empty(ago(3600_000)))], {});
+    expect(old.reads).toBe(1);
+    expect(old.took).toBeLessThan(500);
+    expect(old.view).toContain("say it");
+    const fresh = await open([page(empty(ago(5)))], {});
+    expect(fresh.reads).toBe(1);
+    expect(fresh.view).toContain("say it");
+  });
+});
+
 describe("a long turn that straddles the pages of a catch up", () => {
   it("is read on to its end, not jumped into the middle of, so no node of it is left blank", async () => {
     const { c, st, asked, base } = await sleepThrough((b) => [{ turn: b, sealed: true, nodes: 1 }, { turn: b + 1, sealed: true, nodes: 1 }, { turn: b + 2, sealed: false, nodes: 18 }], 4);
