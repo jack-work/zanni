@@ -185,16 +185,16 @@ def screen(pg, endpoint):
     return got
 
 
-def open_drawer(pg):
-    pg.locator(".zr-pit-knob").focus()
-    pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
+def open_menu(pg):
+    pg.locator(".fw-status-name").click()
+    pg.wait_for_selector(".fw-menu")
 
 
-def open_pit(pg):
+def hands_row(pg):
     hands_usable(pg)
-    open_drawer(pg)
-    row = pg.locator(".fw-hands")
+    open_menu(pg)
+    row = pg.locator(".fw-menu .fw-hands")
+    row.wait_for()
     row.scroll_into_view_if_needed()
     pg.wait_for_timeout(400)
     return row
@@ -203,18 +203,19 @@ def open_pit(pg):
 def step(pg, endpoint, s, marks, pages):
     d = s["do"]
     if d == "on":
-        open_pit(pg).click()
-        pg.keyboard.press("Escape")
+        hands_row(pg).click()
+        pg.wait_for_selector(".fw-menu", state="detached")
         pg.wait_for_selector(".fw-hands-free", timeout=STEP_MS)
         return True
     if d == "try":
-        open_drawer(pg)
+        open_menu(pg)
         pg.wait_for_timeout(1200)
-        pg.evaluate("window.__tiles = [...document.querySelectorAll('.fw-controls .zr-pit-row')].map((r) => r.dataset.action)")
-        row = pg.locator(".fw-hands")
+        pg.evaluate("window.__tiles = [...document.querySelectorAll('.fw-menu :is(.fw-voice, .fw-hands)')].map((r) => r.dataset.action)")
+        row = pg.locator(".fw-menu .fw-hands")
         if row.count():
             row.click(force=True, timeout=2000)
-        pg.keyboard.press("Escape")
+        else:
+            pg.keyboard.press("Escape")
         pg.wait_for_timeout(800)
         return True
     if d == "until":
