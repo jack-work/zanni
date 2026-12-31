@@ -5,12 +5,8 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     figaro-forms = {
-      url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=refs/scratch/edge/figaro-forms-v0281&rev=02689aea599bfcc4fccca0b4a29b90151612c411";
+      url = "github:jack-work/figaro-forms/v0.28.1";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    figaro-forms-paced = {
-      url = "git+ssh://git@spain/var/lib/keel/jack/figaro-forms.git?ref=lane/fake-speech-paced&rev=e2fdb9296fbd0e81b6bca7e8f9819dd2c0e374f1";
-      flake = false;
     };
   };
 
@@ -20,7 +16,6 @@
       nixpkgs,
       flake-utils,
       figaro-forms,
-      figaro-forms-paced,
       ...
     }:
     let
@@ -136,7 +131,7 @@
         };
         speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
           mkdir $out
-          cp ${figaro-forms-paced}/packages/bridge/test/fake-speech.ts $out/
+          cp ${./test/fuzz/fake-speech.ts} $out/
           ln -s ${gateway}/lib/node_modules $out/node_modules
         '';
       in
