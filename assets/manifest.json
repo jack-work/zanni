@@ -706,9 +706,11 @@
             "browserMedia",
             "canRecord",
             "captureFrames",
+            "languageHere",
             "micFault",
             "openAudio",
             "setPlatformSession",
+            "spokenLanguage",
             "voce"
           ],
           "zanni-react/jotai": [
