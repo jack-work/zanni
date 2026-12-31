@@ -184,10 +184,12 @@ class Hand:
         return at["x"], at["y"], at["width"], at["height"]
 
     def still(self, sel):
-        was = None
-        while was != (was := self.box(sel)):
+        was, now, end = None, self.box(sel), time.time() + self.wait / 1000
+        while was is None or max(abs(a - b) for a, b in zip(was, now)) > 0.5:
+            assert time.time() < end, f"{sel} never comes to rest: {was}, {now}"
             self.page.wait_for_timeout(250)
-        return was
+            was, now = now, self.box(sel)
+        return now
 
     def drag(self, sel, to):
         x, y, w, h = self.still(sel)
@@ -218,20 +220,20 @@ class Hand:
             self.page.wait_for_timeout(50)
 
     def apart(self, one, other):
-        (a, b, *_), (c, d, *_) = self.still(one), self.still(other)
-        return round(c - a), round(d - b)
+        (a, b, w, _), (c, d, *_) = self.still(one), self.still(other)
+        return round(100 * (c - a) / w), round(100 * (d - b) / w)
 
     def mark(self, one, other):
         self.marked = self.apart(one, other)
 
     def shifted(self, one, other):
         now = self.apart(one, other)
-        assert max(abs(now[0] - self.marked[0]), abs(now[1] - self.marked[1])) > 40, f"{other} stands where it stood: {self.marked}, {now}"
+        assert max(abs(now[0] - self.marked[0]), abs(now[1] - self.marked[1])) > 15, f"{other} stands where it stood: {self.marked}, {now}"
         self.marked = now
 
     def stands(self, one, other):
         now = self.apart(one, other)
-        assert max(abs(now[0] - self.marked[0]), abs(now[1] - self.marked[1])) < 6, f"{other} does not stand where it was put: {self.marked}, {now}"
+        assert max(abs(now[0] - self.marked[0]), abs(now[1] - self.marked[1])) < 4, f"{other} does not stand where it was put: {self.marked}, {now}"
 
     def signin(self, person):
         who = chain["people"][person]
@@ -297,8 +299,6 @@ def walk(rows, names, say, out, only=None):
                     context.add_init_script(open(HERE + "/../handsfree-capture-rig.js").read())
                     context.add_init_script(open(HERE + "/silent.js").read())
                     hand.query = '?rig={"audio":"fake"}'
-                if row.get("red"):
-                    hand.wait = min(WAIT, 9000)
                 begun = time.time()
                 at, why = steps(hand, row)
                 if row.get("state") and not why:
