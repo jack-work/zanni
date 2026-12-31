@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
 import { useViewport } from "zanni-react";
-import { ChatPanel } from "zanni-react/jotai/components/chat-panel";
+import { ChatPanel, KeepChats } from "zanni-react/jotai/components/chat-panel";
 import { Caught } from "./comedia/caught";
 import { useDiagSwitch } from "./diag-switch";
 import {
@@ -119,6 +119,7 @@ export function App() {
             : hands.capture.gap
       }
     >
+      <KeepChats />
       {beside && <Beside />}
       <div className="fw-stand">
         {!order && <StatusBar />}

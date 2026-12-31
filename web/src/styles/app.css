@@ -368,6 +368,9 @@ body.fw-page {
   visibility: hidden;
   transition-delay: 0s;
 }
+@media (max-height: 420px) {
+  .zr-pit[data-open]:has(.fw-top[data-searching]) .zr-pit-head { display: none; }
+}
 .fw-places { display: flex; border-top: 1px solid var(--z-line); }
 .fw-places button {
   flex: 1;

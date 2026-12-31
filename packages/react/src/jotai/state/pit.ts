@@ -80,6 +80,8 @@ export const recentStateAtom = atom((get) => {
   return client ? get(recentAtom(client)) : undefined;
 });
 
+export const recentSeenAtom = atom(false);
+
 export const topologyFormsAtom = atom((get): TopologyForms => {
   const client = get(clientAtom);
   const tree = get(treeStateAtom);

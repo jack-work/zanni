@@ -246,7 +246,7 @@
       }
     },
     {
-      "name": "finding on a phone on its side with the keyboard up: the foot goes, the field and two results stay clear",
+      "name": "finding on a phone on its side with the keyboard up: the foot goes, the message box too, the field and a result stay clear",
       "setups": [
         "chromium phone",
         "webkit phone"
@@ -258,7 +258,7 @@
         {
           "size": [
             844,
-            390
+            250
           ]
         },
         {
@@ -271,7 +271,7 @@
       "expect": {
         "seen": [
           ".fw-find-input",
-          ".fw-find-list .zr-pit-li:nth-child(2) .zr-pit-row"
+          ".fw-find-list .zr-pit-li:first-child .zr-pit-row"
         ]
       }
     },

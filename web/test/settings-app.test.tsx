@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AriaClient } from "figaro-forms/aria";
-import { bootAtom, newFigaroAtom } from "zanni-react/jotai";
+import { bootAtom, mintFigaroAtom, newFigaroAtom } from "zanni-react/jotai";
 import { App } from "../src/app";
 import { mockEndpoint } from "./mock";
 
@@ -104,6 +104,39 @@ describe("the list of chats", () => {
   });
 });
 
+describe("the drawer's list", () => {
+  const chats = () => [...document.querySelectorAll<HTMLElement>(".zr-pit [data-action=chat]")].map((n) => n.dataset.id);
+  const make = async () => {
+    let made = "";
+    await act(async () => void (made = (await client.connection.call<{ figaro_id: string }>("figaro.create", {})).figaro_id));
+    await act(() => new Promise<void>((r) => setTimeout(r, 60)));
+    return made;
+  };
+  const open = async () => {
+    tap(screen.getByRole("button", { name: "Open controls" }));
+    await waitFor(() => expect(chats().length).toBeGreaterThan(5));
+    await act(() => new Promise<void>((r) => setTimeout(r, 60)));
+  };
+  const shut = async () => {
+    act(() => void fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await waitFor(() => expect(row(".zr-pit-body")).toBeNull());
+  };
+
+  it("holds its rows while it is open, and has what came meanwhile at the very next opening", async () => {
+    await open();
+    const first = chats();
+    const second = await make();
+    expect(chats()).toEqual(first);
+    await shut();
+    await open();
+    expect(chats()).toContain(second);
+    await shut();
+    const third = await make();
+    await open();
+    expect(chats()).toContain(third);
+  });
+});
+
 describe("the column of a wide screen", () => {
   const size = (width: number) =>
     act(() => {
@@ -117,6 +150,16 @@ describe("the column of a wide screen", () => {
   const out = (to: Element, pointerType: string) => fireEvent(column(), Object.assign(new MouseEvent("pointerout", { bubbles: true, relatedTarget: to }), { pointerType }));
 
   afterEach(() => size(800));
+
+  it("takes in at once the chat he makes himself", async () => {
+    size(1200);
+    await waitFor(() => expect(chats().length).toBeGreaterThan(5));
+    await pause();
+    const before = chats();
+    await act(async () => void (await store.set(mintFigaroAtom, { outfits: "", text: "" })));
+    await waitFor(() => expect(chats()).toHaveLength(before.length + 1));
+    expect(window.location.hash).toContain(chats().find((id) => !before.includes(id))!);
+  });
 
   it.each([
     ["the mouse leaves it", () => out(row(".fw-status"), "mouse")],
