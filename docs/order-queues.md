@@ -1,8 +1,7 @@
 # order queues
 
-Read-only. The order page opens on the trees (`docs/order-trees.md`); the asks
-board is at `#/asks` (`docs/order-asks.md`), and a work order opens
-in a sheet over the board. It reads through figaro-forms' `AriaClient` over the
+Read-only. The order page opens on the trees (`docs/order-trees.md`); an old
+work order opens by its address in a sheet over them. It reads through figaro-forms' `AriaClient` over the
 same gateway endpoint figaro web uses, and holds no store of its own: `treeAtom`
 gives the arias and every named form, `boundFormAtom` gives each role form
 and each queue form, and everything else is derived from them. It
@@ -17,8 +16,7 @@ form there, role forms and queue forms alike, so `@arias` is the only listing.
 A row is `{id, state: "form", kind: "form", name, target, active_at}`; a queue
 form or a vacant seat carries no `target`. The page reads each form by the id
 the row names (a short id is read as the long one the tree knows, and a short id
-resolves only among forms the caller may read, so rows carry full ids). A form
-`@arias` lists and nobody can read is named on the board.
+resolves only among forms the caller may read, so rows carry full ids).
 
 ## Chartered forms
 
@@ -31,12 +29,13 @@ names it.
 ## Entries
 
 `#/<central>/<queue form>/<entry>` opens one work order in a `Sheet` over the
-asks board: every contract field, the keys the contract does not name, the
+tree: every contract field, the keys the contract does not name, the
 amendments, and the `body` blob as a link only (the page never fetches it).
 Links and the body are anchors only when they are http or https; anything else
 is text. All values reach the page as text. An entry that has left the live
 queue says so, and a form that is not a queue form of that central command is
-never read. An ask's "queue" link on the board is the way in. Without a central
+never read. Nothing on the page leads there; only links from
+before August do. Without a central
 command in the address the page picks the chartered `central-command` that most
 roles name as their `root`.
 
@@ -44,7 +43,7 @@ roles name as their `root`.
 
 `web/src/order/`: `queue.ts`, `roles.ts`, `charter.ts`, `enumerate.ts` and
 `derive.ts` (the reads and the view as functions of plain values) are pure;
-`state.ts` holds the atoms; `board-page.tsx`, `tree-app.tsx`,
+`state.ts` holds the atoms; `tree-app.tsx`,
 `entry-sheet.tsx`, `rows.tsx` and `app.tsx` are the page; `order.css` is the
 skin (registro tokens and fontpack faces).
 `web/order/index.html` is the entry; `web/vite.order.config.ts` builds it.
@@ -67,7 +66,7 @@ adding `X-Figaro-Edge` and refusing service principals, as for figaro web's
 `test/order-queue.test.ts`, `test/order-roles.test.ts`,
 `test/order-charter.test.ts` and `test/order-enumerate.test.ts` pin the pure
 code; `test/order-app.test.tsx` pins the page and `test/order-endpoint.test.ts` the
-fake endpoint's role forms. `parity/order-asks.spec.ts` drives the
+fake endpoint's role forms. `parity/order-sheet.spec.ts` drives the
 built page in a real browser against the fake endpoint (`examples/aria-mock.js` with
 `roles` and `topology`) under the kdev CSP. The fixture,
 `test/fixtures/order-queues.json`, is invented data in the shape of the

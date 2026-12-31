@@ -6,7 +6,6 @@ import { askHandsFreeOfferAtom, bootAtom } from "zanni-react/jotai";
 import { environmentOf } from "../../packages/react/src/jotai/telemetry/trace";
 import { App } from "../src/app";
 import { wordsOf } from "../src/host";
-import { boardOf, commitHref, homeIn, linksIn, setHome } from "../src/order/board";
 import { mockEndpoint } from "./mock";
 
 const hostOf = (words: Record<string, string>): Element => {
@@ -37,35 +36,9 @@ describe("what the host says", () => {
 });
 
 describe("no home stands in the code", () => {
-  it.each(["index.html", "order/index.html"])("%s names no store, no person, no keel and no address of another site", (page) => {
-    expect(readFileSync(page, "utf8")).not.toMatch(/data-(store|person|keel)=/);
+  it.each(["index.html", "order/index.html"])("%s names no store, no person and no address of another site", (page) => {
+    expect(readFileSync(page, "utf8")).not.toMatch(/data-(store|person)=/);
     expect(/<div id="app"[^>]*>/.exec(readFileSync(page, "utf8"))![0]).not.toContain("://");
-  });
-
-  it("links nowhere and asks nobody until a host has spoken", () => {
-    expect(commitHref("zanni", "c0ffee2")).toBeUndefined();
-  });
-});
-
-describe("the page of the orders on another home", () => {
-  afterEach(() => setHome({ person: "", keel: "" }));
-
-  it("links to the keel of the host, and without one keeps the words and links nowhere", () => {
-    const text = "zanni c0ffee2 and 2026/01/05/a.md";
-    homeIn(hostOf({ person: "miller", keel: "https://keel.mill.example" }));
-    expect(commitHref("zanni", "c0ffee2")).toBe("https://keel.mill.example/jack-zanni/diff/c0ffee2");
-    setHome({ keel: "" });
-    expect(linksIn(text).map((l) => [l.label, l.href])).toEqual([["2026/01/05/a.md", undefined], ["c0ffee2", undefined]]);
-  });
-
-  it("asks the person the host names", () => {
-    const root = { queue: { a: { title: "One", state: "open", attention: "miller" }, b: { title: "Two", state: "open", attention: "somebody" }, c: { title: "Three", state: "open" } } };
-    const form = { root, ready: true, refusal: undefined, phase: "ready" as const, freshness: "current" as const };
-    const read = { id: "@c0de0101", form, role: undefined, queue: { id: "@c0de0101", name: "Mill", root: "@c0de0001" }, listed: true };
-    setHome({ person: "miller" });
-    expect(boardOf([read], 0).asks.map((a) => a.title)).toEqual(["One"]);
-    setHome({ person: "" });
-    expect(boardOf([read], 0).asks).toEqual([]);
   });
 });
 

@@ -1,7 +1,6 @@
 import { Suspense, lazy, useMemo, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTick } from "zanni-react";
-import { BoardPage } from "./board-page";
 import { EntrySheet } from "./entry-sheet";
 import { TreeApp } from "./tree-app";
 import { Comedia } from "../comedia/app";
@@ -13,7 +12,6 @@ import { scoped, type PageContext } from "./rows";
 import { sameId, type QueueForm } from "./charter";
 import type { Standing } from "./derive";
 import {
-  boardRouteAtom,
   hashAtom,
   linkAtom,
   openAtom,
@@ -105,23 +103,19 @@ function EntryRoute() {
 export function App() {
   const hash = useAtomValue(hashAtom);
   const tree = useAtomValue(treeRouteAtom);
+  const route = useAtomValue(orderRouteAtom);
   if (parseRepo(hash))
     return (
       <Suspense fallback={<p className="com-note">Reading.</p>}>
         <RepoApp />
       </Suspense>
     );
-  if (parsePlace(hash)) return <Comedia />;
-  return tree ? <TreeApp /> : <LiveApp />;
-}
-
-function LiveApp() {
-  const board = useAtomValue(boardRouteAtom);
-  const route = useAtomValue(orderRouteAtom);
+  const place = parsePlace(hash);
+  if (!place && tree) return <TreeApp />;
   return (
     <>
-      <BoardPage open={board?.open} />
-      {!board && route.node?.startsWith("@") && route.entry && <EntryRoute />}
+      <Comedia />
+      {!place && route.node?.startsWith("@") && route.entry && <EntryRoute />}
     </>
   );
 }

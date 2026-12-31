@@ -212,7 +212,9 @@ export function parseOrderRoute(hash: string): OrderRoute {
       return undefined;
     }
   };
-  return { central: decode(parts[0]), node: decode(parts[1]), entry: decode(parts[2]) };
+  const central = decode(parts[0]);
+  if (!central?.startsWith("@")) return { central: undefined, node: undefined, entry: undefined };
+  return { central, node: decode(parts[1]), entry: decode(parts[2]) };
 }
 
 export function orderHash(central: string | undefined, node?: string, entry?: string): string {
