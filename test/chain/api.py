@@ -96,12 +96,32 @@ def dialog(callers, row):
     return got
 
 
+def burst(callers, row):
+    line = callers.open("owner", "fig", "/chat/rpc?session=fig-rows-burst")
+    said = []
+    for n in range(row["burst"]):
+        aria = line.call("figaro.create", {"outfits": ["default"]})["result"]["figaro_id"]
+        ids = [next(line.ids) for _ in range(41)]
+        line.ws.send(json.dumps({"jsonrpc": "2.0", "id": ids[0], "method": "figaro.qua", "params": {"figaro_id": aria, "text": f"say word-burst-{n}"}}))
+        for i in ids[1:]:
+            line.ws.send(json.dumps({"jsonrpc": "2.0", "id": i, "method": "figaro.read", "params": {"figaro_id": aria, "backward": True}}))
+        left = set(ids)
+        while left:
+            frame = line.until(lambda f: f.get("id") in left)
+            left.discard(frame["id"])
+            said += [turn for turn in frame["result"].get("parts") or [] if turn.get("sealed") and not turn.get("nodes")]
+    line.close()
+    return {"sealed_and_empty": len(said)}
+
+
 def cells(callers, row, names):
     if "answers" in row:
         for who, want in row["answers"].items():
             yield f"{row['what']}: {who}", {"status": want} if isinstance(want, int) else want, lambda r, who=who: request(callers, r, who)
     elif "call" in row:
         yield row["what"], row["answer"], lambda r: told(callers, r, names)
+    elif "burst" in row:
+        yield row["what"], row["answer"], lambda r: burst(callers, r)
     elif "hear" in row:
         yield row["what"], row["hear"], lambda r: heard(callers, r)
     else:

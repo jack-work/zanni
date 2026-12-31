@@ -126,8 +126,8 @@
     {"go": "/chat/#/order/local/all/{home_id}/focus/open"}, {"tap": "[aria-label='Edit text']"}, {"type": [".zr-ff-edit textarea, .zr-ff-edit input", "Done when it grinds, {word}."]}, {"tap": ".zr-ff-edit button:has-text('Save')"}, {"gone": ".zr-ff-edit"},
     {"reload": true}, {"see": ":text('Done when it grinds, {word}.')"}]},
   {"name": "Order in fig: a card that is put elsewhere stays there", "as": "owner", "shot": true, "steps": [
-    {"go": "/chat/#/order/local/all"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"mark": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}, {"drag": [".ordine-node[data-kind=queue]", [30, 170]]}, {"shifted": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]},
-    {"kept": "/place"}, {"reload": true}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"stands": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}]},
+    {"go": "/chat/#/order/local/all"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"mark": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}, {"drag": [".ordine-node[data-kind=queue]", [60, 90]]}, {"shifted": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]},
+    {"kept": "/place"}, {"reload": true}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"stands": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}]},
   {"name": "Order on its own page: the tree is unfolded down to an issue, and Focus shows it alone", "as": "owner", "shot": true, "steps": [
     {"go": "{order}/#/local/all"}, {"see": ".ordine-node[data-role='@{lead}']"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "[aria-label='Unfold Queue']"}, {"see": ".ordine-node[data-role='{home_id}']"},
     {"go": "{order}/#/local/all/{home_id}/focus/open"}, {"says": [".zr-stage-pane, .com-canvas", "The mill"]}, {"see": ":text('Done when it grinds')"}]},
@@ -138,6 +138,6 @@
     {"go": "{order}/#/local/all/{home_id}/focus/open"}, {"tap": "[aria-label='Edit text']"}, {"type": [".zr-ff-edit textarea, .zr-ff-edit input", "Done when it grinds, {word}."]}, {"tap": ".zr-ff-edit button:has-text('Save')"}, {"gone": ".zr-ff-edit"},
     {"reload": true}, {"see": ":text('Done when it grinds, {word}.')"}]},
   {"name": "Order on its own page: a card that is put elsewhere stays there", "as": "owner", "shot": true, "steps": [
-    {"go": "{order}/#/local/all"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"mark": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}, {"drag": [".ordine-node[data-kind=queue]", [30, 170]]}, {"shifted": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]},
-    {"kept": "/place"}, {"reload": true}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"stands": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}]}
+    {"go": "{order}/#/local/all"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"mark": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}, {"drag": [".ordine-node[data-kind=queue]", [60, 90]]}, {"shifted": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]},
+    {"kept": "/place"}, {"reload": true}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"stands": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}]}
 ]
