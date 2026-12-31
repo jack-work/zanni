@@ -12,7 +12,7 @@ WebKit, at 390x844 and 1280x800.
 """
 import json
 
-from kit import Endpoint, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, open_list, open_menu, open_tree, until
 from figchat_kit import reusing
 
 from playwright.sync_api import sync_playwright
@@ -86,13 +86,6 @@ MEASURE_JS = """() => {
 }"""
 
 
-def open_pit(pg):
-    if not pg.locator(".zr-pit[role=dialog]").count():
-        pg.locator(".zr-pit-knob").focus()
-        pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
-
-
 def main():
     bundle = bundle_arg()
     rep = Report("wave1 glyph centring")
@@ -131,8 +124,7 @@ def main():
                     def list_view():
                         pg.goto(endpoint.url + "#/")
                         until(pg, "document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'", 15000)
-                        open_pit(pg)
-                        pg.locator(".zr-pit-row[data-action='tree']").click()
+                        open_tree(pg)
                         pg.wait_for_selector("[role=treeitem]")
                         pg.wait_for_timeout(400)
                         measure("list")
@@ -142,9 +134,13 @@ def main():
                     def pit_view():
                         pg.goto(endpoint.url + "#/gluck/" + MAIN)
                         until(pg, "document.querySelector('.fw').dataset.link === 'live'", 15000)
-                        open_pit(pg)
+                        open_list(pg)
                         pg.wait_for_timeout(400)
                         measure("pit")
+                        pg.keyboard.press("Escape")
+                        open_menu(pg)
+                        pg.wait_for_timeout(400)
+                        measure("menu")
 
                     rep.run(where + ": control pit rows", pit_view)
                     ctx.close()
