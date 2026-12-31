@@ -105,6 +105,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const hands = handsLive;
   const [said, setSaid] = useState("");
   const wasLive = useRef(false);
+  const here = useRef(false);
 
   const leave = () => setCmd(COMMAND_OFF);
   const typeDraft = (next: string) => {
@@ -128,7 +129,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
       return;
     }
     leave();
-    if (outcome.done) clearNote({ key, note: outcome.done });
+    if (outcome.done && here.current) clearNote({ key, note: outcome.done });
     if (outcome.open === "help") {
       setSnap("closed");
       setHelp(true);
@@ -139,7 +140,11 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   };
 
   useEffect(() => {
-    clearNote({ key, note: "" });
+    here.current = true;
+    return () => {
+      here.current = false;
+      clearNote({ key, note: "" });
+    };
   }, [clearNote, key]);
 
   useEffect(() => {
