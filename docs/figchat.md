@@ -194,7 +194,7 @@ when it opens.
 
 ## Notifications
 
-The drawer's Notifications tile opens `web/src/notify/view.tsx`, loaded only then.
+The drawer's Notifications row, among its details, opens `web/src/notify/view.tsx`, loaded only then.
 `data-notify` on `#app` names the server's base (`notify/`, so `/chat/notify/`);
 a host without the attribute has no tile. The first opening of the drawer asks that
 address once in a page's life (`here.ts`): a 200 is remembered on the device and shows

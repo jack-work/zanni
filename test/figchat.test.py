@@ -1164,10 +1164,10 @@ try:
             open_pit(pg)
             pg.wait_for_selector(".zr-pit-row[data-action=notify]")
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert first == ["new", "tail-fork", "tree", "recent", "order", "queue", "voice", "hands-free", "notify", "state", "fork-at", "models", "outfits"], first
+            assert first == ["new", "tail-fork", "tree", "recent", "order", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits", "notify"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()
             assert [glyph("state"), glyph("fork-at")] == ["웃", "⑂"], "each detail row wears its pager glyph"
-            assert pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.querySelector('.zr-pit-row-label').textContent)") == ["New", "Fork", "Tree", "Recent", "Order", "Queue", "Voice", "Hands-free", "Notifications"], "the common controls are tiles"
+            assert pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.querySelector('.zr-pit-row-label').textContent)") == ["New", "Fork", "Tree", "Recent", "Order", "Queue", "Voice", "Hands-free"], "the common controls are tiles"
             pg.locator("[data-action='tree']").click()
             until(pg, "document.querySelectorAll('.zr-pit .zr-tree-row').length >= 5", 8000)
             assert pg.evaluate("document.activeElement && document.activeElement.classList.contains('zr-tree')"), "opening the Tree pit focuses the tree"
