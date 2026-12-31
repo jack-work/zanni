@@ -3,6 +3,8 @@
 const PLAIN = { title: "figaro", body: "Something waits for you.", navigate: "./" };
 const PASSED = ["body", "lang", "dir", "tag", "silent", "requireInteraction", "timestamp"];
 
+const PATIENCE_MS = 700;
+
 const words = (v) => (typeof v === "string" ? v : "");
 
 function read(data) {
@@ -61,11 +63,23 @@ async function pageHere() {
   return pages.find((p) => p.focused) || pages.find((p) => p.visibilityState === "visible") || pages[0];
 }
 
+const takes = (page, to) =>
+  new Promise((done) => {
+    const { port1, port2 } = new MessageChannel();
+    const late = setTimeout(() => done(false), PATIENCE_MS);
+    port1.onmessage = () => {
+      clearTimeout(late);
+      done(true);
+    };
+    page.postMessage({ open: to }, [port2]);
+  }).catch(() => false);
+
 async function open(navigate) {
   const to = allowed(navigate);
   const page = to.startsWith(self.registration.scope) ? await pageHere() : undefined;
   if (!page) return void (await self.clients.openWindow(to));
   await page.focus().catch(() => undefined);
+  if (await takes(page, to)) return;
   await page.navigate(to).catch(() => self.clients.openWindow(to));
 }
 

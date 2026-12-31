@@ -4,6 +4,7 @@ import { useViewport } from "zanni-react";
 import { ChatPanel, KeepChats } from "zanni-react/jotai/components/chat-panel";
 import { Caught } from "./comedia/caught";
 import { useDiagSwitch } from "./diag-switch";
+import { endTap } from "./tap";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
   strayInOrderAtom,
@@ -80,6 +81,9 @@ export function App() {
   useEffect(() => {
     if (landing && link === "live") void land();
   }, [landing, link === "live"]);
+  useEffect(() => {
+    if (link === "live") endTap();
+  }, [link]);
   const order = useAtomValue(inOrderAtom);
   const stray = useAtomValue(strayInOrderAtom);
   const beside = useAtomValue(besideAtom);

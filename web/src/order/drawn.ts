@@ -7,12 +7,20 @@ export type FormRead =
 
 export type ReadForm = (form: string) => FormRead;
 
+export interface Voice {
+  readonly name: string;
+  readonly figaro?: string;
+  readonly role?: string;
+}
+
 export interface Work {
   readonly ref: string;
   readonly title: string;
   readonly closed: boolean;
   readonly blocks: boolean;
   readonly broken: readonly string[];
+  readonly asked?: Voice;
+  readonly said?: ReadonlyMap<string, Voice>;
 }
 
 export interface Place {

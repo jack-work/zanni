@@ -6,6 +6,13 @@ const assert = require('assert');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'web', 'worker', 'notify-worker.js'), 'utf8');
 
+class Channel {
+  constructor() {
+    this.port1 = {};
+    this.port2 = { postMessage: (data) => setImmediate(() => this.port1.onmessage({ data })) };
+  }
+}
+
 function worker(scope, pages = []) {
   const on = {}, log = { shown: [], closed: [], opened: [] };
   const standing = ['a', 'b'].map((tag) => ({ tag, close: () => log.closed.push(tag) }));
@@ -15,7 +22,7 @@ function worker(scope, pages = []) {
     registration: { scope, showNotification: async (title, o) => { log.shown.push({ title, ...o }); }, getNotifications: async () => standing },
     clients: { claim: async () => { log.claimed = true; }, matchAll: async () => pages, openWindow: async (u) => { log.opened.push(u); } },
   };
-  vm.runInNewContext(source, { self, URL, Set, Array, Promise });
+  vm.runInNewContext(source, { self, URL, Set, Array, Promise, setTimeout: (f) => setTimeout(f, 5), clearTimeout, MessageChannel: Channel });
   const fire = async (name, event) => {
     const waits = [];
     on[name]({ waitUntil: (p) => waits.push(p), ...event });
@@ -68,10 +75,17 @@ const HOME = 'https://fig.example.org/chat/';
   assert.deepStrictEqual((await worker('https://fig--lane.example.org/chat/').tap('https://order.example.org/')).opened, ['https://order.example.org/']);
 
   const went = [];
-  const page = (name, seen) => ({ visibilityState: seen, focused: false, focus: async () => { went.push(name + ' focus'); }, navigate: async (u) => { went.push(name + ' ' + u); } });
+  const page = (name, seen, postMessage = () => {}) => ({ postMessage, visibilityState: seen, focused: false, focus: async () => { went.push(name + ' focus'); }, navigate: async (u) => { went.push(name + ' ' + u); } });
   log = await worker(HOME, [page('back', 'hidden'), page('front', 'visible')]).tap(HOME + '#/a');
   assert.deepStrictEqual([went, log.opened], [['front focus', 'front ' + HOME + '#/a'], []]);
   const stuck = { visibilityState: 'visible', focus: async () => { throw new Error(); }, navigate: async () => { throw new Error(); } };
   assert.deepStrictEqual((await worker(HOME, [stuck]).tap(HOME)).opened, [HOME]);
+  went.length = 0;
+  const heard = page('open', 'visible', (said, [port]) => { went.push(said.open); port.postMessage('open'); });
+  log = await worker(HOME, [heard]).tap(HOME + '?tap=1#/b');
+  assert.deepStrictEqual([went, log.opened], [['open focus', HOME + '?tap=1#/b'], []], 'a page that answers moves by itself and is not loaded anew');
+  went.length = 0;
+  await worker(HOME, [heard]).tap('https://keel.example.org/a');
+  assert.deepStrictEqual(went, [], 'a page of another site is opened, never told to fig');
   console.log('ok   notify-worker');
 })().catch((e) => { console.error(e); process.exit(1); });

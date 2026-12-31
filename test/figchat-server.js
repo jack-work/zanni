@@ -17,12 +17,13 @@ const dir = positional[0];
 const step = positional[1] ? Number(positional[1]) : 15;
 const fixture = process.env.FIGCHAT_FIXTURE ? JSON.parse(fs.readFileSync(process.env.FIGCHAT_FIXTURE, 'utf8')) : undefined;
 const orders = process.env.FIGCHAT_ORDERS ? JSON.parse(fs.readFileSync(process.env.FIGCHAT_ORDERS, 'utf8')) : undefined;
+const work = process.env.FIGCHAT_WORK ? JSON.parse(fs.readFileSync(process.env.FIGCHAT_WORK, 'utf8')) : {};
 const bench = { pageBytes: flags.page || 3000 };
 if (flags.figaros) bench.figaros = flags.figaros;
 if (flags.window) bench.window = flags.window;
 if (flags.history !== undefined) bench.history = flags.history;
 if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream = Object.fromEntries(['fps', 'bytes', 'chunk'].filter((k) => flags[k] !== undefined).map((k) => [k, flags[k]]));
-const core = mock.create(Object.assign({ step, fixture, orders }, bench));
+const core = mock.create(Object.assign({ step, fixture, orders }, work, bench));
 let shut = false;
 let signedOut = false;
 const inputAudio = new Set();
@@ -95,7 +96,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/chat/' && signedOut) { res.writeHead(302, { Location: '/auth/?rd=' + encodeURIComponent(req.url) }); res.end(); return; }
   if (url.pathname === '/chat/' && fs.existsSync(path.join(dir, 'index.html'))) {
     const own = asHosted(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
-    const more = (notify.signOut ? ' data-signout="/bye"' : '') + (pictures.site ? ' data-file="' + pictures.site + '"' : '');
+    const more = (work.answer ? ' data-answer="' + work.answer + '"' : '') + (notify.signOut ? ' data-signout="/bye"' : '') + (pictures.site ? ' data-file="' + pictures.site + '"' : '');
     const page = own.replace('<div id="app"', '<div id="app"' + more);
     res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' });
     res.end(page);

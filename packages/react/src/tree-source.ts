@@ -57,6 +57,7 @@ export interface TreeFact {
 }
 
 export interface TreeNote {
+  readonly id?: string;
   readonly head?: string;
   readonly text: string;
   readonly nodes?: readonly string[];
