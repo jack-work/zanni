@@ -336,11 +336,11 @@ def read_aloud(pg, turn):
     b.click()
 
 
-"""fw.chat is not counted: a second load within a row finds the chat the first one was in."""
+"""fw.chat and fw.place are not counted: a second load within a row finds where the first one was."""
 LEAK_PROBE = """
 (() => {
   const count = (f) => { try { return f(); } catch (e) { return -1; } };
-  window.__leakAtStart = { local: count(() => localStorage.length), session: count(() => Object.keys(sessionStorage).filter((k) => k !== 'fw.chat').length), cookie: count(() => document.cookie) };
+  window.__leakAtStart = { local: count(() => localStorage.length), session: count(() => Object.keys(sessionStorage).filter((k) => k !== 'fw.chat' && k !== 'fw.place').length), cookie: count(() => document.cookie) };
   const live = { timeouts: new Set(), intervals: new Set(), frames: new Set(), audio: [] };
   const st = window.setTimeout, ct = window.clearTimeout, si = window.setInterval, ci = window.clearInterval;
   const rf = window.requestAnimationFrame, cf = window.cancelAnimationFrame;

@@ -155,7 +155,7 @@ function Live({ kind, root }: { kind: Kind; root: string }) {
   const link = useAtomValue(linkAtom);
   const source = useSourceOf(kind, root);
   if (!client || !source) return <p className="ord-note">There is no connection to figaro.</p>;
-  if (link === "signedout") return <SignedOut client={client} />;
+  if (link === "signedout") return <SignedOut />;
   return <Shown source={source} at={kind} root={root} label={LABEL[kind]} />;
 }
 

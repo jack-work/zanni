@@ -493,7 +493,7 @@ describe("a missing aria", () => {
 });
 
 describe("a send the link drops while it is signed out", () => {
-  it("keeps the text behind the sign-in block, and Retry shows it again", async () => {
+  it("keeps the text behind the sign-in block, and the live line shows it again", async () => {
     ({ core } = mockEndpoint(1));
     const gate = { refusing: false };
     const dial: Dial = (events) =>
@@ -524,7 +524,7 @@ describe("a send the link drops while it is signed out", () => {
     const alert = await screen.findByRole("alert", undefined, { timeout: 3000 });
     expect(alert.className).toBe("fw-signedout");
     gate.refusing = false;
-    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    act(() => client.connection.resume());
     await live();
     await waitFor(() => expect(input().value).toBe("a long thought, typed once"));
   });

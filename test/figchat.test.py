@@ -636,15 +636,15 @@ try:
             assert lapsed.state()["probes"] >= 1, "the session is asked, and the edge sends the probe to sign in, before it signs out"
             assert pg.locator(".fw-signedout .fw-signedout-line").inner_text() == "Signed out: sign in again"
             assert pg.locator(".fw-signedout button", has_text="Reload").count() == 1
-            assert pg.locator(".fw-signedout button", has_text="Retry").count() == 1
+            assert pg.locator(".fw-signedout button").count() == 1
             assert pg.locator(".zr-composer").count() == 0, "no composer to type into while signed out"
             no_sideways(pg, width, "the signed-out line")
             snap(pg, "signedout-%d" % width)
             pg.wait_for_timeout(6000)
             assert lapsed.state()["redirected"] == dialed, "the shell stops dialing once signed out"
             lapsed.sign_out(False)
-            pg.locator(".fw-signedout button", has_text="Retry").click()
-            until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+            pg.locator(".fw-signedout button", has_text="Reload").click()
+            until(pg, "document.querySelector('.fw')?.dataset.link === 'live'")
             assert pg.locator(".fw-signedout").count() == 0
             assert not [e for e in pg.errors if "WebSocket" not in e and "websocket" not in e and "ERR_" not in e], pg.errors
             pg.close()

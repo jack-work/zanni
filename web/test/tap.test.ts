@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAsked, parsePlace } from "../src/comedia/route";
 import { homes } from "../src/order/homes";
+import { keepPlace } from "../../packages/react/src/jotai/lib/place";
 import { endTap, fetchLeftTap, openHere, searchWithoutTap, takeTap, tapIn } from "../src/tap";
 
 const A = "c0de000000a1";
@@ -104,10 +105,35 @@ describe("a tap the sign-in lost, left by the edge", () => {
     expect(clear).toHaveBeenCalledOnce();
   });
 
+  it("is left to the page in sight", () => {
+    leave("tap=1&open=" + A);
+    const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    fetchLeftTap("mill", true, () => {});
+    expect([location.hash.includes(A), document.cookie !== ""]).toEqual([false, true]);
+    seen.mockRestore();
+    fetchLeftTap("mill", true, () => {});
+    expect(location.hash).toContain(A);
+  });
+
   it("is nothing when it is no tap", () => {
     leave("x");
     takeTap("mill");
     expect(location.search + location.hash).toBe("?rev=abc#/mill/" + FIGARO);
+  });
+});
+
+describe("Reload in a page that is signed out", () => {
+  afterEach(() => at("/"));
+
+  it("leads back to the same place when the sign-in dropped the #, once", () => {
+    at("/#/order/local/all/" + A);
+    keepPlace();
+    at("/");
+    takeTap("mill");
+    expect(location.hash).toBe("#/order/local/all/" + A);
+    at("/");
+    takeTap("mill");
+    expect(location.hash).toBe("");
   });
 });
 

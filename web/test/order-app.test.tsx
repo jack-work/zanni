@@ -95,7 +95,7 @@ describe("the order page: a dropped link", () => {
     expect(within(sheet).getByText("Amendments (1)")).toBeTruthy();
   });
 
-  it("asks to sign in again with the shared signed-out block, and Retry reconnects", async () => {
+  it("asks to sign in again with the shared signed-out block, which loads the page", async () => {
     const core = mount();
     await waitFor(() => expect(link()).toBe("live"));
     core.gate.refusing = true;
@@ -103,8 +103,6 @@ describe("the order page: a dropped link", () => {
     const alert = await screen.findByRole("alert", undefined, { timeout: 3000 });
     expect(alert.className).toBe("fw-signedout");
     expect(within(alert).getByRole("button", { name: "Reload" })).toBeTruthy();
-    core.gate.refusing = false;
-    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(link()).toBe("live"), { timeout: 3000 });
+    expect(within(alert).getAllByRole("button")).toHaveLength(1);
   });
 });

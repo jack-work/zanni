@@ -879,6 +879,7 @@
             "storeNameAtom",
             "strayInOrderAtom",
             "suggest",
+            "takePlace",
             "takesIds",
             "toggleHandsFreeAtom",
             "toggleVoiceAtom",

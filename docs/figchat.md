@@ -290,7 +290,7 @@ A sign-in on the way can also be lost whole: a phone broke off its last step, an
 page that was open had never heard of the address. So the edge leaves the query of a
 tap on the device with its first answer, as the cookie `fig-tap` (path `/chat/`, ten
 minutes). A page that starts without a tap, or is live again, opens it and takes the
-cookie away; a page that finds itself signed out goes to the address again by itself,
+cookie away, of two open pages the one in sight; a page that finds itself signed out goes to the address again by itself,
 once for each tap.
 
 A load costs what lives only in the page: a voice that reads stops, and an edit of a
@@ -401,8 +401,8 @@ not in atoms.
   credentialed GET of the page itself with the redirect kept (figaro-forms
   `sessionProbe`). The page's connections share one probe, so a question asked
   in a storm and its answer serve every connection for five seconds. Any
-  redirect, a 401 or a 403 shows Signed out, which swaps the composer for Retry
-  and Reload, so the page's URL must answer a signed-in session without a
+  redirect, a 401 or a 403 shows Signed out, which swaps the composer for Reload
+  (a load through the sign-in, back to the same place), so the page's URL must answer a signed-in session without a
   redirect. Anything else reads Reconnecting: a quiet word in the status bar,
   the composer and its draft untouched, and the open turn read again when a
   socket holds.
