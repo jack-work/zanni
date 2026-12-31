@@ -141,6 +141,8 @@ def walk(callers, rows, names, say, only=""):
                     names |= {name: re.search(path[1:], got["body"])[1] if path.startswith("~") else reach(path, got) for name, path in row["keep"].items()}
             except Exception as e:
                 ok, got = False, f"{type(e).__name__}: {e}"
+                if isinstance(e, ConnectionClosed):
+                    callers.lines.clear()
             if isinstance(got, dict) and "body" in got:
                 got["body"] = got["body"][:160]
             if re.search(only, what):
