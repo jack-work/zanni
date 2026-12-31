@@ -20,13 +20,9 @@ const jotai = createStore();
 jotai.set(answerUrlAtom, host.getAttribute("data-answer") ?? "");
 jotai.set(placeUrlAtom, host.getAttribute("data-place") ?? "");
 jotai.set(moveUrlAtom, host.getAttribute("data-move") ?? "");
-const person = host.getAttribute("data-person");
-if (person) {
-  jotai.set(personAtom, person);
-  setHome({ person });
-}
-const keel = host.getAttribute("data-keel");
-if (keel !== null) setHome({ keel });
+const person = host.getAttribute("data-person") ?? "";
+jotai.set(personAtom, person);
+setHome({ person, keel: host.getAttribute("data-keel") ?? "" });
 jotai.set(mapHrefAtom, host.getAttribute("data-map") ?? "");
 
 jotai.set(orderClientAtom, await liveEndpoint(host));

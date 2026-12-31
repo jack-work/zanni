@@ -6,9 +6,9 @@ description: The page of figaro web taken alone, for somebody who has only this 
 # figaro web on your own host: the page
 
 This is one part of several. It reads on its own; the last heading names what is
-wrong when a neighbour is missing. Everything here holds from v0.65.1 on. A line
-that says *read, not run* was taken from the code; all others were run as they
-stand, the builds in empty containers with no ssh key.
+wrong when a neighbour is missing. It holds for the release it lies in, so read it at
+the tag you take. A line that says *read, not run* was taken from the code; all others
+were run as they stand, the builds in empty containers with no ssh key.
 
 ## 1. What it is, and what it is not
 
@@ -26,7 +26,8 @@ still see the page run: the clone carries a stand-in, see heading 6.
 
 ## 2. Build and run
 
-`TAG` is the release you want, for example `v0.65.1`.
+`TAG` is the release you want, the newest of
+[the tags](https://github.com/jack-work/zanni/tags).
 
 **With node alone.** Node 22.12 or newer (built with 24) and git. Everything else
 comes from the npm registry or lies in the clone, figaro-forms too (`web/vendor`).
@@ -51,7 +52,7 @@ nix build "github:jack-work/zanni/$TAG#figchat-shell"
 ```
 
 `result/` is the same bundle, for the base `/chat/`. As a flake input:
-`inputs.zanni.url = "github:jack-work/zanni/v0.65.1"`, then
+`inputs.zanni.url = "github:jack-work/zanni/TAG"`, then
 `zanni.packages.${system}.figchat-shell`.
 
 Every input of the flake is public, so nothing asks for a key.
@@ -156,7 +157,7 @@ file, or let the proxy write them. *Absent* is what happens without the attribut
 
 | attribute | shipped | absent | empty | what it is |
 |---|---|---|---|---|
-| `data-store` | the author's | `local` | `local` | the name of your store, **set it**; the same as the gateway's `--store` |
+| `data-store` | absent | `local` | `local` | the name of your store, **set it**; the same as the gateway's `--store` |
 | `data-endpoint` | `rpc` | `rpc` | `rpc` | the websocket |
 | `data-audio` | `audio` | `audio` | no speech, no hands-free | speech |
 | `data-stt` | `stt` | `stt` | no hands-free | hands-free, at `stt/handsfree` |
@@ -165,7 +166,7 @@ file, or let the proxy write them. *Absent* is what happens without the attribut
 | `data-otel` | `otel` | `otel` | nothing is sent | base of the page's own traces and logs (OTLP, JSON) |
 | `data-notify` | `notify/` | no notifications | no notifications | the sender of notifications |
 | `data-order` | absent | Order is there | Order is there | `off`: no Order, the tree of roles and work orders; its address leads to the chat |
-| `data-person` | absent | the author's name | the same | who acts in Order; set it, or turn Order off |
+| `data-person` | absent | no Comment, Claim and the like | the same | Order: the name under which its reader acts on work orders |
 | `data-environment` | absent | told from the host's name | the same | `dev` or `prod`, a word in the traces |
 | `data-mark` | absent | the figaro head | the same | address of the picture at the head of the drawer |
 | `data-answer` | absent | no answering | no answering | Order: where an answer to a question is posted |
@@ -176,7 +177,7 @@ A host with a gateway and nothing more:
 
 ```sh
 sed -i -E \
-  -e 's/data-store="[^"]*"/data-store="home" data-order="off"/' \
+  -e 's/<div id="app"/<div id="app" data-store="home" data-order="off"/' \
   -e 's/data-(audio|stt|attach|picture|otel|notify)="[^"]*"/data-\1=""/g' \
   /srv/fig/index.html
 ```

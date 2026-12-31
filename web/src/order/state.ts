@@ -37,7 +37,7 @@ export const placeUrlAtom = atom("");
 
 export const moveUrlAtom = atom("");
 
-export const personAtom = atom("gluck");
+export const personAtom = atom("");
 
 export const hashAtom = atom(typeof window === "undefined" ? "" : window.location.hash);
 hashAtom.onMount = (set) => {
