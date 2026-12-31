@@ -1168,7 +1168,9 @@ try:
             first = pg.locator(".fw-menu .zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
             assert first == ["tail-fork", "fork-at", "voice", "hands-free", "queue", "models", "effort", "outfits", "state", "place"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()
-            assert [glyph("state"), glyph("fork-at")] == ["웃", "⑂"], "each row wears its pager glyph"
+            assert [glyph("place"), glyph("fork-at")] == ["웃", "⑂"], "Order and the forks wear their pager glyph"
+            drawn = pg.locator(".fw-menu .zr-pit-row-glyph > svg").evaluate_all("all => all.map(n => n.innerHTML)")
+            assert len(drawn) == 4 == len(set(drawn)), "model, effort, outfit and state have a sign of their own each"
             close_menu(pg)
             open_pit(pg)
             assert pg.locator(".zr-pit-row[data-action=chat]").evaluate_all("rows => rows.map(r => r.dataset.id)") == listed, "a second opening shows the same list"
