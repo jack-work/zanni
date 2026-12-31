@@ -51,7 +51,7 @@ class Hand:
             lost = []
 
             def back(m):
-                if lost and '"result"' in m and '"cursor"' in m:
+                if lost == ["after"] and '"result"' in m and '"cursor"' in m:
                     self.cut(True)
                 elif self.holding and self.holding in m and "form.delta" in m:
                     self.held.append((ws, m))
