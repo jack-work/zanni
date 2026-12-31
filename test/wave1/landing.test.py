@@ -21,11 +21,14 @@ def main():
                 def lands():
                     pg.goto(endpoint.url)
                     until(pg, "/^#\\/gluck\\/[0-9a-f]{32}$/.test(location.hash)", 10000)
-                    pg.wait_for_selector(".zr-pit[data-snap='half'] .zr-tree-row", timeout=10000)
+                    beside = width >= 900
+                    pg.wait_for_selector(".fw-beside .fw-days" if beside else ".zr-pit[data-snap='half'] .zr-tree-row", timeout=10000)
                     made = [f for f in frames if "figaro.create" in f]
                     rep.check(len(made) == 1 and '"outfits":["landing"]' in made[0].replace(" ", ""), "%dpx: one figaro.create with the landing outfit: %s" % (width, made))
                     rep.check(not any("figaro.fork" in f for f in frames), "%dpx: nothing was forked" % width)
-                    rep.check(pg.locator(".zr-pit .zr-pit-row[data-action='tree']").count() == 0, "%dpx: the pit shows the tree, not the controls" % width)
+                    rep.check(pg.locator(".zr-pit .fw-days").count() == 0, "%dpx: the pit shows the tree, not the chats" % width)
+                    if beside:
+                        rep.check(pg.locator(".zr-pit[role=dialog]").count() == 0, "%dpx: the list stands beside it, so nothing opens over the new chat" % width)
 
                 rep.run("%dpx: the bare root lands on a fresh figaro with the tree" % width, lands)
 
@@ -42,7 +45,7 @@ def main():
                     before = len([f for f in frames if "figaro.create" in f])
                     pg.goto(endpoint.url + "#/")
                     pg.reload()
-                    pg.wait_for_selector(".zr-pit-knob", timeout=10000)
+                    pg.wait_for_selector(".fw-beside" if width >= 900 else ".zr-pit-knob", timeout=10000)
                     rep.check(re.search(r"#/$", pg.url) is not None, "%dpx: an explicit #/ stays the list: %s" % (width, pg.url))
                     rep.check(len([f for f in frames if "figaro.create" in f]) == before, "%dpx: and creates nothing" % width)
 

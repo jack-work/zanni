@@ -12,22 +12,13 @@ carries none.
 import os
 import re
 
-from kit import BOX_DRAWING, Endpoint, Report, bundle_arg, fixture, until
+from kit import BOX_DRAWING, Endpoint, Report, bundle_arg, fixture, open_tree, until
 
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "fixtures", "tree-parity", "forms.json")
 STEPS = [("open", []), ("j", ["j"]), ("jj", ["j", "j"]), ("h", ["h"]), ("h-close", ["h"]), ("l", ["l"]), ("k", ["k"]), ("G", ["G"]), ("gg", ["g", "g"])]
-
-
-def open_tree(pg):
-    if not pg.locator(".zr-pit[data-snap='half'], .zr-pit[data-snap='full']").count():
-        pg.locator(".zr-pit-knob").focus()
-        pg.keyboard.press("Enter")
-        pg.wait_for_selector(".zr-pit[data-snap='half']")
-    pg.locator(".zr-pit-row[data-action='tree']").click()
-    pg.wait_for_selector(".fw-topology [role=treeitem]", timeout=10000)
 
 
 ROWS_JS = """() => [...document.querySelectorAll('.fw-topology [role=treeitem]')].map((r) => {

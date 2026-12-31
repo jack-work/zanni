@@ -6,7 +6,7 @@ followed to the end (live), names it in the status bar as `<handle> · <mantra>`
 with the web's own fork marks (11-21: plainly on a fork), and draws `⑂ <parent handle>` only on the head of the
 fork's first own turn. A fork at :N keeps turns 1..N-1.
 """
-from kit import Endpoint, Report, bundle_arg, until
+from kit import Endpoint, Report, bundle_arg, open_menu, until
 
 from playwright.sync_api import sync_playwright
 
@@ -42,13 +42,6 @@ FACTS_JS = """(main) => {
     here,
   };
 }"""
-
-
-def open_pit(pg):
-    if not pg.locator(".zr-pit[role=dialog]").count():
-        pg.locator(".zr-pit-knob").focus()
-        pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zr-pit[data-snap='half']")
 
 
 def attend(pg, endpoint, aria):
@@ -92,7 +85,7 @@ def main():
 
                 def tail():
                     attend(pg, endpoint, MAIN)
-                    open_pit(pg)
+                    open_menu(pg)
                     pg.locator("[data-action='tail-fork']").click()
                     wait_forked(pg, MAIN)
                     f = pg.evaluate(FACTS_JS, MAIN)
@@ -103,7 +96,7 @@ def main():
 
                 def at_n():
                     attend(pg, endpoint, MAIN)
-                    open_pit(pg)
+                    open_menu(pg)
                     pg.locator("[data-action='fork-at']").click()
                     pg.locator(".fw-forkat-form input").fill("5")
                     pg.locator(".fw-forkat-form button[type=submit]").click()
@@ -116,7 +109,7 @@ def main():
 
                 def at_n_prompt():
                     attend(pg, endpoint, MAIN)
-                    open_pit(pg)
+                    open_menu(pg)
                     pg.locator("[data-action='fork-at']").click()
                     pg.locator(".fw-forkat-form input").fill("5")
                     pg.locator(".fw-forkat-form textarea").fill("what if we waited")

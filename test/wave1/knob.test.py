@@ -68,7 +68,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            for width, height in ((390, 844), (1280, 800)):
+            for width, height in ((390, 844), (880, 800)):
                 phone = width < 600
                 ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
                 pg = ctx.new_page()
