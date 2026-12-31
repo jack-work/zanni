@@ -191,16 +191,6 @@
           '';
         });
 
-        packages.asks-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
-          pname = "zanni-asks-page";
-          npmBuildScript = "build:asks";
-          installPhase = ''
-            runHook preInstall
-            cp -r dist-asks $out
-            runHook postInstall
-          '';
-        });
-
         packages.speech-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-speech-page";
           npmBuildScript = "build:speech";
@@ -248,13 +238,6 @@
               timeout 600 python3 -u ${./test/tree-form.test.py} ${self.packages.${system}.tree-demo-trees} ${./test/fixtures/tree-form-browser.json} 2>&1 | tee $TMPDIR/form.log
             cat $TMPDIR/node.log $TMPDIR/browser.log $TMPDIR/edit.log $TMPDIR/trees.log $TMPDIR/form.log > $out
           '';
-
-        checks.asks-page = pkgs.runCommand "zanni-asks-page-check" {
-          nativeBuildInputs = [ pkgs.nodejs ];
-        } ''
-          node ${./test/built-page.mjs} ${./test/fixtures/built-pages.json} asks ${self.packages.${system}.asks-page}
-          touch $out
-        '';
 
         checks.speech-page = pkgs.runCommand "zanni-speech-page-check" {
           nativeBuildInputs = [ pkgs.nodejs pkgs.openssl (pkgs.python3.withPackages (ps: [ ps.playwright ])) ];
@@ -760,7 +743,6 @@
             [ -d node_modules ] || npm ci --ignore-scripts
             npm run build --silent -- --logLevel warn
             npm run build:order --silent -- --logLevel warn
-            npm run build:asks --silent -- --logLevel warn
             exec npx playwright test "$@"
           '');
         };

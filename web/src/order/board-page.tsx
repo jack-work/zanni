@@ -40,7 +40,6 @@ import {
   localAnswersAtom,
   openAskAtom,
   orderClientAtom,
-  orderHomeAtom,
   readsAtom,
   treeStateAtom,
   viewAtom,
@@ -270,7 +269,6 @@ function Body({
   central: string | undefined;
   answer: ReturnType<typeof useAnswer>;
 }) {
-  const home = useAtomValue(orderHomeAtom);
   return (
     <div className="ord-ask-body" data-field="detail">
       {ask.context && ask.context !== ask.ask && <p className="ord-ask-context">{ask.context}</p>}
@@ -280,7 +278,7 @@ function Body({
           <span>{(ask.approx ? "dated in its text " : "since ") + stamp(ask.since)} · </span>
         )}
         {ask.kind === "queue" ? (
-          <a className="ord-link" href={home + orderHash(central, ask.form, ask.key)}>
+          <a className="ord-link" href={orderHash(central, ask.form, ask.key)}>
             {"queue " + shortId(ask.form) + " / " + ask.key}
           </a>
         ) : (

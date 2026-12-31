@@ -19,16 +19,16 @@ vi.mock("../src/order/endpoint", () => ({
 const ALL_READ_MS = 1500;
 const MILL = { "data-person": "miller", "data-keel": "https://keel.example.org/_keel/" };
 
-async function open(page: "asks" | "order", words: Record<string, string>) {
+async function open(words: Record<string, string>) {
   vi.resetModules();
   document.body.innerHTML = '<div id="app"></div>';
   for (const [name, said] of Object.entries(words)) document.getElementById("app")!.setAttribute(name, said);
   window.location.hash = "#/asks";
-  await (page === "asks" ? import("../src/asks/main") : import("../src/order/main"));
+  await import("../src/order/main");
 }
 const asked = () => document.querySelectorAll(".ord-ask").length;
 
-describe.each(["asks", "order"] as const)("the asks board on the %s page", (page) => {
+describe("the asks board", () => {
   beforeEach(cleanup);
   afterEach(() => {
     document.body.innerHTML = "";
@@ -36,10 +36,10 @@ describe.each(["asks", "order"] as const)("the asks board on the %s page", (page
   });
 
   it("asks the person its host names", async () => {
-    await open(page, MILL);
+    await open(MILL);
     await waitFor(() => expect(asked()).toBeGreaterThan(1), { timeout: 4000 });
     const all = asked();
-    await open(page, { ...MILL, "data-person": "nobody" });
+    await open({ ...MILL, "data-person": "nobody" });
     await new Promise((done) => setTimeout(done, ALL_READ_MS));
     expect(asked()).toBeLessThan(all);
   });

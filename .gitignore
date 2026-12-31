@@ -10,7 +10,6 @@ web/dist-types
 web/dist-runtime
 web/test-results
 web/dist-order
-web/dist-asks
 web/dist-speech
 __pycache__/
 web/dist-tree

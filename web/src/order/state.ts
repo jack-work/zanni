@@ -27,8 +27,6 @@ export interface Frame {
 
 export const frameAtom = atom<Frame | undefined>(undefined);
 
-export const orderHomeAtom = atom("");
-
 export const mapHrefAtom = atom("");
 
 export const answerUrlAtom = atom("");

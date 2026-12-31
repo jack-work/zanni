@@ -4,7 +4,7 @@ import { FindBox, findAtom } from "./find";
 import { boardHash } from "./board";
 import { treeHash } from "./tree-route";
 import { Status } from "./standing";
-import { mapHrefAtom, orderHomeAtom } from "./state";
+import { mapHrefAtom } from "./state";
 import type { Link } from "zanni-react/jotai/state/link";
 
 export type Here = "asks" | "trees";
@@ -50,7 +50,6 @@ export function OrderBar({
   link?: Link;
   asks?: number;
 }) {
-  const home = useAtomValue(orderHomeAtom);
   const map = useAtomValue(mapHrefAtom);
   const clear = useSetAtom(findAtom);
   useEffect(() => {
@@ -66,7 +65,7 @@ export function OrderBar({
         <Nav here={here} page="asks" to={boardHash()} field="asks-link" count={asks}>
           {"Asks" + (asks ? " " + asks : "")}
         </Nav>
-        <Nav here={here} page="trees" to={home + treeHash("queue")}>
+        <Nav here={here} page="trees" to={treeHash("queue")}>
           Trees
         </Nav>
         {map && (

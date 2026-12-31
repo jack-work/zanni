@@ -63,7 +63,7 @@ The page never speaks to the daemon directly and holds no credential of its own.
 
 Every address is relative to the page. A host that lacks a way says so with an
 empty value (`data-audio=""`): the page then neither offers it nor asks for it.
-The order page (`web/order/index.html`) and the asks page (`web/asks/index.html`) take `data-person` too, and `data-keel`,
+The order page (`web/order/index.html`) takes `data-person` too, and `data-keel`,
 the address its commits link to; without it they are plain text.
 
 More on the client: [figchat.md](figchat.md).
