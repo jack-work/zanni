@@ -5,6 +5,7 @@ import { cancelSpeechAtom, voiceAtom } from "./audio";
 import { voce } from "../../speech";
 import { goAtom, attendedAtom } from "./route";
 import { rosterActionAtom } from "./roster";
+import { chatMadeAtom } from "./made";
 import { linkAtom } from "./aria";
 import { ForkedButUnsent } from "figaro-forms/aria";
 import { beginAction, traced } from "../telemetry/trace";
@@ -255,6 +256,7 @@ export const forkAtom = atom(null, async (get, set, req: number | ForkRequest): 
   span.end();
   set(comp, (s) => ({ ...s, forking: false }));
   if (note && text) set(draftAtom(keyOf(at.store, alternative)), text);
+  set(chatMadeAtom, { store: at.store, id: alternative, from: aria });
   void set(rosterActionAtom, "refresh");
   if (!stay) {
     land(() => set(goAtom, { store: at.store, aria: alternative }));

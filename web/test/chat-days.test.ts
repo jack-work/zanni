@@ -31,4 +31,12 @@ describe("the chats by day", () => {
     expect(ids(after)).toEqual([["Today", ["a", "b"]], ["Yesterday", ["c", "d"]]]);
     expect(after[1]!.rows[0]!.state).toBe("active");
   });
+
+  it("takes his own new chat in on top of today, once, and moves nothing else", () => {
+    const own = [row("mine", at(30, 9))];
+    const before = byDay([row("c", at(29, 7)), row("d", at(29, 6))], NOW);
+    const after = holdDays(before, [...own, row("other", at(30, 9)), row("d", at(30, 9))], NOW, own);
+    expect(ids(after)).toEqual([["Today", ["mine"]], ["Yesterday", ["c", "d"]]]);
+    expect(ids(holdDays(after, [row("mine", at(30, 9), "active")], NOW, own))).toEqual(ids(after));
+  });
 });

@@ -745,7 +745,14 @@
       if (cut()) out.more = cut();
       return out;
     }
+    var heldRoots = {};
+    core.holdForm = function (id, on) {
+      if (on) { heldRoots[id] = formRoot(id); return; }
+      delete heldRoots[id];
+      pushForm(id);
+    };
     function formRoot(id) {
+      if (heldRoots[id]) return clone(heldRoots[id]);
       if (id === '@troupe') return core.fixture ? clone(core.fixture.troupe) : { 'mock-node': { self: true, form: '@arias' } };
       if (id === '@arias' && core.fixture) return clone(core.fixture.arias);
       if (id === '@arias') { var root = ariasRoot(); root.roles = {}; return root; }

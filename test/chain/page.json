@@ -75,7 +75,7 @@
   {"name": "once the line stands again, the head no longer says that it does not", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"cut": true}, {"gone": ".fw[data-link=live]"},
     {"send": "say {word}-two"}, {"says": [".fw-status-line", "Not connected"]}, {"mend": true}, {"see": ".fw[data-link=live]"}, {"gone": ".fw-status-line:has-text('Not connected')"}]},
-  {"name": "the list opened right after a chat is made gets it as soon as it is told", "as": "owner", "at": ["phone"], "red": {"at": "fw-days", "why": "on the phone it stays away while the list is open: figaro tells it 0.5 to 1 s later, and an open list holds its rows (chat-panel.tsx: arrived counts only beside the chat)"}, "steps": [
+  {"name": "the list opened right after a chat is made gets it as soon as it is told", "as": "owner", "at": ["phone"], "steps": [
     {"chat": "say {word}-a"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-a"]}, {"go": "/chat/"}, {"list": "open"}, {"see": ".fw-days .zr-pit-row:has-text('{word}-a')"},
     {"hold": "@recent"}, {"tap": ".fw-new-chat"}, {"type": [".fw-new-sheet textarea", "say {word}-b"]}, {"tap": ".fw-new-sheet button[type=submit]"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-b"]},
     {"list": "open"}, {"see": ".fw-days .zr-pit-row:has-text('{word}-a')"}, {"release": "{word}-b"}, {"says": [".fw-days .zr-pit-row", "say {word}-b"]}]},
