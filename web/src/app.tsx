@@ -1,11 +1,13 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
 import { useViewport } from "zanni-react";
+import { ChatPanel } from "zanni-react/jotai/components/chat-panel";
 import { Caught } from "./comedia/caught";
 import { useDiagSwitch } from "./diag-switch";
 import {
   AriaView, BoundPit, NewFigaro, attendedAtom, attendedRunningAtom, audioSessionAtom, bootAtom,
-  chatHashAtom, strayInOrderAtom,
+  strayInOrderAtom,
+  besideAtom, chatHashAtom, pitSnapAtom,
   handsFreeAtom, handsFreeUsableAtom, inOrderAtom,
   landAtom, linkAtom, voiceAtom, routeAtom, routeKindAtom,
   SignedOut, StatusBar,
@@ -26,11 +28,27 @@ function Order() {
   );
 }
 
+function Beside() {
+  const setSnap = useSetAtom(pitSnapAtom);
+  return (
+    <aside className="fw-beside" aria-label="Chats">
+      <Caught what="The list of chats" again={window.location.hash}>
+        <ChatPanel onGone={() => setSnap("closed")} />
+      </Caught>
+    </aside>
+  );
+}
+
 function ListHint() {
+  const beside = useAtomValue(besideAtom);
   return (
     <main className="fw-main" tabIndex={-1}>
       <h1 className="fw-h1">figaro web</h1>
-      <p className="fw-note">Pull the drawer up and choose a chat.</p>
+      <p className="fw-note">
+        {beside
+          ? "Choose a chat from the list."
+          : "Pull the drawer up and choose a chat."}
+      </p>
     </main>
   );
 }
@@ -64,6 +82,7 @@ export function App() {
   }, [landing, link === "live"]);
   const order = useAtomValue(inOrderAtom);
   const stray = useAtomValue(strayInOrderAtom);
+  const beside = useAtomValue(besideAtom);
   const keepChat = useSetAtom(chatHashAtom);
   useEffect(() => {
     if (order) keepChat();
@@ -83,6 +102,7 @@ export function App() {
     <div
       className="fw zr-shell"
       data-link={link}
+      data-beside={beside ? "" : undefined}
       data-route={order ? "order" : kind}
       data-running={running ? "" : undefined}
       data-voice={voice ? "" : undefined}
@@ -99,20 +119,23 @@ export function App() {
             : hands.capture.gap
       }
     >
-      {!order && <StatusBar />}
-      <div className="fw-body">
-        <div className="fw-pane">
-          {order && (link === "signedout" ? <SignedOut /> : <Order />)}
-          {attended ? (
-            <div className="fw-chat" inert={order} data-behind={order ? "" : undefined}>
-              <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
-            </div>
-          ) : !order && (route?.aria ? <NoStore store={route.store} />
-            : link === "signedout" ? <SignedOut /> : <ListHint />)}
+      {beside && <Beside />}
+      <div className="fw-stand">
+        {!order && <StatusBar />}
+        <div className="fw-body">
+          <div className="fw-pane">
+            {order && (link === "signedout" ? <SignedOut /> : <Order />)}
+            {attended ? (
+              <div className="fw-chat" inert={order} data-behind={order ? "" : undefined}>
+                <AriaView key={attended.store + "/" + attended.aria} attended={attended} />
+              </div>
+            ) : !order && (route?.aria ? <NoStore store={route.store} />
+              : link === "signedout" ? <SignedOut /> : <ListHint />)}
+          </div>
         </div>
+        <NewFigaro />
+        {(order || !attended) && <BoundPit />}
       </div>
-      <NewFigaro />
-      {(order || !attended) && <BoundPit />}
       {diag && (
         <Suspense fallback={null}>
           <Diag onClose={() => setDiag(false)} />

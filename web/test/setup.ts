@@ -5,3 +5,4 @@ afterEach(cleanup);
 
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
+window.innerWidth = 800;

@@ -5,7 +5,7 @@ import { troupeFormID, type AriaFacts } from "figaro-forms/aria";
 import type { TopologyForms } from "../lib/topology";
 import { FORKED_FROM_KEY, valueAt, type PitView } from "../lib/pit-rows";
 import { MODELS_FORM } from "../lib/models";
-import { attendedAtom, clientAtom } from "./route";
+import { attendedAtom, clientAtom, inOrderAtom } from "./route";
 import type { PitSnap } from "../../pit";
 
 export const pitViewAtom = atom<PitView>("list");
@@ -26,6 +26,28 @@ export const openPitViewAtom = atom(null, (get, set, view: PitView) => {
   set(pitViewAtom, view);
   if (get(pitSnapAtom) === "closed") set(pitSnapAtom, "full");
 });
+
+const BESIDE = { width: 900, height: 500 };
+
+const roomBeside = (): boolean =>
+  typeof window !== "undefined" &&
+  window.innerWidth >= BESIDE.width &&
+  window.innerHeight >= BESIDE.height;
+
+const roomAtom = atom(roomBeside());
+roomAtom.onMount = (set) => {
+  let width = window.innerWidth;
+  const turned = () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    set(roomBeside());
+  };
+  set(roomBeside());
+  window.addEventListener("resize", turned);
+  return () => window.removeEventListener("resize", turned);
+};
+
+export const besideAtom = atom((get) => get(roomAtom) && !get(inOrderAtom));
 
 export const chatMenuAtom = atom(false);
 

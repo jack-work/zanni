@@ -275,7 +275,10 @@ three. What it can not do: a real push service, and WebKit's own notifications.
 `#/` the aria list, `#/<store>/<aria>` an aria, `#/<store>/<aria>:<turn>` an
 aria scrolled to a turn (older pages are read until the turn is held, at most
 60 pages). A store names a client wired in `main.tsx` from `data-store`.
-Under 900 px one of list or aria shows; from 900 px both. Moving between the
+Under 900 px the list of chats is the drawer; from 900 px, and 500 px high, it is a
+column that stays beside the chat (`besideAtom`, decided anew only when the width
+changes, so a keyboard does not take it away), and the drawer is only the composer
+until a view opens over the chat. Order has the whole width. Moving between the
 two at that width runs a same-document View Transition where it exists.
 
 ## Atoms
