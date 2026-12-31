@@ -18,7 +18,7 @@ const NONE = { audio: "", stt: "", attach: "", picture: "", otel: "", notify: ""
 
 describe("what the host says", () => {
   it("nothing said is a home that has everything", () => {
-    expect(wordsOf(hostOf({}))).toEqual({ store: "local", endpoint: "rpc", order: true, environment: null, notify: null, signOut: null, ...WAYS });
+    expect(wordsOf(hostOf({}))).toEqual({ store: "local", endpoint: "rpc", order: true, environment: null, notify: null, signOut: null, questions: null, ...WAYS });
   });
 
   it("an empty word is a way the host does not have, and no default comes back", () => {

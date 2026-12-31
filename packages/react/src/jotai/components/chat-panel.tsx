@@ -1,10 +1,10 @@
 import { useAtomValue, useSetAtom, useStore } from "jotai";
-import { Suspense, useEffect, useReducer, useRef, type RefObject } from "react";
+import { Suspense, useEffect, useReducer, useRef, useState, type RefObject } from "react";
 import type { RecentRow } from "figaro-forms/aria";
 import { PitList, PitRow, Spinner, glyphs } from "../../index";
 import { byDay, holdDays, whenOf, type DayGroup } from "../lib/chat-days";
 import { ORDER_HASH } from "../lib/route";
-import { bootAtom, notifyHereAtom } from "../state/boot";
+import { bootAtom, notifyHereAtom, waitsListAtom, waitsReadAtom } from "../state/boot";
 import { chatsListedAtom, forksAtom, ownChatsAtom } from "../state/made";
 import { unsentChatsAtom } from "../state/outbox";
 import { openNewFigaroAtom } from "../state/new-figaro";
@@ -15,6 +15,7 @@ import { Gear } from "./signs";
 import { OlderArias } from "./older";
 
 const COLUMN = ".fw-beside";
+const QUESTIONS_MS = 1000;
 
 export interface ChatPanelProps {
   readonly onGone: () => void;
@@ -44,10 +45,10 @@ export function ChatPanel({ onGone, stays = false }: ChatPanelProps) {
   );
 }
 
-function useSettled(stays: boolean): [RefObject<HTMLDivElement | null>, RefObject<readonly DayGroup<RecentRow>[]>] {
+function useSettled(stays: boolean): [RefObject<HTMLDivElement | null>, RefObject<readonly DayGroup<RecentRow>[]>, number] {
   const box = useRef<HTMLDivElement | null>(null);
   const last = useRef<readonly DayGroup<RecentRow>[]>([]);
-  const [, sortAnew] = useReducer((n: number) => n + 1, 0);
+  const [turn, sortAnew] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     if (!stays) return;
     const column = () => box.current?.closest(COLUMN);
@@ -74,7 +75,20 @@ function useSettled(stays: boolean): [RefObject<HTMLDivElement | null>, RefObjec
       document.removeEventListener("visibilitychange", back);
     };
   }, [stays]);
-  return [box, last];
+  return [box, last, turn];
+}
+
+function useFirstQuestions(): boolean {
+  const asked = useAtomValue(bootAtom).waits !== undefined;
+  const read = useAtomValue(waitsReadAtom);
+  const [late, setLate] = useState(false);
+  const waits = asked && !read && !late;
+  useEffect(() => {
+    if (!waits) return;
+    const enough = setTimeout(() => setLate(true), QUESTIONS_MS);
+    return () => clearTimeout(enough);
+  }, [waits]);
+  return waits;
 }
 
 function Chats({ onGone, stays = false }: ChatPanelProps) {
@@ -84,7 +98,8 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
   const go = useSetAtom(goAtom);
   const seen = useSetAtom(recentSeenAtom);
   const atoms = useStore();
-  const [box, last] = useSettled(stays);
+  const [box, last, turn] = useSettled(stays);
+  const { List: Waits } = useAtomValue(waitsListAtom);
   const held = useRef(false);
   const own = useAtomValue(ownChatsAtom);
   const forks = useAtomValue(forksAtom);
@@ -94,8 +109,10 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
     const now = atoms.get(recentStateAtom);
     if (now === recent && now?.freshness === "current") held.current = true;
   }, [atoms, recent]);
+  const first = useFirstQuestions();
   if (!recent) return <p className="fw-note">No store.</p>;
   if (!recent.ready && recent.rows.length === 0) return <p className="fw-note">{recent.error ? "No list of chats: " + recent.error : "Loading"}</p>;
+  if (first) return <p className="fw-note">Loading</p>;
   const now = Date.now();
   const listed = new Set(recent.rows.map((r) => r.id));
   const rows = [...own.filter((r) => !listed.has(r.id)), ...recent.rows];
@@ -103,6 +120,7 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
   last.current = days;
   return (
     <div ref={box} className="fw-days">
+      {Waits && <Waits turn={turn} />}
       {days.map(({ day, rows }) => (
         <section key={day} className="fw-day">
           <h3 className="fw-day-name">{day}</h3>

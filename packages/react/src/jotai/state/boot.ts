@@ -7,6 +7,12 @@ export interface OrderPlace {
   readonly placeOf: (aria: string) => string;
 }
 
+export interface WaitsPlace {
+  readonly person: string;
+  readonly answerUrl: string | undefined;
+  readonly Keep: ComponentType;
+}
+
 export interface NotifyPlace {
   readonly Says: ComponentType;
   readonly View: ComponentType;
@@ -32,12 +38,16 @@ export interface Boot {
   readonly mark: string;
   readonly landing?: boolean;
   readonly order?: OrderPlace;
+  readonly waits?: WaitsPlace;
   readonly notify?: NotifyPlace;
   readonly look?: LookPlace;
   readonly signOut?: string;
 }
 
 export const bootAtom = atom<Boot>({ stores: {}, store: "local", audioUrl: "audio", sttUrl: "stt", mark: "" });
+
+export const waitsListAtom = atom<{ readonly List?: ComponentType<{ turn: number }> }>({});
+export const waitsReadAtom = atom(false);
 
 const notifyAnswer = atom<boolean | undefined>(undefined);
 

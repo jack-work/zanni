@@ -893,6 +893,8 @@
             "useVoice",
             "voiceAtom",
             "voiceControlAtom",
+            "waitsListAtom",
+            "waitsReadAtom",
             "whyNotOffered",
             "workAtom",
             "wornOf"

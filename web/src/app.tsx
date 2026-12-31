@@ -76,7 +76,7 @@ export function App() {
   const session = useAtomValue(audioSessionAtom);
   const hands = useAtomValue(handsFreeAtom);
   const usable = useAtomValue(handsFreeUsableAtom);
-  const landing = useAtomValue(bootAtom).landing;
+  const { landing, waits } = useAtomValue(bootAtom);
   const land = useSetAtom(landAtom);
   useEffect(() => {
     if (landing && link === "live") void land();
@@ -142,6 +142,11 @@ export function App() {
         <NewFigaro />
         {(order || !attended) && <BoundPit />}
       </div>
+      {waits && (
+        <Suspense fallback={null}>
+          <waits.Keep />
+        </Suspense>
+      )}
       {diag && (
         <Suspense fallback={null}>
           <Diag onClose={() => setDiag(false)} />

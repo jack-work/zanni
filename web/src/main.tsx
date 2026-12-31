@@ -19,7 +19,8 @@ import {
 const host = document.getElementById("app");
 if (!host) throw new Error("figaro web needs #app");
 const {
-  store, endpoint, otel, environment, notify, order, signOut, ...ways
+  store, endpoint, otel, environment, notify, order, signOut,
+  questions, answerUrl, ...ways
 } = wordsOf(host);
 takeTap(store);
 if (!order && inOrder(location.hash)) {
@@ -46,6 +47,13 @@ jotai.set(bootAtom, {
   look: { Says: LookSays, View: LookView },
   ...(signOut && {
     signOut: signOut + "?rd=" + encodeURIComponent(addressWithoutTap()),
+  }),
+  ...(questions && order && {
+    waits: {
+      person: questions,
+      answerUrl,
+      Keep: lazy(() => import("./waits/keep")),
+    },
   }),
   ...(order && {
     order: {
