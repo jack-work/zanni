@@ -267,7 +267,8 @@ A push is Apple's declarative JSON (`web_push: 8030`, `notification` with
 The worker's update: the browser compares the file, byte for byte, on a load of
 the page and on a push after a day; the new one takes over at once
 (`skipWaiting`, `claim`). Its removal: switching this device off in the list
-unsubscribes and unregisters it. To remove it from every device, serve
+unsubscribes and unregisters it. Sign out in the settings takes this device off
+first; a session that runs out silences nothing. To remove it from every device, serve
 `web/worker/gone.js` under the worker's name: it replaces the old one and
 unregisters itself. A 404 does not remove a worker. `test/notify.test.py` does all
 three. What it can not do: a real push service, and WebKit's own notifications.

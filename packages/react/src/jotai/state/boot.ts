@@ -12,6 +12,8 @@ export interface NotifyPlace {
   readonly View: ComponentType;
   readonly known: boolean;
   readonly ask: () => Promise<boolean>;
+  readonly ringsHere: () => Promise<boolean>;
+  readonly silenceHere: () => Promise<boolean>;
 }
 
 export interface LookPlace {

@@ -56,6 +56,8 @@ jotai.set(bootAtom, {
       View: lazy(() => import("./notify/view")),
       known: knownHere(),
       ask: hereAsker(notify),
+      ringsHere: () => import("./notify/silence").then((m) => m.ringsHere()),
+      silenceHere: () => import("./notify/silence").then((m) => m.silenceHere()),
     },
   }),
 });

@@ -94,7 +94,8 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/chat/' && req.headers['sec-fetch-mode'] !== 'navigate') seen.probes++;
   if (url.pathname === '/chat/' && signedOut) { res.writeHead(302, { Location: '/auth/?rd=' + encodeURIComponent(req.url) }); res.end(); return; }
   if (url.pathname === '/chat/' && fs.existsSync(path.join(dir, 'index.html'))) {
-    const page = asHosted(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
+    const own = asHosted(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
+    const page = notify.signOut ? own.replace('<div id="app"', '<div id="app" data-signout="/bye"') : own;
     res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' });
     res.end(page);
     return;

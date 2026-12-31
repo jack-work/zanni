@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import sys
 import urllib.request
 
@@ -353,6 +354,88 @@ def a_host_without(p):
     print("ok   chromium: no tile on a host without the service, and no call at the start")
 
 
+SIGN_OUT = "[data-action=sign-out]"
+
+
+def sign_out_row(pg):
+    pg.locator("[data-action=setting][data-id=device]").click()
+    pg.locator(SIGN_OUT).wait_for()
+    return pg.locator(SIGN_OUT)
+
+
+def signing_out(p):
+    browser, ctx, pg, d = start(p, "chromium")
+    ctx.grant_permissions(["notifications"], origin=d.base)
+    tell(d, {"signOut": True})
+    attend(pg, d)
+    open_view(pg)
+    pg.get_by_role("button", name="Turn on").wait_for()
+    row = sign_out_row(pg)
+    pg.wait_for_timeout(300)
+    assert "ringing" not in row.inner_text(), "a silent device is told nothing about ringing: " + row.inner_text()
+    pg.locator(GROUP).click()
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    row = sign_out_row(pg)
+    until(pg, "document.querySelector('%s').textContent.includes('This device stops ringing too.')" % SIGN_OUT)
+    picture(pg, "7-sign-out")
+    row.click()
+    pg.wait_for_url(re.compile("/bye"))
+    assert tell(d, {})["calls"][-1] == {"method": "DELETE", "path": "devices/" + OWN, "body": {}} and tell(d, {})["state"]["devices"] == [], "taken off first"
+    assert "rd=" in pg.url
+    attend(pg, d)
+    assert pg.evaluate("localStorage.getItem('test.push')") is None and pg.evaluate(SCOPES) == [], "and the browser holds no subscription and no worker"
+
+    open_view(pg)
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    calls = len(tell(d, {})["calls"])
+    urllib.request.urlopen(d.base + "/__session?gone=1").read()
+    urllib.request.urlopen(d.base + "/__drop").read()
+    until(pg, "document.querySelector('.fw').dataset.link !== 'live'")
+    pg.wait_for_timeout(500)
+    assert len(tell(d, {})["calls"]) == calls and len(tell(d, {})["state"]["devices"]) == 1, "a session that runs out silences nothing"
+    urllib.request.urlopen(d.base + "/__session?gone=0").read()
+
+    held = []
+    ctx.route(re.compile("silence-"), lambda r: held.append(r))
+    pg.reload()
+    until(pg, "document.querySelector('.fw').dataset.link === 'live'")
+    open_settings(pg)
+    row = sign_out_row(pg)
+    assert "ringing" not in row.inner_text()
+    row.click()
+    pg.wait_for_timeout(300)
+    assert held and "/bye" not in pg.url
+    for one in held:
+        one.continue_()
+    pg.wait_for_url(re.compile("/bye"))
+    assert tell(d, {})["state"]["devices"] == [], "a tap before the row knows that the device rings silences it all the same"
+    ctx.unroute(re.compile("silence-"))
+
+    attend(pg, d)
+    open_view(pg)
+    pg.get_by_role("button", name="Turn on").click()
+    pg.get_by_role("button", name="Ring once now").wait_for()
+    row = sign_out_row(pg)
+    until(pg, "document.querySelector('%s').textContent.includes('stops ringing')" % SIGN_OUT)
+    tell(d, {"down": True})
+    pg.evaluate("() => { ServiceWorkerRegistration.prototype.unregister = async () => { throw new Error('no'); }; }")
+    row.click()
+    until(pg, "document.querySelector('%s')?.textContent.includes('may still ring')" % SIGN_OUT)
+    pg.wait_for_url(re.compile("/bye"))
+
+    tell(d, {"down": False})
+    attend(pg, d)
+    ctx.route(re.compile("/bye"), lambda r: r.abort("internetdisconnected"))
+    open_settings(pg)
+    row = sign_out_row(pg)
+    row.click()
+    until(pg, "document.querySelector('%s')?.textContent.includes('did not open') || !document.querySelector('.fw')" % SIGN_OUT)
+    browser.close()
+    print("ok   chromium: signing out takes the device off first, says so, and goes also when that fails")
+
+
 def no_answer(p):
     browser, ctx, pg, d = start(p, "chromium")
     attend(pg, d)
@@ -405,5 +488,6 @@ with sync_playwright() as p:
     the_worker(p)
     behind_order(p)
     a_host_without(p)
+    signing_out(p)
     no_answer(p)
     an_iphone(p)
