@@ -90,6 +90,22 @@ describe("a message whose line is cut", () => {
     expect(got()).toEqual(["one", "two", "three"]);
   });
 
+  it("dials at once when Send is pressed, and when a message that was not sent is tapped", async () => {
+    await page();
+    let dials = 0;
+    store.set(bootAtom, (b) => ({ ...b, line: { dialNow: () => dials++, rests: () => true, onRest: () => () => {} } }));
+    core.cut();
+    await waitFor(() => expect(client.state).not.toBe("open"));
+    expect(document.querySelector(".fw-status-word")!.textContent).toBe("Offline. Tap to retry");
+    await say("now");
+    expect(dials).toBe(1);
+    later(11 * MINUTE);
+    await say("behind it");
+    await waitFor(() => expect(rows()[0]![1]).toBe("Not sent. Tap to send"));
+    act(() => void fireEvent.click(document.querySelector(".fw-unsent-send")!));
+    expect(dials).toBe(3);
+  });
+
   it("goes again when figaro does not answer though the line stands", async () => {
     await page();
     core.cutAt = "silent";

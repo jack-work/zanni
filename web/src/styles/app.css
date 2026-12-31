@@ -765,7 +765,8 @@ body.fw-page {
 @media (max-width: 639px) {
   .fw-status[data-note] .fw-status-handle,
   .fw-status[data-note] .fw-status-word,
-  .fw-status[data-note] .fw-status-ctx { display: none; }
+  .fw-status[data-note] .fw-status-ctx,
+  .fw-status:has(.fw-status-word) .fw-status-ctx { display: none; }
   .fw-status[data-note] .fw-status-name::after { left: -32px; right: -6px; }
 }
 .fw-status-stop {

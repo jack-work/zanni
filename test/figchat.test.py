@@ -666,8 +666,12 @@ try:
             dialed = storm_endpoint.state()["upgrades"]
             pg.wait_for_timeout(8000)
             assert storm_endpoint.state()["upgrades"] > dialed, "it keeps dialing through the storm"
+            pg.locator(".fw-status-word", has_text="Offline. Tap to retry").wait_for(timeout=20000)
+            no_sideways(pg, width, "the line that rests")
+            snap(pg, "resting-%d" % width)
             storm_endpoint.shut(False)
-            until(pg, "document.querySelector('.fw').dataset.link === 'live'", 40000)
+            pg.locator(".fw-chat").click(position={"x": 20, "y": 120})
+            until(pg, "document.querySelector('.fw').dataset.link === 'live'", 2000)
             assert pg.locator(".fw-status-word").count() == 0
             assert pg.locator(".zr-input").input_value() == "half a thought"
             assert not [e for e in pg.errors if "WebSocket" not in e and "websocket" not in e and "ERR_" not in e], pg.errors

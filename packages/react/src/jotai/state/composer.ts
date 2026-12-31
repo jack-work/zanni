@@ -8,6 +8,7 @@ import { rosterActionAtom } from "./roster";
 import { chatMadeAtom } from "./made";
 import { postAtom, takesIds } from "./outbox";
 import { linkAtom } from "./aria";
+import { bootAtom } from "./boot";
 import { ForkedButUnsent } from "figaro-forms/aria";
 import { ariaFactsAtom } from "figaro-forms/aria/jotai";
 import { beginAction, traced } from "../telemetry/trace";
@@ -171,6 +172,7 @@ export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
     return true;
   }
   if (get(linkAtom) !== "live") {
+    get(bootAtom).line?.dialNow();
     set(comp, (s) => ({ ...s, note: OFFLINE_NOTE }));
     return false;
   }

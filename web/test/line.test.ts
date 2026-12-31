@@ -2,7 +2,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { webSocketDial, type Dial } from "figaro-forms";
 import { AriaClient } from "figaro-forms/aria";
-import { PatientSocket, hurryWhenBack } from "../src/line";
+import { PatientSocket, mindLine } from "../src/line";
 import { mock } from "./mock";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -55,7 +55,7 @@ describe("coming back to the page", () => {
       return away ? gone() : core.dial(events);
     };
     const client = new AriaClient({ dial, retryMinMs: 400, retryMaxMs: 60_000 });
-    const stop = hurryWhenBack(client);
+    const { leave: stop } = mindLine(client);
     leave = () => {
       stop();
       client.close();
@@ -72,7 +72,7 @@ describe("coming back to the page", () => {
     await new Promise<void>((up) => silent.listen(0, "127.0.0.1", up));
     const url = "ws://127.0.0.1:" + (silent.address() as { port: number }).port;
     const client = new AriaClient({ dial: webSocketDial({ url, WebSocket: PatientSocket }) });
-    const stop = hurryWhenBack(client);
+    const { leave: stop } = mindLine(client);
     leave = () => {
       stop();
       client.close();
@@ -90,7 +90,7 @@ describe("coming back to the page", () => {
   it("leaves a line that stands alone", async () => {
     const core = mock.create({ step: 1 });
     const client = new AriaClient({ dial: core.dial });
-    const stop = hurryWhenBack(client);
+    const { leave: stop } = mindLine(client);
     leave = () => {
       stop();
       client.close();
@@ -101,5 +101,86 @@ describe("coming back to the page", () => {
     window.dispatchEvent(new Event("online"));
     await wait(50);
     expect(client.connection.epoch).toBe(epoch);
+  });
+});
+
+describe("the pause between two dials", () => {
+  let server: Server;
+  let port = 0;
+  let dials: number[] = [];
+  let client: AriaClient;
+  let line: ReturnType<typeof mindLine>;
+  const refuse = (s: Socket) => {
+    dials.push(performance.now());
+    s.destroy();
+  };
+
+  beforeEach(async () => {
+    dials = [];
+    server = createServer(refuse);
+    await new Promise<void>((up) => server.listen(0, "127.0.0.1", up));
+    port = (server.address() as { port: number }).port;
+    client = new AriaClient({ dial: webSocketDial({ url: "ws://127.0.0.1:" + port, WebSocket: PatientSocket }), retryMinMs: 250, retryMaxMs: 30_000 });
+    line = mindLine(client);
+    leave = () => {
+      line.leave();
+      client.close();
+      server.close();
+    };
+    (client.connection as unknown as { retry: number }).retry = 7;
+    await vi.waitFor(() => expect(dials).toHaveLength(1));
+  });
+
+  it("ends at a press on Send, within half a second", async () => {
+    await wait(200);
+    line.dialNow();
+    await vi.waitFor(() => expect(dials).toHaveLength(2), { timeout: 500 });
+  });
+
+  it("does not grow longer when Send is pressed again and again", async () => {
+    await wait(200);
+    for (let i = 0; i < 8; i++) {
+      line.dialNow();
+      await wait(100);
+    }
+    expect(dials.length).toBeGreaterThan(1);
+  });
+
+  it("says that it rests, and the first touch dials, once", async () => {
+    let heard = 0;
+    line.onRest(() => heard++);
+    expect(line.rests()).toBe(false);
+    await vi.waitFor(() => expect(line.rests()).toBe(true), { timeout: 2600 });
+    expect(heard).toBe(1);
+    for (let i = 0; i < 5; i++) window.dispatchEvent(new Event("pointerdown"));
+    expect(line.rests()).toBe(false);
+    await vi.waitFor(() => expect(dials).toHaveLength(2), { timeout: 500 });
+    for (let i = 0; i < 5; i++) window.dispatchEvent(new Event("pointerdown"));
+    await wait(200);
+    expect(dials).toHaveLength(2);
+  });
+
+  it("keeps a touch that came when it had just begun", async () => {
+    await wait(200);
+    window.dispatchEvent(new Event("keydown"));
+    await wait(1000);
+    expect(dials).toHaveLength(1);
+    await vi.waitFor(() => expect(dials).toHaveLength(2), { timeout: 1800 });
+  });
+
+  it("leaves a dial that is under way alone when he touches the page", async () => {
+    server.removeListener("connection", refuse);
+    server.on("connection", (s) => {
+      dials.push(performance.now());
+      s.on("error", () => {});
+      leave = ((before) => () => (s.destroy(), before()))(leave);
+    });
+    await wait(200);
+    line.dialNow();
+    await vi.waitFor(() => expect(dials).toHaveLength(2));
+    await wait(3300);
+    window.dispatchEvent(new Event("pointerdown"));
+    await wait(500);
+    expect(dials).toHaveLength(2);
   });
 });
