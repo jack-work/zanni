@@ -16,6 +16,9 @@ FAKE = "https://push.example/send/one"
 OWN = hashlib.sha256(FAKE.encode()).hexdigest()[:16]
 OTHER = {"id": "beef" * 4, "name": "Firefox on Linux", "site": "fig.example", "on": True}
 
+"""Chromium hands notifications to the desktop over D-Bus: a sandbox has none, so they would vanish, and a real desktop would show the test's to whoever sits there. It keeps them to itself here."""
+CHROMIUM = {"args": ["--no-sandbox", "--disable-features=SystemNotifications,NativeNotifications"], "channel": "chromium", "env": {k: v for k, v in os.environ.items() if k != "DBUS_SESSION_BUS_ADDRESS"}}
+
 endpoints = []
 import atexit
 atexit.register(lambda: [d.stop() for d in endpoints])
@@ -54,7 +57,7 @@ def attend(pg, d):
     until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
 
 
-TILE = ".fw-controls [data-action=notify]"
+TILE = ".fw-pit [data-action=notify]"
 PLACES = "() => [...document.querySelectorAll('.fw-pit .zr-pit-row')].map((n) => { const b = n.getBoundingClientRect(); return [n.dataset.action, Math.round(b.x), Math.round(b.y), Math.round(b.width)]; })"
 
 
@@ -99,7 +102,7 @@ def fits(pg, what):
 
 
 def start(p, engine, direct=False, device="iPhone 14", size=None, **more):
-    browser = getattr(p, engine).launch(**({"args": ["--no-sandbox"], "channel": "chromium"} if engine == "chromium" else {}))
+    browser = getattr(p, engine).launch(**(CHROMIUM if engine == "chromium" else {}))
     args = {k: v for k, v in p.devices[device].items() if k != "default_browser_type"}
     if engine == "chromium":
         args["user_agent"] = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
@@ -263,7 +266,7 @@ def the_worker(p):
     pg.wait_for_selector(".fw-notify")
     pg.evaluate("localStorage.removeItem('test.push')")
     pg.keyboard.press("Escape")
-    pg.locator(".fw-controls [data-action=notify]").click()
+    pg.locator(".fw-pit [data-action=notify]").click()
     pg.get_by_role("button", name="Turn on").click()
     pg.get_by_role("button", name="Ring once now").wait_for()
     pg.locator("[data-action=device][data-id='%s']" % OWN).click()
@@ -283,7 +286,7 @@ def behind_order(p):
     until(pg, "document.querySelectorAll('.zr-pit').length === 2")
     pg.locator(".zr-pit-knob:visible").focus()
     pg.keyboard.press("Enter")
-    pg.locator(".fw-controls [data-action=notify]:visible").click()
+    pg.locator(".fw-pit [data-action=notify]:visible").click()
     pg.locator(".fw-notify-act:visible").wait_for()
     pg.wait_for_timeout(500)
     calls = tell(d, {})["calls"]
@@ -370,7 +373,7 @@ def an_iphone(p):
         second_opening(pg)
         assert pg.evaluate("(() => { const n = document.querySelector('[data-action=notify] .zr-pit-row-label'); return n.scrollWidth <= n.clientWidth; })()"), "the tile's word is whole at %d" % size["width"]
         picture(pg, "5-drawer-%d" % size["width"])
-        pg.locator(".fw-controls [data-action=notify]").click()
+        pg.locator(".fw-pit [data-action=notify]").click()
         pg.get_by_role("button", name="Turn on").click()
         pg.get_by_role("button", name="Ring once now").wait_for()
         assert pg.evaluate("navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then((r) => r.length) : 0") == 0, "where the page itself can subscribe, no worker comes to the phone"
