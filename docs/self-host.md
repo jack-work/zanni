@@ -169,6 +169,7 @@ file, or let the proxy write them. *Absent* is what happens without the attribut
 | `data-person` | absent | no Comment, Claim and the like | the same | Order: the name under which its reader acts on work orders |
 | `data-environment` | absent | told from the host's name | the same | `dev` or `prod`, a word in the traces |
 | `data-mark` | absent | the figaro head | the same | address of the picture at the head of the drawer |
+| `data-signout` | absent | no Sign out | the same | full address of your sign-in's sign-out page; the page opens it with `?rd=` and its own address |
 | `data-answer` | absent | no answering | no answering | Order: where an answer to a question is posted |
 | `data-place` | absent | kept on the device | kept on the device | Order: where the places of moved cards are posted |
 | `data-move` | absent | no hanging | no hanging | Order: where a new parent of a work order is posted |

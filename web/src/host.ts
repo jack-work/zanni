@@ -7,6 +7,7 @@ export function wordsOf(host: Element) {
     otel: said("otel") ?? "otel",
     environment: said("environment"),
     notify: said("notify"),
+    signOut: said("signout"),
     audioUrl: said("audio") ?? "audio",
     sttUrl: said("stt") ?? "stt",
     attachUrl: said("attach") ?? "attach",

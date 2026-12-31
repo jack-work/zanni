@@ -17,7 +17,7 @@ import {
 const host = document.getElementById("app");
 if (!host) throw new Error("figaro web needs #app");
 const {
-  store, endpoint, otel, environment, notify, order, ...ways
+  store, endpoint, otel, environment, notify, order, signOut, ...ways
 } = wordsOf(host);
 if (!order && inOrder(location.hash)) {
   history.replaceState(null, "", location.pathname + location.search);
@@ -33,7 +33,6 @@ const client = new TailClient({
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
 configureTraces(otel, environment);
-const signOut = host.getAttribute("data-signout");
 const jotai = createStore();
 jotai.set(bootAtom, {
   stores: { [store]: client },

@@ -22,11 +22,11 @@ function Menu({ aria, target, name, onClose }: { aria: string; target: string; n
   const box = useRef<HTMLDivElement | null>(null);
   useDialog(box, onClose, { bodySelector: ".fw-menu" });
   const { meta, act, off, pressed } = useControls();
-  const { order } = useAtomValue(bootAtom);
+  const { order, audioUrl } = useAtomValue(bootAtom);
   const usable = useAtomValue(handsFreeUsableAtom);
   const talking = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const [offered] = useState(usable || talking);
-  const rows = PIT_ROWS.filter((r) => r.id !== "hands-free" || offered || talking);
+  const rows = PIT_ROWS.filter((r) => (r.id === "voice" ? audioUrl !== "" : r.id !== "hands-free" || offered || talking));
   const askOffer = useSetAtom(askHandsFreeOfferAtom);
   useEffect(() => askOffer(target), [askOffer, target]);
   const then = (deed: () => void) => () => {

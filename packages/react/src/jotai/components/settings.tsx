@@ -56,7 +56,7 @@ function DeviceSettings({ signOut }: { signOut: string | undefined }) {
 }
 
 function useGroups(): Group[] {
-  const { notify, look, signOut } = useAtomValue(bootAtom);
+  const { notify, look, signOut, audioUrl } = useAtomValue(bootAtom);
   const known = useAtomValue(notifyHereAtom);
   const [rings] = useState(known);
   const voice = useAtomValue(voiceAtom);
@@ -64,7 +64,7 @@ function useGroups(): Group[] {
   const link = useAtomValue(linkAtom);
   return [
     ...(notify && rings ? [{ id: "notify" as const, glyph: bellGlyph, label: "Notifications", says: <notify.Says />, body: () => <notify.View /> }] : []),
-    { id: "voice", glyph: glyphs["audio.play"], label: "Voice", says: voice ? "Replies are read aloud" : "Replies stay silent", body: () => <VoiceSettings /> },
+    ...(audioUrl ? [{ id: "voice" as const, glyph: glyphs["audio.play"], label: "Voice", says: voice ? "Replies are read aloud" : "Replies stay silent", body: () => <VoiceSettings /> }] : []),
     ...(look ? [{ id: "look" as const, glyph: <HalfMoon />, label: "Looks", says: <look.Says />, body: () => <look.View /> }] : []),
     { id: "new", glyph: glyphs.composer, label: "New chats", says: outfit ? "In the outfit " + outfit : "In the default outfit", body: () => <NewChatSettings /> },
     { id: "device", glyph: <Phone />, label: "This device", says: link === "live" ? "Signed in and connected" : PHASE_WORDS[link] || "Not connected", body: () => <DeviceSettings signOut={signOut} /> },

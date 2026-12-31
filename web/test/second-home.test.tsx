@@ -19,7 +19,7 @@ const NONE = { audio: "", stt: "", attach: "", picture: "", otel: "", notify: ""
 
 describe("what the host says", () => {
   it("nothing said is a home that has everything", () => {
-    expect(wordsOf(hostOf({}))).toEqual({ store: "local", endpoint: "rpc", order: true, environment: null, notify: null, ...WAYS });
+    expect(wordsOf(hostOf({}))).toEqual({ store: "local", endpoint: "rpc", order: true, environment: null, notify: null, signOut: null, ...WAYS });
   });
 
   it("an empty word is a way the host does not have, and no default comes back", () => {
@@ -89,7 +89,10 @@ describe("fig on a host without voice and without files", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open controls" }));
     await waitFor(() => expect(document.querySelector("[data-action=tree]")).toBeTruthy());
     const has = (what: string) => document.querySelector(what) !== null;
-    return { attach: has(".zr-attach"), voice: has("[data-action=voice]"), order: has("[data-action=order]"), speech: opened.length > 0 };
+    const order = has("[data-action=order]");
+    fireEvent.click(document.querySelector(".fw-status-name")!);
+    await waitFor(() => expect(document.querySelector(".fw-menu")).toBeTruthy());
+    return { attach: has(".zr-attach"), voice: has(".fw-menu [data-action=voice]"), order: order || has("[data-action=place]"), speech: opened.length > 0 };
   }
 
   it("offers neither, and asks for no speech", async () => {
