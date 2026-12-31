@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 from figchat_kit import HANG_MS, MAIN, Endpoint, shot, still, until
 
@@ -204,6 +204,33 @@ def away(p, engine):
     print("ok   %s: a record no list holds opens from its form, and one that is gone says so" % engine)
 
 
+def lost(p, engine):
+    """The phone broke off the callback of the sign-in on 12-31: the page that was open stayed, signed out, and had never heard of the address. Only the edge had, and its cookie brings it back."""
+    browser, pg, d = start(p, engine)
+    attend(pg, d)
+    go(d, "/__session?gone=1&callback=200&breaks=1")
+    try:
+        pg.goto(one(d, WORK, WORD), wait_until="commit")
+        raise AssertionError("the callback was to break off")
+    except Error:
+        pass
+    assert pg.url.endswith("#/gluck/" + MAIN), "the open page stays: " + pg.url
+    go(d, "/__drop")
+    record(pg, "Grease the wheel", "after a sign-in that broke off")
+    pg.wait_for_selector(".zr-td-note[data-here]")
+    assert "fig-tap" not in pg.evaluate("document.cookie"), "a tap is opened once"
+    landed = d.get("/__session?gone=0")["landings"]
+    assert [x["broken"] for x in landed] == [True, False], landed
+    pg.reload()
+    record(pg, "Grease the wheel", "loaded anew")
+    pg.locator(".com-chats").click()
+    pg.wait_for_selector(CHAT)
+    pg.reload()
+    pg.wait_for_selector(CHAT)
+    browser.close()
+    print("ok   %s: a tap whose sign-in broke off opens its record all the same, once" % engine)
+
+
 def drawer(pg):
     pg.locator(".com-chats").click()
     until(pg, "document.querySelectorAll('.zr-pit-knob').length === 1")
@@ -245,5 +272,6 @@ with sync_playwright() as p:
         lists(p, engine, True)
         lists(p, engine, False)
         away(p, engine)
+        lost(p, engine)
     told(p)
 assert not faults, faults
