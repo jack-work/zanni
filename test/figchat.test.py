@@ -599,6 +599,10 @@ try:
             assert pg.locator(".fw-status").bounding_box()["height"] == 28, "%d: a short note does not make the head higher" % width
             line.evaluate("n => { n.textContent = 'Not sent: figaro: aria c0ffee01 is moving between nodes, try again in a moment'; }")
             assert not line.evaluate(cut), "%d: a long note takes the lines it needs" % width
+            line.evaluate("n => { n.textContent = 'Not sent: ' + 'a reason without an end '.repeat(60); }")
+            assert pg.locator(".fw-status").bounding_box()["height"] <= 70, "%d: no note takes more than three lines" % width
+            line.evaluate("n => { n.scrollTop = n.scrollHeight; }")
+            assert line.evaluate("n => n.scrollTop > 0"), "%d: the rest of it can be scrolled to" % width
             pg.locator(".fw-status-name").click()
             pg.wait_for_selector(".fw-menu")
             pg.close()
