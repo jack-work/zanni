@@ -181,6 +181,22 @@
           '';
         };
 
+        packages.fig-rows = pkgs.runCommand "fig-rows" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
+          mkdir -p $out/share $out/bin
+          cp -r ${./test/chain} $out/share/chain
+          cp ${./test/handsfree-capture-rig.js} $out/share/handsfree-capture-rig.js
+          makeWrapper ${pkgs.python3.withPackages (ps: [ ps.playwright ps.websockets ])}/bin/python3 $out/bin/fig-rows \
+            --add-flags $out/share/chain/rows.py \
+            --set PYTHONDONTWRITEBYTECODE 1 \
+            --set PLAYWRIGHT_BROWSERS_PATH ${pkgs.playwright-driver.browsers} \
+            --set PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS true \
+            --set FONTCONFIG_FILE ${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts pkgs.noto-fonts pkgs.noto-fonts-color-emoji ]; }} \
+            --set LD_LIBRARY_PATH ${pkgs.mesa}/lib:${pkgs.libglvnd}/lib \
+            --set __EGL_VENDOR_LIBRARY_FILENAMES ${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json \
+            --set LIBGL_ALWAYS_SOFTWARE 1 \
+            --set EGL_PLATFORM surfaceless
+        '';
+
         packages.order-page = self.packages.${system}.figchat-shell.overrideAttrs (old: {
           pname = "zanni-order-page";
           npmBuildScript = "build:order";

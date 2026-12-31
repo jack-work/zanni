@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AriaClient } from "figaro-forms/aria";
-import { bootAtom, mintFigaroAtom, newFigaroAtom } from "zanni-react/jotai";
+import { bootAtom, forkAtom, mintFigaroAtom, newFigaroAtom } from "zanni-react/jotai";
 import { App } from "../src/app";
 import { mockEndpoint } from "./mock";
 
@@ -96,7 +96,7 @@ describe("the list of chats", () => {
     inner.pushForm("@recent");
     tap(screen.getByRole("button", { name: "Open controls" }));
     const chat = (id: string) => row("[data-action=chat][data-id=\"" + id + "\"]");
-    await waitFor(() => expect(chat(lane)?.querySelector(".zr-pit-row-meta")!.textContent).toBe("now"));
+    await waitFor(() => expect(chat(lane)?.querySelector(".zr-pit-row-meta")!.textContent).toMatch(/now$/));
     expect(chat(lane).closest("section")!.querySelector("h3")!.textContent).toBe("Today");
     expect(chat(lane).querySelector(".zr-pit-row-glyph")!.textContent).toMatch(/^[\u2800-\u28ff]$/);
     const others = [...document.querySelectorAll<HTMLElement>("[data-action=chat]")].filter((n) => n.dataset.id !== lane && n.dataset.id !== MAIN);
@@ -134,6 +134,38 @@ describe("the drawer's list", () => {
     const third = await make();
     await open();
     expect(chats()).toContain(third);
+  });
+
+  it("gives a fork its parent's name and the fork's sign though no list was opened before, and keeps both when the feed follows", async () => {
+    const parent = (core as unknown as { arias: Record<string, { row: { mantra: string } }> }).arias[MAIN]!.row.mantra;
+    const inner = core as unknown as { holdForm: (id: string, on: boolean) => void };
+    inner.holdForm("@recent", true);
+    await act(async () => void (await store.set(forkAtom, 0)));
+    const mine = () => row('.zr-pit [data-action=chat][data-id="' + window.location.hash.split("/").pop() + '"]');
+    await open();
+    const says = () => [mine().querySelector(".zr-pit-row-label")!.textContent, mine().querySelectorAll("[aria-label=Fork]").length];
+    expect(says()).toEqual([parent, 1]);
+    act(() => inner.holdForm("@recent", false));
+    await act(() => new Promise<void>((r) => setTimeout(r, 60)));
+    expect(says()).toEqual([parent, 1]);
+  });
+
+  it.each([
+    ["a new chat", (): Promise<unknown> => store.set(mintFigaroAtom, { outfits: "", text: "" })],
+    ["a fork", (): Promise<unknown> => store.set(forkAtom, 0)],
+  ])("has %s he made before the feed has it, and moves nothing when the feed follows", async (_, his) => {
+    await open();
+    const before = chats();
+    await shut();
+    const inner = core as unknown as { pushForm: (id: string) => void; holdForm: (id: string, on: boolean) => void };
+    inner.holdForm("@recent", true);
+    await act(async () => void (await his()));
+    const mine = window.location.hash.split("/").pop()!;
+    await open();
+    expect(chats()).toEqual([mine, ...before]);
+    act(() => inner.holdForm("@recent", false));
+    await act(() => new Promise<void>((r) => setTimeout(r, 60)));
+    expect(chats()).toEqual([mine, ...before]);
   });
 });
 

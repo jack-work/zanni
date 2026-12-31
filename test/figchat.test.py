@@ -583,6 +583,26 @@ try:
         assert not [e for e in pg.errors if "WebSocket" not in e and "websocket" not in e and "ERR_" not in e], pg.errors
         pg.close()
 
+        for width in (320, 390):
+            pg = fresh(width, 700)
+            gone = endpoint(12)
+            attend(pg, gone, MAIN)
+            gone.stop()
+            until(pg, "document.querySelector('.fw').dataset.link !== 'live'")
+            pg.locator(".zr-input").fill("typed while offline")
+            pg.locator(".zr-send").click()
+            line = pg.locator(".fw-status-line[data-kind=note]")
+            line.wait_for()
+            cut = "n => n.scrollWidth > n.clientWidth || n.scrollHeight > n.clientHeight"
+            assert not line.evaluate(cut), "%d: a note in the head is shown whole" % width
+            assert not pg.locator(".fw-status-handle").is_visible(), "%d: it stands in the name's place" % width
+            assert pg.locator(".fw-status").bounding_box()["height"] == 28, "%d: a short note does not make the head higher" % width
+            line.evaluate("n => { n.textContent = 'Not sent: figaro: aria c0ffee01 is moving between nodes, try again in a moment'; }")
+            assert not line.evaluate(cut), "%d: a long note takes the lines it needs" % width
+            pg.locator(".fw-status-name").click()
+            pg.wait_for_selector(".fw-menu")
+            pg.close()
+
         for width, height in ((390, 844), (1280, 800)):
             pg = fresh(width, height)
             attend(pg, endpoint(12), MAIN)

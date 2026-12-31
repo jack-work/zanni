@@ -5,6 +5,7 @@ import { PitList, PitRow, Spinner, glyphs } from "../../index";
 import { byDay, holdDays, whenOf, type DayGroup } from "../lib/chat-days";
 import { ORDER_HASH } from "../lib/route";
 import { bootAtom, notifyHereAtom } from "../state/boot";
+import { chatsListedAtom, forksAtom, ownChatsAtom } from "../state/made";
 import { openNewFigaroAtom } from "../state/new-figaro";
 import { openPitViewAtom, recentSeenAtom, recentStateAtom } from "../state/pit";
 import { attendedAtom, goAtom, inOrderAtom, storeNameAtom } from "../state/route";
@@ -13,7 +14,6 @@ import { Gear } from "./signs";
 import { OlderArias } from "./older";
 
 const COLUMN = ".fw-beside";
-const OWN_MS = 5000;
 
 export interface ChatPanelProps {
   readonly onGone: () => void;
@@ -85,7 +85,8 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
   const atoms = useStore();
   const [box, last] = useSettled(stays);
   const held = useRef(false);
-  const own = useRef({ aria: "", until: 0 });
+  const own = useAtomValue(ownChatsAtom);
+  const forks = useAtomValue(forksAtom);
   useEffect(() => seen(true), [seen]);
   useEffect(() => {
     const now = atoms.get(recentStateAtom);
@@ -94,9 +95,9 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
   if (!recent) return <p className="fw-note">No store.</p>;
   if (!recent.ready && recent.rows.length === 0) return <p className="fw-note">{recent.error ? "No list of chats: " + recent.error : "Loading"}</p>;
   const now = Date.now();
-  if (attended && own.current.aria !== attended.aria) own.current = { aria: attended.aria, until: now + OWN_MS };
-  const arrived = now < own.current.until && !last.current.some((d) => d.rows.some((r) => r.id === own.current.aria)) && recent.rows.some((r) => r.id === own.current.aria);
-  const days = held.current && !(stays && arrived) ? holdDays(last.current, recent.rows, now) : byDay(recent.rows, now);
+  const listed = new Set(recent.rows.map((r) => r.id));
+  const rows = [...own.filter((r) => !listed.has(r.id)), ...recent.rows];
+  const days = held.current ? holdDays(last.current, rows, now, own) : byDay(rows, now);
   last.current = days;
   return (
     <div ref={box} className="fw-days">
@@ -111,7 +112,18 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
                 action="chat"
                 glyph={r.state === "active" ? <Spinner /> : ""}
                 label={r.title}
-                meta={whenOf(r, now)}
+                meta={
+                  forks.has(r.id) ? (
+                    <>
+                      <span className="fw-row-fork" role="img" aria-label="Fork">
+                        {glyphs.fork}
+                      </span>
+                      {whenOf(r, now)}
+                    </>
+                  ) : (
+                    whenOf(r, now)
+                  )
+                }
                 current={attended?.aria === r.id}
                 onClick={() => {
                   onGone();
@@ -128,11 +140,18 @@ function Chats({ onGone, stays = false }: ChatPanelProps) {
 }
 
 export function KeepChats() {
-  return useAtomValue(recentSeenAtom) ? <Following /> : null;
+  const seen = useAtomValue(recentSeenAtom);
+  const made = useAtomValue(ownChatsAtom).length > 0;
+  return seen || made ? <Following /> : null;
 }
 
 function Following() {
-  useAtomValue(recentStateAtom);
+  const recent = useAtomValue(recentStateAtom);
+  const own = useAtomValue(ownChatsAtom);
+  const listed = useSetAtom(chatsListedAtom);
+  useEffect(() => {
+    if (recent) listed(recent.rows);
+  }, [recent, own, listed]);
   return null;
 }
 

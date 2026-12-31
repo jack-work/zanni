@@ -73,6 +73,7 @@ def main():
                 rep.run("%dpx: recent pages older arias below the window" % width, run_recent)
 
                 def ages_out():
+                    """The column on a wide screen holds its rows still until he turns to the chat."""
                     attend(pg, endpoint, MAIN)
                     open_list(pg)
                     pg.wait_for_selector(LIST + " .zr-pit-row[data-id]")
@@ -83,6 +84,7 @@ def main():
                     until(pg, "(() => { const m = location.hash.match(/#\\/[^/]+\\/([0-9a-f]{32})/); return m && m[1] !== '%s'; })()" % MAIN, 8000)
                     until(pg, "document.querySelector('.fw').dataset.link === 'live'", 8000)
                     pg.wait_for_timeout(800)
+                    pg.locator(".fw-scroll").click(position={"x": 4, "y": 4})
                     open_list(pg)
                     pg.wait_for_selector(LIST + " .zr-pit-row[data-id]")
                     pg.wait_for_timeout(500)

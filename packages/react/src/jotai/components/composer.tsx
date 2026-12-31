@@ -6,7 +6,7 @@ import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
 import { bootAtom } from "../state/boot";
 import { linkAtom, runningAtom, turnsAtom } from "../state/aria";
-import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
+import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, lineBackAtom, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
 import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, muteHandsFreeAtom, resumeHandsFreeAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
@@ -76,6 +76,10 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const clearNote = useSetAtom(composerNoteAtom);
   const focusTick = useAtomValue(composerFocusAtom);
   const live = link === "live";
+  const lineBack = useSetAtom(lineBackAtom);
+  useEffect(() => {
+    if (live) lineBack(key);
+  }, [live, key, lineBack]);
   const input = useRef<HTMLTextAreaElement | null>(null);
   const [cmd, setCmd] = useAtom(commandAtom(key));
   const runCommand = useSetAtom(runCommandAtom);

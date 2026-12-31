@@ -1,0 +1,143 @@
+[
+  {"name": "signed out, fig leads to the sign-in, and password and code lead back to it", "state": "owner", "shot": true, "steps": [
+    {"go": "/chat/"}, {"signin": "owner"}, {"at": "^{fig}/chat/"}, {"see": ".fw[data-link=live]"}]},
+  {"name": "opened without an address, fig makes a chat of its own, and the first message is answered in it", "as": "owner", "shot": true, "steps": [
+    {"landed": true}, {"send": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"reload": true}, {"says": [".fw-chat", "say {word}.*The answer of fake-1 to {word}"]}]},
+  {"name": "a new chat: the message is sent and answered, and both are there after a reload", "as": "owner", "shot": true, "steps": [
+    {"landed": true}, {"list": "open"}, {"tap": ".fw-new-chat"},
+    {"type": [".fw-new-sheet textarea", "say {word}"]}, {"tap": ".fw-new-sheet button[type=submit]"},
+    {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"type": [".zr-input", "say {word}-two"]}, {"tap": ".zr-send"},
+    {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]},
+    {"reload": true}, {"says": [".fw-chat", "say {word}.*The answer of fake-1 to {word}.*say {word}-two.*The answer of fake-1 to {word}-two"]}]},
+  {"name": "signing out in the settings: fig asks for the sign-in again", "shot": true, "steps": [
+    {"go": "/chat/"}, {"signin": "owner"}, {"at": "#/[^/]+/[0-9a-f]{32}$"}, {"see": ".fw[data-link=live]"}, {"list": "open"}, {"tap": "[data-action=settings]"}, {"tap": "[data-action=setting][data-id=device]"}, {"tap": "[data-action=sign-out]"},
+    {"see": "#username-textfield"}, {"go": "/chat/"}, {"at": "^{login}/"}, {"see": "#username-textfield"}]},
+  {"name": "the list: the newest chat is first, and a tap on the one before opens it", "as": "owner", "steps": [
+    {"chat": "say {word}-a"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-a"]},
+    {"chat": "say {word}-b"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-b"]},
+    {"landed": true}, {"list": "open"}, {"says": [".fw-days .zr-pit-row:has-text('{word}')", "say {word}-b"]}, {"tap": ".fw-days .zr-pit-row:has-text('say {word}-a')"},
+    {"says": [".fw-chat", "The answer of fake-1 to {word}-a"]}]},
+  {"name": "Find: a chat is found by its words and opened, and what is nowhere is said to be nowhere", "as": "owner", "shot": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"landed": true}, {"list": "open"},
+    {"type": [".fw-find-input", "nowhere-{word}"]}, {"says": [".fw-find-note", "[Nn]o"]}, {"gone": ".fw-find-list .zr-pit-row"},
+    {"type": [".fw-find-input", "{word}"]}, {"tap": ".fw-find-list .zr-pit-row:has-text('{word}')"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}]},
+  {"name": "Fork at the tail: a chat of its own with all that was said, and the first one stays as it was", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"keep": ["first", "#/[^/]+/([0-9a-f]{32})"]},
+    {"menu": "tail-fork"}, {"at": "#/[^/]+/(?!{first})[0-9a-f]{32}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"send": "say {word}-fork"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-fork"]},
+    {"go": "/chat/#/{store}/{first}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"gone": ".fw-chat :text('{word}-fork')"}]},
+  {"name": "Fork at turn 2: what was said before it, and a first message of its own", "as": "owner", "steps": [
+    {"chat": "say {word}-a"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-a"]}, {"send": "say {word}-b"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-b"]},
+    {"keep": ["first", "#/[^/]+/([0-9a-f]{32})"]}, {"menu": "fork-at"}, {"type": [".fw-forkat-form input", "2"]}, {"type": [".fw-forkat-form textarea", "say {word}-c"]}, {"tap": ".fw-forkat-form button[type=submit]"},
+    {"at": "#/[^/]+/(?!{first})[0-9a-f]{32}"}, {"says": [".fw-chat", "{word}-a.*The answer of fake-1 to {word}-c"]}, {"gone": ".fw-chat :text('{word}-b')"}]},
+  {"name": "Model: another one is used from the next message on, and after a reload", "as": "owner", "shot": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"menu": "models"}, {"tap": ".fw-model-row[data-id='work:fake-2']"}, {"tap": ".fw-model-use"}, {"says": [".fw-pit-fact[data-key='system.model']", "fake-2"]},
+    {"reload": true}, {"see": ".fw[data-link=live]"}, {"send": "say {word}-two"}, {"says": [".fw-chat", "The answer of fake-2 to {word}-two"]}]},
+  {"name": "Effort: high is taken by the gateway, stays after a reload and reaches the model", "as": "owner", "shot": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"menu": "effort"}, {"tap": "[data-action=effort-pick][data-id=high]"}, {"says": [".zr-pit .fw-note[role=status], .fw-note[role=status]", "From the next turn on"]},
+    {"reload": true}, {"has": [".fw-status", "data-effort", "^high$"]}, {"see": ".fw[data-link=live]"}, {"send": "say {word}-two"}, {"says": [".fw-chat", "The answer of fake-1, effort high to {word}-two"]}]},
+  {"name": "Outfit: a tap makes a new chat in it", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"menu": "outfits"}, {"tap": "[data-action=outfit][data-id=second]"}, {"holds": [".fw-new-sheet input", "^second$"]}, {"type": [".fw-new-sheet textarea", "say {word}-two"]}, {"tap": ".fw-new-sheet button[type=submit]"},
+    {"says": [".fw-chat", "The answer of fake-2 to {word}-two"]}]},
+  {"name": "Queue: what is sent while it answers waits there, can be changed and dropped, and the rest is answered", "as": "owner", "red": {"at": "-four']", "why": "figaro 0.106.0 asks the model with the words from before the change; mended in 0.107"}, "shot": true, "steps": [
+    {"chat": "say slowly-12 {word}"}, {"see": ".fw-status[data-state=running]"}, {"send": "say {word}-two"}, {"send": "say {word}-three"},
+    {"menu": "queue"}, {"count": [".zr-queue-row", 2]},
+    {"tap": ".zr-queue-row:has-text('{word}-two')"}, {"tap": ".zr-queue-detail button:has-text('Drop')"}, {"count": [".zr-queue-row", 1]},
+    {"tap": ".zr-queue-row:has-text('{word}-three')"}, {"tap": ".zr-queue-detail button:has-text('Edit')"}, {"type": [".zr-queue-edit", "say {word}-four"]}, {"tap": ".zr-queue-detail button:has-text('Save')"}, {"says": [".zr-queue-row", "{word}-four"]},
+    {"press": "Escape"}, {"says": [".fw-chat", "to {word}-four"]}, {"gone": ".fw-chat :text('{word}-two')"}]},
+  {"name": "Stop: a running answer is stopped, and the chat goes on", "as": "owner", "steps": [
+    {"chat": "say slowly-60 {word}"}, {"see": ".fw-status[data-state=running]"}, {"tap": ".fw-status-stop"}, {"has": [".fw-status", "data-state", "interrupted|done"]},
+    {"send": "say {word}-two"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}]},
+  {"name": "State: a key that is set stays after a reload", "as": "owner", "shot": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"menu": "state"}, {"tap": "button:has-text('Set a key')"}, {"type": ["[aria-label='Name of the new field']", "note"]}, {"type": ["[aria-label='Value of the new field']", "kept-{word}"]}, {"tap": ".zr-ff-new button[type=submit]"}, {"gone": ".zr-ff-new"},
+    {"reload": true}, {"see": ".fw[data-link=live]"}, {"menu": "state"}, {"see": ":text('kept-{word}')"}]},
+  {"name": "Tree: it shows the chats, and a tap opens one", "as": "owner", "shot": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"landed": true}, {"list": "open"}, {"tap": "[data-action=tree]"},
+    {"tap": ".zr-tree-row:has-text('{word}')"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}]},
+  {"name": "Looks: the theme and the light are worn at once and after a reload", "as": "owner", "shot": true, "steps": [
+    {"landed": true}, {"setting": "look"}, {"tap": "[data-action=theme][data-id=band]"}, {"tap": "[data-action=scheme][data-id=light]"}, {"has": ["html", "data-theme", "band"]},
+    {"reload": true}, {"has": ["html", "data-theme", "band"]}, {"setting": "new"}, {"says": ["[data-action=setting][data-id=look]", "Band, light"]}]},
+  {"name": "Voice: reading aloud is switched on and off in the settings", "as": "owner", "steps": [
+    {"landed": true}, {"setting": "voice"}, {"flip": "[data-action=voice]"}, {"see": ".fw[data-voice]"}, {"flip": "[data-action=voice]"}, {"gone": ".fw[data-voice]"}]},
+  {"name": "Notifications: what rings and the quiet at night are kept", "as": "owner", "shot": true, "steps": [
+    {"landed": true}, {"enrol": "{word}"}, {"setting": "notify"}, {"flip": "[data-action=night]"}, {"flip": "[data-action=kind][data-id=answer]"},
+    {"reload": true}, {"see": ".fw[data-link=live]"}, {"setting": "notify"}, {"flipped": "[data-action=kind][data-id=answer]"}]},
+  {"name": "The outfit for new chats: it is on the sheet of the next one, and after a reload", "as": "owner", "steps": [
+    {"landed": true}, {"setting": "new"}, {"tap": "[data-action=new-outfit][data-id=second]"}, {"has": ["[data-action=new-outfit][data-id=second]", "aria-current", "true"]},
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-2 to {word}"]}]},
+  {"name": "sent while the line is cut: the words stay in the box, and go when it stands again", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"cut": true}, {"gone": ".fw[data-link=live]"},
+    {"send": "say {word}-two"}, {"holds": [".zr-input", "say {word}-two"]}, {"says": [".fw-status-line", "Not connected"]},
+    {"mend": true}, {"see": ".fw[data-link=live]"}, {"tap": ".zr-send"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}]},
+  {"name": "once the line stands again, the head no longer says that it does not", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"cut": true}, {"gone": ".fw[data-link=live]"},
+    {"send": "say {word}-two"}, {"says": [".fw-status-line", "Not connected"]}, {"mend": true}, {"see": ".fw[data-link=live]"}, {"gone": ".fw-status-line:has-text('Not connected')"}]},
+  {"name": "the list opened right after a chat is made gets it as soon as it is told", "as": "owner", "at": ["phone"], "steps": [
+    {"chat": "say {word}-a"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-a"]}, {"landed": true}, {"list": "open"}, {"see": ".fw-days .zr-pit-row:has-text('{word}-a')"},
+    {"hold": "@recent"}, {"tap": ".fw-new-chat"}, {"type": [".fw-new-sheet textarea", "say {word}-b"]}, {"tap": ".fw-new-sheet button[type=submit]"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-b"]},
+    {"list": "open"}, {"see": ".fw-days .zr-pit-row:has-text('{word}-a')"}, {"release": "{word}-b"}, {"see": ".fw-days .zr-pit-row:has-text('{word}-b')"}]},
+  {"name": "beside the chat, the list has a chat right after it is made", "as": "owner", "at": ["wide"], "steps": [
+    {"chat": "say {word}-a"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-a"]}, {"chat": "say {word}-b"}, {"see": ".fw-days .zr-pit-row:has-text('{word}-b')"}]},
+  {"name": "pictures: two are sent, the model sees them, they stand as thumbnails, and the viewer goes from one to the other", "as": "owner", "shot": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"file": [".fw-picker", "first.png", "second.png"]}, {"count": [".zr-tray-item[data-status=ready]", 2]}, {"send": "look {word}-two"}, {"gone": ".zr-tray-item"},
+    {"says": [".fw-chat", "The answer of fake-1, with 2 pictures to {word}-two"]}, {"reload": true}, {"count": [".zr-thumb[data-state=here]", 2]}, {"drawn": ".zr-thumb img"},
+    {"tap": ".zr-thumb"}, {"see": ".zr-viewer"}, {"drawn": ".zr-viewer-room img"}, {"says": [".zr-viewer-count", "1 of 2"]}, {"tap": "[aria-label='The next one']"}, {"says": [".zr-viewer-count", "2 of 2"]}, {"drawn": ".zr-viewer-room img"},
+    {"tap": "[aria-label='Close the picture']"}, {"gone": ".zr-viewer"}]},
+  {"name": "a paper is sent: its words are in the message", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"file": [".fw-picker", "bridge.pdf"]}, {"see": ".zr-tray-item[data-status=ready]"}, {"send": "read {word}-two"}, {"says": [".fw-chat", "The bridge is closed on Monday.*The answer of fake-1 to {word}-two"]}]},
+  {"name": "what is neither picture nor paper is refused in the tray, and one that was taken can be taken away", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
+    {"file": [".fw-picker", "words.txt"]}, {"see": ".zr-tray-item[data-status=failed]"}, {"tap": "[aria-label='Remove words.txt']"}, {"gone": ".zr-tray-item"},
+    {"file": [".fw-picker", "first.png"]}, {"see": ".zr-tray-item[data-status=ready]"}, {"tap": "[aria-label='Remove first.png']"}, {"gone": ".zr-tray-item"},
+    {"send": "say {word}-two"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}]},
+  {"name": "Read aloud: the next answer is read as it comes, and ends", "as": "owner", "sound": true, "shot": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"menu": "voice"}, {"press": "Escape"}, {"see": ".fw[data-voice]"},
+    {"send": "say {word}-two"}, {"see": ".fw[data-audio=playing]"}, {"says": [".fw-chat", "The answer of fake-1 to {word}-two"]}, {"see": ".fw[data-audio=idle]"}]},
+  {"name": "an answer is read again by a tap on it", "as": "owner", "sound": true, "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"see": ".fw-status[data-state=done]"},
+    {"tap": ".nodi-prose:has-text('{word}')"}, {"tap": ".fw-msg-act[data-action=read]"}, {"see": ".fw[data-audio=playing]"}, {"see": ".fw[data-audio=idle]"}]},
+  {"name": "Hands-free is not offered here, for the gateway has it off", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"tap": ".fw-status-name"}, {"see": ".fw-menu [data-action=voice]"}, {"gone": ".fw-menu [data-action=hands-free]"}]},
+  {"name": "the speech page reads a text aloud, in the voice that is chosen", "as": "owner", "sound": true, "shot": true, "steps": [
+    {"go": "{speech}/"}, {"tap": ".sp-sides button:has-text('Speak')"}, {"type": [".sp-text", "The bridge is closed on Monday. {word}"]}, {"choose": [".sp-pick select", "it-IT-GiuseppeMultilingualNeural"]}, {"tap": ".sp-main:has-text('Play')"}, {"see": ".sp-part[aria-current]"}, {"see": ".sp-main:has-text('Stop')"}, {"see": ".sp-main:has-text('Play')"}]},
+  {"name": "the speech page writes down what is said, and clears it", "as": "owner", "sound": true, "shot": true, "steps": [
+    {"go": "{speech}/"}, {"tap": ".sp-sides button:has-text('Listen')"}, {"tap": ".sp-main:has-text('Record')"}, {"says": [".sp-words", "turn left"]}, {"tap": ".sp-main:has-text('Stop')"}, {"says": [".sp-words", "Turn left at the bridge[.]"]},
+    {"tap": ".sp-side:has-text('Clear')"}, {"says": [".sp-words", "The words appear here"]}]},
+  {"name": "the speech page writes down a recording", "as": "owner", "sound": true, "steps": [
+    {"go": "{speech}/"}, {"tap": ".sp-sides button:has-text('Listen')"}, {"file": ["input[aria-label=Recording]", "memo.webm"]}, {"says": [".sp-words", "Turn left at the bridge[.]"]}]},
+  {"name": "signed out, the speech page leads to the sign-in and back", "steps": [
+    {"go": "{speech}/"}, {"signin": "owner"}, {"at": "^{speech}/"}, {"see": ".sp-title"}]},
+  {"name": "from the list of chats to Order, and back to the chat", "as": "owner", "steps": [
+    {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}, {"list": "open"}, {"tap": "[data-action=order]"}, {"see": ".ordine-node[data-role='@{lead}']"}, {"tap": ".com-chats"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]}]},
+  {"name": "Order in fig: the tree is unfolded down to an issue, and Focus shows it alone", "as": "owner", "shot": true, "steps": [
+    {"go": "/chat/#/order/local/all"}, {"see": ".ordine-node[data-role='@{lead}']"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "[aria-label='Unfold Queue']"}, {"see": ".ordine-node[data-role='{home_id}']"},
+    {"go": "/chat/#/order/local/all/{home_id}/focus/open"}, {"says": [".zr-stage-pane, .com-canvas", "The mill"]}, {"see": ":text('Done when it grinds')"}]},
+  {"name": "Order in fig: a question is answered with a choice and words, and stays answered", "as": "owner", "shot": true, "steps": [
+    {"go": "/chat/#/order/local/all/{question_id}/focus/open"}, {"tap": ".zr-act-choices button:has-text('keep')"}, {"type": [".zr-act textarea", "We may need it, {word}."]}, {"tap": ".zr-act-go"}, {"see": ".zr-act-said[data-ok=true]"},
+    {"reload": true}, {"see": ":text('We may need it, {word}.')"}, {"gone": ".zr-act-go"}]},
+  {"name": "Order in fig: a field of an issue is changed and stays changed", "as": "owner", "shot": true, "steps": [
+    {"go": "/chat/#/order/local/all/{home_id}/focus/open"}, {"tap": "[aria-label='Edit text']"}, {"type": [".zr-ff-edit textarea, .zr-ff-edit input", "Done when it grinds, {word}."]}, {"tap": ".zr-ff-edit button:has-text('Save')"}, {"gone": ".zr-ff-edit"},
+    {"reload": true}, {"see": ":text('Done when it grinds, {word}.')"}]},
+  {"name": "Order in fig: a card that is put elsewhere stays there", "as": "owner", "shot": true, "steps": [
+    {"go": "/chat/#/order/local/all"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"mark": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}, {"drag": [".ordine-node[data-kind=queue]", [60, 90]]}, {"shifted": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]},
+    {"kept": "/place"}, {"reload": true}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"stands": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}]},
+  {"name": "Order on its own page: the tree is unfolded down to an issue, and Focus shows it alone", "as": "owner", "shot": true, "steps": [
+    {"go": "{order}/#/local/all"}, {"see": ".ordine-node[data-role='@{lead}']"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "[aria-label='Unfold Queue']"}, {"see": ".ordine-node[data-role='{home_id}']"},
+    {"go": "{order}/#/local/all/{home_id}/focus/open"}, {"says": [".zr-stage-pane, .com-canvas", "The mill"]}, {"see": ":text('Done when it grinds')"}]},
+  {"name": "Order on its own page: a question is answered with a choice and words, and stays answered", "as": "owner", "shot": true, "steps": [
+    {"go": "{order}/#/local/all/{other_id}/focus/open"}, {"tap": ".zr-act-choices button:has-text('keep')"}, {"type": [".zr-act textarea", "We may need it, {word}."]}, {"tap": ".zr-act-go"}, {"see": ".zr-act-said[data-ok=true]"},
+    {"reload": true}, {"see": ":text('We may need it, {word}.')"}, {"gone": ".zr-act-go"}]},
+  {"name": "Order on its own page: a field of an issue is changed and stays changed", "as": "owner", "shot": true, "steps": [
+    {"go": "{order}/#/local/all/{home_id}/focus/open"}, {"tap": "[aria-label='Edit text']"}, {"type": [".zr-ff-edit textarea, .zr-ff-edit input", "Done when it grinds, {word}."]}, {"tap": ".zr-ff-edit button:has-text('Save')"}, {"gone": ".zr-ff-edit"},
+    {"reload": true}, {"see": ":text('Done when it grinds, {word}.')"}]},
+  {"name": "Order on its own page: a card that is put elsewhere stays there", "as": "owner", "shot": true, "steps": [
+    {"go": "{order}/#/local/all"}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"mark": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}, {"drag": [".ordine-node[data-kind=queue]", [60, 90]]}, {"shifted": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]},
+    {"kept": "/place"}, {"reload": true}, {"tap": "[aria-label='Unfold Mill Lead']"}, {"tap": "button:text-is('Fit')"}, {"stands": [".ordine-node[data-role='@{lead}']", ".ordine-node[data-kind=queue]"]}]}
+]

@@ -6,6 +6,7 @@ import { goAtom, clientAtom, storeNameAtom } from "./route";
 import { rosterActionAtom } from "./roster";
 import { bootAtom } from "./boot";
 import { besideAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
+import { chatMadeAtom } from "./made";
 import { composerFocusAtom, type Done } from "./composer";
 
 export interface NewFigaroState {
@@ -82,9 +83,10 @@ export const mintFigaroAtom = atom(null, async (get, set, req: { outfits: string
   } catch (err) {
     return { ok: false, why: "Not created: " + reason(err) };
   }
+  const text = req.text.trim();
+  set(chatMadeAtom, { store, id, name: text });
   void set(rosterActionAtom, "refresh");
   set(goAtom, { store, aria: id });
-  const text = req.text.trim();
   if (text) {
     try {
       await client.peek(id).qua(text);
@@ -122,6 +124,7 @@ export const landAtom = atom(null, async (get, set) => {
     set(pitViewAtom, "tree");
     set(pitSnapAtom, "half");
   }
+  set(chatMadeAtom, { store, id });
   void set(rosterActionAtom, "refresh");
   set(goAtom, { store, aria: id });
   set(composerFocusAtom, (n) => n + 1);

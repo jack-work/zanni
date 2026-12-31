@@ -5,8 +5,10 @@ import { cancelSpeechAtom, voiceAtom } from "./audio";
 import { voce } from "../../speech";
 import { goAtom, attendedAtom } from "./route";
 import { rosterActionAtom } from "./roster";
+import { chatMadeAtom } from "./made";
 import { linkAtom } from "./aria";
 import { ForkedButUnsent } from "figaro-forms/aria";
+import { ariaFactsAtom } from "figaro-forms/aria/jotai";
 import { beginAction, traced } from "../telemetry/trace";
 import { attachmentsAtom, clearAttachmentsAtom, quaWithAttachments, readyIdsAtom, spentAtom } from "./attach";
 
@@ -135,6 +137,12 @@ export const composerNoteAtom = atom(null, (_get, set, to: { key: string; note: 
   set(composerAtom(to.key), (s) => ({ ...s, note: to.note }));
 });
 
+const OFFLINE_NOTE = "Not connected. Reconnecting.";
+
+export const lineBackAtom = atom(null, (_get, set, key: string) => {
+  set(composerAtom(key), (s) => (s.note === OFFLINE_NOTE ? { ...s, note: "" } : s));
+});
+
 export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
   const at = get(attendedAtom);
   if (!at) return false;
@@ -149,7 +157,7 @@ export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
     return false;
   }
   if (get(linkAtom) !== "live") {
-    set(comp, (s) => ({ ...s, note: "Not connected. Reconnecting." }));
+    set(comp, (s) => ({ ...s, note: OFFLINE_NOTE }));
     return false;
   }
   if (get(voiceAtom)) voce.unlock(window);
@@ -249,6 +257,7 @@ export const forkAtom = atom(null, async (get, set, req: number | ForkRequest): 
   span.end();
   set(comp, (s) => ({ ...s, forking: false }));
   if (note && text) set(draftAtom(keyOf(at.store, alternative)), text);
+  set(chatMadeAtom, { store: at.store, id: alternative, from: aria, name: get(ariaFactsAtom(at.client, aria)).mantra });
   void set(rosterActionAtom, "refresh");
   if (!stay) {
     land(() => set(goAtom, { store: at.store, aria: alternative }));

@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.66.0",
+  "version": "0.66.1",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
@@ -807,6 +807,7 @@
             "kindWord",
             "labelOf",
             "landAtom",
+            "lineBackAtom",
             "linkAtom",
             "loadOutfitsAtom",
             "memo",

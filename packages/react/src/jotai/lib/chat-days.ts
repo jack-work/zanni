@@ -41,8 +41,13 @@ export function whenOf(row: Dated, now: number): string {
   return new Date(at).toLocaleDateString([], near ? { weekday: "short" } : { month: "short", day: "numeric" });
 }
 
-export function holdDays<T extends Dated>(last: readonly DayGroup<T>[], rows: readonly T[], now: number): DayGroup<T>[] {
+export function holdDays<T extends Dated>(last: readonly DayGroup<T>[], rows: readonly T[], now: number, own: readonly T[] = []): DayGroup<T>[] {
   if (last.length === 0) return byDay(rows, now);
   const fresh = new Map(rows.map((r) => [r.id, r]));
-  return last.map((g) => ({ day: g.day, rows: g.rows.map((r) => fresh.get(r.id) ?? r) }));
+  const held = last.map((g) => ({ day: g.day, rows: g.rows.map((r) => fresh.get(r.id) ?? r) }));
+  const there = new Set(last.flatMap((g) => g.rows.map((r) => r.id)));
+  const joins = own.filter((r) => !there.has(r.id)).map((r) => fresh.get(r.id) ?? r);
+  if (joins.length === 0) return held;
+  const today = held.find((g) => g.day === "Today")?.rows ?? [];
+  return [{ day: "Today", rows: [...joins, ...today] }, ...held.filter((g) => g.day !== "Today")];
 }
