@@ -9,6 +9,7 @@ import "./look/wear-kept";
 import { LookSays, LookView } from "./look/view";
 import { App } from "./app";
 import { wordsOf } from "./host";
+import { PatientSocket, hurryWhenBack } from "./line";
 import { hereAsker, knownHere } from "./notify/here";
 import { addressWithoutTap, heedTaps, takeTap } from "./tap";
 import {
@@ -31,11 +32,13 @@ const client = new TailClient({
   dial: traceDial(webSocketDial({
     url: () => sessionUrl(endpointUrl(endpoint)),
     credential: edgeSession(),
+    WebSocket: PatientSocket,
   })),
   pageBytes: 24000,
   ...edits,
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
+hurryWhenBack(client);
 configureTraces(otel, environment);
 const jotai = createStore();
 jotai.set(bootAtom, {
