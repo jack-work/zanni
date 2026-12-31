@@ -99,7 +99,14 @@ function Question({ client, question, onGone }: QuestionProps) {
         </p>
       ))}
       <nav className="wait-ways" aria-label="Where it belongs">
-        {question.role && <HolderChat client={client} role={question.role} who={question.who} onGone={onGone} />}
+        {question.role && (
+          <HolderChat
+            client={client}
+            role={question.role}
+            who={question.who}
+            onGone={onGone}
+          />
+        )}
         {question.figaro && (
           <ChatWay aria={question.figaro} onGone={onGone}>
             {"The chat of " + question.who}
@@ -114,7 +121,13 @@ function Question({ client, question, onGone }: QuestionProps) {
   );
 }
 
-function ChatWay({ aria, onGone, children }: { aria: string; onGone: () => void; children: ReactNode }) {
+interface ChatWayProps {
+  readonly aria: string;
+  readonly onGone: () => void;
+  readonly children: ReactNode;
+}
+
+function ChatWay({ aria, onGone, children }: ChatWayProps) {
   const name = useAtomValue(storeNameAtom);
   return (
     <a href={routeFor(name, aria)} onClick={onGone}>
