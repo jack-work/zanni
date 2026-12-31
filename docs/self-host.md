@@ -106,6 +106,14 @@ switched off in heading 5: left on, the page offers what then fails.
 What the frames on `rpc`, `audio` and `stt` hold is the gateway's matter:
 [its document](https://github.com/jack-work/figaro-forms/blob/main/docs/gateway.md).
 
+Which gateway for what (figaro-forms). With an older one the page works and does
+without:
+
+| from | what the page can do then |
+|---|---|
+| v0.30.0 | show the pictures that a conversation holds (`picture/ID/...`) |
+| v0.31.0, with figaro 0.107 behind it | send a message again by itself when the line broke, and never twice. Without it, or with an older figaro, the words come back into the message box with "Not sent", also when the message had arrived: look before you send it again |
+
 ### Headers
 
 On `/chat/`, with your own host in `connect-src`:

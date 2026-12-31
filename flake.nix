@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     figaro-forms = {
-      url = "github:jack-work/figaro-forms/v0.28.1";
+      url = "github:jack-work/figaro-forms/v0.31.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -171,7 +171,7 @@
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-UvACABLoCBCmgfSrfVUq2zHgXvSPPtzMyivtL2JSr9w=";
+          npmDepsHash = "sha256-+o4R/DYiDlwyroafRtc5rTCqCk47DYrkGXscusoeup0=";
           makeCacheWritable = true;
           doCheck = false;
           installPhase = ''
@@ -294,7 +294,7 @@
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-UvACABLoCBCmgfSrfVUq2zHgXvSPPtzMyivtL2JSr9w=";
+          npmDepsHash = "sha256-+o4R/DYiDlwyroafRtc5rTCqCk47DYrkGXscusoeup0=";
           makeCacheWritable = true;
           dontNpmBuild = true;
           dontBuild = true;
