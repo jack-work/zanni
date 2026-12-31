@@ -1,5 +1,5 @@
 {
-  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every phone setup, or at the setups it names. mic marks a row that starts a session: at a setup with audio it gets the synthetic microphone with that engine (test/handsfree-capture-rig.js), since headless WebKit has no audio device of its own; every other row keeps the page as it is. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the tile of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), back (a tap on a view's Back, 60 px from its left end so that a tile and no gap lies under it in the list, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), glide (the software keyboard comes with px or goes with 0, and in no frame may the drawer's top be more than 2 px past either end of its way; path, how many px that way is; within, the frame by which it must be there; closing, a key pressed 120 ms before), press (a key), wait (ms), look (what must be true at that moment: tiles, the tiles in order; voice and hands, whether each tile is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set used, the rows used before, last one first, and gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
+  "about": "figaro web's drawer (the pit) on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every phone setup, or at the setups it names. mic marks a row that starts a session: at a setup with audio it gets the synthetic microphone with that engine (test/handsfree-capture-rig.js), since headless WebKit has no audio device of its own; every other row keeps the page as it is. Steps: knob (a touch tap on the knob), tap (a touch tap on a drawer row by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the tile of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), back (a tap on a view's Back, 60 px from its left end so that a tile and no gap lies under it in the list, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), glide (the software keyboard comes with px or goes with 0, and in no frame may the drawer's top be more than 2 px past either end of its way; path, how many px that way is; within, the frame by which it must be there; closing, a key pressed 120 ms before), press (a key), wait (ms), look (what must be true at that moment: tiles, the tiles in order; voice and hands, whether each tile is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
   "setups": [
     {
       "name": "chromium phone",
@@ -288,14 +288,10 @@
       }
     },
     {
-      "name": "two taps in one spot on Voice, with Hands-free used last: Voice goes on, then off, and nothing asks for the microphone",
+      "name": "two taps in one spot on Voice: Voice goes on, then off, and nothing asks for the microphone",
       "setups": [
         "chromium phone",
         "chromium desktop"
-      ],
-      "used": [
-        "hands-free",
-        "voice"
       ],
       "steps": [
         {
@@ -307,14 +303,14 @@
         {
           "look": {
             "tiles": [
-              "hands-free",
-              "voice",
               "new",
               "tail-fork",
               "tree",
               "recent",
               "order",
-              "queue"
+              "queue",
+              "voice",
+              "hands-free"
             ],
             "voice": "false"
           }
@@ -325,14 +321,14 @@
         {
           "look": {
             "tiles": [
-              "hands-free",
-              "voice",
               "new",
               "tail-fork",
               "tree",
               "recent",
               "order",
-              "queue"
+              "queue",
+              "voice",
+              "hands-free"
             ],
             "voice": "true",
             "mics": 0,
@@ -345,14 +341,14 @@
         {
           "look": {
             "tiles": [
-              "hands-free",
-              "voice",
               "new",
               "tail-fork",
               "tree",
               "recent",
               "order",
-              "queue"
+              "queue",
+              "voice",
+              "hands-free"
             ],
             "voice": "false",
             "hands": "false",
@@ -363,70 +359,10 @@
       ]
     },
     {
-      "name": "two taps in one spot on Voice, with Tree used last: the second does not open Tree",
-      "setups": [
-        "chromium phone"
-      ],
-      "used": [
-        "tree",
-        "voice"
-      ],
-      "steps": [
-        {
-          "wait": 1500
-        },
-        {
-          "knob": "tap"
-        },
-        {
-          "spot": "Voice"
-        },
-        {
-          "look": {
-            "tiles": [
-              "tree",
-              "voice",
-              "new",
-              "tail-fork",
-              "recent",
-              "order",
-              "queue",
-              "hands-free"
-            ],
-            "voice": "true",
-            "under": "voice"
-          }
-        },
-        {
-          "again": "tap"
-        },
-        {
-          "look": {
-            "tiles": [
-              "tree",
-              "voice",
-              "new",
-              "tail-fork",
-              "recent",
-              "order",
-              "queue",
-              "hands-free"
-            ],
-            "voice": "false",
-            "under": "voice"
-          }
-        }
-      ]
-    },
-    {
-      "name": "a view and Back leave every row where it was: the same spot opens the same view, and the order changes at the next opening",
+      "name": "a view and Back leave every row where it was: the same spot opens the same view, and the next opening has the same order",
       "setups": [
         "chromium phone",
         "webkit phone"
-      ],
-      "used": [
-        "queue",
-        "recent"
       ],
       "gateway": {
         "audio": {
@@ -443,12 +379,12 @@
         {
           "look": {
             "tiles": [
-              "queue",
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
+              "queue",
               "voice"
             ]
           }
@@ -467,12 +403,12 @@
         {
           "look": {
             "tiles": [
-              "queue",
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
+              "queue",
               "voice"
             ]
           }
@@ -500,12 +436,12 @@
         {
           "look": {
             "tiles": [
-              "recent",
-              "queue",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
+              "queue",
               "voice"
             ]
           }
@@ -516,9 +452,6 @@
       "name": "an offer that arrives while the drawer is open changes nothing in it; the next opening shows the tile",
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "hands-free"
       ],
       "gateway": {
         "sayReadyMs": 4000
@@ -573,14 +506,14 @@
         {
           "look": {
             "tiles": [
-              "hands-free",
               "new",
               "tail-fork",
               "tree",
               "recent",
               "order",
               "queue",
-              "voice"
+              "voice",
+              "hands-free"
             ],
             "hands": "false"
           }
@@ -595,9 +528,6 @@
         "webkit phone",
         "chromium desktop"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
@@ -608,10 +538,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -626,10 +556,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -646,10 +576,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -670,9 +600,6 @@
         "webkit phone",
         "chromium desktop"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
@@ -689,10 +616,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -708,10 +635,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -733,9 +660,6 @@
         "chromium phone",
         "webkit phone"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
@@ -749,10 +673,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -774,14 +698,14 @@
         {
           "look": {
             "tiles": [
-              "hands-free",
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
-              "voice"
+              "voice",
+              "hands-free"
             ],
             "hands": "true"
           }
@@ -792,14 +716,14 @@
         {
           "look": {
             "tiles": [
-              "hands-free",
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
-              "voice"
+              "voice",
+              "hands-free"
             ],
             "hands": "false",
             "mics": 1,
@@ -812,14 +736,14 @@
         {
           "look": {
             "tiles": [
-              "hands-free",
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
-              "voice"
+              "voice",
+              "hands-free"
             ],
             "hands": "true",
             "mics": 2,
@@ -884,9 +808,6 @@
         "chromium phone",
         "webkit phone"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
@@ -911,10 +832,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -935,9 +856,6 @@
         "chromium phone",
         "webkit phone",
         "chromium desktop"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
@@ -966,9 +884,6 @@
       "name": "opened under a tall composer, the list has room when the composer shrinks",
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
@@ -1010,9 +925,6 @@
       "setups": [
         "chromium phone"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
@@ -1049,9 +961,6 @@
       "setups": [
         "chromium phone"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
@@ -1082,10 +991,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -1099,10 +1008,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -1195,9 +1104,6 @@
       "setups": [
         "chromium phone"
       ],
-      "used": [
-        "recent"
-      ],
       "steps": [
         {
           "wait": 1500
@@ -1228,10 +1134,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -1245,10 +1151,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -1265,9 +1171,6 @@
       "name": "Back from a view under a composer taller than the cap: a second tap where Back was opens no tile",
       "setups": [
         "chromium phone"
-      ],
-      "used": [
-        "recent"
       ],
       "steps": [
         {
@@ -1301,10 +1204,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",
@@ -1319,10 +1222,10 @@
         {
           "look": {
             "tiles": [
-              "recent",
               "new",
               "tail-fork",
               "tree",
+              "recent",
               "order",
               "queue",
               "voice",

@@ -6,16 +6,17 @@ import { EFFORT_KEY, FORKED_FROM_KEY, valueAt } from "../lib/pit-rows";
 import { PHASE_WORDS, labelOf } from "../lib/roster";
 import { ModelsView } from "./models";
 import { OlderArias } from "./older";
+import { useOutfits } from "./outfits";
 import { QueueView } from "./queue-view";
+import { SettingsView } from "./settings";
 import { TopologyTree, FormTree } from "./tree-view";
 import { FormField, NewField } from "./form-fields";
-import { bootAtom } from "../state/boot";
 import { turnsAtom, linkAtom } from "../state/aria";
 import { composerAtom, forkAtom, keyOf } from "../state/composer";
 import { openNewFigaroAtom } from "../state/new-figaro";
 import { attendedFactsAtom, boundStateAtom, forkAtDraftAtom, pitSnapAtom, recentStateAtom, treeTakesFocusAtom } from "../state/pit";
 import { attendedRowAtom, rosterAtom } from "../state/roster";
-import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "../state/route";
+import { attendedAtom, goAtom, storeNameAtom } from "../state/route";
 import type { PitView } from "../lib/pit-rows";
 import { focusViewStart } from "../lib/pit-focus";
 
@@ -144,33 +145,13 @@ function RecentView() {
   );
 }
 
-interface OutfitsReply {
-  default?: string;
-  names?: string[];
-  outfits?: { name: string; path?: string; origin?: string }[];
-}
-
 function OutfitsView() {
   const setSnap = useSetAtom(pitSnapAtom);
-  const client = useAtomValue(clientAtom);
   const row = useAtomValue(attendedRowAtom);
   const bound = useAtomValue(boundStateAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
-  const [reply, setReply] = useState<OutfitsReply | undefined>();
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (!client) return;
-    let live = true;
-    client.connection.call<OutfitsReply>("angelus.outfits", {}).then(
-      (r) => live && setReply(r),
-      (err: unknown) => live && setError(err instanceof Error && err.message ? err.message : "network"),
-    );
-    return () => {
-      live = false;
-    };
-  }, [client]);
+  const { names, byDefault, error } = useOutfits();
   const applied = row?.outfit_name || valueAt(bound?.root, "system.outfit");
-  const names = reply?.outfits?.map((o) => o.name) ?? reply?.names ?? [];
   return (
     <>
       {applied && (
@@ -181,14 +162,14 @@ function OutfitsView() {
           </div>
         </dl>
       )}
-      {!reply && <p className="fw-note">{error ? "No outfit list: " + error : "Loading the outfits."}</p>}
+      {!names && <p className="fw-note">{error ? "No outfit list: " + error : "Loading the outfits."}</p>}
       <PitList label="Outfits">
-        {names.map((n) => (
+        {names?.map((n) => (
           <PitRow
             key={n}
             glyph={glyphs["pit.models"]}
             label={n}
-            meta={n === reply?.default ? "default" : ""}
+            meta={n === byDefault ? "default" : ""}
             current={n === applied}
             action="outfit"
             id={n}
@@ -199,13 +180,12 @@ function OutfitsView() {
           />
         ))}
       </PitList>
-      {reply && <p className="fw-note">Tap an outfit to make a new figaro in it.</p>}
+      {names && <p className="fw-note">Tap an outfit to make a new figaro in it.</p>}
     </>
   );
 }
 
 export default function PitViews({ view }: { view: PitView }) {
-  const { notify } = useAtomValue(bootAtom);
   const coarse = useCoarsePointer();
   useEffect(() => {
     const now = document.activeElement;
@@ -220,7 +200,7 @@ export default function PitViews({ view }: { view: PitView }) {
       {view === "queue" && <QueueView />}
       {view === "models" && <ModelsView />}
       {view === "outfits" && <OutfitsView />}
-      {view === "notify" && notify && <notify.View />}
+      {view === "settings" && <SettingsView />}
     </>
   );
 }

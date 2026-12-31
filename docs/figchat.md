@@ -211,14 +211,30 @@ comes late moves no line; one that is not there says Picture. A tap loads
 message, swipe down, Esc, Back or Close to leave, Save. A path or a foreign link in a
 figaro's words is never fetched. `test/pictures.test.py` runs it in both engines.
 
+## Settings and this chat's own menu
+
+The gear in the drawer's title opens the settings (`components/settings.tsx`), one
+line for each group with how it stands, opened by a tap: Notifications, Voice, Looks,
+New chats, This device. The host gives what only it knows through `bootAtom`: `notify`,
+`look` and `signOut` (`data-signout` on `#app`, the address of the sign-out page).
+The look (`fw.look`: a theme and dark, light or as the device) and the outfit for new
+chats (`fw.new.outfit`) are kept on the device; `?theme=` and `?scheme=` win over them
+for one load. An unkept look is registro, dark.
+
+A tap on the chat's name in the status bar opens what belongs to this chat
+(`components/chat-menu.tsx`): the forks, Hands-free, Queue, Models, Outfits, State and
+its place in Order. The drawer's rows and this menu take their deeds from one hook,
+`components/controls.ts`.
+
 ## Notifications
 
-The drawer's Notifications row, among its details, opens `web/src/notify/view.tsx`, loaded only then.
+The Notifications line of the settings opens `web/src/notify/view.tsx`, loaded only then;
+`says.tsx` reads how it stands (`Rings here, quiet from 23:00`) when the settings open.
 `data-notify` on `#app` names the server's base (`notify/`, so `/chat/notify/`);
-a host without the attribute has no tile. The first opening of the drawer asks that
+a host without the attribute has no such line. The first opening of the drawer asks that
 address once in a page's life (`here.ts`): a 200 is remembered on the device, a 404
-forgets it, anything else leaves it as it was. The tile stands or not from the next
-opening on: tiles never move while the drawer is open. fig's
+forgets it, anything else leaves it as it was. The line stands or not from the next
+opening of the settings on: nothing moves in them while they are open. fig's
 start asks nothing, no worker is registered, and the device's own question comes only from Turn on.
 `calls.ts` is the server's half as the page knows it, `phone.ts` the browser's.
 The page gets the public key and the devices' names, never a subscription back;
@@ -379,8 +395,7 @@ client; `state/hands-free.ts` holds its snapshot.
 The drawer has a Hands-free tile only for an open figaro whose gateway offers
 hands-free, on a positive signal. Otherwise the tile is absent, not greyed.
 
-The drawer takes its rows and their order (last used first) once, when it
-opens, and keeps them through its views until it has closed, so a second tap in
+The drawer takes its rows once, when it opens, in an order that never changes, and keeps them through its views until it has closed, so a second tap in
 one spot always meets the same row. An offer that arrives while it is open shows
 at the next opening; an offer that ends while it is open leaves the tile in its
 place, disabled. A running session always has its tile: if it was not there at

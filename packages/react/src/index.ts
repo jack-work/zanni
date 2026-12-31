@@ -8,7 +8,7 @@ export type { StageProps } from "./stage";
 export { useScheme } from "./scheme";
 export type { Scheme } from "./scheme";
 export { Sheet } from "./sheet";
-export { onTopDialog } from "./dialog";
+export { onTopDialog, useDialog } from "./dialog";
 export type { SheetProps } from "./sheet";
 export { Tree } from "./tree";
 export { VALUE_COLUMNS, branchPeek, inlineBranch, treeRows } from "./tree-rows";

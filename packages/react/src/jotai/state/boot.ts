@@ -8,9 +8,15 @@ export interface OrderPlace {
 }
 
 export interface NotifyPlace {
+  readonly Says: ComponentType;
   readonly View: ComponentType;
   readonly known: boolean;
   readonly ask: () => Promise<boolean>;
+}
+
+export interface LookPlace {
+  readonly Says: ComponentType;
+  readonly View: ComponentType;
 }
 
 export interface Boot {
@@ -24,6 +30,8 @@ export interface Boot {
   readonly landing?: boolean;
   readonly order?: OrderPlace;
   readonly notify?: NotifyPlace;
+  readonly look?: LookPlace;
+  readonly signOut?: string;
 }
 
 export const bootAtom = atom<Boot>({ stores: {}, store: "local", audioUrl: "audio", sttUrl: "stt", mark: "" });

@@ -5,7 +5,8 @@ import { webSocketDial } from "figaro-forms";
 import { endpointUrl, edgeSession, sessionProbe } from "figaro-forms/auth";
 import head from "../../assets/parla/figaro-head.png";
 import "./styles/index.css";
-import "./look/wear";
+import "./look/wear-kept";
+import { LookSays, LookView } from "./look/view";
 import { App } from "./app";
 import { wordsOf } from "./host";
 import { hereAsker, knownHere } from "./notify/here";
@@ -32,6 +33,7 @@ const client = new TailClient({
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
 configureTraces(otel, environment);
+const signOut = host.getAttribute("data-signout");
 const jotai = createStore();
 jotai.set(bootAtom, {
   stores: { [store]: client },
@@ -39,6 +41,10 @@ jotai.set(bootAtom, {
   ...ways,
   mark: host.getAttribute("data-mark") || head,
   landing: window.location.hash === "",
+  look: { Says: LookSays, View: LookView },
+  ...(signOut && {
+    signOut: signOut + "?rd=" + encodeURIComponent(location.href.split("#")[0]!),
+  }),
   ...(order && {
     order: {
       Count: lazy(() => import("./order-count")),
@@ -47,6 +53,7 @@ jotai.set(bootAtom, {
   }),
   ...(notify && {
     notify: {
+      Says: lazy(() => import("./notify/says")),
       View: lazy(() => import("./notify/view")),
       known: knownHere(),
       ask: hereAsker(notify),

@@ -271,8 +271,6 @@ def run(p, setup, endpoint):
         ctx.add_init_script(FAKE_VISUAL_VIEWPORT)
         rig = "?" + synthetic_mic(ctx, setup["audio"]) if row.get("mic") and "audio" in setup else ""
         ctx.add_init_script("(%s)()" % MICS)
-        used = row.get("used", [])
-        ctx.add_init_script("localStorage.setItem('fw.pit.used', %s)" % json.dumps(json.dumps({a: len(used) - i for i, a in enumerate(used)})))
         endpoint.hands_free(row.get("gateway", {}))
         pg = ctx.new_page()
         errors = []

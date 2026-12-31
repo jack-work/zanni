@@ -54,7 +54,8 @@ The page never speaks to the daemon directly and holds no credential of its own.
 | `data-attach` | `attach` | file upload |
 | `data-otel` | `otel` | base of the page's traces and logs; empty turns them off |
 | `data-picture` | `picture` | pictures kept in an aria |
-| `data-notify` | `notify/` | notifications; without it the drawer has no tile |
+| `data-notify` | `notify/` | notifications; without it the settings have no such line |
+| `data-signout` | absent, the host writes it | the address of the sign-out page, opened with `?rd=` and the address to come back to; without it the settings offer no Sign out |
 | `data-store` | absent | the store's name, `local` when absent; must equal the gateway's `--store` |
 | `data-order` | absent | `off`: no Order; its address leads to the chat |
 | `data-person` | absent | the name under which the reader acts in Order; absent, he only reads and edits fields |

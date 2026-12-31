@@ -8,18 +8,6 @@ import { MODELS_FORM } from "../lib/models";
 import { attendedAtom, clientAtom } from "./route";
 import type { PitSnap } from "../../pit";
 
-const USED_KEY = "fw.pit.used";
-
-function readUsed(): Record<string, number> {
-  try {
-    const raw = window.localStorage.getItem(USED_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : {};
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, number>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export const pitViewAtom = atom<PitView>("list");
 const forkAtDrafts = new Map<string, PrimitiveAtom<string>>();
 
@@ -34,23 +22,16 @@ export function forkAtDraftAtom(key: string): PrimitiveAtom<string> {
 
 export const pitSnapAtom = atom<PitSnap>("closed");
 
+export const openPitViewAtom = atom(null, (get, set, view: PitView) => {
+  set(pitViewAtom, view);
+  if (get(pitSnapAtom) === "closed") set(pitSnapAtom, "full");
+});
+
+export const chatMenuAtom = atom(false);
+
 export const pitSearchingAtom = atom(false);
 
 export const treeTakesFocusAtom = atom(true);
-
-const usedBase = atom<Record<string, number>>(readUsed());
-
-export const pitUsedAtom = atom((get) => get(usedBase));
-
-export const markPitUsedAtom = atom(null, (get, set, id: string) => {
-  const next = { ...get(usedBase), [id]: Date.now() };
-  set(usedBase, next);
-  try {
-    window.localStorage.setItem(USED_KEY, JSON.stringify(next));
-  } catch {
-    return;
-  }
-});
 
 export const boundStateAtom = atom((get) => {
   const at = get(attendedAtom);

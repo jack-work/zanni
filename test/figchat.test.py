@@ -1163,8 +1163,9 @@ try:
             attend(pg, ctl_endpoint, MAIN)
             hands_usable(pg)
             open_pit(pg)
+            pg.wait_for_selector(".fw-gear")
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert first == ["new", "tail-fork", "tree", "recent", "order", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits", "notify"], first
+            assert first == ["new", "tail-fork", "tree", "recent", "order", "queue", "voice", "hands-free", "state", "fork-at", "models", "outfits"], first
             glyph = lambda a: pg.locator(".zr-pit-row[data-action='%s'] .zr-pit-row-glyph" % a).inner_text()
             assert [glyph("state"), glyph("fork-at")] == ["웃", "⑂"], "each detail row wears its pager glyph"
             assert pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.querySelector('.zr-pit-row-label').textContent)") == ["New", "Fork", "Tree", "Recent", "Order", "Queue", "Voice", "Hands-free"], "the common controls are tiles"
@@ -1189,8 +1190,9 @@ try:
             until(pg, "location.hash.includes('%s')" % LANE, 5000)
             until(pg, "document.querySelector('.fw').dataset.link === 'live'", 8000)
             open_pit(pg)
+            pg.wait_for_selector(".fw-gear")
             first = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert first[0] == "tree", "the row used last comes first: %s" % first
+            assert first[:3] == ["new", "tail-fork", "tree"], "a row keeps its place after it was used: %s" % first
             pg.locator("[data-action='recent']").click()
             until(pg, "document.querySelectorAll('.zr-pit-row[data-id]').length >= 5", 8000)
             pg.locator(".fw-pit-back").click()
@@ -1210,7 +1212,7 @@ try:
             open_pit(pg)
             order = pg.locator(".zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
             tiles = pg.locator(".fw-controls .zr-pit-row").evaluate_all("rows => rows.map(r => r.dataset.action)")
-            assert tiles[:2] == ["recent", "tree"] and order[len(tiles)] == "outfits", "last-used order survives a reload, tiles and detail rows each: %s" % order
+            assert tiles[:4] == ["new", "tail-fork", "tree", "recent"] and order[len(tiles)] == "state", "nor does a reload move one: %s" % order
             close_pit(pg)
 
             attend(pg, ctl_endpoint, MAIN)
