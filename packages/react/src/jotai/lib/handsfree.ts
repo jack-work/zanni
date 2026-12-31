@@ -1,4 +1,4 @@
-import { canRecord, micFault, type CaptureInfo, type Media } from "../../speech";
+import { canRecord, micFault, spokenLanguage, type CaptureInfo, type Media } from "../../speech";
 import { Reader, type Playback } from "./handsfree-say";
 import { NO_PROBE, guardProbe, type HandsFreeProbe, type StopReason, type UnsentReason } from "../telemetry/handsfree";
 
@@ -110,11 +110,10 @@ export interface HandsFreeSink {
 }
 
 export function handsFreeSocketUrl(sttUrl: string, target: string, language: string, base: string = document.baseURI, replyStream?: ReplyStream): URL {
-  const lang = /^[a-z]{2,3}(-[A-Z]{2})?$/.test(language) ? language : "en-US";
   const u = new URL(sttUrl.replace(/\/$/, "") + "/handsfree", base);
   u.protocol = u.protocol === "https:" ? "wss:" : u.protocol === "http:" ? "ws:" : u.protocol;
   u.searchParams.set("aria", target);
-  u.searchParams.set("lang", lang);
+  u.searchParams.set("lang", spokenLanguage(language));
   if (replyStream) u.searchParams.set("reply_stream", replyStream);
   return u;
 }

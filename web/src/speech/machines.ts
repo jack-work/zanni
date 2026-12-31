@@ -1,5 +1,6 @@
 import {
-  AudioSession, browserMedia, captureFrames, openAudio, setPlatformSession, voce, type VocePlayer,
+  AudioSession, browserMedia, captureFrames, languageHere, openAudio, setPlatformSession, voce,
+  type VocePlayer,
 } from "zanni-react/speech";
 import { LiveWords, type SocketLike } from "./live-words";
 import { Reader, type LiveSound } from "./reader";
@@ -100,7 +101,7 @@ export function createSpeech(stamp: (url: URL) => URL): Speech {
     media: browserMedia(),
     now: () => performance.now(),
     sessionMs: () => (service.state === "ready" && service.limits.stt?.session_ms) || SESSION_MS,
-    open: () => dial(wire.words(navigator.language)),
+    open: () => dial(wire.words(languageHere())),
     openAudio,
     capture: captureFrames,
     recording: (on) => {
