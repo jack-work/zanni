@@ -41,7 +41,7 @@ def wanted(rows, key):
 
 
 say, begun = Say(), time.time()
-names = {k: chain[k] for k in ("store", "fig", "speech", "order", "login")} | chain["orders"]["api"]
+names = {"person": chain.get("person", "[a-z]+")} | {k: chain[k] for k in ("store", "fig", "speech", "order", "login")} | chain["orders"]["api"]
 if given.half != "page":
     try:
         callers = api.Callers()
