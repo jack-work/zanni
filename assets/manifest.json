@@ -1,6 +1,6 @@
 {
   "name": "zanni",
-  "version": "0.65.0",
+  "version": "0.65.1",
   "description": "Visual components extracted from figar.org.",
   "components": {
     "boil": {
@@ -591,6 +591,7 @@
             "PIT_SETTLE_MS",
             "PIT_SLOP",
             "PIT_TOUCH_SLOP",
+            "Pictures",
             "Pill",
             "PillPair",
             "Pit",
@@ -611,6 +612,7 @@
             "Spinner",
             "Stage",
             "SteeringView",
+            "THUMB_PX",
             "TREE_NODES_MAX",
             "TURN_SETTLE_MS",
             "ThinkingView",
@@ -671,6 +673,7 @@
             "shortId",
             "shortSha",
             "sinceOf",
+            "splitPictures",
             "stamp",
             "stepsTitle",
             "swoop",
@@ -859,6 +862,7 @@
             "statusWord",
             "stopReadingAtom",
             "storeNameAtom",
+            "strayInOrderAtom",
             "suggest",
             "toggleHandsFreeAtom",
             "toggleVoiceAtom",

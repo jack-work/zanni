@@ -1,7 +1,11 @@
-import { Button, LatestPill, glyphs, scrollEdge, scrollRoot, useTranscriptScroll, watchScroll, Plain, TranscriptContext, TurnView, shortId } from "../../index";
+import { Button, LatestPill, THUMB_PX, splitPictures, glyphs, scrollEdge, scrollRoot, useTranscriptScroll, watchScroll, Plain, TranscriptContext, TurnView, shortId } from "../../index";
 import { useAtomValue, useSetAtom } from "jotai";
 import { ariaAtom } from "figaro-forms/aria/jotai";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import type { Picture } from "../../index";
+import type { PictureViewerProps } from "./picture-viewer";
+import { pictureSrc } from "../lib/pictures";
+import { bootAtom } from "../state/boot";
 import { useFirstFrame } from "../lib/first-frame";
 import { cutOf, farCut, releaseBefore, releasesReader, runTop } from "../lib/hold";
 import { labelOf } from "../lib/roster";
@@ -157,20 +161,38 @@ export function AriaView({ attended }: { attended: Attended }) {
   }, [turns, windowTop, followed, loadingOlder, client, aria, toEnd, readerAt, shifting]);
 
   const tree = useAtomValue(treeStateAtom);
+  const { pictureUrl } = useAtomValue(bootAtom);
+  const [viewed, setViewed] = useState<{ View: ComponentType<PictureViewerProps>; pictures: readonly Picture[]; from: number; thumb: HTMLElement } | null>(null);
+  const srcOf = useCallback((p: Picture, size?: number) => pictureSrc(pictureUrl ?? "", aria, p, size), [pictureUrl, aria]);
+  const pictures = useMemo(
+    () =>
+      pictureUrl
+        ? {
+            src: srcOf,
+            open: (all: readonly Picture[], from: number, thumb: HTMLElement) =>
+              void import("./picture-viewer").then(
+                (m) => setViewed({ View: m.default, pictures: all, from, thumb }),
+                () => setSeekNote("The picture did not open. The app may have been updated: reload it."),
+              ),
+          }
+        : undefined,
+    [pictureUrl, srcOf],
+  );
   const transcript = useMemo(
     () => ({
+      ...(pictures && { pictures }),
       actions: (turn: number) => <TurnActions turn={turn} />,
       nameOf: (id: string) => tree?.nodes.get(id)?.handle ?? shortId(id),
       focusMessages: true,
     }),
-    [tree],
+    [tree, pictures],
   );
   const turnsNow = useRef(turns);
   turnsNow.current = turns;
   const sourceOf = useCallback((turn: number, el: HTMLElement): string | null => {
     const t = turnsNow.current.find((m) => m.turn === turn);
     if (!t) return null;
-    if (el.matches(".nodi-said")) return t.input?.parts[Number(el.dataset.part)]?.text ?? null;
+    if (el.matches(".nodi-said")) return splitPictures(t.input?.parts[Number(el.dataset.part)]?.text ?? "", 1).text || null;
     const node = Number(el.dataset.node);
     const item = t.items.find((i) => i.kind === "prose" && i.node === node);
     return item && item.kind === "prose" ? item.text : null;
@@ -224,6 +246,18 @@ export function AriaView({ attended }: { attended: Attended }) {
             </ol>
           </TranscriptContext>
           <MessageTap listRef={turnsRef} hostRef={paneRef} sourceOf={sourceOf} />
+          {viewed && (
+            <viewed.View
+              pictures={viewed.pictures}
+              from={viewed.from}
+              src={srcOf}
+              thumb={THUMB_PX}
+              onClose={() => {
+                setViewed(null);
+                viewed.thumb.focus({ preventScroll: true });
+              }}
+            />
+          )}
           {note && <p className="fw-note">{note}</p>}
           {seekNote && (
             <p className="fw-note" role="status">

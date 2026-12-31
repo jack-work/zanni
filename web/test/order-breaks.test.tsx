@@ -24,7 +24,7 @@ describe("Order that breaks inside fig", () => {
     const chat = "#/local/" + core.ids.main;
     window.location.hash = chat;
     const store = createStore();
-    store.set(bootAtom, { stores: { local: client }, store: "local", audioUrl: "", sttUrl: "", mark: "" });
+    store.set(bootAtom, { stores: { local: client }, store: "local", audioUrl: "", sttUrl: "", mark: "", order: { Count: () => null, placeOf: () => "#/order" } });
     render(<Provider store={store}><App /></Provider>);
     await waitFor(() => expect(document.querySelector(".nodi-turn")).toBeTruthy(), { timeout: 4000 });
     const turns = document.querySelector(".nodi-turns");

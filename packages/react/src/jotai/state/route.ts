@@ -20,7 +20,9 @@ hashAtom.onMount = (set) => {
   return () => window.removeEventListener("hashchange", read);
 };
 
-export const inOrderAtom = atom((get) => inOrder(get(hashAtom)));
+export const inOrderAtom = atom((get) => get(bootAtom).order !== undefined && inOrder(get(hashAtom)));
+
+export const strayInOrderAtom = atom((get) => get(bootAtom).order === undefined && inOrder(get(hashAtom)));
 
 const CHAT_KEY = "fw.chat";
 

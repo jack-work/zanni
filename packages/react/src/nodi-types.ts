@@ -39,6 +39,7 @@ export interface InputPart {
 
 export interface InputModel {
   at: number | string | undefined;
+  lt?: number;
   parts: InputPart[];
 }
 
@@ -58,12 +59,15 @@ export interface ThinkingItem extends ItemBase {
 }
 export interface SteeringItem extends ItemBase {
   kind: "steering";
+  lt?: number;
   text: string;
   role: Role;
   label: string;
 }
 export interface ToolItem extends ItemBase {
   kind: "tool";
+  lt?: number;
+  call?: string;
   name: string;
   status: "running" | "ok" | "error";
   summary: string;

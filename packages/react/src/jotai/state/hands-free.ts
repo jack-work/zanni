@@ -37,6 +37,8 @@ export const REPROBE_MS = 30000;
 const offerProbe = atom({ at: Number.NEGATIVE_INFINITY, busy: false });
 
 export const askHandsFreeOfferAtom = atom(null, (get, set, target: string) => {
+  const { audioUrl, sttUrl } = get(bootAtom);
+  if (!audioUrl || !sttUrl) return;
   const last = get(offerProbe);
   if (last.busy || get(handsFreeAdvertisedAtom) || performance.now() - last.at < REPROBE_MS) return;
   set(offerProbe, { at: performance.now(), busy: true });

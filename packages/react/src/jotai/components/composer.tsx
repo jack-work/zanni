@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Plain, bytes } from "../../index";
 import { ACCEPT, MAX_FILES, kindWord } from "../lib/attach";
 import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/attach";
+import { bootAtom } from "../state/boot";
 import { linkAtom, runningAtom, turnsAtom } from "../state/aria";
 import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, sendAtom } from "../state/composer";
 import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
@@ -81,6 +82,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
   const setView = useSetAtom(pitViewAtom);
   const setHelp = useSetAtom(helpOpenAtom);
   const [snap, setSnap] = useAtom(pitSnapAtom);
+  const { attachUrl } = useAtomValue(bootAtom);
   const picker = useRef<HTMLInputElement | null>(null);
   const attached = useAtomValue(attachingAtom);
   const addFiles = useSetAtom(addFilesAtom);
@@ -247,7 +249,7 @@ export const Composer = memo(function Composer({ attended, toBottom }: { attende
             if (!esc.current?.()) leave();
           }, onTab: () => tab.current?.() } : {})}
       hints={cmd.on ? <CommandHints line={cmd.line} why={cmd.why} shut={cmd.shut} onPick={pick} onShut={shutChips} onOpen={openChips} tab={tab} esc={esc} /> : undefined}
-      attach={cmd.on ? undefined : { glyph: attachGlyph, label: "Attach", title: !live ? "Not connected." : attached.items.length >= MAX_FILES ? "At most " + MAX_FILES + " attachments." : "Attach photos or a PDF", disabled: !live || attached.items.length >= MAX_FILES, onClick: () => picker.current?.click() }}
+      attach={cmd.on || attachUrl === "" ? undefined : { glyph: attachGlyph, label: "Attach", title: !live ? "Not connected." : attached.items.length >= MAX_FILES ? "At most " + MAX_FILES + " attachments." : "Attach photos or a PDF", disabled: !live || attached.items.length >= MAX_FILES, onClick: () => picker.current?.click() }}
       tray={
         cmd.on ? undefined : (
           <Tray

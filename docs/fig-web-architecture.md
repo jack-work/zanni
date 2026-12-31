@@ -53,10 +53,17 @@ The page never speaks to the daemon directly and holds no credential of its own.
 | `data-stt` | `stt` | hands-free, under `stt/handsfree` |
 | `data-attach` | `attach` | file upload |
 | `data-otel` | `otel` | base of the page's traces and logs; empty turns them off |
+| `data-picture` | `picture` | pictures kept in an aria |
 | `data-notify` | `notify/` | notifications; without it the drawer has no tile |
 | `data-store` | the author's store | must equal the gateway's `--store` |
+| `data-order` | absent | `off`: no Order; its address leads to the chat |
+| `data-person` | absent | who acts in Order; absent, the author |
+| `data-environment` | absent | `dev` or `prod` in the traces; absent, told from the host |
 
-Every address is relative to the page.
+Every address is relative to the page. A host that lacks a way says so with an
+empty value (`data-audio=""`): the page then neither offers it nor asks for it.
+The order page (`web/order/index.html`) takes `data-person` too, and `data-keel`,
+the address its commits link to; empty, they are plain text.
 
 More on the client: [figchat.md](figchat.md).
 
@@ -91,6 +98,7 @@ reached before sign-in.
 | `/chat/audio/key/*` | GET, HEAD | gateway | stored speech, with `Range`; immutable on 200 and 206 |
 | `/chat/stt/*` | WebSocket, POST | gateway | hands-free; the gateway's dictation routes, which the page has no button for |
 | `/chat/attach` | POST | gateway | one image or PDF per request; the edge takes 11 MiB, the gateway 10 MiB |
+| `/chat/picture/*` | GET, HEAD | gateway | a picture kept in an aria, by message and number |
 | `/chat/notify/*` | GET, POST, DELETE | the notification sender | [figchat.md](figchat.md), Notifications |
 | `/chat/notify-worker.js` | GET | the bundle's file of that name | `private, no-cache` |
 | `/chat/otel/v1/{traces,logs,metrics}` | POST | an OTLP collector | JSON or protobuf, up to 512 KiB |

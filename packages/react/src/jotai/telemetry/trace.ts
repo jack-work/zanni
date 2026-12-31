@@ -206,7 +206,10 @@ export function traceDial(dial: Dial): Dial {
 
 declare const __ZANNI_VERSION__: string | undefined;
 
-export function environmentOf(host: string): "dev" | "prod" {
+let environment: string | null = null;
+
+export function environmentOf(host: string, said: string | null = null): "dev" | "prod" {
+  if (said === "dev" || said === "prod") return said;
   return host === "kelliher.dev" || host.endsWith(".kelliher.dev") || host === "localhost" || host === "127.0.0.1" ? "dev" : "prod";
 }
 
@@ -214,7 +217,7 @@ const resourceOf = () => ({
   attributes: [
     text("service.name", SERVICE_NAME),
     text("service.version", typeof __ZANNI_VERSION__ === "string" ? __ZANNI_VERSION__ : "unknown"),
-    text("deployment.environment.name", environmentOf(typeof location === "undefined" ? "" : location.hostname)),
+    text("deployment.environment.name", environmentOf(typeof location === "undefined" ? "" : location.hostname, environment)),
   ],
 });
 const scope = { name: "zanni-react" };
@@ -275,7 +278,8 @@ function hook(): void {
   window.addEventListener("unhandledrejection", (e) => logEvent("ERROR", "error.unhandled_rejection", { "error.type": failureKind(e.reason).type }));
 }
 
-export function configureTraces(base: string | null): void {
+export function configureTraces(base: string | null, said: string | null = null): void {
+  environment = said;
   spans = [];
   logs = [];
   dead = false;

@@ -607,3 +607,34 @@ button.zr-ff-name { display: flex; align-items: center; gap: 8px; min-height: 28
   .zr-ff-value, .zr-ff-add, button:is(.zr-ff-name, .zr-ff-whole) { min-height: 40px; }
   .zr-ff .zr-btn { min-height: 44px; }
 }
+.zr-thumbs { display: flex; gap: var(--z-space-3, 8px); max-width: 100%; margin: var(--z-space-2, 4px) 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.zr-thumb-of { flex: none; min-width: 0; max-width: 100%; margin: 0; }
+.zr-thumb-of > figcaption { padding-top: 5px; font: 400 1rem / 1 var(--zr-mono, "VT323", ui-monospace, monospace); letter-spacing: 0.04em; color: var(--z-muted); overflow-wrap: anywhere; }
+.zr-thumb { display: block; box-sizing: border-box; height: min(40lvh, 200px); min-width: 72px; max-width: 100%; padding: 0; overflow: hidden; border: 1px solid var(--z-line); border-radius: 8px; background: var(--z-ground); color: var(--z-muted); cursor: zoom-in; }
+.zr-thumb[data-state="waiting"], .zr-thumb[data-state="gone"] { width: 120px; }
+.zr-thumb[data-state="gone"] { border-style: dashed; cursor: default; }
+.zr-thumb > img { display: block; width: auto; min-width: 100%; max-width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.zr-thumb[data-state="waiting"] > img { width: 100%; opacity: 0; }
+.zr-thumb:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
+.zr-thumb-gone { font: 400 1rem / 1.2 var(--zr-mono, "VT323", ui-monospace, monospace); overflow-wrap: anywhere; }
+dialog.zr-viewer { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color-scheme: dark; background: #0C0607; color: #F0DFC8; font: 400 1.125rem / 1 var(--zr-mono, "VT323", ui-monospace, monospace); letter-spacing: 0.04em; overflow: hidden; }
+.zr-viewer[open] { display: flex; flex-direction: column; }
+.zr-viewer::backdrop { background: #0C0607; }
+.zr-viewer-room { flex: 1; position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zr-viewer-room > img { grid-area: 1 / 1; display: block; max-width: 100%; max-height: 100%; transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+.zr-viewer-room > img[data-moving] { transition: none; }
+.zr-viewer-room[data-state="gone"] > img { visibility: hidden; }
+.zr-viewer-small { width: 100%; height: 100%; object-fit: contain; filter: blur(2px); pointer-events: none; }
+.zr-viewer-gone { grid-area: 1 / 1; margin: 0; color: #A5887B; }
+.zr-viewer-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
+.zr-viewer-key { flex: none; display: grid; place-items: center; min-width: 44px; height: 48px; padding: 0; border: 0; background: transparent; color: inherit; font: 400 2rem / 1 var(--zr-mono, "VT323", ui-monospace, monospace); cursor: pointer; }
+.zr-viewer-key:disabled { opacity: 0.25; cursor: default; }
+.zr-viewer :is(.zr-viewer-key, .zr-viewer-do):focus-visible { outline: 2px solid #D9A94E; outline-offset: -2px; }
+.zr-viewer-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zr-viewer-save { margin-left: auto; }
+.zr-viewer-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 10px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+.zr-viewer-count { min-width: 3.4em; text-align: center; white-space: nowrap; }
+.zr-viewer-note { flex: none; margin-left: auto; color: #A5887B; }
+.zr-viewer-do { flex: none; display: grid; place-items: center; box-sizing: border-box; min-height: 44px; padding: 0 10px; border: 1px solid #D9A94E; border-radius: 10px; background: transparent; color: #D9A94E; font: inherit; letter-spacing: inherit; text-decoration: none; cursor: pointer; }
+.zr-viewer-do:disabled { opacity: 0.45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .zr-viewer-room > img { transition: none; } }

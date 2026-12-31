@@ -146,6 +146,14 @@ async function test(name, fn) {
     assert.deepEqual(nodi.reveal('a\u200bb\u200ec\u200fd\u202ee').map((p) => p.mark || p.plain), ['a', 'U+200B', 'b', 'U+200E', 'c', 'U+200F', 'd', 'U+202E', 'e'], 'the zero width space and direction marks are still shown');
   });
 
+  await test('a message and a tool say at which logical time they stand, for the pictures kept there', () => {
+    const src = [{ lt: 8, block: 2 }, { lt: 9, block: 1 }];
+    const nodes = [{ type: 'tool', name: 'read', tool_call_id: 'c1', src }, { type: 'steering', markdown: 'x', src: [{ lt: 10, block: 1 }] }, { type: 'tool', name: 'read' }];
+    const [t] = nodi.model({ closed: [{ turn: 1, from: 0, inquiry: 'q', inquiryLT: 7, nodes }] }, {});
+    assert.strictEqual(t.input.lt, 7);
+    assert.deepStrictEqual(t.items.map((i) => [i.lt, i.call]), [[9, 'c1'], [10, undefined], [undefined, undefined]]);
+  });
+
   await test('no hostile reply of 100 KB costs a parse more than half a second of CPU', () => {
     const n = 100000;
     const hostile = {

@@ -192,13 +192,28 @@ and may open at the manifest's `start_url` without the query, so five taps on
 the status bar within two seconds toggle it too. The panel's code loads only
 when it opens.
 
+## Pictures
+
+The daemon keeps the pictures of a message and of a `read`, and says only
+`[image: image/png]` in front of the words, or `[Image: name (image/png, size)]` as the
+tool's output. `packages/react/src/pictures.tsx` turns those into thumbnails, and asks
+the gateway for the bytes: `picture/<aria>/<lt>/<n>?call=&size=`, `lt` being the
+message's logical time from the wire and `n` counting its pictures (`data-picture` on
+`#app` names the base). His stand above his words, those
+a figaro read under its work, with the file's name. A row of thumbnails has one fixed height, so a picture that
+comes late moves no line; one that is not there says Picture. A tap loads
+`picture-viewer.tsx`: pinch, wheel, double tap, swipe aside for the next one of the
+message, swipe down, Esc, Back or Close to leave, Save. A path or a foreign link in a
+figaro's words is never fetched. `test/pictures.test.py` runs it in both engines.
+
 ## Notifications
 
 The drawer's Notifications row, among its details, opens `web/src/notify/view.tsx`, loaded only then.
 `data-notify` on `#app` names the server's base (`notify/`, so `/chat/notify/`);
 a host without the attribute has no tile. The first opening of the drawer asks that
-address once in a page's life (`here.ts`): a 200 is remembered on the device and shows
-the tile, from then on at once; a 404 hides it; anything else leaves it as it was. fig's
+address once in a page's life (`here.ts`): a 200 is remembered on the device, a 404
+forgets it, anything else leaves it as it was. The tile stands or not from the next
+opening on: tiles never move while the drawer is open. fig's
 start asks nothing, no worker is registered, and the device's own question comes only from Turn on.
 `calls.ts` is the server's half as the page knows it, `phone.ts` the browser's.
 The page gets the public key and the devices' names, never a subscription back;
@@ -214,8 +229,8 @@ A push is Apple's declarative JSON (`web_push: 8030`, `notification` with
   `/chat/notify-worker.js`, scope `/chat/`. It handles push and tap and nothing
   else: no `fetch`, no cache, so it never stands between a reader and a new fig.
   `away: [tag]` in a push closes those notifications. A tap moves an open page or
-  opens one, at an address under the worker's scope or on the sites `order.` and
-  `approvals.` beside it; any other address opens fig. A push that `stands_out`
+  opens one, at an address under the worker's scope or on another site of the same
+  domain; any other address opens fig. A push that `stands_out`
   stays until it is touched. No notification carries a button.
 
 The worker's update: the browser compares the file, byte for byte, on a load of

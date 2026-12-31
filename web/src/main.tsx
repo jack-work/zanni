@@ -7,15 +7,20 @@ import head from "../../assets/parla/figaro-head.png";
 import "./styles/index.css";
 import "./look/wear";
 import { App } from "./app";
+import { wordsOf } from "./host";
 import { hereAsker, knownHere } from "./notify/here";
 import {
-  ORDER_HASH, TailClient, bootAtom, configureTraces, sessionUrl, traceDial,
+  ORDER_HASH, TailClient, bootAtom, configureTraces, inOrder, sessionUrl, traceDial,
 } from "zanni-react/jotai";
 
 const host = document.getElementById("app");
 if (!host) throw new Error("figaro web needs #app");
-const store = host.getAttribute("data-store") || "local";
-const endpoint = host.getAttribute("data-endpoint") || "rpc";
+const {
+  store, endpoint, otel, environment, notify, order, ...ways
+} = wordsOf(host);
+if (!order && inOrder(location.hash)) {
+  history.replaceState(null, "", location.pathname + location.search);
+}
 const edits = { replica: { conflicts: "refuse" as const } };
 const client = new TailClient({
   dial: traceDial(webSocketDial({
@@ -26,21 +31,20 @@ const client = new TailClient({
   ...edits,
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
-configureTraces(host.getAttribute("data-otel") ?? "otel");
-const notify = host.getAttribute("data-notify");
+configureTraces(otel, environment);
 const jotai = createStore();
 jotai.set(bootAtom, {
   stores: { [store]: client },
   store,
-  audioUrl: host.getAttribute("data-audio") || "audio",
-  sttUrl: host.getAttribute("data-stt") || "stt",
-  attachUrl: host.getAttribute("data-attach") || "attach",
+  ...ways,
   mark: host.getAttribute("data-mark") || head,
   landing: window.location.hash === "",
-  order: {
-    Count: lazy(() => import("./order-count")),
-    placeOf: (aria) => [ORDER_HASH, "local", "all", aria, "focus"].join("/"),
-  },
+  ...(order && {
+    order: {
+      Count: lazy(() => import("./order-count")),
+      placeOf: (aria: string) => [ORDER_HASH, "local", "all", aria, "focus"].join("/"),
+    },
+  }),
   ...(notify && {
     notify: {
       View: lazy(() => import("./notify/view")),

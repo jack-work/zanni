@@ -281,6 +281,7 @@
         : [{ text: input.inquiry }];
       input = {
         at: input.at,
+        lt: input.lt,
         segments: raw.map(function (g) {
           return { sender: g.sender, senderName: g.name, text: g.text };
         })
@@ -289,13 +290,15 @@
     var segs = Array.isArray(input.segments) && input.segments.length
       ? input.segments
       : [{ sender: input.sender, senderName: input.senderName, text: input.text }];
-    return {
+    var out = {
       at: input.at,
       parts: segs.map(function (s) {
         var w = who(s.sender, s.senderName);
         return { role: w.role, label: w.label, text: s.text == null ? '' : String(s.text) };
       })
     };
+    if (input.lt > 0) out.lt = input.lt;
+    return out;
   }
 
   function owns(o, name) {
@@ -357,6 +360,13 @@
     return undefined;
   }
 
+  function placed(item, n) {
+    var from = Array.isArray(n.src) ? n.src[n.src.length - 1] : null;
+    if (from && from.lt > 0) item.lt = from.lt;
+    if (item.kind === 'tool' && n.tool_call_id) item.call = String(n.tool_call_id);
+    return item;
+  }
+
   function itemOf(n) {
     var type = n && n.type;
     var settled = !!(n && n.settled);
@@ -367,13 +377,13 @@
     }
     if (type === 'steering') {
       var w = who(n.sender, n.sender_name);
-      return {
+      return placed({
         key: key, kind: 'steering', node: n.node, text: text, settled: settled,
         role: w.role, label: w.label
-      };
+      }, n);
     }
     if (type === 'tool') {
-      return {
+      return placed({
         key: key, kind: 'tool', node: n.node, settled: settled,
         name: n.name == null ? '' : String(n.name),
         status: n.status === 'ok' || n.status === 'error' ? n.status : 'running',
@@ -389,7 +399,7 @@
         ms: n.started_at && n.finished_at && n.finished_at >= n.started_at
           ? n.finished_at - n.started_at
           : 0
-      };
+      }, n);
     }
     return {
       key: key, kind: 'unknown', node: n && n.node,
@@ -418,6 +428,7 @@
       var segs = x.m.inquirySegments;
       var asked = x.m.inquiry !== undefined && x.m.inquiry !== '' || segs && segs.length;
       if (!t.input && asked) t.input = { inquiry: x.m.inquiry, inquiry_segments: segs, at: x.m.at };
+      if (t.input && t.input.lt === undefined && x.m.inquiryLT) t.input.lt = x.m.inquiryLT;
       (x.m.nodes || []).forEach(function (n, i) {
         t.nodes.push(Object.assign({}, n, { node: x.m.from + i, settled: !x.open }));
       });

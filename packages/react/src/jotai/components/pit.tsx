@@ -112,8 +112,10 @@ function OneOpening({ children }: { children: ReactNode }) {
   const used = useAtomValue(pitUsedAtom);
   const offered = useAtomValue(handsFreeUsableAtom);
   const live = handsFreeLive(useAtomValue(handsFreeAtom).state);
-  const { order } = useAtomValue(bootAtom);
-  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => (r.id === "order" ? order !== undefined : r.id !== "hands-free" || offered || live)), used));
+  const { order, audioUrl } = useAtomValue(bootAtom);
+  const notifyHere = useAtomValue(notifyHereAtom);
+  const here: Partial<Record<PitRowId, boolean>> = { order: order !== undefined, voice: audioUrl !== "", notify: notifyHere, "hands-free": offered || live };
+  const [rows] = useState(() => byLastUsed(PIT_ROWS.filter((r) => here[r.id] ?? true), used));
   return <RowsAtOpening.Provider value={rows}>{children}</RowsAtOpening.Provider>;
 }
 
@@ -208,8 +210,7 @@ function ControlList() {
   const toggleVoice = useSetAtom(toggleVoiceAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const handsFreeUsable = useAtomValue(handsFreeUsableAtom);
-  const notifyHere = useAtomValue(notifyHereAtom);
-  const rows = withLiveSession(useContext(RowsAtOpening), handsFree).filter((r) => r.id !== "notify" || notifyHere);
+  const rows = withLiveSession(useContext(RowsAtOpening), handsFree);
   const toggleHandsFree = useSetAtom(toggleHandsFreeAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
   const fork = useSetAtom(forkAtom);

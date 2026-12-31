@@ -1,6 +1,7 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { copyGlyph, glyphs } from "../../index";
+import { bootAtom } from "../state/boot";
 import { inputSpeechReadyAtom, replayAtom, voiceControlAtom } from "../state/audio";
 import { handsFreeAtom, handsFreeLive } from "../state/hands-free";
 import type { InputSpeech } from "../audio/types";
@@ -135,6 +136,7 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
   const cleared = useRef<Open | null>(null);
   const gliding = useRef<() => void>(() => {});
   const replay = useSetAtom(replayAtom);
+  const { audioUrl } = useAtomValue(bootAtom);
   const handsFree = handsFreeLive(useAtomValue(handsFreeAtom).state);
   const inputReady = useAtomValue(inputSpeechReadyAtom);
   const control = useAtomValue(voiceControlAtom);
@@ -279,7 +281,7 @@ export function MessageTap({ listRef, hostRef, sourceOf }: { listRef: RefObject<
     close(open.keyboard);
   };
 
-  const readable = open && (open.reply ? !open.running : !!open.input);
+  const readable = audioUrl && open && (open.reply ? !open.running : !!open.input);
   const readLabel = open?.input ? "Read this message aloud" : "Read the reply aloud";
   const disabled = handsFree || (!!open?.input && !inputReady);
   const readTitle = handsFree ? "Hands-free speaks replies while it is on" : open?.input && !inputReady ? "This server cannot read your message aloud yet" : readLabel;

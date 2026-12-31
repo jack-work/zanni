@@ -40,6 +40,8 @@ function file(res, rel, extra) {
   fs.createReadStream(full).pipe(res);
 }
 
+const pictures = { files: {}, asked: [], wait: 0 };
+
 const notify = {
   workerText: '', down: false, calls: [], refuseRing: '',
   state: {
@@ -81,7 +83,7 @@ function notifyRoute(req, res, at) {
 }
 
 const sockets = new Set();
-const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel|notify)(\/|$)/.test(pathname) ? pathname.slice('/chat'.length) : pathname;
+const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel|notify|picture)(\/|$)/.test(pathname) ? pathname.slice('/chat'.length) : pathname;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
@@ -102,6 +104,29 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname.startsWith('/notify/') || url.pathname.startsWith('/__notify')) { notifyRoute(req, res, url.pathname); return; }
+  if (url.pathname === '/__pictures' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const said = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if (said.wait !== undefined) pictures.wait = said.wait;
+      for (const t of said.turns || []) Object.assign(core.arias[said.aria].turns.find((x) => x.id === t.id), t);
+      for (const [at, data] of Object.entries(said.files || {})) pictures.files[at] = Buffer.from(data, 'base64');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(pictures.asked));
+    });
+    return;
+  }
+  if (url.pathname.startsWith('/picture/')) {
+    const at = url.pathname.slice('/picture/'.length) + (url.searchParams.get('call') ? '/' + url.searchParams.get('call') : '');
+    pictures.asked.push({ at, size: url.searchParams.get('size') || '' });
+    const data = pictures.files[at];
+    setTimeout(() => {
+      res.writeHead(data ? 200 : 404, { 'Content-Type': data ? 'image/png' : 'text/plain', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+      res.end(data || 'no');
+    }, pictures.wait);
+    return;
+  }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, inputAsked: seen.inputAsked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), quaParams: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params), otel: seen.otel }));
