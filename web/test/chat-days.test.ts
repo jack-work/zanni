@@ -25,10 +25,10 @@ describe("the chats by day", () => {
     expect(whenOf(row("a"), NOW)).toBe("");
   });
 
-  it("moves no row under a finger: places stay, words are fresh, a new chat joins the end of its day, a gone one leaves", () => {
+  it("moves no row under a finger: places stay, words are fresh, a new chat waits, one that left the feed stays", () => {
     const before = byDay([row("a", at(30, 8)), row("b", at(30, 7)), row("c", at(29, 7)), row("d", at(29, 6))], NOW);
     const after = holdDays(before, [row("new", at(30, 9)), row("c", at(30, 9), "active"), row("b", at(30, 9)), row("a", at(30, 8))], NOW);
-    expect(ids(after)).toEqual([["Today", ["a", "b", "new"]], ["Yesterday", ["c"]]]);
+    expect(ids(after)).toEqual([["Today", ["a", "b"]], ["Yesterday", ["c", "d"]]]);
     expect(after[1]!.rows[0]!.state).toBe("active");
   });
 });

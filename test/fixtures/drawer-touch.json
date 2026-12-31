@@ -1,5 +1,5 @@
 {
-  "about": "figaro web's drawer (the pit) with its list of chats, and the menu at the chat's name, on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every phone setup, or at the setups it names. mic marks a row that starts a session: at a setup with audio it gets the synthetic microphone with that engine (test/handsfree-capture-rig.js), since headless WebKit has no audio device of its own; every other row keeps the page as it is. Steps: knob (a touch tap on the knob), name (a touch tap on the chat's name in the status bar), tap (a touch tap on a row or button by its label), rotate (landscape or portrait, with the insets the notch gives), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the button of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), glide (the software keyboard comes with px or goes with 0, and in no frame may the drawer's top be more than 2 px past either end of its way; path, how many px that way is; within, the frame by which it must be there; closing, a key pressed 120 ms before), press (a key), wait (ms), look (what must be true at that moment: rows, the rows of the chat's menu in order; menu, whether it is open; voice and hands, whether each row is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
+  "about": "figaro web's drawer (the pit) with its list of chats, and the menu at the chat's name, on a phone held as a home screen app: what a finger does and what the screen must show after it. Every row runs at every phone setup, or at the setups it names. mic marks a row that starts a session: at a setup with audio it gets the synthetic microphone with that engine (test/handsfree-capture-rig.js), since headless WebKit has no audio device of its own; every other row keeps the page as it is. Steps: knob (a touch tap on the knob), name (a touch tap on the chat's name in the status bar), tap (a touch tap on a row or button by its label), rotate (landscape or portrait, with the insets the notch gives), size (the window's width and height in px), keyboard (focus the composer, a software keyboard of px rises), follow (a keyboard of px that comes with a focused field and goes with it, and a tap on the composer), scroll (the drawer's list to its end). spot (a tap on a drawer row by its label, and the point is kept), again (a tap at that same point, whatever is there now), mark (keeps where every row is), still (every row is there still, to 1 px), stop (a tap on the composer's Stop hands-free), over (a tap where the button of that action lies, whatever covers it), clear (a tap on the find field's x, and the point is kept), say (words the gateway hears), find (types in the find field), room (at least px of the list show below the composer), closing (closes the drawer and checks in every frame that the composer's button of that name is on top), glide (the software keyboard comes with px or goes with 0, and in no frame may the drawer's top be more than 2 px past either end of its way; path, how many px that way is; within, the frame by which it must be there; closing, a key pressed 120 ms before), press (a key), wait (ms), look (what must be true at that moment: rows, the rows of the chat's menu in order; menu, whether it is open; voice and hands, whether each row is pressed, null when it is absent; mics, the microphone requests so far; view, the drawer's heading without its glyph; under, the row now at the point of the last spot; open, whether the drawer is open). A row may set gateway, the mock gateway's hands-free script (sayReadyMs holds back the answer to the page's question whether hands-free is offered). Expect: snap, title (the drawer's heading), seen (every match is on screen inside the safe area and above the keyboard, and nothing covers its centre), hit (every button and row on screen answers a finger across at least px in both directions).",
   "setups": [
     {
       "name": "chromium phone",
@@ -242,6 +242,36 @@
         "seen": [
           ".zr-pit-head .zr-input",
           ".fw-top"
+        ]
+      }
+    },
+    {
+      "name": "finding on a phone on its side with the keyboard up: the foot goes, the field and two results stay clear",
+      "setups": [
+        "chromium phone",
+        "webkit phone"
+      ],
+      "steps": [
+        {
+          "knob": "tap"
+        },
+        {
+          "size": [
+            844,
+            330
+          ]
+        },
+        {
+          "find": "scr"
+        },
+        {
+          "wait": 900
+        }
+      ],
+      "expect": {
+        "seen": [
+          ".fw-find-input",
+          ".fw-find-list .zr-pit-li:nth-child(2) .zr-pit-row"
         ]
       }
     },

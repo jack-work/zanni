@@ -217,8 +217,10 @@ The drawer is the list of chats (`components/chat-panel.tsx`): New chat and Find
 chats of `@recent` under Today, Yesterday and Earlier (`lib/chat-days.ts`; who works now
 counts as today), `N older` where the feed was cut, and at the foot Order, Tree and the
 settings. While the drawer is open no row changes its place: words and marks are fresh, a
-new chat joins the end of its day. The column of a wide screen sorts itself again while
-no pointer is in it. A tap or Enter on the knob opens the drawer whole; half comes by a
+new chat shows at the next opening. The column of a wide screen holds its rows
+the same way, and sorts itself anew when the mouse leaves it, at a press or a key
+outside it, and when the page comes back into view. While Find is in use the drawer's
+foot is away. A tap or Enter on the knob opens the drawer whole; half comes by a
 pull or by the arrows.
 
 The line with the gear at its foot opens the settings (`components/settings.tsx`), one

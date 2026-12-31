@@ -363,6 +363,11 @@ body.fw-page {
   padding-bottom: max(0px, env(safe-area-inset-bottom) - 7px);
   background: var(--z-ground);
 }
+.zr-pit-body > .fw-foot { transition: visibility 0s 250ms; }
+.zr-pit-body:has(.fw-top[data-searching], .fw-find-input:focus) > .fw-foot {
+  visibility: hidden;
+  transition-delay: 0s;
+}
 .fw-places { display: flex; border-top: 1px solid var(--z-line); }
 .fw-places button {
   flex: 1;

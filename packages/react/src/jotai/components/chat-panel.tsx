@@ -1,5 +1,5 @@
 import { useAtomValue, useSetAtom } from "jotai";
-import { Suspense, useRef } from "react";
+import { Suspense, useEffect, useReducer, useRef, type RefObject } from "react";
 import type { RecentRow } from "figaro-forms/aria";
 import { PitList, PitRow, Spinner, glyphs } from "../../index";
 import { byDay, holdDays, whenOf, type DayGroup } from "../lib/chat-days";
@@ -12,12 +12,14 @@ import { FigaroSearch } from "./figaro-search";
 import { Gear } from "./signs";
 import { OlderArias } from "./older";
 
+const COLUMN = ".fw-beside";
+
 export interface ChatPanelProps {
   readonly onGone: () => void;
-  readonly hold?: boolean;
+  readonly stays?: boolean;
 }
 
-export function ChatPanel({ onGone, hold = false }: ChatPanelProps) {
+export function ChatPanel({ onGone, stays = false }: ChatPanelProps) {
   const openNew = useSetAtom(openNewFigaroAtom);
   const start = () => {
     onGone();
@@ -33,31 +35,59 @@ export function ChatPanel({ onGone, hold = false }: ChatPanelProps) {
           </button>
         }
       >
-        <Chats onGone={onGone} hold={hold} />
+        <Chats onGone={onGone} stays={stays} />
       </FigaroSearch>
       <Foot onGone={onGone} />
     </>
   );
 }
 
-function Chats({ onGone, hold }: ChatPanelProps) {
+function useSettled(stays: boolean): [RefObject<HTMLDivElement | null>, RefObject<readonly DayGroup<RecentRow>[]>] {
+  const box = useRef<HTMLDivElement | null>(null);
+  const last = useRef<readonly DayGroup<RecentRow>[]>([]);
+  const [, sortAnew] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!stays) return;
+    const column = () => box.current?.closest(COLUMN);
+    const settle = () => {
+      last.current = [];
+      sortAnew();
+    };
+    const elsewhere = (ev: Event) => {
+      if (ev.target instanceof Node && !column()?.contains(ev.target)) settle();
+    };
+    const left = (ev: PointerEvent) => {
+      const at = ev.relatedTarget;
+      if (ev.pointerType === "mouse" && ev.target instanceof Node && column()?.contains(ev.target) && !(at instanceof Node && column()?.contains(at))) settle();
+    };
+    const back = () => document.visibilityState === "visible" && settle();
+    document.addEventListener("pointerdown", elsewhere, true);
+    document.addEventListener("keydown", elsewhere, true);
+    document.addEventListener("pointerout", left);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      document.removeEventListener("pointerdown", elsewhere, true);
+      document.removeEventListener("keydown", elsewhere, true);
+      document.removeEventListener("pointerout", left);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [stays]);
+  return [box, last];
+}
+
+function Chats({ onGone, stays = false }: ChatPanelProps) {
   const recent = useAtomValue(recentStateAtom);
   const attended = useAtomValue(attendedAtom);
   const store = useAtomValue(storeNameAtom);
   const go = useSetAtom(goAtom);
-  const touched = useRef(false);
-  const last = useRef<readonly DayGroup<RecentRow>[]>([]);
+  const [box, last] = useSettled(stays);
   if (!recent) return <p className="fw-note">No store.</p>;
   if (!recent.ready && recent.rows.length === 0) return <p className="fw-note">{recent.error ? "No list of chats: " + recent.error : "Loading"}</p>;
   const now = Date.now();
-  const days = hold || touched.current ? holdDays(last.current, recent.rows, now) : byDay(recent.rows, now);
+  const days = holdDays(last.current, recent.rows, now);
   last.current = days;
   return (
-    <div
-      className="fw-days"
-      onPointerEnter={() => (touched.current = true)}
-      onPointerLeave={() => (touched.current = false)}
-    >
+    <div ref={box} className="fw-days">
       {days.map(({ day, rows }) => (
         <section key={day} className="fw-day">
           <h3 className="fw-day-name">{day}</h3>
@@ -80,7 +110,7 @@ function Chats({ onGone, hold }: ChatPanelProps) {
           </PitList>
         </section>
       ))}
-      <OlderArias shown={new Set(recent.rows.map((r) => r.id))} more={recent.more} onVisit={onGone} />
+      <OlderArias shown={new Set(days.flatMap((d) => d.rows.map((r) => r.id)))} more={recent.more} onVisit={onGone} />
     </div>
   );
 }

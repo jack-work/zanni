@@ -33,7 +33,7 @@ function Beside() {
   return (
     <aside className="fw-beside" aria-label="Chats">
       <Caught what="The list of chats" again={window.location.hash}>
-        <ChatPanel onGone={() => setSnap("closed")} />
+        <ChatPanel stays onGone={() => setSnap("closed")} />
       </Caught>
     </aside>
   );

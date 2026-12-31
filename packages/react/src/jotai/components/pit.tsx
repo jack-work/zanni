@@ -132,7 +132,7 @@ export function Pit({ head, chat = false }: { head?: ReactNode; chat?: boolean }
           {TITLES[view]}
         </h2>
       )}
-      {view === "list" && <ChatPanel hold onGone={() => setSnap("closed")} />}
+      {view === "list" && <ChatPanel onGone={() => setSnap("closed")} />}
       {view !== "list" && (
         <div
           className="fw-pit-view"

@@ -104,6 +104,40 @@ describe("the list of chats", () => {
   });
 });
 
+describe("the column of a wide screen", () => {
+  const size = (width: number) =>
+    act(() => {
+      window.innerWidth = width;
+      window.innerHeight = 800;
+      window.dispatchEvent(new Event("resize"));
+    });
+  const column = () => row(".fw-beside");
+  const chats = () => [...document.querySelectorAll<HTMLElement>(".fw-beside [data-action=chat]")].map((n) => n.dataset.id);
+  const pause = () => act(() => new Promise<void>((r) => setTimeout(r, 60)));
+  const out = (to: Element, pointerType: string) => fireEvent(column(), Object.assign(new MouseEvent("pointerout", { bubbles: true, relatedTarget: to }), { pointerType }));
+
+  afterEach(() => size(800));
+
+  it.each([
+    ["the mouse leaves it", () => out(row(".fw-status"), "mouse")],
+    ["a press falls beside it", () => fireEvent.pointerDown(row(".fw-status"))],
+    ["he types in the chat", () => fireEvent.keyDown(row(".zr-input"), { key: "a" })],
+    ["the page comes back into view", () => fireEvent(document, new Event("visibilitychange"))],
+  ])("lets a new chat in when %s, and at nothing less", async (_, settle) => {
+    size(1200);
+    await waitFor(() => expect(chats().length).toBeGreaterThan(5));
+    const before = chats();
+    await act(async () => void (await client.connection.call("figaro.create", {})));
+    await pause();
+    out(row(".fw-beside .fw-days"), "mouse");
+    out(row(".fw-status"), "touch");
+    fireEvent.pointerDown(row(".fw-beside .fw-day-name"));
+    expect(chats()).toEqual(before);
+    act(() => void settle());
+    expect(chats()).toHaveLength(before.length + 1);
+  });
+});
+
 describe("the menu at the chat's name", () => {
   const name = () => row(".fw-status-name");
   const menu = () => row(".fw-menu");

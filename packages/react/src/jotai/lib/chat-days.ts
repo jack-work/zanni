@@ -44,11 +44,5 @@ export function whenOf(row: Dated, now: number): string {
 export function holdDays<T extends Dated>(last: readonly DayGroup<T>[], rows: readonly T[], now: number): DayGroup<T>[] {
   if (last.length === 0) return byDay(rows, now);
   const fresh = new Map(rows.map((r) => [r.id, r]));
-  const held = last.map((g) => ({ day: g.day, rows: g.rows.flatMap((r) => fresh.get(r.id) ?? []) }));
-  const known = new Set(last.flatMap((g) => g.rows.map((r) => r.id)));
-  const late = byDay(rows.filter((r) => !known.has(r.id)), now);
-  return DAYS.map((day) => ({
-    day,
-    rows: [...held, ...late].filter((g) => g.day === day).flatMap((g) => g.rows),
-  })).filter((g) => g.rows.length > 0);
+  return last.map((g) => ({ day: g.day, rows: g.rows.map((r) => fresh.get(r.id) ?? r) }));
 }

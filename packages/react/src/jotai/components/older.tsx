@@ -45,9 +45,10 @@ function OlderRows({ shown, more, onVisit }: { shown: ReadonlySet<string>; more:
             }}
           />
         ))}
-        {roster.next !== undefined && !roster.loading && left > 0 && rows.length > 0 && <PitRow glyph={glyphs["pit.form"]} label={left + " older"} action="older" onClick={() => void page("more")} />}
+        {(roster.loading || (roster.next !== undefined && left > 0 && rows.length > 0)) && (
+          <PitRow glyph={glyphs["pit.form"]} label={roster.loading ? "Loading" : left + " older"} action="older" onClick={() => !roster.loading && void page("more")} />
+        )}
       </PitList>
-      {roster.loading && <p className="fw-note">Loading</p>}
     </>
   );
 }

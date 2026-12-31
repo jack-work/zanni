@@ -193,6 +193,8 @@ def step(pg, finger, setup, s, name):
         wide = s["rotate"] == "landscape"
         pg.set_viewport_size({"width": h, "height": w} if wide else {"width": w, "height": h})
         finger.insets(setup.get("landscape") if wide else setup.get("insets"))
+    elif "size" in s:
+        pg.set_viewport_size({"width": s["size"][0], "height": s["size"][1]})
     elif "keyboard" in s:
         finger.tap(centre(pg, "document.querySelector('.zr-pit-head .zr-input')"))
         pg.evaluate("(px) => window.__kb.open(px)", s["keyboard"])
