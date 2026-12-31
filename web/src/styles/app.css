@@ -296,7 +296,7 @@ body.fw-page {
 .fw-pane-inner::after {
   content: "";
   flex: none;
-  height: calc(var(--zr-composer-h, 0px) + var(--fw-pile-h, 0px));
+  height: calc(var(--zr-composer-h, 0px) + var(--fw-pile-h, 0px) + var(--fw-unsent-h, 0px));
 }
 :root:has(.zr-pit[data-docked][data-snap="half"]) .fw-pane-inner::after {
   height: calc(var(--zr-vv-h, var(--zr-full, 100dvh)) / 2);
@@ -783,6 +783,35 @@ body.fw-page {
 }
 .fw-status-stop:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
 
+.fw-unsent {
+  margin: 0;
+  padding: 0;
+  max-height: 30vh;
+  overflow-y: auto;
+  list-style: none;
+  font: 400 1rem / 1.2 var(--fw-mono);
+  color: var(--z-muted);
+}
+.fw-unsent li { display: flex; align-items: stretch; border-bottom: 1px solid var(--z-line); }
+.fw-unsent button { min-height: 32px; border: 0; background: none; color: inherit; font: inherit; }
+.fw-unsent-send {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--z-space-3, 8px);
+  min-width: 0;
+  padding: 0 var(--z-space-4, 12px);
+  text-align: left;
+}
+.fw-unsent-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-unsent-word { flex: none; }
+.fw-unsent [data-stand="unsent"] { color: var(--z-ink); }
+.fw-unsent [data-stand="unsent"] button { cursor: pointer; }
+.fw-unsent [data-stand="unsent"] .fw-unsent-word { color: var(--z-warn); }
+.fw-unsent-drop { flex: none; width: 44px; }
+.fw-unsent button:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
+@media (pointer: coarse) { .fw-unsent button { min-height: 44px; } }
 .fw-pile {
   position: relative;
   z-index: 1;

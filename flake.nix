@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     figaro-forms = {
-      url = "github:jack-work/figaro-forms/v0.28.1";
+      url = "github:jack-work/figaro-forms/v0.31.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -126,7 +126,7 @@
               top = builtins.elemAt (pkgs.lib.splitString "/" rel) 1;
               base = baseNameOf path;
             in
-            rel == "" || rel == "/test" || rel == "/test/figchat-server.js" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel || pkgs.lib.hasPrefix "/test/fixtures" rel
+            rel == "" || rel == "/test" || rel == "/test/figchat-server.js" || rel == "/test/waits-stand-in.js" || rel == "/test/wave1" || pkgs.lib.hasPrefix "/test/wave1/fixtures" rel || pkgs.lib.hasPrefix "/test/fixtures" rel
               || (builtins.elem top ([ "web" "packages" "assets" "bin" "examples" ] ++ extra) && !(builtins.elem base [ "node_modules" "dist" ]));
         };
         speechKit = pkgs.runCommand "figfuzz-speech-kit" { } ''
@@ -171,7 +171,7 @@
           src = webSource [ ];
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-UvACABLoCBCmgfSrfVUq2zHgXvSPPtzMyivtL2JSr9w=";
+          npmDepsHash = "sha256-+o4R/DYiDlwyroafRtc5rTCqCk47DYrkGXscusoeup0=";
           makeCacheWritable = true;
           doCheck = false;
           installPhase = ''
@@ -294,7 +294,7 @@
           };
           sourceRoot = "zanni-source/web";
           nodejs = pkgs.nodejs_24;
-          npmDepsHash = "sha256-UvACABLoCBCmgfSrfVUq2zHgXvSPPtzMyivtL2JSr9w=";
+          npmDepsHash = "sha256-+o4R/DYiDlwyroafRtc5rTCqCk47DYrkGXscusoeup0=";
           makeCacheWritable = true;
           dontNpmBuild = true;
           dontBuild = true;

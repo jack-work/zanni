@@ -15,6 +15,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WAIT = int(os.environ.get("FIG_ROWS_WAIT", "20000"))
 
 
+def shut(ws):
+    return ws._loop.create_task(ws._impl_obj.close(code=1012))
+
+
 class Hand:
     def __init__(self, page, touch, out, names):
         self.page, self.touch, self.out, self.names = page, touch, out, names
@@ -37,21 +41,46 @@ class Hand:
         page.on("console", lambda m: self.trouble.append(m.text) if "Content Security Policy" in m.text else None)
 
     def wire(self):
-        self.is_cut, self.open, self.holding, self.held = False, [], "", []
+        self.is_cut, self.open, self.holding, self.held, self.snipping = False, [], "", [], ""
 
         def took(ws):
             if self.is_cut:
-                return ws._loop.create_task(ws._impl_obj.close(code=1012))
+                return shut(ws)
             far = ws.connect_to_server()
             self.open.append(ws)
-            far.on_message(lambda m: self.held.append((ws, m)) if self.holding and self.holding in m and "form.delta" in m else ws.send(m))
+            lost = []
+
+            def back(m):
+                if lost and '"result"' in m and '"cursor"' in m:
+                    self.cut(True)
+                elif self.holding and self.holding in m and "form.delta" in m:
+                    self.held.append((ws, m))
+                elif not lost:
+                    ws.send(m)
+
+            def forth(m):
+                at = self.snipping if '"figaro.qua"' in m else ""
+                if not at:
+                    return far.send(m)
+                self.snipping = ""
+                if at != "before":
+                    lost.append(at)
+                    far.send(m)
+                if at != "after":
+                    self.cut(True)
+
+            far.on_message(back)
+            ws.on_message(forth)
 
         self.page.route_web_socket(re.compile("/chat/rpc"), took)
 
     def cut(self, _):
         self.is_cut = True
         for ws in self.open:
-            ws.close(code=1012)
+            shut(ws)
+
+    def snip(self, at):
+        self.snipping = at
 
     def mend(self, _):
         self.is_cut = False
@@ -251,7 +280,7 @@ class Hand:
 
 
 def steps(hand, row):
-    if any("cut" in s or "hold" in s for s in row["steps"]):
+    if any("cut" in s or "hold" in s or "snip" in s for s in row["steps"]):
         hand.wire()
     at = None
     try:

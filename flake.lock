@@ -7,16 +7,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798558616,
-        "narHash": "sha256-4QohfJ7Rl/3VmIMWPyP/DG7KIJYBc9HwLrlo3MhI9Kc=",
+        "lastModified": 1798724504,
+        "narHash": "sha256-+GUODm0hfB0XeQY/XQ0cr6LAh+STRXp9fr/P/ywyp+0=",
         "owner": "jack-work",
         "repo": "figaro-forms",
-        "rev": "02689aea599bfcc4fccca0b4a29b90151612c411",
+        "rev": "73909476d7a5848a02c2973447843572c5775e1f",
         "type": "github"
       },
       "original": {
         "owner": "jack-work",
-        "ref": "v0.28.1",
+        "ref": "v0.31.0",
         "repo": "figaro-forms",
         "type": "github"
       }

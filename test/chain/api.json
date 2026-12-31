@@ -33,7 +33,7 @@
   {"what": "the long answer is stopped", "call": "figaro.interrupt", "with": {"figaro_id": "{aria}"}, "answer": {"result": {}}},
   {"what": "unfollow is taken", "call": "figaro.unfollow", "with": {"figaro_id": "{aria}"}, "answer": {"result": {}}},
 
-  {"what": "a turn is not called finished while it is being opened", "red": {"at": "being opened", "race": true, "why": "figaro 0.106.0 calls it sealed for some ms, and a page that reads then never shows the answer (captains-log 2026/12/31/missing-answer.md); mended in 0.107"}, "burst": 25, "answer": {"sealed_and_empty": 0}},
+  {"what": "a turn is not called finished while it is being opened", "burst": 25, "answer": {"sealed_and_empty": 0}},
   {"what": "refused: to end a figaro", "call": "figaro.kill", "with": {"figaro_id": "{aria}"}, "answer": {"error": {"message": "~^gateway: figaro.kill is not allowed"}}},
   {"what": "refused: to make a form", "call": "figaro.form.create", "with": {}, "answer": {"error": {"message": "~^gateway: .*not allowed"}}},
   {"what": "refused: the bare entries", "call": "figaro.ir", "with": {"figaro_id": "{aria}"}, "answer": {"error": {"message": "~^gateway: .*not allowed"}}},

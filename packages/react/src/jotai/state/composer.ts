@@ -6,6 +6,7 @@ import { voce } from "../../speech";
 import { goAtom, attendedAtom } from "./route";
 import { rosterActionAtom } from "./roster";
 import { chatMadeAtom } from "./made";
+import { postAtom, takesIds } from "./outbox";
 import { linkAtom } from "./aria";
 import { ForkedButUnsent } from "figaro-forms/aria";
 import { ariaFactsAtom } from "figaro-forms/aria/jotai";
@@ -156,6 +157,19 @@ export const sendAtom = atom(null, async (get, set): Promise<boolean> => {
     if (held.length) set(comp, (s) => ({ ...s, note: "Add a message to send the attachments with." }));
     return false;
   }
+  if (takesIds(at.client) && get(linkAtom) !== "signedout") {
+    const busy = held.find((a) => a.status !== "ready");
+    if (busy) {
+      set(comp, (s) => ({ ...s, note: busy.status === "failed" ? busy.name + ": " + busy.error + ". Remove it to send the rest." : "Wait for the upload to finish." }));
+      return false;
+    }
+    if (get(voiceAtom)) voce.unlock(window);
+    set(comp, (s) => ({ ...s, note: "" }));
+    set(draft, "");
+    set(clearAttachmentsAtom, key);
+    set(postAtom, at, text, held);
+    return true;
+  }
   if (get(linkAtom) !== "live") {
     set(comp, (s) => ({ ...s, note: OFFLINE_NOTE }));
     return false;
@@ -231,11 +245,12 @@ export const forkAtom = atom(null, async (get, set, req: number | ForkRequest): 
   const span = beginAction("fork", { "figaro.aria": aria });
   let alternative = "";
   let note = "";
+  const keeps = takesIds(at.client);
   try {
-    if (turn) alternative = (await at.client.forkAt(aria, turn, text)).id;
+    if (turn) alternative = (await at.client.forkAt(aria, turn, keeps ? undefined : text)).id;
     else {
       alternative = (await at.client.tailFork(aria)).alternative;
-      if (text) {
+      if (text && !keeps) {
         await at.client.peek(alternative).qua(text).catch((err: unknown) => {
           span.end(err);
           note = "Forked, but the first message was not sent: " + reason(err);
@@ -257,6 +272,7 @@ export const forkAtom = atom(null, async (get, set, req: number | ForkRequest): 
   span.end();
   set(comp, (s) => ({ ...s, forking: false }));
   if (note && text) set(draftAtom(keyOf(at.store, alternative)), text);
+  if (text && keeps) set(postAtom, { client: at.client, store: at.store, aria: alternative }, text);
   set(chatMadeAtom, { store: at.store, id: alternative, from: aria, name: get(ariaFactsAtom(at.client, aria)).mantra });
   void set(rosterActionAtom, "refresh");
   if (!stay) {

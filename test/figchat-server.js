@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const mock = require('../examples/aria-mock.js');
 const speech = require('../assets/figchat/speech.js');
+const { standIn } = require('./waits-stand-in.js');
 
 const flags = {};
 const positional = [];
@@ -21,13 +22,16 @@ const work = process.env.FIGCHAT_WORK ? JSON.parse(fs.readFileSync(process.env.F
 const bench = { pageBytes: flags.page || 3000 };
 if (flags.figaros) bench.figaros = flags.figaros;
 if (flags.window) bench.window = flags.window;
+if (flags.ids) bench.quaIds = true;
 if (flags.history !== undefined) bench.history = flags.history;
 if (['fps', 'bytes', 'chunk'].some((k) => flags[k] !== undefined)) bench.stream = Object.fromEntries(['fps', 'bytes', 'chunk'].filter((k) => flags[k] !== undefined).map((k) => [k, flags[k]]));
+const waits = flags.waits ? standIn(flags.waits) : undefined;
+if (waits) Object.assign(bench, { roles: waits.roles, forms: waits.forms });
 const core = mock.create(Object.assign({ step, fixture, orders }, work, bench));
 let shut = false;
 let signedOut = false;
 const inputAudio = new Set();
-const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, asked: [], inputAsked: [], handsfree: [], says: [] };
+const seen = { otel: [], attach: [], upgrades: 0, refused: 0, redirected: 0, probes: 0, audio: 0, asked: [], inputAsked: [], handsfree: [], says: [], answers: [] };
 const expired = new Set([5, 6]);
 const sessions = [];
 const noteSession = (kind, req, url) => sessions.push({ kind, header: req.headers['x-figchat-session'] || '', query: url.searchParams.get('session') || '', traceparent: req.headers.traceparent || '' });
@@ -96,7 +100,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/chat/' && signedOut) { res.writeHead(302, { Location: '/auth/?rd=' + encodeURIComponent(req.url) }); res.end(); return; }
   if (url.pathname === '/chat/' && fs.existsSync(path.join(dir, 'index.html'))) {
     const own = asHosted(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
-    const more = (work.answer ? ' data-answer="' + work.answer + '"' : '') + (notify.signOut ? ' data-signout="/bye"' : '') + (pictures.site ? ' data-file="' + pictures.site + '"' : '');
+    const more = (work.answer ? ' data-answer="' + work.answer + '"' : '') + (notify.signOut ? ' data-signout="/bye"' : '') + (pictures.site ? ' data-file="' + pictures.site + '"' : '') + (waits ? ' data-questions="' + waits.person + '" data-answer="answer"' : '');
     const page = own.replace('<div id="app"', '<div id="app"' + more);
     res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' });
     res.end(page);
@@ -134,9 +138,23 @@ const server = http.createServer((req, res) => {
     }, pictures.wait);
     return;
   }
+  if (waits && (url.pathname === '/chat/answer' || url.pathname === '/__ask')) {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const said = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      if (url.pathname === '/__ask' && said.ask !== undefined) waits.ask(core, said.ask);
+      if (url.pathname === '/__ask' && said.close !== undefined) waits.close(core, waits.idOf(said.close));
+      const [status, words] = url.pathname === '/__ask' ? [200, ''] : waits.answer(core, said);
+      seen.answers.push(said);
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ said: words }));
+    });
+    return;
+  }
   if (url.pathname === '/__state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, audio: seen.audio, asked: seen.asked, inputAsked: seen.inputAsked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), quaParams: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params), otel: seen.otel }));
+    res.end(JSON.stringify({ ids: core.ids, sent: core.sent || [], interrupts: core.interrupts || [], dropped: core.dropped, upgrades: seen.upgrades, redirected: seen.redirected, probes: seen.probes, attach: seen.attach, sessions, handsfree: seen.handsfree, says: seen.says, answers: seen.answers, audio: seen.audio, asked: seen.asked, inputAsked: seen.inputAsked, calls: core.calls.map((c) => c.method), quas: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params.traceparent || ''), quaParams: core.calls.filter((c) => c.method === 'figaro.qua').map((c) => c.params), otel: seen.otel }));
     return;
   }
   if (url.pathname.startsWith('/otel/v1/') && req.method === 'POST') {

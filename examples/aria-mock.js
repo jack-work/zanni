@@ -509,7 +509,7 @@
       'angelus.hello': function (c, id, p) {
         if (p.version !== 1 && p.version !== 2) { fail(c, id, -32000, 'figaro: protocol version ' + p.version + ' is not spoken here (1 and 2 are)'); return; }
         c.hello = p.version;
-        reply(c, id, { version: p.version, capabilities: ['qua.images', 'unfollow', 'follow.channels'], node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'boss@edge.test' } });
+        reply(c, id, { version: p.version, capabilities: ['qua.images', 'unfollow', 'follow.channels'].concat(o.quaIds ? ['qua.id'] : []), node: core.fixture ? Object.keys(core.fixture.troupe)[0] : 'mock-node', principal: { kind: 'user', id: 'boss@edge.test' } });
       },
       'figaro.form': function (c, id, p) {
         if (p.intrinsic === 'queue' && core.arias[p.figaro_id]) {
@@ -583,6 +583,13 @@
         var a = core.arias[p.figaro_id];
         if (!a) { fail(c, id, -32000, 'figaro: aria ' + p.figaro_id + ' not found'); return; }
         if (a.dormant) { fail(c, id, -32042, 'figaro: aria is dormant'); return; }
+        if (p.id !== undefined && o.quaIds === 'gateway-refuses') { fail(c, id, -32602, 'gateway: figaro.qua may not carry id; the gateway passes only the fields a plain call needs'); return; }
+        if (core.quaRefusal) { fail(c, id, -32000, core.quaRefusal); core.quaRefusal = ''; return; }
+        if (core.cutAt === 'silent') { core.cutAt = ''; return; }
+        if (core.cutAt === 'before') { core.cutAt = ''; core.cut(); return; }
+        var once = p.id === undefined ? '' : p.figaro_id + ' ' + p.id;
+        if (once && core.taken[once]) { reply(c, id, { ok: true, cursor: a.turns.length, repeated: true }); return; }
+        if (once) core.taken[once] = true;
         var inquiry = p.text, attached = [];
         if (p.attachments !== undefined) {
           var took = takeAttachments(p.attachments, p.text);
@@ -595,6 +602,7 @@
         core.sent = (core.sent || []).concat([{ id: p.figaro_id, text: p.text, images: (p.images || []).length + attached.reduce(function (n, h) { return n + h.images; }, 0), attachments: attached.map(function (h) { return h.name; }) }]);
         if (active) a.queue.push(inquiry);
         else begin(a, inquiry, attached);
+        if (core.cutAt === 'after') { core.cutAt = ''; core.cut(); return; }
         reply(c, id, active ? { ok: true, cursor: a.turns.length, active: true } : { ok: true, cursor: a.turns.length });
       },
       'figaro.interrupt': function (c, id, p) {
@@ -774,6 +782,9 @@
       core.conns.slice().forEach(function (c) { if (c.open && c.follows[id]) c.sink.text(text); });
     }
     core.pushForm = pushForm;
+    core.taken = {};
+    core.cutAt = '';
+    core.quaRefusal = '';
     core.formOf = formRoot;
     core.queues = {};
     function pushQueue(aria) {

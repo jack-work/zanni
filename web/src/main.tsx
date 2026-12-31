@@ -9,6 +9,7 @@ import "./look/wear-kept";
 import { LookSays, LookView } from "./look/view";
 import { App } from "./app";
 import { wordsOf } from "./host";
+import { PatientSocket, hurryWhenBack } from "./line";
 import { hereAsker, knownHere } from "./notify/here";
 import { addressWithoutTap, heedTaps, takeTap } from "./tap";
 import {
@@ -19,7 +20,8 @@ import {
 const host = document.getElementById("app");
 if (!host) throw new Error("figaro web needs #app");
 const {
-  store, endpoint, otel, environment, notify, order, signOut, ...ways
+  store, endpoint, otel, environment, notify, order, signOut,
+  questions, answerUrl, ...ways
 } = wordsOf(host);
 takeTap(store);
 if (!order && inOrder(location.hash)) {
@@ -30,11 +32,13 @@ const client = new TailClient({
   dial: traceDial(webSocketDial({
     url: () => sessionUrl(endpointUrl(endpoint)),
     credential: edgeSession(),
+    WebSocket: PatientSocket,
   })),
   pageBytes: 24000,
   ...edits,
   sessionRefused: sessionProbe(() => location.href.split("#")[0]!),
 });
+hurryWhenBack(client);
 configureTraces(otel, environment);
 const jotai = createStore();
 jotai.set(bootAtom, {
@@ -46,6 +50,13 @@ jotai.set(bootAtom, {
   look: { Says: LookSays, View: LookView },
   ...(signOut && {
     signOut: signOut + "?rd=" + encodeURIComponent(addressWithoutTap()),
+  }),
+  ...(questions && order && {
+    waits: {
+      person: questions,
+      answerUrl,
+      Keep: lazy(() => import("./waits/keep")),
+    },
   }),
   ...(order && {
     order: {

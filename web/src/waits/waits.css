@@ -1,0 +1,24 @@
+.wait-scrim { z-index: 8; }
+.zr-sheet.wait-sheet { z-index: 9; }
+.wait-list .zr-pit-row-label {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wait-list .fw-day-name { color: var(--accent-ink); }
+.wait-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--z-space-4, 12px);
+  margin-top: var(--z-space-4, 12px);
+  border-top: 1px solid var(--z-line);
+}
+.wait-ways a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-ink);
+}
+.zr-sheet.wait-sheet { max-width: 46rem; }
+.wait-question :is(.zr-td-facts, .zr-td-tags) { display: none; }
