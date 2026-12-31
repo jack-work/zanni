@@ -87,7 +87,7 @@ function notifyRoute(req, res, at) {
 }
 
 const sockets = new Set();
-const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel|notify|picture)(\/|$)/.test(pathname) ? pathname.slice('/chat'.length) : pathname;
+const gatewayPath = (pathname) => /^\/chat\/(rpc|audio|stt|attach|otel|notify|picture|file)(\/|$)/.test(pathname) ? pathname.slice('/chat'.length) : pathname;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   url.pathname = gatewayPath(url.pathname);
@@ -95,7 +95,8 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/chat/' && signedOut) { res.writeHead(302, { Location: '/auth/?rd=' + encodeURIComponent(req.url) }); res.end(); return; }
   if (url.pathname === '/chat/' && fs.existsSync(path.join(dir, 'index.html'))) {
     const own = asHosted(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
-    const page = notify.signOut ? own.replace('<div id="app"', '<div id="app" data-signout="/bye"') : own;
+    const more = (notify.signOut ? ' data-signout="/bye"' : '') + (pictures.site ? ' data-file="' + pictures.site + '"' : '');
+    const page = own.replace('<div id="app"', '<div id="app"' + more);
     res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': csp, 'Cache-Control': 'private, no-cache' });
     res.end(page);
     return;
@@ -114,6 +115,7 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       const said = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       if (said.wait !== undefined) pictures.wait = said.wait;
+      if (said.site !== undefined) pictures.site = said.site;
       for (const t of said.turns || []) Object.assign(core.arias[said.aria].turns.find((x) => x.id === t.id), t);
       for (const [at, data] of Object.entries(said.files || {})) pictures.files[at] = Buffer.from(data, 'base64');
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -121,8 +123,8 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  if (url.pathname.startsWith('/picture/')) {
-    const at = url.pathname.slice('/picture/'.length) + (url.searchParams.get('call') ? '/' + url.searchParams.get('call') : '');
+  if (/^\/(picture|file)\//.test(url.pathname)) {
+    const at = url.pathname.replace(/^\/picture\//, '').replace(/^\//, '') + (url.searchParams.get('call') ? '/' + url.searchParams.get('call') : '');
     pictures.asked.push({ at, size: url.searchParams.get('size') || '' });
     const data = pictures.files[at];
     setTimeout(() => {

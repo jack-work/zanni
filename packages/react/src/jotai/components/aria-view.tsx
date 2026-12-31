@@ -161,7 +161,7 @@ export function AriaView({ attended }: { attended: Attended }) {
   }, [turns, windowTop, followed, loadingOlder, client, aria, toEnd, readerAt, shifting]);
 
   const tree = useAtomValue(treeStateAtom);
-  const { pictureUrl } = useAtomValue(bootAtom);
+  const { pictureUrl, fileSite } = useAtomValue(bootAtom);
   const [viewed, setViewed] = useState<{ View: ComponentType<PictureViewerProps>; pictures: readonly Picture[]; from: number; thumb: HTMLElement } | null>(null);
   const srcOf = useCallback((p: Picture, size?: number) => pictureSrc(pictureUrl ?? "", aria, p, size), [pictureUrl, aria]);
   const pictures = useMemo(
@@ -169,6 +169,7 @@ export function AriaView({ attended }: { attended: Attended }) {
       pictureUrl
         ? {
             src: srcOf,
+            ...(fileSite && { site: fileSite }),
             open: (all: readonly Picture[], from: number, thumb: HTMLElement) =>
               void import("./picture-viewer").then(
                 (m) => setViewed({ View: m.default, pictures: all, from, thumb }),
@@ -176,7 +177,7 @@ export function AriaView({ attended }: { attended: Attended }) {
               ),
           }
         : undefined,
-    [pictureUrl, srcOf],
+    [pictureUrl, fileSite, srcOf],
   );
   const transcript = useMemo(
     () => ({

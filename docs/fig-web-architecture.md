@@ -53,6 +53,7 @@ The page never speaks to the daemon directly and holds no credential of its own.
 | `data-stt` | `stt` | hands-free, under `stt/handsfree` |
 | `data-attach` | `attach` | file upload |
 | `data-otel` | `otel` | base of the page's traces and logs; empty turns them off |
+| `data-file` | absent, the host writes it | the address of the host's file site, whose pictures become thumbnails, asked at `file/<path>` |
 | `data-picture` | `picture` | pictures kept in an aria |
 | `data-notify` | `notify/` | notifications; without it the settings have no such line |
 | `data-signout` | absent, the host writes it | the address of the sign-out page, opened with `?rd=` and the address to come back to; without it the settings offer no Sign out |

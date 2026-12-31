@@ -162,6 +162,7 @@ file, or let the proxy write them. *Absent* is what happens without the attribut
 | `data-audio` | `audio` | `audio` | no speech, no hands-free | speech |
 | `data-stt` | `stt` | `stt` | no hands-free | hands-free, at `stt/handsfree` |
 | `data-attach` | `attach` | `attach` | no clip beside the message | files |
+| `data-file` | absent | a link stays a link | the same | full address of your file site; a link to a png, jpg, gif or webp there gets a thumbnail, asked of the page's own `file/<path>?size=`, behind the page's sign-in |
 | `data-picture` | `picture` | `picture` | a picture is a word in the text | pictures in the conversation |
 | `data-otel` | `otel` | `otel` | nothing is sent | base of the page's own traces and logs (OTLP, JSON) |
 | `data-notify` | `notify/` | no notifications | no notifications | the sender of notifications |

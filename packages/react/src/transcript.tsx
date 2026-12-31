@@ -4,11 +4,11 @@ import { Fragment, createContext, memo, useCallback, useContext, useEffect, useM
 import { Fold } from "./fold";
 import { Spinner } from "./spinner";
 import { glyphs } from "./glyphs";
-import { nodi, type InputModel, type Item, type ProseItem, type SteeringItem, type ThinkingItem, type ToolItem, type TurnModel, type UnknownItem } from "./zanni";
+import { nodi, type Block, type InputModel, type Item, type ProseItem, type SteeringItem, type ThinkingItem, type ToolItem, type TurnModel, type UnknownItem } from "./zanni";
 import { BlockView, Plain } from "./text";
 import { cellLine, keyColumns, rowFull, valueLines } from "./deltas";
 import type { DeltaCell, DeltaRow } from "./nodi-types";
-import { Pictures, picturesRead, splitPictures, type PictureHooks } from "./pictures";
+import { Pictures, picturesLinked, picturesRead, splitPictures, type PictureHooks } from "./pictures";
 
 export interface TranscriptHooks {
   actions?: (turn: number, playable: boolean) => ReactNode;
@@ -85,17 +85,26 @@ function useHeldText(text: string, hold: number): string {
   return shown.current;
 }
 
+const Linked = memo(function Linked({ block, hooks }: { block: Block; hooks: PictureHooks }) {
+  const pictures = useMemo(() => picturesLinked(block, hooks.site), [block, hooks.site]);
+  return <Pictures hooks={hooks} pictures={pictures} />;
+});
+
 export const ProseView = memo(
   function ProseView({ item, turn, speaking, spokenChars }: ProseProps) {
     const state = useRef(nodi.streamState());
     const text = useHeldText(item.text, item.settled ? 0 : holdFor(item.text.length));
     const blocks = useMemo(() => nodi.stream(state.current, text, !item.settled), [text, item.settled]);
-    const focusable = useContext(TranscriptContext).focusMessages && item.settled;
+    const { focusMessages, pictures: hooks } = useContext(TranscriptContext);
+    const focusable = focusMessages && item.settled;
     return (
       <div className="nodi-prose" data-node={item.node} {...(focusable ? { tabIndex: 0, "aria-keyshortcuts": "Enter" } : {})} {...settled(item)} {...(speaking ? { "data-speaking": "" } : {})} {...(speaking && spokenChars !== undefined ? { "data-spoken-chars": String(spokenChars) } : {})}>
         <div className="nodi-text">
           {blocks.map((b, i) => (
-            <BlockView key={i} block={b} />
+            <Fragment key={i}>
+              <BlockView block={b} />
+              {item.settled && hooks?.site && <Linked block={b} hooks={hooks} />}
+            </Fragment>
           ))}
         </div>
         <div className="nodi-voice" data-voice-slot={turn + ":" + item.node} />

@@ -229,7 +229,57 @@ def nothing_jumps(p):
     print("ok   chromium wide: no line moves when a picture comes, the wheel, Save")
 
 
+FILES = "https://files.example.org"
+SAID = """The mill from the south, [the wheel](%(f)s/a/wheel%%20one.png) and the same again %(f)s/a/wheel%%20one.png.
+
+![The gate](%(f)s/a/gate.png?v=2)
+
+- a list with ![one](%(f)s/a/small.png)
+
+One that is [not there](%(f)s/a/gone.png), one [elsewhere](https://elsewhere.example.org/x.png), a [paper](%(f)s/a/paper.pdf).""" % {"f": FILES}
+LINKED = ".nodi-turn[data-turn='26'] .nodi-prose"
+
+
+def of_the_file_site(p, engine):
+    browser, ctx, pg, d = start(p, engine)
+    out = []
+    pg.on("request", lambda r: out.append(r.url) if "example.org" in r.url else None)
+    prose = {"type": "prose", "role": "output", "markdown": SAID, "at": 1}
+    files = {"file/a/wheel%20one.png": WIDE, "file/a/gate.png": TALL, "file/a/small.png": SMALL}
+    tell(d, {"turns": [{"id": 26, "lt": 0, "inquiry": "What did you find?", "nodes": [prose]}], "files": files})
+    pg.reload()
+    pg.locator(LINKED + " a").first.wait_for()
+    still(pg, 300)
+    assert pg.locator(LINKED + " .zr-thumb").count() == 0 and "!" not in pg.locator(LINKED).inner_text(), "%s: a host that names no file site has links, as before" % engine
+    tell(d, {"site": FILES})
+    pg.reload()
+    pg.locator(LINKED + " .zr-thumb").first.wait_for()
+    for i in range(3):
+        pg.locator(LINKED + " .zr-thumb").nth(i).scroll_into_view_if_needed()
+        until(pg, "document.querySelectorAll(\"%s .zr-thumb\")[%d]?.dataset.state === 'here'" % (LINKED, i))
+    pg.locator(LINKED + " a").last.scroll_into_view_if_needed()
+    until(pg, "document.querySelectorAll(\"%s .zr-thumb\").length === 3" % LINKED)
+    assert pg.locator(LINKED + " a").count() == 7, "%s: every link stays a link, also the one whose picture is not there" % engine
+    asked = [a for a in tell(d, {}) if a["at"].startswith("file/")]
+    assert sorted({a["at"] for a in asked}) == ["file/a/gate.png", "file/a/gone.png", "file/a/small.png", "file/a/wheel%20one.png"] and all(a["size"] == "480" for a in asked), "%s: the path as it stands, no query, a paper is no picture: %s" % (engine, asked)
+    picture(pg, engine + "-5-files")
+    pg.locator(LINKED + " .zr-thumb").first.scroll_into_view_if_needed()
+    pg.locator(LINKED + " .zr-thumb").first.tap()
+    until(pg, HERE)
+    assert pg.locator(".zr-viewer-words").inner_text() == "wheel one.png"
+    link = pg.get_by_role("link", name="Open the file")
+    assert link.get_attribute("href") == FILES + "/a/wheel%20one.png" and pg.locator(".zr-viewer a").count() == 1, "%s: Open the file leads to the site itself" % engine
+    picture(pg, engine + "-6-file-viewer")
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".zr-viewer", state="detached")
+    assert out == [] and pg.errors == [], "%s: nothing is loaded from another site by itself: %s %s" % (engine, out, pg.errors)
+    browser.close()
+    print("ok   %s: pictures of the host's file site, and links that stay links" % engine)
+
+
 with sync_playwright() as p:
+    of_the_file_site(p, "chromium")
+    of_the_file_site(p, "webkit")
     the_pictures(p, "chromium")
     the_pictures(p, "webkit")
     nothing_jumps(p)
