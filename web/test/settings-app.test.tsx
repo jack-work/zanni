@@ -84,7 +84,7 @@ describe("the settings behind the gear", () => {
     expect(localStorage.getItem("fw.new.outfit")).toBe("opus5-ant");
     tap(row(".fw-pit-back"));
     tap(row("[data-action=new]"));
-    expect(store.get(newFigaroAtom).outfits).toBe("opus5-ant");
+    expect(store.get(newFigaroAtom).outfits).toEqual(["opus5-ant"]);
   });
 });
 
@@ -151,7 +151,7 @@ describe("the drawer's list", () => {
   });
 
   it.each([
-    ["a new chat", (): Promise<unknown> => store.set(mintFigaroAtom, { outfits: "", text: "" })],
+    ["a new chat", (): Promise<unknown> => store.set(mintFigaroAtom, { outfits: [], text: "" })],
     ["a fork", (): Promise<unknown> => store.set(forkAtom, 0)],
   ])("has %s he made before the feed has it, and moves nothing when the feed follows", async (_, his) => {
     await open();
@@ -188,7 +188,7 @@ describe("the column of a wide screen", () => {
     await waitFor(() => expect(chats().length).toBeGreaterThan(5));
     await pause();
     const before = chats();
-    await act(async () => void (await store.set(mintFigaroAtom, { outfits: "", text: "" })));
+    await act(async () => void (await store.set(mintFigaroAtom, { outfits: [], text: "" })));
     await waitFor(() => expect(chats()).toHaveLength(before.length + 1));
     expect(window.location.hash).toContain(chats().find((id) => !before.includes(id))!);
   });

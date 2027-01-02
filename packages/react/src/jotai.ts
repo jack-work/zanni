@@ -7,6 +7,8 @@ export * from "./jotai/state/hands-free";
 export * from "./jotai/state/roster";
 export * from "./jotai/state/route";
 export * from "./jotai/state/new-figaro";
+export * from "./jotai/state/outfits";
+export * from "./jotai/lib/outfit-words";
 export * from "./jotai/state/outbox";
 export * from "./jotai/state/command";
 export * from "./jotai/state/attach";

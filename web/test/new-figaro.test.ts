@@ -33,7 +33,7 @@ describe("making a figaro from the sheet", () => {
     const store = endpoint({ method: "figaro.qua", message: "gateway: HTTP 500" });
     window.location.hash = "#/";
     store.set(newFigaroDraftAtom, "hello");
-    await store.set(createFigaroAtom, { outfits: "", text: "hello" });
+    await store.set(createFigaroAtom, { text: "hello" });
     expect(window.location.hash).toMatch(/^#\/home\/[0-9a-f]{32}$/);
     const key = window.location.hash.slice(2);
     expect(store.get(draftAtom(key))).toBe("hello");
@@ -44,10 +44,10 @@ describe("making a figaro from the sheet", () => {
   });
 
   it("goes nowhere and says not created when the create itself fails", async () => {
-    const store = endpoint({ method: "figaro.create", message: "create: outfit x is not declared" });
+    const store = endpoint({ method: "figaro.create", message: "rou2 acts for gluck and may name declared outfits only: \"x\" is not one (angelus.outfits lists them)" });
     window.location.hash = "#/";
-    const done = await store.set(mintFigaroAtom, { outfits: "x", text: "hello" });
-    expect(!done.ok && done.why).toBe("Not created: create: outfit x is not declared");
+    const done = await store.set(mintFigaroAtom, { outfits: ["x"], text: "hello" });
+    expect(!done.ok && done.why).toBe("Not created: figaro has no outfit x.");
     expect(window.location.hash).toBe("#/");
   });
 });
