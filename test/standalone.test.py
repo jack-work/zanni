@@ -404,7 +404,7 @@ def measures(engine, ctx, pg):
     one = {k.replace("figchat.phone.", ""): v for k, v in seen[0].items()}
     size = pg.viewport_size
     box = pg.evaluate("(() => { const b = document.querySelector('.fw-status').getBoundingClientRect(); return Math.round(b.bottom); })()")
-    assert {k: one.get(k) for k in ("why", "portrait", "keyboard")} == {"why": "load", "portrait": True, "keyboard": False}, "%s: %s" % (engine, one)
+    assert {k: one.get(k) for k in ("why", "portrait", "kb")} == {"why": "load", "portrait": True, "kb": False}, "%s: %s" % (engine, one)
     assert int(one["view_h"]) == size["height"] and abs(int(one["bar_bottom"]) - box) <= 1, "%s: the numbers are the page's: %s" % (engine, one)
     assert one["edge"] == "candidate" and len(one["bar_color"]) == 6, "%s: what the check of the top edge says is told: %s" % (engine, one)
     keys = told(d, "phone.keyboard")

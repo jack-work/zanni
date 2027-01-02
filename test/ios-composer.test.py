@@ -392,7 +392,7 @@ with sync_playwright() as p:
     logs = [r for o in measured.state()["otel"] if o["path"].endswith("/logs") for x in o["body"]["resourceLogs"] for r in x["scopeLogs"][0]["logRecords"]]
     told = {r["body"]["stringValue"]: {a["key"].replace("figchat.phone.", ""): list(a["value"].values())[0] for a in r["attributes"]} for r in logs}
     stood = told.get("phone.keyboard", {})
-    assert stood.get("stood") is True and int(stood["keyboard_h"]) == KB and abs(int(stood["composer_under"])) <= 1, "the keyboard's height and the composer on it are told: %s" % told
+    assert stood.get("stood") is True and int(stood["kb_h"]) == KB and abs(int(stood["composer_under"])) <= 1, "the keyboard's height and the composer on it are told: %s" % told
     lost = told.get("phone.keyboard_lost", {})
     assert lost.get("taker") == "none" and lost["opened"] is True and int(lost["ms"]) < 1500, "a keyboard that goes by itself is told: %s" % told
 

@@ -4,8 +4,8 @@ import { trackViewport } from "zanni-react";
 import { SAME_MS, SETTLE_MS, watchPhone } from "../src/phone/watch";
 import { phoneValues } from "../src/phone/events";
 
-const SCOPE_VALUE = /^[A-Za-z0-9_.:;=/+-]{0,128}$/;
-const SCOPE_DENIES = ["text", "content", "message", "body", "token", "header", "key", "auth"];
+const SCOPE_VALUE = /^[A-Za-z0-9][A-Za-z0-9_.:;=/+-]{0,63}$/;
+const SCOPE_DENIES = ["text", "transcript", "content", "message", "prompt", "body", "token", "secret", "pass", "cookie", "auth", "header", "credential", "key", "apikey", "bearer"];
 
 interface Told {
   name: string;
@@ -69,9 +69,9 @@ describe("the measures of a phone", () => {
     const all = called("phone.measure");
     expect(all).toHaveLength(1);
     const { values } = all[0]!;
-    expect(values).toMatchObject({ why: "load", route: "aria", inner_h: innerHeight, view_h: innerHeight, safe_top: 0, keyboard: false, status_style: "unset", edge: "none" });
+    expect(values).toMatchObject({ why: "load", route: "aria", inner_h: innerHeight, view_h: innerHeight, safe_top: 0, kb: false, status_style: "unset", edge: "none" });
     for (const [name, v] of Object.entries(values)) {
-      expect(SCOPE_DENIES.filter((w) => name.split(/[._-]/).includes(w))).toEqual([]);
+      expect(SCOPE_DENIES.filter((w) => name.split(/[._-]/).some((part) => part.startsWith(w)))).toEqual([]);
       if (typeof v === "string") expect(v).toMatch(SCOPE_VALUE);
     }
     expect(bodies.join("")).not.toMatch(/his/);
@@ -114,7 +114,7 @@ describe("the keyboard", () => {
     vi.advanceTimersByTime(1000);
     const [one, ...more] = called("phone.keyboard");
     expect(more).toEqual([]);
-    expect(one!.values).toMatchObject({ stood: true, keyboard_h: 300, view_h: innerHeight - 300, from_end: 0, from_end_before: 0 });
+    expect(one!.values).toMatchObject({ stood: true, kb_h: 300, view_h: innerHeight - 300, from_end: 0, from_end_before: 0 });
     expect(one!.values.stands_ms).toBeGreaterThanOrEqual(400);
     expect(one!.values.stands_ms).toBeLessThanOrEqual(600);
     expect(called("phone.keyboard_lost")).toEqual([]);

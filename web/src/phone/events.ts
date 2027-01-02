@@ -2,7 +2,7 @@ import { nameOf, type Reading } from "./reading";
 
 export type Values = Readonly<Record<string, string | number | boolean>>;
 
-const LONGEST = 100;
+const LONGEST = 64;
 
 const plain = (s: string): string => s.replace(/[^A-Za-z0-9_.:;=/+-]/g, "_").slice(0, LONGEST);
 
@@ -41,7 +41,7 @@ export function measureValues(why: string, route: string, p: Reading): Values {
     safe_left: p.safe.left,
     ...p.units,
     rest_h: p.rest,
-    keyboard: p.keyboard,
+    kb: p.keyboard,
     shell_top: p.shell?.top,
     shell_bottom: p.shell?.bottom,
     bar_top: p.bar?.top,

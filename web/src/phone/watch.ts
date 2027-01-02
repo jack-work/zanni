@@ -87,7 +87,7 @@ function keyboards(onGone: () => void): () => void {
         stood,
         open_ms: openAt && ms(openAt),
         stands_ms: stood ? ms(changedAt) : undefined,
-        keyboard_h: v && Math.round(since.height - v.height),
+        kb_h: v && Math.round(since.height - v.height),
         inner_h: innerHeight,
         view_h: v?.height,
         view_top: v?.top,
