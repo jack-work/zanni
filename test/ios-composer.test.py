@@ -171,6 +171,12 @@ with sync_playwright() as p:
     assert g["keyboard"], "a home screen app whose window shrinks with the keyboard (iOS standalone) still reads it as a keyboard, so the composer drops the home indicator's padding: %s" % g
     near(g["composer"]["bottom"], 508, "the composer sits on the keyboard of a window that shrank with it")
     near(g["shell"]["bottom"], 508, "and the shell ends there, no band between it and the keyboard")
+    pg.evaluate("window.__kb.open(0, 336)")
+    still(pg, 700)
+    g = geometry(pg)
+    assert g["keyboard"] and g["active"] == "zr-input", "iOS 27 counts its scroll into the viewport's top a moment later: the keyboard stays one, and the box keeps the focus: %s" % g
+    near(g["composer"]["bottom"], 508, "and the composer stays on the keyboard")
+    pg.evaluate("window.__kb.close()")
     pg.evaluate("document.activeElement.blur()")
     pg.set_viewport_size({"width": 390, "height": 844})
     still(pg, 300)

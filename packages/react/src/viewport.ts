@@ -21,12 +21,14 @@ interface VisualViewportLike {
   removeEventListener(type: "resize" | "scroll", fn: () => void): void;
 }
 
-export function frameOf(vv: Pick<VisualViewportLike, "height" | "offsetTop" | "scale">, layoutHeight: number, restHeight: number = layoutHeight, editing = false): ViewportFrame {
+export function frameOf(vv: Pick<VisualViewportLike, "height" | "offsetTop" | "scale">, layoutHeight: number, restHeight: number = layoutHeight, editing = false, scrolled = 0): ViewportFrame {
   if (Math.abs(vv.scale - 1) > 0.01) return { height: layoutHeight, top: 0, inset: 0, keyboard: false };
-  const top = Math.max(0, Math.round(vv.offsetTop));
   const height = Math.round(vv.height);
+  const windowShrank = editing && restHeight - layoutHeight >= KEYBOARD_MIN;
+  const offset = Math.max(0, Math.round(vv.offsetTop));
+  const top = windowShrank ? Math.min(offset, Math.max(0, layoutHeight - height, Math.round(scrolled))) : offset;
   const inset = Math.max(0, layoutHeight - top - height);
-  const shrunkWithIt = editing && restHeight - top - height >= KEYBOARD_MIN;
+  const shrunkWithIt = windowShrank || (editing && restHeight - top - height >= KEYBOARD_MIN);
   return { height, top, inset, keyboard: layoutHeight - height >= KEYBOARD_MIN || shrunkWithIt };
 }
 
@@ -106,7 +108,7 @@ export function trackViewport(root: HTMLElement = document.documentElement): () 
       rest = Math.max(layout, room);
     } else if (!typing) rest = room = layout;
     width = w;
-    const f = frameOf(vv, layout, rest, typing);
+    const f = frameOf(vv, layout, rest, typing, Math.max(window.scrollY, document.documentElement.scrollTop));
     const closing = open && settling !== undefined && closingAt === w;
     const believed = typing ? f.top + f.height <= room + 1 : f.keyboard ? closing : f.top + f.height <= layout + 1;
     valid = f.height > READING_MIN && believed;
