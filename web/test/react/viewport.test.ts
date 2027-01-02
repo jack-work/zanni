@@ -51,6 +51,12 @@ describe("frameOf", () => {
     expect(frameOf({ height: 800, offsetTop: 0, scale: 1 }, 800, 852, true).keyboard).toBe(false);
   });
 
+  it("sees it as well when iOS counts the scroll into the viewport's top, as an iPhone 15 on iOS 27.2 does", () => {
+    expect(frameOf({ height: 424, offsetTop: 369, scale: 1 }, 424, 793, true)).toEqual({ height: 424, top: 0, inset: 0, keyboard: true });
+    expect(frameOf({ height: 424, offsetTop: 369, scale: 1 }, 424, 793, true, 369)).toEqual({ height: 424, top: 369, inset: 0, keyboard: true });
+    expect(frameOf({ height: 424, offsetTop: 369, scale: 1 }, 424, 793, false).keyboard).toBe(false);
+  });
+
   it("does not mistake a small shrink for a keyboard, or a pinch zoom for either", () => {
     expect(frameOf({ height: 844 - KEYBOARD_MIN + 1, offsetTop: 0, scale: 1 }, 844).keyboard).toBe(false);
     expect(frameOf({ height: 400, offsetTop: 0, scale: 2 }, 844)).toEqual({ height: 844, top: 0, inset: 0, keyboard: false });
@@ -92,6 +98,24 @@ describe("trackViewport", () => {
     off();
     vv.move(500);
     expect(seen).toEqual([true, false]);
+    stop();
+  });
+
+  it("tells no close when the viewport's top moves after the window has shrunk with the keyboard", () => {
+    const vv = new FakeViewport();
+    install(vv);
+    const seen: boolean[] = [];
+    const off = onKeyboard((open) => seen.push(open));
+    const stop = trackViewport();
+    typing();
+    Object.defineProperty(window, "innerHeight", { value: 475, configurable: true });
+    vv.move(475);
+    vv.move(475, 369);
+    expect(seen).toEqual([true]);
+    expect(document.documentElement.hasAttribute("data-keyboard")).toBe(true);
+    expect(varOf("--zr-vv-h")).toBe("475px");
+    expect(varOf("--zr-vv-top")).toBe("0px");
+    off();
     stop();
   });
 

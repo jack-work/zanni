@@ -100,9 +100,11 @@ function keyboards(onGone: () => void): () => void {
       told = true;
       const v = viewNow();
       const c = boxOf(".zr-pit-head");
-      const seen = v && v.top + v.height;
+      const seen = v && Math.min(v.top + v.height, innerHeight);
       logEvent("INFO", "phone.keyboard", phoneValues({
         stood,
+        kb: keyboardOpen(),
+        scroll_y: Math.round(scrollY),
         open_ms: openAt && ms(openAt),
         stands_ms: stood ? ms(changedAt) : undefined,
         kb_h: v && Math.round(since.height - v.height),
