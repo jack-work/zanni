@@ -82,6 +82,8 @@ with sync_playwright() as p:
                 seen = away(pg)
                 got = otel(leave)[before:]
                 print("away: the mock received %d telemetry posts %s; the page requested %s" % (len(got), got, seen))
+            else:
+                away(pg)
             quiet = settle(pg)
             print("settled after %d ms, drained %s, live %s" % (quiet["waited_ms"], quiet["drained"], quiet["live"]))
         rest = admit_shots(pg, pg.errors)
@@ -376,6 +378,23 @@ with sync_playwright() as p:
     assert not geometry(pg)["keyboard"], "pinch zoom is not a keyboard"
     assert not pg.errors, pg.errors
     pages.retire(idle(pg))
+
+    measured = endpoint(12)
+    pg = fresh()
+    attend(pg, measured)
+    pg.wait_for_timeout(500)
+    pg.evaluate("window.__kb.follow(%d, 0)" % KB)
+    pg.locator(".zr-input").tap()
+    until(pg, "document.documentElement.hasAttribute('data-keyboard')", 5000)
+    pg.wait_for_timeout(700)
+    pg.evaluate("document.activeElement.blur()")
+    pages.retire(idle(pg, leave=measured))
+    logs = [r for o in measured.state()["otel"] if o["path"].endswith("/logs") for x in o["body"]["resourceLogs"] for r in x["scopeLogs"][0]["logRecords"]]
+    told = {r["body"]["stringValue"]: {a["key"].replace("figchat.phone.", ""): list(a["value"].values())[0] for a in r["attributes"]} for r in logs}
+    stood = told.get("phone.keyboard", {})
+    assert stood.get("stood") is True and int(stood["kb_h"]) == KB and abs(int(stood["composer_under"])) <= 1, "the keyboard's height and the composer on it are told: %s" % told
+    lost = told.get("phone.keyboard_lost", {})
+    assert lost.get("taker") == "none" and lost["opened"] is True and int(lost["ms"]) < 1500, "a keyboard that goes by itself is told: %s" % told
 
     picky = Endpoint(bundle, 12, work=os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "outfits-refused.json"))
     endpoints.append(picky)

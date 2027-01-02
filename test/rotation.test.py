@@ -7,7 +7,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Endpoint, LeakError, Pages, prove_leak_check, prove_shot_admission, sample_idle_frames, still, until
+from figchat_kit import DRAFT, FAKE_VISUAL_VIEWPORT, MAIN, Endpoint, LeakError, Pages, end_row, prove_leak_check, prove_shot_admission, sample_idle_frames, still, until
 
 bundle = os.path.abspath(sys.argv[1])
 fx = json.load(open(sys.argv[2]))
@@ -305,7 +305,7 @@ with sync_playwright() as p:
             elif [(at, sorted(why)) for at, why in red] == [(known["at"], sorted(known["rules"]))]:
                 red = []
         failed += [(row["name"], at, why) for at, why in red]
-        left = pages.retire(pg)
+        left = end_row(pages, pg)
         print("     closed %s live at close %s storage %s" % (time.strftime("%H:%M:%S"), left["live"], left["left"]))
     for pages in engines.values():
         pages.close()

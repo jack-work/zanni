@@ -368,6 +368,46 @@ def diagnostics(engine, ctx, pg):
     assert not violations, "%s: %s" % (engine, violations)
 
 
+def told(d, name):
+    out = []
+    for o in d.state()["otel"]:
+        sent = json.loads(o["body"]) if isinstance(o["body"], str) else o["body"]
+        for resource in sent.get("resourceLogs", []):
+            for record in resource["scopeLogs"][0]["logRecords"]:
+                if record["body"]["stringValue"] == name:
+                    out.append({a["key"]: list(a["value"].values())[0] for a in record["attributes"]})
+    return out
+
+
+def measures(engine, ctx, pg):
+    d = Endpoint(bundle, 12, store=STORE)
+    endpoints.append(d)
+    faults = []
+    pg.on("pageerror", lambda e: faults.append(str(e)))
+    pg.on("console", lambda m: faults.append(m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
+    pg.goto(d.url + "#/" + STORE + "/" + MAIN)
+    until(pg, "!!document.querySelector('.fw') && document.querySelector('.fw').dataset.link === 'live'")
+    pg.wait_for_timeout(4500)
+    pg.locator(".zr-input").tap()
+    pg.wait_for_timeout(3200)
+    pg.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    for _ in range(20):
+        if told(d, "phone.keyboard"):
+            break
+        pg.wait_for_timeout(100)
+    seen = told(d, "phone.measure")
+    assert len(seen) == 1, "%s: a phone tells its measures once: %s" % (engine, seen)
+    one = {k.replace("figchat.phone.", ""): v for k, v in seen[0].items()}
+    size = pg.viewport_size
+    box = pg.evaluate("(() => { const b = document.querySelector('.fw-status').getBoundingClientRect(); return Math.round(b.bottom); })()")
+    assert {k: one.get(k) for k in ("why", "portrait", "kb")} == {"why": "load", "portrait": True, "kb": False}, "%s: %s" % (engine, one)
+    assert int(one["view_h"]) == size["height"] and abs(int(one["bar_bottom"]) - box) <= 1, "%s: the numbers are the page's: %s" % (engine, one)
+    assert one["edge"] == "candidate" and len(one["bar_color"]) == 6, "%s: what the check of the top edge says is told: %s" % (engine, one)
+    keys = told(d, "phone.keyboard")
+    assert len(keys) == 1 and keys[0]["figchat.phone.stood"] is False, "%s: a tap on the box that raises no keyboard says so: %s" % (engine, keys)
+    assert not faults, "%s: measuring runs under the page's policy: %s" % (engine, faults)
+
+
 with sync_playwright() as p:
     webkit = reusing(p.webkit.launch())
     phone = dict(p.devices["iPhone 15"])
@@ -383,6 +423,7 @@ with sync_playwright() as p:
     ctx = webkit.new_context(**phone)
     ctx.set_default_timeout(HANG_MS)
     diagnostics("webkit", ctx, ctx.new_page())
+    measures("webkit", ctx, ctx.new_page())
     ctx.close()
     webkit.close()
 
@@ -404,6 +445,7 @@ with sync_playwright() as p:
     ctx = chromium.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
     ctx.set_default_timeout(HANG_MS)
     diagnostics("chromium", ctx, ctx.new_page())
+    measures("chromium", ctx, ctx.new_page())
     ctx.close()
     chromium.close()
 print("standalone: ok")

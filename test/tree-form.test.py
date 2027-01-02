@@ -6,7 +6,7 @@ import json
 import sys
 import threading
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT, FIXTURE = sys.argv[1], json.load(open(sys.argv[2]))
 
@@ -23,6 +23,14 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{server.server_address[1]}/"
 failures = []
+
+
+def settles(pg, **line):
+    """A slow machine reads the form late: wait for the line, and let the check say what stood there instead."""
+    try:
+        pg.locator(".tree-form-line").filter(**line).wait_for(timeout=10000)
+    except PlaywrightTimeout:
+        pass
 
 
 def check(cond, what):
@@ -50,11 +58,13 @@ with sync_playwright() as p:
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(URL + row["query"])
             pg.wait_for_selector(".tree-form-line", timeout=10000)
-            pg.wait_for_timeout(800)
+            settles(pg, has_not_text="Reading")
             for s in row["steps"]:
                 if "click" in s:
                     pg.click(s["click"])
                 pg.wait_for_timeout(s.get("wait", 800))
+            if "line" in row["expect"]:
+                settles(pg, has_text=row["expect"]["line"])
             got = pg.evaluate(SEEN)
             for k, v in row["expect"].items():
                 if k == "line":

@@ -11,6 +11,7 @@ import { App } from "./app";
 import { wordsOf } from "./host";
 import { PatientSocket, mindLine } from "./line";
 import { hereAsker, knownHere } from "./notify/here";
+import { watchPhoneOnceLive } from "./phone/start";
 import { addressWithoutTap, heedTaps, takeTap } from "./tap";
 import {
   ORDER_HASH, TailClient, bootAtom, clearTheWayAtom, configureTraces, inOrder, linkAtom,
@@ -87,6 +88,12 @@ if (query.has("formula-demo")) {
     () => jotai.get(linkAtom) === "signedout",
     () => jotai.set(clearTheWayAtom),
   );
+  if (otel) {
+    watchPhoneOnceLive(
+      () => jotai.get(linkAtom) === "live",
+      (fn) => jotai.sub(linkAtom, fn),
+    );
+  }
   createRoot(host).render(
     <Provider store={jotai}>
       <App />

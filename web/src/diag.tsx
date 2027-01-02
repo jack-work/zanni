@@ -1,122 +1,57 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { checkTopEdge, formatTopEdgeCheck } from "../vendor/ios-pwa-top-blur/ios-top-edge-check.js";
+import { formatTopEdgeCheck } from "../vendor/ios-pwa-top-blur/ios-top-edge-check.js";
+import {
+  keyboardOpen, nameOf, readPhone, viewNow, type Box, type Reading, type View,
+} from "./phone/reading";
 
-type Rect = { top: number; bottom: number; height: number; width: number } | null;
+const boxLine = (name: string, b: Box | undefined): string =>
+  b ? `${name} top ${b.top} bottom ${b.bottom} (${b.width}x${b.height})` : `${name} absent`;
 
-const r = (n: number) => Math.round(n * 10) / 10;
-
-function rectOf(sel: string): Rect {
-  const n = document.querySelector(sel);
-  if (!n) return null;
-  const b = n.getBoundingClientRect();
-  return { top: r(b.top), bottom: r(b.bottom), height: r(b.height), width: r(b.width) };
-}
-
-function showRect(name: string, b: Rect): string {
-  return b ? `${name} top ${b.top} bottom ${b.bottom} (${b.width}x${b.height})` : `${name} absent`;
-}
-
-function iosVersion(ua: string): string {
-  const os = /OS (\d+)_(\d+)(?:_(\d+))?/.exec(ua);
-  const version = /Version\/(\d+(?:\.\d+)*)/.exec(ua);
-  const parts = [
-    os ? "OS " + os.slice(1).filter(Boolean).join(".") : "",
-    version ? "Version " + version[1] : "",
-  ];
-  return parts.filter(Boolean).join(", ") || "unknown";
-}
-
-function probe(host: HTMLElement, name: string): CSSStyleDeclaration {
-  return getComputedStyle(host.querySelector(".fw-diag-" + name) as Element);
-}
-
-function readProbes(host: HTMLElement) {
-  const inset = probe(host, "inset");
-  const px = (v: string) => r(parseFloat(v) || 0);
-  return {
-    insets: [inset.paddingTop, inset.paddingRight, inset.paddingBottom, inset.paddingLeft]
-      .map(px).join(" "),
-    units: ["vh", "svh", "lvh", "dvh"].map((u) => u + " " + px(probe(host, u).height)).join(", "),
-  };
-}
-
-function rootVars(): string {
-  const s = getComputedStyle(document.documentElement);
-  const value = (k: string) => s.getPropertyValue(k).trim() || "-";
-  return ["--zr-vv-h", "--zr-vv-top", "--zr-kb"].map((k) => k.slice(5) + " " + value(k)).join(", ");
-}
+const viewLine = (v: View | undefined): string =>
+  v ? `${v.width}x${v.height} top ${v.top} page ${v.pageTop} scale ${v.scale}` : "none";
 
 function frameLine(): string {
-  const vv = window.visualViewport;
+  const v = viewNow();
   const t = Math.round(performance.now() / 100) / 10;
-  const at = vv ? r(vv.height) + "@" + r(vv.offsetTop) : "-";
-  return `${t}s ih ${innerHeight} vv ${at} sy ${r(scrollY)} kb ${keyboardOpen() ? "y" : "n"}`;
+  return `${t}s ih ${innerHeight} vv ${v ? v.height + "@" + v.top : "-"}`
+    + ` sy ${Math.round(scrollY)} kb ${keyboardOpen() ? "y" : "n"}`;
 }
 
-function keyboardOpen(): boolean {
-  return document.documentElement.hasAttribute("data-keyboard");
-}
-
-export function measure(host: HTMLElement, frames: readonly string[]): string {
-  const vv = window.visualViewport;
-  const ua = navigator.userAgent;
-  const modes = ["standalone", "fullscreen", "minimal-ui", "browser"]
-    .filter((m) => matchMedia(`(display-mode: ${m})`).matches);
-  const meta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
-    ?.getAttribute("content") ?? "not set";
-  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone;
-  const portrait = matchMedia("(orientation: portrait)").matches;
-  const root = document.documentElement;
-  const p = readProbes(host);
-  const edge = checkTopEdge({ ignore: ".fw-diag" });
-  const active = document.activeElement;
-  const focused = active && active !== document.body
-    ? active.tagName.toLowerCase()
-      + (typeof active.className === "string" && active.className
-        ? "." + active.className.split(" ")[0] : "")
-    : "none";
-  const pit = document.querySelector(".zr-pit");
-  const lines = [
-    `ios ${iosVersion(ua)}`,
-    `standalone ${String(standalone)} mode ${modes.join(",") || "none"}`
-      + ` ${portrait ? "portrait" : "landscape"}`,
-    `screen ${screen.width}x${screen.height} @${devicePixelRatio}x`,
-    `inner ${innerWidth}x${innerHeight} client ${root.clientWidth}x${root.clientHeight}`,
-    `vv ${vv ? viewportLine(vv) : "none"}`,
-    `scroll ${r(scrollX)},${r(scrollY)} doc ${r(document.documentElement.scrollTop)}`,
-    `safe t r b l ${p.insets}`,
-    p.units,
-    rootVars() + `, rest ${rectOf(".zr-rest-probe")?.height ?? "-"}`,
-    `keyboard ${keyboardOpen() ? "open" : "closed"} focus ${focused}`,
-    showRect("html", rectOf("html")),
-    showRect("body", rectOf("body")),
-    showRect("shell", rectOf(".zr-shell")),
-    showRect("bar", rectOf(".fw-status")),
-    showRect("composer", rectOf(".zr-pit-head")),
-    showRect("pit", rectOf(".zr-pit")) + (pit ? " snap " + pit.getAttribute("data-snap") : ""),
-    `status bar meta ${meta}`,
-    `top edge ${edge.verdict}: ${edge.container ? describe(edge.container) : "none"}`
-      + ` colour ${edge.estimatedColor ?? "-"} hit ${edge.hit ? describe(edge.hit) : "none"}`,
+function panelText(p: Reading, frames: readonly string[]): string {
+  const ios = [p.system && "OS " + p.system, p.version && "Version " + p.version];
+  const { edge, safe, vars } = p;
+  return [
+    `ios ${ios.filter(Boolean).join(", ") || "unknown"}`,
+    `standalone ${String(p.standalone)} mode ${p.modes.join(",") || "none"}`
+      + ` ${p.portrait ? "portrait" : "landscape"}`,
+    `screen ${p.screen.width}x${p.screen.height} @${p.screen.ratio}x`,
+    `inner ${p.inner.width}x${p.inner.height} client ${p.client.width}x${p.client.height}`,
+    `vv ${viewLine(p.view)}`,
+    `scroll ${p.scroll.x},${p.scroll.y} doc ${p.scroll.root}`,
+    `safe t r b l ${safe.top} ${safe.right} ${safe.bottom} ${safe.left}`,
+    Object.entries(p.units).map(([u, v]) => u + " " + v).join(", "),
+    `vv-h ${vars.height || "-"}, vv-top ${vars.top || "-"}, kb ${vars.keyboard || "-"}`
+      + `, rest ${p.rest ?? "-"}`,
+    `keyboard ${p.keyboard ? "open" : "closed"} focus ${p.focus}`,
+    boxLine("html", p.page),
+    boxLine("body", p.bodyBox),
+    boxLine("shell", p.shell),
+    boxLine("bar", p.bar) + ` pad ${p.barPad} colour ${p.barColor}`,
+    boxLine("composer", p.composer),
+    boxLine("input", p.input),
+    boxLine("pit", p.pit) + (p.pit ? " snap " + p.snap : ""),
+    `status bar meta ${p.statusStyle || "not set"}`,
+    `top edge ${edge.verdict}: ${nameOf(edge.container)}`
+      + ` colour ${edge.estimatedColor ?? "-"} hit ${nameOf(edge.hit)}`,
     ...formatTopEdgeCheck(edge)
       .split("\n")
       .filter((l) => !l.startsWith("· This is an estimate")
         && !l.includes("can't be read from the page")),
     "frames:",
     ...frames,
-    `ua ${ua}`,
-  ];
-  return lines.join("\n");
-}
-
-function viewportLine(vv: VisualViewport): string {
-  return `${r(vv.width)}x${r(vv.height)} top ${r(vv.offsetTop)}`
-    + ` page ${r(vv.pageTop)} scale ${r(vv.scale)}`;
-}
-function describe(el: Element): string {
-  const name = typeof el.className === "string" ? el.className.trim() : "";
-  const cls = name ? "." + name.split(/\s+/).join(".") : "";
-  return el.tagName.toLowerCase() + cls;
+    `ua ${navigator.userAgent}`,
+  ].join("\n");
 }
 
 export default function Diag({ onClose }: { onClose: () => void }) {
@@ -134,7 +69,7 @@ export default function Diag({ onClose }: { onClose: () => void }) {
         last = key;
         frames.current = [...frames.current, frameLine()].slice(-6);
       }
-      if (host.current) setText(measure(host.current, frames.current));
+      if (host.current) setText(panelText(readPhone(), frames.current));
     };
     const soon = () => {
       if (!queued) queued = requestAnimationFrame(paint);
@@ -161,13 +96,6 @@ export default function Diag({ onClose }: { onClose: () => void }) {
   }, []);
   return createPortal(
     <aside className="fw-diag" ref={host} aria-label="Diagnostics">
-      <div className="fw-diag-probes" aria-hidden="true">
-        <div className="fw-diag-inset" />
-        <div className="fw-diag-vh" />
-        <div className="fw-diag-svh" />
-        <div className="fw-diag-lvh" />
-        <div className="fw-diag-dvh" />
-      </div>
       <pre className="fw-diag-text">{text}</pre>
       <button type="button" className="fw-diag-close" onClick={onClose}>
         hide diag

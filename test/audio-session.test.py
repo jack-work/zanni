@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 
-from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Endpoint, LeakError, Pages, draft, prove_leak_check, settle, until
+from figchat_kit import FAKE_VISUAL_VIEWPORT, MAIN, Endpoint, LeakError, Pages, away, draft, prove_leak_check, settle, until
 
 bundle = os.path.abspath(sys.argv[1])
 fixture = json.load(open(sys.argv[2]))["browser"]
@@ -196,6 +196,7 @@ def run(p, setup):
             for k, n in item.get("media", {}).items():
                 check(spy[k] == n, "%s: after %s %s is %d (%d)" % (label, do, k, n, spy[k]))
         check(pg.evaluate("document.visibilityState") == "visible", "%s: the page is visible before it is retired" % label)
+        away(pg)
         sites = pg.evaluate("window.__leakSites ? window.__leakSites() : null")
         settled = settle(pg)
         gone = {k: v for k, v in (sites or {}).items() if v and not settled["live"].get(k)}
