@@ -98,6 +98,30 @@ describe("the measures of a phone", () => {
     expect(called("phone.measure").map((t) => t.values.why)).toEqual(["load", "turn"]);
   });
 
+  it.each([
+    ["a keyboard that stands", () => (box().focus(), keyboard(300)), () => (box().blur(), keyboard(0))],
+    ["a page out of sight", () => vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden"), () => (vi.restoreAllMocks(), document.dispatchEvent(new Event("visibilitychange")))],
+  ])("wait for %s without a clock that runs meanwhile", (_what, begin, over) => {
+    begin();
+    vi.advanceTimersByTime(20_000);
+    flushTraces();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(called("phone.measure")).toEqual([]);
+    over();
+    vi.advanceTimersByTime(20_000);
+    expect(called("phone.measure").map((t) => t.values.why)).toEqual(["load"]);
+  });
+
+  it("end with the page", () => {
+    window.dispatchEvent(new Event("pagehide"));
+    expect(vi.getTimerCount()).toBe(0);
+    turn.dispatchEvent(new Event("change"));
+    press(box());
+    box().focus();
+    vi.advanceTimersByTime(20_000);
+    expect(told()).toEqual([]);
+  });
+
   it("put a strange sign aside before it is sent", () => {
     expect(phoneValues({ taker: "div.w-[3px] é", nothing: undefined })).toEqual({ "figchat.phone.taker": "div.w-_3px___" });
   });

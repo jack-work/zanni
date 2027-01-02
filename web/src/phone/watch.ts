@@ -29,25 +29,43 @@ function fromEnd(): number | undefined {
 
 function measures() {
   let left = MEASURES_MOST;
+  let wanted: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const ask = (why: string) => {
-    if (left <= 0) return;
+  const begin = () => {
     clearTimeout(timer);
     let was = "";
     const look = () => {
-      const now = keyboardOpen() || document.visibilityState === "hidden" ? "" : frame();
-      if (!now || now !== was) {
+      timer = undefined;
+      if (!wanted || keyboardOpen() || document.visibilityState === "hidden") return;
+      const now = frame();
+      if (now !== was) {
         was = now;
         timer = setTimeout(look, SAME_MS);
         return;
       }
-      timer = undefined;
+      const why = wanted;
+      wanted = undefined;
       left -= 1;
       logEvent("INFO", "phone.measure", measureValues(why, route(), readPhone()));
     };
     timer = setTimeout(look, SETTLE_MS);
   };
-  return { ask, waits: () => timer !== undefined, stop: () => clearTimeout(timer) };
+  const ask = (why: string) => {
+    if (left <= 0) return;
+    wanted = why;
+    begin();
+  };
+  const resume = () => {
+    if (wanted && timer === undefined && document.visibilityState !== "hidden") begin();
+  };
+  document.addEventListener("visibilitychange", resume);
+  const stop = () => {
+    left = 0;
+    wanted = undefined;
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", resume);
+  };
+  return { ask, resume, waits: () => wanted !== undefined, stop };
 }
 
 interface Tap {
@@ -178,7 +196,8 @@ export function watchPhone(): () => void {
   measured.ask("load");
   let afterKeyboard = false;
   const endKeyboards = keyboards(() => {
-    if (afterKeyboard || measured.waits()) return;
+    if (measured.waits()) return measured.resume();
+    if (afterKeyboard) return;
     afterKeyboard = true;
     measured.ask("keyboard_gone");
   });
