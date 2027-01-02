@@ -544,6 +544,9 @@
 .zr-td .zr-td-title { font: 650 1.375rem / 1.2 var(--zr-prose, "Source Serif 4", Georgia, serif); }
 .zr-td-tags { display: flex; flex-wrap: wrap; gap: 6px; font: 400 1.0625rem / 1.2 var(--zr-mono, "VT323", ui-monospace, monospace); letter-spacing: 0.03em; }
 .zr-td-text { white-space: pre-wrap; }
+.zr-td-text a { color: var(--accent-ink); overflow-wrap: anywhere; }
+.zr-td-way { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-height: 28px; text-underline-offset: 3px; }
+@media (pointer: coarse) { .zr-td-way { min-height: 44px; align-items: center; align-content: center; } }
 .zr-td-fault { color: var(--z-fail); }
 .zr-td-facts > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--z-rule, var(--z-line)); }
 .zr-td-facts dt, .zr-td-section > h3, .zr-td-head { font: 400 1.0625rem / 1.3 var(--zr-mono, "VT323", ui-monospace, monospace); letter-spacing: 0.03em; color: var(--z-muted); }

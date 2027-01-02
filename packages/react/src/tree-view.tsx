@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useMedia } from "./lib/media";
+import { waysIn } from "./lib/ways";
 import { Sheet } from "./sheet";
 import { Tree } from "./tree";
 import { useCalmTree, type FreshRows } from "./tree-calm";
@@ -62,6 +63,23 @@ function FactValue({ fact, items, onNode }: { fact: TreeFact; items: Items; onNo
   return <>{fact.value}</>;
 }
 
+function Told({ text }: { text: string }) {
+  return (
+    <p className="zr-td-text">
+      {waysIn(text).map((said, i) =>
+        "text" in said ? (
+          said.text
+        ) : (
+          <a key={i} className={said.label ? "zr-td-way" : undefined} href={said.href} rel="noreferrer noopener" target="_blank">
+            {said.label ? said.label + " " : said.href}
+            {said.label && <small>{said.host}</small>}
+          </a>
+        ),
+      )}
+    </p>
+  );
+}
+
 export function TreeStandingLine({ item }: { item: TreeItem }) {
   return (
     <span className="zr-td-standing">
@@ -99,7 +117,7 @@ function Detail({ item, detail, items, here, onNode, acts, note }: { note?: stri
           <Words words={item.tags} />
         </p>
       )}
-      {detail?.text && <p className="zr-td-text">{detail.text}</p>}
+      {detail?.text && <Told text={detail.text} />}
       {acts}
       <dl className="zr-td-facts">
         {trail.length > 0 && item.face?.kind !== "person" && (
@@ -135,7 +153,7 @@ function Detail({ item, detail, items, here, onNode, acts, note }: { note?: stri
           {s.notes.map((n, j) => (
             <div key={j} className="zr-td-note" data-here={note !== undefined && n.id === note ? "" : undefined}>
               {n.head && <p className="zr-td-head">{n.head}</p>}
-              <p className="zr-td-text">{n.text}</p>
+              <Told text={n.text} />
               {n.nodes?.map((id) => <NodeLink key={id} id={id} items={items} onNode={onNode} />)}
             </div>
           ))}

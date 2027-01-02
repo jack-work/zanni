@@ -57,6 +57,16 @@ describe("the tree view", () => {
     expect(ids()).toEqual(["a", "b"]);
   });
 
+  it("gives an issue's links to tap, each with the host it leads to", () => {
+    const source = new Fake([item("a")]);
+    source.detail = () => ({ text: "It asks.\nOnce: https://requests.test/sign?id=r-1", facts: [], sections: [] });
+    draw(source, "a");
+    const link = screen.getByRole("link", { name: /^Once/ });
+    expect(link.getAttribute("href")).toBe("https://requests.test/sign?id=r-1");
+    expect(link.textContent).toBe("Once requests.test");
+    expect(document.querySelector(".zr-td-text")!.textContent).toBe("It asks.\nOnce requests.test");
+  });
+
   it("marks what changed for a moment only", () => {
     const source = new Fake([item("a"), item("b", "a")]);
     draw(source);
