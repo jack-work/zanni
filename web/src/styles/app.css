@@ -594,11 +594,23 @@ body.fw-page {
 .fw-new-actions { display: flex; justify-content: flex-end; gap: var(--z-space-3, 8px); }
 .fw-new-foot { display: flex; flex-direction: column; gap: var(--z-space-3, 8px); }
 .fw-new-foot .fw-note { margin: 0; color: var(--z-ink); font-style: normal; }
-.fw-outfit-choice {
+.fw-outfits { display: flex; flex-direction: column; gap: var(--z-space-2, 4px); }
+.fw-new-form .fw-outfit-rows {
   max-height: min(18rem, 40dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-block: 1px solid var(--z-line);
+}
+.fw-narrow:focus-visible { outline: 2px solid var(--z-accent); outline-offset: -1px; }
+.fw-narrow {
+  min-width: 0;
+  min-height: 44px;
+  font: 400 1.125rem / 1.3 var(--fw-prose, serif);
+  color: var(--z-ink);
+  background: var(--z-ground);
+  border: 1px solid var(--z-line);
+  border-radius: var(--z-radius-1, 2px);
+  padding: var(--z-space-2, 4px) var(--z-space-3, 8px);
 }
 .fw-find {
   position: relative;

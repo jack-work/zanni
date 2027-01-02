@@ -3,6 +3,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useLayoutEffect, useRef, useState } from "react";
 import { goneWords, sortOutfits } from "../lib/outfit-words";
 import { closeNewFigaroAtom, createFigaroAtom, newFigaroAtom, newFigaroDraftAtom, pickOutfitAtom } from "../state/new-figaro";
+import { OutfitList } from "./outfit-list";
 import { useOutfits } from "./outfits";
 import { Shirt } from "./signs";
 
@@ -19,27 +20,14 @@ export function NewFigaro() {
 function OutfitChoice() {
   const { outfits, creating } = useAtomValue(newFigaroAtom);
   const pick = useSetAtom(pickOutfitAtom);
-  const { names, byDefault, error } = useOutfits();
+  const { names, byDefault } = useOutfits();
   const [open, setOpen] = useState(false);
   const { here, gone } = sortOutfits(outfits, names);
-  const mark = (on: boolean) => (on ? "▸" : "");
-  const list = (
-    <div className="fw-outfit-choice">
-      <PitList label="Outfits">
-        <PitRow label="Default" meta={byDefault === "default" ? "" : byDefault} glyph={mark(!here.length)} action="pick-outfit" id="" pressed={!here.length} disabled={creating} onClick={() => pick("")} />
-        {names
-          ?.filter((n) => n !== byDefault || here.includes(n))
-          .map((n) => (
-            <PitRow key={n} label={n} meta={here.length > 1 && here.includes(n) ? String(here.indexOf(n) + 1) : ""} glyph={mark(here.includes(n))} action="pick-outfit" id={n} pressed={here.includes(n)} disabled={creating} onClick={() => pick(n)} />
-          ))}
-      </PitList>
-      {!names && <p className="fw-note">{error ? "No outfit list: " + error : "Loading the outfits."}</p>}
-    </div>
-  );
+  const list = <OutfitList label="Outfits" action="pick-outfit" worn={here} several noneIsDefault disabled={creating} onPick={(n, isDefault) => pick(isDefault ? "" : n)} />;
   return (
     <>
       <PitList>
-        <PitRow glyph={<Shirt />} label="Outfit" sub={here.join(", ") || "Default"} action="outfit-choice" expanded={open} detail={list} onClick={() => setOpen(!open)} />
+        <PitRow glyph={<Shirt />} label="Outfit" sub={here.join(", ") || byDefault || "default"} action="outfit-choice" expanded={open} detail={list} onClick={() => setOpen(!open)} />
       </PitList>
       {gone.length > 0 && (
         <p className="fw-note" role="status">

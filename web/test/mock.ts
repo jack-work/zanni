@@ -4,7 +4,7 @@ import type { Dial } from "figaro-forms";
 
 const require = createRequire(import.meta.url);
 export const mock = require("../../examples/aria-mock.js") as {
-  create(o: { step?: number; pageBytes?: number; declared?: string[]; forms?: Record<string, unknown>; system?: Record<string, string>; pick?: { gateway?: string; hold?: boolean; drop?: boolean; as?: { via: string; principal: string; box?: string; providers?: string[] }; owners?: string[] }; writable?: string[]; denied?: Record<string, string> }): MockCore;
+  create(o: { step?: number; pageBytes?: number; declared?: string[]; outfits?: string[]; forms?: Record<string, unknown>; system?: Record<string, string>; pick?: { gateway?: string; hold?: boolean; drop?: boolean; as?: { via: string; principal: string; box?: string; providers?: string[] }; owners?: string[] }; writable?: string[]; denied?: Record<string, string> }): MockCore;
   EVIL: string;
   BIDI: string;
 };
@@ -27,8 +27,8 @@ export interface MockCore {
 export const EVIL = mock.EVIL;
 export const BIDI = mock.BIDI;
 
-export function mockEndpoint(step = 1, pageBytes = 3000, declared?: string[]): { core: MockCore; client: AriaClient } {
-  const core = mock.create({ step, pageBytes, ...(declared ? { declared } : {}) });
+export function mockEndpoint(step = 1, pageBytes = 3000, declared?: string[], outfits?: string[]): { core: MockCore; client: AriaClient } {
+  const core = mock.create({ step, pageBytes, ...(declared ? { declared } : {}), ...(outfits ? { outfits } : {}) });
   const client = new AriaClient({ dial: core.dial, pageBytes: 24000, retryMinMs: 20, retryMaxMs: 40 });
   return { core, client };
 }

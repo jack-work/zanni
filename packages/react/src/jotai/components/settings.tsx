@@ -1,12 +1,14 @@
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { PitList, PitRow, bellGlyph, glyphs } from "../../index";
+import { sortOutfits } from "../lib/outfit-words";
 import { PHASE_WORDS } from "../lib/roster";
 import { linkAtom } from "../state/aria";
 import { toggleVoiceAtom, voiceAtom } from "../state/audio";
 import { bootAtom, notifyHereAtom, type NotifyPlace } from "../state/boot";
 import { newOutfitAtom } from "../state/new-figaro";
-import { useOutfits } from "./outfits";
+import { outfitListAtom } from "../state/outfits";
+import { OutfitList } from "./outfit-list";
 import { HalfMoon, Phone } from "./signs";
 
 type GroupId = "notify" | "voice" | "look" | "new" | "device";
@@ -33,17 +35,9 @@ function VoiceSettings() {
 
 function NewChatSettings() {
   const [kept, keep] = useAtom(newOutfitAtom);
-  const { names, byDefault, error } = useOutfits();
-  if (!names) return <p className="fw-note">{error ? "No outfit list: " + error : "Loading the outfits."}</p>;
-  const gone = kept && !names.includes(kept) ? [kept] : [];
-  return (
-    <PitList label="Outfit for new chats">
-      <PitRow label="Default" meta={byDefault} action="new-outfit" id="" current={!kept} onClick={() => keep("")} />
-      {[...gone, ...names].map((n) => (
-        <PitRow key={n} label={n} meta={gone.includes(n) ? "gone" : ""} action="new-outfit" id={n} current={kept === n} onClick={() => keep(n)} />
-      ))}
-    </PitList>
-  );
+  const { names } = useAtomValue(outfitListAtom);
+  const { gone } = sortOutfits(kept ? [kept] : [], names);
+  return <OutfitList label="Outfit for new chats" action="new-outfit" worn={kept ? [kept] : []} gone={gone} noneIsDefault onPick={(n, isDefault) => keep(isDefault ? "" : n)} />;
 }
 
 const TOLD_MS = 2500;

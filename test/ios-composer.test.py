@@ -392,7 +392,18 @@ with sync_playwright() as p:
         pg.keyboard.press("Enter")
         pg.locator("[data-action='new']").tap()
         pg.locator("[data-action='outfit-choice']").tap()
+        pg.locator(".fw-narrow").tap()
+        until(pg, "document.documentElement.hasAttribute('data-keyboard')", 5000)
+        pg.keyboard.type("opus")
+        pg.keyboard.press("Enter")
+        still(pg, 300)
+        if shots:
+            shot(pg, path=os.path.join(shots, "outfits-narrowed-%d.png" % width))
+        assert pg.locator("[data-action='pick-outfit']").count() == 1 and pg.locator(".fw-new-foot [role=alert]").count() == 0, "%s: Enter in the narrowing field makes no chat" % where
+        seen = pg.evaluate(IN_SIGHT, "[data-action='pick-outfit'][data-id='opus5-ant']")
+        assert seen["end"], "%s: what the letters leave is in sight: %s" % (where, seen)
         pg.locator("[data-action='pick-outfit'][data-id='opus5-ant']").tap()
+        pg.locator(".fw-narrow").fill("")
         pg.locator(".fw-new-form textarea").tap()
         until(pg, "document.documentElement.hasAttribute('data-keyboard')", 5000)
         still(pg, 300)

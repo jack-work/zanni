@@ -39,3 +39,30 @@ export const loadOutfitsAtom = atom(null, async (get, set): Promise<readonly str
 });
 
 export const knownOutfitsAtom = atom(null, async (get, set): Promise<readonly string[] | undefined> => get(outfitListAtom).names ?? set(loadOutfitsAtom));
+
+const USED_KEY = "fw.outfits.used";
+const USED_KEPT = 8;
+
+function readUsed(): readonly string[] {
+  try {
+    return (window.localStorage.getItem(USED_KEY) ?? "").split(" ").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+const used = atom(readUsed());
+
+export const usedOutfitsAtom = atom(
+  (get) => get(used),
+  (get, set, names: readonly string[]) => {
+    if (!names.length) return;
+    const next = [...new Set([...names, ...get(used)])].slice(0, USED_KEPT);
+    set(used, next);
+    try {
+      window.localStorage.setItem(USED_KEY, next.join(" "));
+    } catch {
+      return;
+    }
+  },
+);
