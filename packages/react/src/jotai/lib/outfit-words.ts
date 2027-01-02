@@ -12,17 +12,19 @@ export const goneWords = (gone: readonly string[]): string => "No outfit " + gon
 
 export const blamesOutfit = (why: string): boolean => /\boutfits?\b/i.test(why);
 
-const PLAIN: readonly (readonly [RegExp, (name: string) => string])[] = [
-  [/declared outfits only: "([^"]+)" is not one/, (n) => "figaro has no outfit " + n + "."],
-  [/outfit "([^"]+)" not found/, (n) => "figaro has no outfit " + n + "."],
-  [/outfit "([^"]+)" has no system\.provider/, (n) => "the outfit " + n + " names no model. It needs a second one that does."],
-  [/outfit (\S+) gives a new figaro/, (n) => "the outfit " + n + " can not be worn by a chat made here."],
+const PLAIN: readonly (readonly [RegExp, string, (name: string) => string])[] = [
+  [/declared outfits only: "([^"]+)" is not one/, "outfit.unknown", (n) => "figaro has no outfit " + n + "."],
+  [/outfit "([^"]+)" not found/, "outfit.unknown", (n) => "figaro has no outfit " + n + "."],
+  [/outfit "([^"]+)" has no system\.provider/, "outfit.no_model", (n) => "the outfit " + n + " names no model. It needs a second one that does."],
+  [/outfit (\S+) gives a new figaro/, "outfit.not_allowed", (n) => "the outfit " + n + " can not be worn by a chat made here."],
 ];
 
 export function plainRefusal(why: string): string {
-  for (const [seen, words] of PLAIN) {
+  for (const [seen, , words] of PLAIN) {
     const name = seen.exec(why)?.[1];
     if (name) return words(name);
   }
   return why;
 }
+
+export const refusalKind = (why: string): string => PLAIN.find(([seen]) => seen.test(why))?.[1] ?? (blamesOutfit(why) ? "outfit.other" : "other");

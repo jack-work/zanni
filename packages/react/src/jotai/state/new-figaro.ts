@@ -1,6 +1,7 @@
 import { shortId } from "../../index";
 import { atom } from "jotai";
 import { beginAction } from "../telemetry/trace";
+import { RpcError } from "figaro-forms";
 import type { AriaClient } from "figaro-forms/aria";
 import { goAtom, clientAtom, storeNameAtom } from "./route";
 import { rosterActionAtom } from "./roster";
@@ -8,7 +9,7 @@ import { bootAtom } from "./boot";
 import { besideAtom, chatMenuAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
 import { chatMadeAtom } from "./made";
 import { postAtom, takesIds } from "./outbox";
-import { blamesOutfit, goneWords, plainRefusal, sortOutfits } from "../lib/outfit-words";
+import { blamesOutfit, goneWords, plainRefusal, refusalKind, sortOutfits } from "../lib/outfit-words";
 import { knownOutfitsAtom } from "./outfits";
 import { composerFocusAtom, composerNoteAtom, draftAtom, keyOf, type Done } from "./composer";
 
@@ -111,7 +112,7 @@ export async function createFigaro(client: AriaClient, outfits: readonly string[
     span.end();
     return made.figaro_id;
   } catch (err) {
-    span.end(err);
+    span.end(err, err instanceof RpcError ? { "figchat.refusal": refusalKind(err.message), "figchat.rpc_code": err.code } : {});
     throw err;
   }
 }

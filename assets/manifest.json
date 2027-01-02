@@ -850,6 +850,7 @@
             "quaWithAttachments",
             "readyIdsAtom",
             "reasonOf",
+            "refusalKind",
             "refusalOf",
             "refusalText",
             "releaseBefore",
