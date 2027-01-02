@@ -577,6 +577,7 @@ with sync_playwright() as p:
     play(pg)
     pg.keyboard.press("f")
     pg.wait_for_function("document.fullscreenElement === document.querySelector('.filo')", timeout=3000)
+    pg.wait_for_function(f"!{ROOT}.classList.contains('filo-barred')", timeout=3000)
     assert not has(pg, "filo-barred") and not has(pg, "filo-barskin"), "fullscreen from the watch layout is the overlay player"
     assert pg.evaluate("getComputedStyle(document.querySelector('.filo-chrome')).position") == "absolute"
     v = pg.evaluate("[player.media.getBoundingClientRect().height, innerHeight]")
@@ -584,6 +585,7 @@ with sync_playwright() as p:
     pg.wait_for_function(f"!{ROOT}.classList.contains('filo-active')", timeout=3000)
     pg.keyboard.press("f")
     pg.wait_for_function("!document.fullscreenElement", timeout=3000)
+    pg.wait_for_function(f"{ROOT}.classList.contains('filo-barred')", timeout=3000)
     assert has(pg, "filo-barred") and pg.evaluate("player.shown"), "leaving fullscreen returns to the watch layout, bar showing"
     pause(pg)
 
