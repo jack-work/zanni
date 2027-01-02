@@ -21,7 +21,7 @@ export * from "./jotai/lib/control-rows";
 export * from "./jotai/lib/tail-client";
 export * from "./jotai/lib/hold";
 export * from "./jotai/lib/models";
-export { configureTraces, traceDial } from "./jotai/telemetry/trace";
+export { configureTraces, logEvent, traceDial } from "./jotai/telemetry/trace";
 export { sessionUrl } from "./jotai/telemetry/session";
 export { AriaView } from "./jotai/components/aria-view";
 export { Pit as BoundPit } from "./jotai/components/pit";

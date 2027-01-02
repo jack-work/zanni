@@ -819,6 +819,7 @@
             "lineBackForAllAtom",
             "linkAtom",
             "loadOutfitsAtom",
+            "logEvent",
             "memo",
             "metricsAtom",
             "metricsLineAtom",
