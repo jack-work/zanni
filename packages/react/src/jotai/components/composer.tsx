@@ -7,7 +7,8 @@ import { addFilesAtom, attachingAtom, removeAttachmentAtom } from "../state/atta
 import { bootAtom } from "../state/boot";
 import { linkAtom, runningAtom, turnsAtom } from "../state/aria";
 import { composerAtom, composerFocusAtom, composerNoteAtom, draftAtom, keyOf, lineBackAtom, sendAtom } from "../state/composer";
-import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, loadOutfitsAtom, runCommandAtom } from "../state/command";
+import { COMMAND_OFF, commandAtom, commandSourcesAtom, helpOpenAtom, runCommandAtom } from "../state/command";
+import { knownOutfitsAtom } from "../state/outfits";
 import { pitSnapAtom, pitViewAtom } from "../state/pit";
 import { clearHandsFreeAtom, endHandsFreeAtom, handsFreeAtom, handsFreeKeyAtom, handsFreeLive, handsFreeSentAtom, muteHandsFreeAtom, resumeHandsFreeAtom, speakHandsFreeAtom, stopReadingAtom } from "../state/hands-free";
 import { applyCandidate, suggest, type Candidate } from "../lib/command";
@@ -18,7 +19,7 @@ import type { Attended } from "../state/route";
 
 function CommandHints({ line, why, shut, onPick, onShut, onOpen, tab, esc }: { line: string; why: string; shut: boolean; onPick: (item: Candidate) => void; onShut: () => void; onOpen: () => void; tab: { current: (() => void) | undefined }; esc: { current: (() => boolean) | undefined } }) {
   const sources = useAtomValue(commandSourcesAtom);
-  const loadOutfits = useSetAtom(loadOutfitsAtom);
+  const loadOutfits = useSetAtom(knownOutfitsAtom);
   const suggestions = useMemo(() => suggest(line, sources), [line, sources]);
   const first = suggestions.items.find((c) => !c.off);
   const closable = line !== "" && !shut && suggestions.items.length > 0;

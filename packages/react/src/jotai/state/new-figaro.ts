@@ -1,6 +1,7 @@
 import { shortId } from "../../index";
 import { atom } from "jotai";
 import { beginAction } from "../telemetry/trace";
+import { RpcError } from "figaro-forms";
 import type { AriaClient } from "figaro-forms/aria";
 import { goAtom, clientAtom, storeNameAtom } from "./route";
 import { rosterActionAtom } from "./roster";
@@ -8,16 +9,21 @@ import { bootAtom } from "./boot";
 import { besideAtom, chatMenuAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom } from "./pit";
 import { chatMadeAtom } from "./made";
 import { postAtom, takesIds } from "./outbox";
+import { blamesOutfit, goneWords, plainRefusal, refusalKind, sortOutfits } from "../lib/outfit-words";
+import { knownOutfitsAtom } from "./outfits";
 import { composerFocusAtom, composerNoteAtom, draftAtom, keyOf, type Done } from "./composer";
 
 export interface NewFigaroState {
   readonly open: boolean;
   readonly creating: boolean;
   readonly note: string;
-  readonly outfits?: string;
+  readonly outfits: readonly string[];
+  readonly outfitRefused: boolean;
 }
 
-export const newFigaroAtom = atom<NewFigaroState>({ open: false, creating: false, note: "" });
+const SHUT: NewFigaroState = { open: false, creating: false, note: "", outfits: [], outfitRefused: false };
+
+export const newFigaroAtom = atom<NewFigaroState>(SHUT);
 
 const DRAFT_KEY = "fw.new.draft";
 
@@ -70,11 +76,20 @@ export const newOutfitAtom = atom(
 );
 
 export const openNewFigaroAtom = atom(null, (get, set, asked?: string) => {
-  const outfits = asked || get(newOutfitAtom);
-  set(newFigaroAtom, { open: true, creating: false, note: "", ...(outfits ? { outfits } : {}) });
+  set(newFigaroAtom, { ...SHUT, open: true, outfits: splitOutfits(asked || get(newOutfitAtom)) });
 });
+
+export const pickOutfitAtom = atom(null, (_get, set, name: string) => {
+  set(newFigaroAtom, (s) => ({
+    ...s,
+    note: "",
+    outfitRefused: false,
+    outfits: !name ? [] : s.outfits.includes(name) ? s.outfits.filter((n) => n !== name) : [...s.outfits, name],
+  }));
+});
+
 export const closeNewFigaroAtom = atom(null, (get, set) => {
-  if (!get(newFigaroAtom).creating) set(newFigaroAtom, { open: false, creating: false, note: "" });
+  if (!get(newFigaroAtom).creating) set(newFigaroAtom, SHUT);
 });
 
 export const clearTheWayAtom = atom(null, (_get, set) => {
@@ -91,29 +106,41 @@ export function splitOutfits(text: string): string[] {
 }
 
 export async function createFigaro(client: AriaClient, outfits: readonly string[]): Promise<string> {
-  const span = beginAction("create");
+  const span = beginAction("create", { "figchat.outfits": String(outfits.length) });
   try {
     const made = await client.connection.call<{ figaro_id: string }>("figaro.create", outfits.length ? { outfits } : {});
     span.end();
     return made.figaro_id;
   } catch (err) {
-    span.end(err);
+    span.end(err, err instanceof RpcError ? { "figchat.refusal": refusalKind(err.message), "figchat.rpc_code": err.code } : {});
     throw err;
   }
 }
 
 const reason = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-export const mintFigaroAtom = atom(null, async (get, set, req: { outfits: string; text: string }): Promise<Done> => {
+export interface NewChat {
+  readonly outfits: readonly string[];
+  readonly text: string;
+  readonly kept?: boolean;
+}
+
+export type Made = Done & { readonly outfitRefused?: boolean };
+
+export const mintFigaroAtom = atom(null, async (get, set, req: NewChat): Promise<Made> => {
   const client = get(clientAtom);
   const store = get(storeNameAtom);
   if (!client) return { ok: false, why: "Not created: no store." };
+  const names = req.kept && req.outfits.length ? await set(knownOutfitsAtom) : undefined;
+  const { here, gone } = sortOutfits(req.outfits, names);
   let id: string;
   try {
-    id = await createFigaro(client, splitOutfits(req.outfits));
+    id = await createFigaro(client, here);
   } catch (err) {
-    return { ok: false, why: "Not created: " + reason(err) };
+    const why = reason(err);
+    return { ok: false, why: "Not created: " + plainRefusal(why), outfitRefused: here.length > 0 && blamesOutfit(why) };
   }
+  if (gone.length) set(composerNoteAtom, { key: keyOf(store, id), note: goneWords(gone) });
   const text = req.text.trim();
   set(chatMadeAtom, { store, id, name: text });
   void set(rosterActionAtom, "refresh");
@@ -132,16 +159,17 @@ export const mintFigaroAtom = atom(null, async (get, set, req: { outfits: string
   return { ok: true, done: "Created " + shortId(id) + "." };
 });
 
-export const createFigaroAtom = atom(null, async (get, set, req: { outfits: string; text: string }) => {
-  if (get(newFigaroAtom).creating) return;
-  set(newFigaroAtom, { open: true, creating: true, note: "" });
-  const made = await set(mintFigaroAtom, req);
-  set(newFigaroAtom, made.ok ? { open: false, creating: false, note: "" } : { open: true, creating: false, note: made.why });
+export const createFigaroAtom = atom(null, async (get, set, req: { text: string; bare?: boolean }) => {
+  const sheet = get(newFigaroAtom);
+  if (sheet.creating) return;
+  const outfits = req.bare ? [] : sheet.outfits;
+  set(newFigaroAtom, { ...SHUT, open: true, creating: true, outfits });
+  const made = await set(mintFigaroAtom, { outfits, text: req.text, kept: true });
+  set(newFigaroAtom, made.ok ? SHUT : { ...SHUT, open: true, outfits, note: made.why, outfitRefused: !!made.outfitRefused });
   if (made.ok) set(newFigaroDraftAtom, "");
 });
 
 export const LANDING_OUTFIT = "landing";
-const OUTFIT_REFUSAL = /is not declared/;
 
 export const landAtom = atom(null, async (get, set) => {
   const boot = get(bootAtom);
@@ -151,7 +179,7 @@ export const landAtom = atom(null, async (get, set) => {
   set(bootAtom, { ...boot, landing: false });
   if (window.location.hash !== "") return;
   const id = await createFigaro(client, [LANDING_OUTFIT])
-    .catch((err: unknown) => (OUTFIT_REFUSAL.test(reason(err)) ? createFigaro(client, []) : Promise.reject(err)))
+    .catch((err: unknown) => (blamesOutfit(reason(err)) ? createFigaro(client, []) : Promise.reject(err)))
     .catch(() => undefined);
   if (!id) return;
   if (!get(besideAtom)) {

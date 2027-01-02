@@ -648,7 +648,7 @@
       },
       'figaro.create': function (c, id, p) {
         var undeclared = (p.outfits || []).filter(function (n) { return (o.declared || ['opus5-ant', 'sonn5-kic', 'default', 'landing']).indexOf(n) < 0; });
-        if (undeclared.length) { fail(c, id, -32000, 'create: outfit ' + undeclared[0] + ' is not declared'); return; }
+        if (undeclared.length) { fail(c, id, -32000, 'rou2 acts for gluck and may name declared outfits only: "' + undeclared[0] + '" is not one (angelus.outfits lists them)'); return; }
         reply(c, id, create(p));
       },
       'angelus.outfits': function (c, id) {

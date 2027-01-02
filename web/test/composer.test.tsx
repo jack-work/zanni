@@ -259,15 +259,14 @@ describe("the composer", () => {
     expect(document.querySelector(".zr-pit[role=dialog]")).toBeNull();
     await waitFor(() => expect(document.querySelector(".fw-new-form")).toBeTruthy());
     const form = document.querySelector<HTMLFormElement>(".fw-new-form")!;
-    const outfits = form.querySelector<HTMLInputElement>("input")!;
     const first = form.querySelector<HTMLTextAreaElement>("textarea")!;
-    act(() => {
-      fireEvent.change(outfits, { target: { value: "sonn5-kic" } });
-      fireEvent.change(first, { target: { value: "hello there" } });
-    });
+    act(() => form.querySelector<HTMLElement>("[data-action=outfit-choice]")!.click());
+    await waitFor(() => expect(form.querySelector("[data-action=pick-outfit][data-id=opus5-ant]")).toBeTruthy());
+    act(() => form.querySelector<HTMLElement>("[data-action=pick-outfit][data-id=opus5-ant]")!.click());
+    act(() => void fireEvent.change(first, { target: { value: "hello there" } }));
     act(() => form.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
     await waitFor(() => expect(window.location.hash).not.toContain(MAIN));
-    expect(core.calls.find((c) => c.method === "figaro.create")!.params).toEqual({ outfits: ["sonn5-kic"] });
+    expect(core.calls.find((c) => c.method === "figaro.create")!.params).toEqual({ outfits: ["opus5-ant"] });
     expect(core.calls.some((c) => c.method === "figaro.fork")).toBe(false);
     await waitFor(() => expect(core.calls.some((c) => c.method === "figaro.qua" && c.params.text === "hello there")).toBe(true));
     await waitFor(() => expect(document.querySelector(".fw-new-form")).toBeFalsy());

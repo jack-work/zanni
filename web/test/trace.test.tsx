@@ -5,7 +5,7 @@ import { App } from "../src/app";
 import { AriaClient } from "figaro-forms/aria";
 import { SESSION_HEADER, sessionId } from "../../packages/react/src/jotai/telemetry/session";
 import { beginAction, configureTraces, flushTraces, traceDial, traceHeaders, traced } from "../../packages/react/src/jotai/telemetry/trace";
-import { bootAtom, uploadFile } from "zanni-react/jotai";
+import { bootAtom, createFigaro, uploadFile } from "zanni-react/jotai";
 import { mockEndpoint } from "./mock";
 
 const MAIN = "c0ffee01".repeat(4);
@@ -120,6 +120,20 @@ describe("browser spans", () => {
     expect(log.traceId).toBe(span.traceId);
     expect(log.spanId).toBe(span.spanId);
     expect(attr(log, "figchat.session")).toBe(sessionId);
+  });
+
+  it("a refused create says which kind and figaro's code, in span and log, and neither his words nor the outfit's name", async () => {
+    const { client } = mockEndpoint(1);
+    await expect(createFigaro(client, ["hushed"])).rejects.toThrow(/hushed/);
+    client.close();
+    flushTraces();
+    await waitFor(() => expect(spansOf().length).toBe(1));
+    for (const told of [spansOf()[0], logsOf()[0]]) {
+      expect(attr(told, "figchat.refusal")).toBe("outfit.unknown");
+      expect(told.attributes.find((a: { key: string }) => a.key === "figchat.rpc_code").value).toEqual({ intValue: "-32000" });
+    }
+    expect(attr(spansOf()[0], "figchat.outfits")).toBe("1");
+    expect(JSON.stringify(posted)).not.toContain("hushed");
   });
 
   it("batches every 10 s and on pagehide, through a beacon", async () => {

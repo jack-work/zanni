@@ -1234,7 +1234,7 @@ try:
             assert pg.locator(".zr-pit-row[data-action='outfit'][data-id='sonn5-kic'] .zr-pit-row-meta").inner_text() == "default"
             pg.locator(".zr-pit-row[data-action='outfit'][data-id='opus5-ant']").click()
             pg.wait_for_selector(".fw-new-form")
-            assert pg.locator(".fw-new-form input").input_value() == "opus5-ant", "an outfit from the list is chosen for the new figaro"
+            assert "opus5-ant" in pg.locator(".fw-new-form [data-action='outfit-choice']").inner_text(), "an outfit from the list is chosen for the new figaro"
             pg.keyboard.press("Escape")
             pg.wait_for_selector(".fw-new-form", state="detached")
             pg.wait_for_selector(".zr-pit[role=dialog]", state="detached")

@@ -41,8 +41,14 @@
     {"reload": true}, {"has": [".fw-status", "data-effort", "^high$"]}, {"see": ".fw[data-link=live]"}, {"send": "say {word}-two"}, {"says": [".fw-chat", "The answer of fake-1, effort high to {word}-two"]}]},
   {"name": "Outfit: a tap makes a new chat in it", "as": "owner", "steps": [
     {"chat": "say {word}"}, {"says": [".fw-chat", "The answer of fake-1 to {word}"]},
-    {"menu": "outfits"}, {"tap": "[data-action=outfit][data-id=second]"}, {"holds": [".fw-new-sheet input", "^second$"]}, {"type": [".fw-new-sheet textarea", "say {word}-two"]}, {"tap": ".fw-new-sheet button[type=submit]"},
+    {"menu": "outfits"}, {"tap": "[data-action=outfit][data-id=second]"}, {"says": [".fw-new-sheet [data-action=outfit-choice]", "second"]}, {"type": [".fw-new-sheet textarea", "say {word}-two"]}, {"tap": ".fw-new-sheet button[type=submit]"},
     {"says": [".fw-chat", "The answer of fake-2 to {word}-two"]}]},
+  {"name": "New chat: the outfit is tapped on the sheet, and the chat answers in it", "as": "owner", "shot": true, "steps": [
+    {"landed": true}, {"list": "open"}, {"tap": ".fw-new-chat"}, {"tap": "[data-action=outfit-choice]"}, {"tap": "[data-action=pick-outfit][data-id=second]"},
+    {"type": [".fw-new-sheet textarea", "say {word}"]}, {"tap": ".fw-new-sheet button[type=submit]"}, {"says": [".fw-chat", "The answer of fake-2 to {word}"]}]},
+  {"name": "New chat: an outfit that figaro refuses is named in plain words", "as": "owner", "steps": [
+    {"landed": true}, {"type": [".zr-input", ":"]}, {"type": [".zr-input", "new -O none-such"]}, {"tap": ".zr-send"},
+    {"says": [".zr-hint[data-refused]", "Not created: figaro has no outfit none-such"]}]},
   {"name": "Queue: what is sent while it answers waits there, can be changed and dropped, and the rest is answered", "as": "owner", "shot": true, "steps": [
     {"chat": "say slowly-12 {word}"}, {"see": ".fw-status[data-state=running]"}, {"send": "say {word}-two"}, {"send": "say {word}-three"},
     {"menu": "queue"}, {"count": [".zr-queue-row", 2]},

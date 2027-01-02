@@ -377,6 +377,34 @@ with sync_playwright() as p:
     assert not pg.errors, pg.errors
     pages.retire(idle(pg))
 
+    picky = Endpoint(bundle, 12, work=os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "outfits-refused.json"))
+    endpoints.append(picky)
+    pg = fresh()
+    attend(pg, picky)
+    pg.evaluate("window.__kb.follow(%d, 0)" % KB)
+    pg.locator(".zr-pit-knob").focus()
+    pg.keyboard.press("Enter")
+    pg.locator("[data-action='new']").tap()
+    pg.locator("[data-action='outfit-choice']").tap()
+    pg.locator("[data-action='pick-outfit'][data-id='opus5-ant']").tap()
+    pg.locator(".fw-new-form textarea").tap()
+    pg.keyboard.type("good evening")
+    until(pg, "document.documentElement.hasAttribute('data-keyboard')", 5000)
+    pg.evaluate("document.querySelector('.fw-new-form').requestSubmit()")
+    pg.wait_for_selector(".fw-new-foot [role=alert]")
+    still(pg, 300)
+    seen = pg.evaluate("""() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.top, b.bottom]; };
+      return { active: document.activeElement.tagName, why: r('.fw-new-foot [role=alert]'), bare: r('[data-action=create-bare]'), create: r('.fw-new-form button[type=submit]'), words: document.querySelector('.fw-new-form textarea').value }; }""")
+    if shots:
+        shot(pg, path=os.path.join(shots, "create-refused-keyboard.png"))
+    assert seen["active"] == "TEXTAREA" and seen["words"] == "good evening", "a refused Create leaves the keyboard up and the words in place: %s" % seen
+    for part in ("why", "bare", "create"):
+        assert 0 <= seen[part][0] and seen[part][1] <= 844 - KB + 1, "with the keyboard up, '%s' of a refused Create is in sight: %s" % (part, seen)
+    pg.locator("[data-action='create-bare']").tap()
+    pg.wait_for_selector(".fw-new-form", state="detached")
+    until(pg, "!location.hash.includes('%s')" % MAIN, 8000)
+    pages.retire(idle(pg, leave=picky))
+
     pg = heard(pages.page("desktop", {"viewport": {"width": 390, "height": 844}}))
     attend(pg, fast)
     box = pg.locator("[data-zr-scroll]").bounding_box()

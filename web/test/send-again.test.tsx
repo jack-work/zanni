@@ -278,7 +278,7 @@ describe("a message that figaro or the gateway refuses", () => {
 
 describe("the first message of a chat he makes", () => {
   it.each([
-    ["a new chat", () => store.set(mintFigaroAtom, { outfits: "", text: "to begin with" })],
+    ["a new chat", () => store.set(mintFigaroAtom, { outfits: [], text: "to begin with" })],
     ["a fork", () => store.set(forkAtom, { turn: 0, text: "to begin with" })],
     ["a fork at a turn", () => store.set(forkAtom, { turn: 3, text: "to begin with" })],
   ])("goes again by itself in %s", async (_, make) => {

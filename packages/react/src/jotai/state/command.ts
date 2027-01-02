@@ -7,7 +7,8 @@ import { forkSpecOf, keysOf, pathOf, planOf, refusalOf, shown, type Plan, type S
 import { parseDraft, pathProblem, refusalLine } from "../lib/form-edit";
 import type { PitView } from "../lib/pit-rows";
 import { forkAtom, interruptAtom, type Done } from "./composer";
-import { mintFigaroAtom, newOutfitAtom } from "./new-figaro";
+import { mintFigaroAtom, newOutfitAtom, splitOutfits } from "./new-figaro";
+import { outfitListAtom } from "./outfits";
 import { traced } from "../telemetry/trace";
 import { attendedFactsAtom, treeStateAtom } from "./pit";
 import { attendedAtom, clientAtom, goAtom, storeNameAtom } from "./route";
@@ -45,20 +46,7 @@ export const commandSourcesAtom = atom((get): Sources => {
   const at = get(attendedAtom);
   const arias = tree ? [...tree.nodes.values()].map((n) => ({ id: n.id, label: n.mantra || n.handle || n.label })) : [];
   const bound = at ? get(boundFormAtom(at.client, at.aria)) : undefined;
-  return { arias, keys: keysOf(bound?.root, false), outfits: get(outfitsAtom) };
-});
-
-export const outfitsAtom = atom<readonly string[]>([]);
-
-export const loadOutfitsAtom = atom(null, async (get, set) => {
-  const client = get(clientAtom);
-  if (!client || get(outfitsAtom).length) return;
-  try {
-    const reply = await client.connection.call<{ names?: string[]; outfits?: { name: string }[] }>("angelus.outfits", {});
-    set(outfitsAtom, reply.outfits?.map((o) => o.name) ?? reply.names ?? []);
-  } catch {
-    return;
-  }
+  return { arias, keys: keysOf(bound?.root, false), outfits: get(outfitListAtom).names ?? [] };
 });
 
 function resolveAria(spec: string, nodes: readonly TreeNode[]): { id: string } | { why: string } {
@@ -174,7 +162,7 @@ export const runCommandAtom = atom(null, async (get, set, line: string): Promise
       }
     }
     case "new": {
-      return set(mintFigaroAtom, { outfits: flags.outfit ?? get(newOutfitAtom), text: prompt ?? "" });
+      return set(mintFigaroAtom, { outfits: splitOutfits(flags.outfit ?? get(newOutfitAtom)), text: prompt ?? "", kept: flags.outfit === undefined });
     }
     case "fork": {
       const spec = forkSpecOf(args[0]);

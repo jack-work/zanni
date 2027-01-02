@@ -15,7 +15,7 @@ export interface Action {
   readonly traceId: string;
   readonly spanId: string;
   readonly traceparent: string;
-  end(failure?: unknown): void;
+  end(failure?: unknown, why?: Readonly<Record<string, AttrValue>>): void;
 }
 
 export type AttrValue = string | number | boolean;
@@ -127,7 +127,7 @@ export function beginAction(name: ActionName, extra: Readonly<Record<string, str
     traceId,
     spanId,
     traceparent: "00-" + traceId + "-" + spanId + "-01",
-    end(failure) {
+    end(failure, why = {}) {
       if (over) return;
       over = true;
       clearTimeout(cap);
@@ -138,8 +138,9 @@ export function beginAction(name: ActionName, extra: Readonly<Record<string, str
         const bad = failureKind(failure);
         attributes.push(text("error.type", bad.type));
         if (bad.status) attributes.push(whole("http.response.status_code", bad.status));
+        attributes.push(...attrsFrom(why));
         status = { code: 2, message: bad.type };
-        logEvent("ERROR", "action.failed", { "figchat.action": name, "error.type": bad.type, ...(bad.status ? { "http.response.status_code": bad.status } : {}) }, action);
+        logEvent("ERROR", "action.failed", { "figchat.action": name, "error.type": bad.type, ...(bad.status ? { "http.response.status_code": bad.status } : {}), ...why }, action);
       }
       if (endpoints) keep(spans, { traceId, spanId, name, kind: 1, startTimeUnixNano, endTimeUnixNano: nanos(), attributes, status });
     },
