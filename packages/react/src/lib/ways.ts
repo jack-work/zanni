@@ -1,8 +1,18 @@
 export type Way = { readonly label: string; readonly href: string; readonly host: string };
 export type Said = { readonly text: string } | Way;
 
-const LINE = /^(?:([^\n:]{1,60}): )?(https:\/\/[^\s<>"]+)$/;
-const WORD = /(https:\/\/[^\s<>"]*[^\s<>".,;:!?)'\]])/;
+const LINE = /^(?:([^\n:]{1,60}): )?(https:\/\/[^\s<>"]+)$/i;
+const WORD = /(https:\/\/[^\s<>"]+)/i;
+const OPENS: Readonly<Record<string, string>> = { ")": "(", "]": "[" };
+
+const count = (text: string, sign: string): number => text.split(sign).length - 1;
+
+function withoutStop(address: string): string {
+  const last = address.slice(-1);
+  const opens = OPENS[last];
+  const closesItsOwn = opens !== undefined && count(address, opens) >= count(address, last);
+  return /[.,;:!?)'\]]/.test(last) && !closesItsOwn ? withoutStop(address.slice(0, -1)) : address;
+}
 
 function wayOf(label: string, href: string): Way | undefined {
   try {
@@ -22,10 +32,15 @@ export function waysIn(text: string): Said[] {
   };
   text.split("\n").forEach((line, i) => {
     if (i > 0) add({ text: "\n" });
+    const addWay = (label: string, said: string, before: string) => {
+      const address = withoutStop(said);
+      const way = wayOf(label, address);
+      add(way ?? { text: before + address });
+      add({ text: said.slice(address.length) });
+    };
     const [, label, href] = LINE.exec(line) ?? [];
-    const whole = href && wayOf(label ?? "", href);
-    if (whole) return add(whole);
-    line.split(WORD).forEach((part, j) => add((j % 2 === 1 && wayOf("", part)) || { text: part }));
+    if (href) return addWay(label ?? "", href, label ? label + ": " : "");
+    line.split(WORD).forEach((part, j) => (j % 2 === 1 ? addWay("", part, "") : add({ text: part })));
   });
   return out;
 }
