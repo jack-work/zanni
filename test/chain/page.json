@@ -144,7 +144,7 @@
   {"name": "signed out, a tap on a notification leads through the sign-in to its record, and one for two to a list of both", "shot": true, "steps": [
     {"go": "/chat/?tap=1&open={home_id}#/order/local/all/{home_id}/focus/open"}, {"signin": "owner"}, {"at": "^{fig}/chat/#/order/local/all/{home_id}/focus/open$"}, {"says": [".zr-stage-pane", "The mill"]},
     {"go": "/chat/?tap=2&open={home_id},{question_id}#/order/asked/{home_id},{question_id}"}, {"count": [".com-asked li button", 2]}, {"tap": ".com-asked li button:has-text('The mill')"}, {"says": [".zr-stage-pane", "The mill"]}]},
-  {"name": "Waits for you: a question stands on top of the list, is answered there and leaves it", "as": "owner", "red": {"at": "fw-days .wait-row", "why": "waits for a host whose august keeps the list of what waits for a person, and whose page has data-questions"}, "steps": [
+  {"name": "Waits for you: a question stands on top of the list, is answered there and leaves it", "as": "owner", "steps": [
     {"landed": true}, {"list": "open"}, {"see": ".fw-days .wait-row"}, {"unfold": "[data-action=questions-more]"},
     {"tap": ".wait-row:has-text('Grease the old axle, {setup}')"}, {"says": [".wait-sheet", "Mill Lead asks.*It stands in the yard"]}, {"tap": ".wait-sheet .zr-act-choices button:has-text('keep')"}, {"type": [".wait-sheet textarea", "for {word}"]}, {"tap": ".wait-sheet .zr-act-go"},
     {"says": [".wait-sheet .zr-act-said", "Written"]}, {"press": "Escape"}, {"gone": ".wait-sheet"}, {"gone": ".wait-row:has-text('Grease the old axle, {setup}')"}, {"see": ".wait-row"},
