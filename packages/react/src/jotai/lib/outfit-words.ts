@@ -28,3 +28,10 @@ export function plainRefusal(why: string): string {
 }
 
 export const refusalKind = (why: string): string => PLAIN.find(([seen]) => seen.test(why))?.[1] ?? (blamesOutfit(why) ? "outfit.other" : "other");
+
+export const orderOutfits = (names: readonly string[], used: readonly string[]): readonly string[] => [...used.filter((n) => names.includes(n)), ...names.filter((n) => !used.includes(n))];
+
+export function narrowOutfits(names: readonly string[], typed: string): readonly string[] {
+  const parts = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  return names.filter((n) => parts.every((p) => n.toLowerCase().includes(p)));
+}

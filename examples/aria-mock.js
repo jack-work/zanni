@@ -647,12 +647,12 @@
         reply(c, id, fork(p.figaro_id, p));
       },
       'figaro.create': function (c, id, p) {
-        var undeclared = (p.outfits || []).filter(function (n) { return (o.declared || ['opus5-ant', 'sonn5-kic', 'default', 'landing']).indexOf(n) < 0; });
+        var undeclared = (p.outfits || []).filter(function (n) { return (o.declared || ['opus5-ant', 'sonn5-kic', 'default', 'landing'].concat(o.outfits || [])).indexOf(n) < 0; });
         if (undeclared.length) { fail(c, id, -32000, 'rou2 acts for gluck and may name declared outfits only: "' + undeclared[0] + '" is not one (angelus.outfits lists them)'); return; }
         reply(c, id, create(p));
       },
       'angelus.outfits': function (c, id) {
-        var names = ['opus5-ant', 'sonn5-kic', 'default'];
+        var names = ['opus5-ant', 'sonn5-kic', 'default'].concat(o.outfits || []);
         reply(c, id, { default: 'sonn5-kic', names: names, outfits: names.map(function (n) { return { name: n, path: '/srv/demo/.config/figaro/outfits/' + n + '.toml', origin: 'user' }; }) });
       },
       'figaro.list': function (c, id, p) {

@@ -1,1 +1,17 @@
-{ "declared": ["default"] }
+{
+ "declared": [
+  "default"
+ ],
+ "outfits": [
+  "cheap",
+  "fable-max",
+  "house",
+  "keel",
+  "model-astra",
+  "neon",
+  "role-inspector",
+  "short",
+  "sol",
+  "via-rou2"
+ ]
+}

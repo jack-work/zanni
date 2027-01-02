@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AriaClient } from "figaro-forms/aria";
-import { bootAtom, composerAtom, newOutfitAtom } from "zanni-react/jotai";
+import { bootAtom, composerAtom, newOutfitAtom, usedOutfitsAtom } from "zanni-react/jotai";
 import { App } from "../src/app";
 import { mockEndpoint } from "./mock";
 
@@ -20,8 +20,8 @@ const press = () => tap(row(".fw-new-form button[type=submit]"));
 const choice = (name: string) => row('[data-action=pick-outfit][data-id="' + name + '"]');
 const created = () => core.calls.filter((c) => c.method === "figaro.create").map((c) => c.params);
 
-async function open(o: { kept?: string; takes?: string[]; listFails?: boolean } = {}) {
-  ({ core, client } = mockEndpoint(1, 3000, o.takes));
+async function open(o: { kept?: string; takes?: string[]; listFails?: boolean; more?: string[] } = {}) {
+  ({ core, client } = mockEndpoint(1, 3000, o.takes, o.more));
   if (o.listFails) {
     const call = client.connection.call.bind(client.connection);
     (client.connection as { call: unknown }).call = (method: string, params: unknown) => (method === "angelus.outfits" ? Promise.reject(new Error("no list today")) : call(method, params as never));
@@ -56,10 +56,11 @@ describe("the outfit of a new chat", () => {
   it("is chosen from what figaro lists, the default first, and the message is the only thing to type", async () => {
     await open();
     expect(sheet().querySelectorAll("input")).toHaveLength(0);
-    expect(row("[data-action=outfit-choice]").textContent).toContain("Default");
+    await waitFor(() => expect(row("[data-action=outfit-choice]").textContent).toContain("sonn5-kic"));
     await unfold();
-    expect([...document.querySelectorAll<HTMLElement>("[data-action=pick-outfit]")].map((n) => n.dataset.id)).toEqual(["", "opus5-ant", "default"]);
-    expect(choice("").getAttribute("aria-pressed")).toBe("true");
+    expect([...document.querySelectorAll<HTMLElement>("[data-action=pick-outfit]")].map((n) => n.dataset.id)).toEqual(["sonn5-kic", "opus5-ant", "default"]);
+    expect(choice("sonn5-kic").textContent).toContain("default");
+    expect(choice("sonn5-kic").getAttribute("aria-pressed")).toBe("true");
     press();
     await waitFor(() => expect(created()).toEqual([{}]));
   });
@@ -95,9 +96,45 @@ describe("the outfit of a new chat", () => {
     await open({ kept: "opus5-ant", listFails: true });
     tap(row("[data-action=outfit-choice]"));
     await waitFor(() => expect(sheet().textContent).toContain("No outfit list: no list today"));
-    tap(choice(""));
+    tap(choice("default"));
     press();
     await waitFor(() => expect(created()).toEqual([{}]));
+  });
+});
+
+describe("many outfits", () => {
+  const more = Array.from({ length: 30 }, (_, i) => "role-" + String(i).padStart(2, "0"));
+  const listed = () => [...document.querySelectorAll<HTMLElement>("[data-action=pick-outfit]")].map((n) => n.dataset.id);
+  const narrow = () => row(".fw-narrow") as HTMLInputElement;
+
+  it("begin with the default and those he used last, and the next chat's outfit goes to the front", async () => {
+    localStorage.clear();
+    await open({ more });
+    act(() => store.set(usedOutfitsAtom, ["role-07", "gone-by-now"]));
+    await unfold();
+    expect(listed().slice(0, 4)).toEqual(["sonn5-kic", "role-07", "opus5-ant", "default"]);
+    tap(choice("role-20"));
+    expect(listed()[1]).toBe("role-07");
+    press();
+    await waitFor(() => expect(created()).toEqual([{ outfits: ["role-20"] }]));
+    await waitFor(() => expect(store.get(usedOutfitsAtom).slice(0, 2)).toEqual(["role-20", "role-07"]));
+  });
+
+  it("can be narrowed by a few letters, and Enter in that field makes no chat", async () => {
+    await open({ more });
+    await unfold();
+    act(() => void fireEvent.change(narrow(), { target: { value: "ROLE 2" } }));
+    expect(listed()).toEqual(["role-02", "role-12", ...more.slice(20)]);
+    expect(fireEvent.keyDown(narrow(), { key: "Enter" })).toBe(false);
+    act(() => void fireEvent.change(narrow(), { target: { value: "nobody" } }));
+    expect(sheet().textContent).toContain("No outfit has that in its name.");
+    expect(created()).toEqual([]);
+  });
+
+  it("have no such field when they are few", async () => {
+    await open();
+    await unfold();
+    expect(narrow()).toBeNull();
   });
 });
 

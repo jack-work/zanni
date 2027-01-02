@@ -10,7 +10,7 @@ import { besideAtom, chatMenuAtom, pitSnapAtom, pitViewAtom, treeTakesFocusAtom 
 import { chatMadeAtom } from "./made";
 import { postAtom, takesIds } from "./outbox";
 import { blamesOutfit, goneWords, plainRefusal, refusalKind, sortOutfits } from "../lib/outfit-words";
-import { knownOutfitsAtom } from "./outfits";
+import { knownOutfitsAtom, usedOutfitsAtom } from "./outfits";
 import { composerFocusAtom, composerNoteAtom, draftAtom, keyOf, type Done } from "./composer";
 
 export interface NewFigaroState {
@@ -140,6 +140,7 @@ export const mintFigaroAtom = atom(null, async (get, set, req: NewChat): Promise
     const why = reason(err);
     return { ok: false, why: "Not created: " + plainRefusal(why), outfitRefused: here.length > 0 && blamesOutfit(why) };
   }
+  set(usedOutfitsAtom, here);
   if (gone.length) set(composerNoteAtom, { key: keyOf(store, id), note: goneWords(gone) });
   const text = req.text.trim();
   set(chatMadeAtom, { store, id, name: text });

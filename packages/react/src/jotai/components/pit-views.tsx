@@ -8,7 +8,8 @@ import { ControlStatus } from "./control-status";
 import { EffortView } from "./effort";
 import { ModelsView } from "./models";
 import { OlderArias } from "./older";
-import { useOutfits } from "./outfits";
+import { outfitListAtom } from "../state/outfits";
+import { OutfitList } from "./outfit-list";
 import { QueueView } from "./queue-view";
 import { SettingsView } from "./settings";
 import { TopologyTree, FormTree } from "./tree-view";
@@ -115,7 +116,7 @@ function OutfitsView() {
   const row = useAtomValue(attendedRowAtom);
   const bound = useAtomValue(boundStateAtom);
   const openNew = useSetAtom(openNewFigaroAtom);
-  const { names, byDefault, error } = useOutfits();
+  const { names } = useAtomValue(outfitListAtom);
   const applied = row?.outfit_name || valueAt(bound?.root, "system.outfit");
   return (
     <>
@@ -127,24 +128,16 @@ function OutfitsView() {
           </div>
         </dl>
       )}
-      {!names && <p className="fw-note">{error ? "No outfit list: " + error : "Loading the outfits."}</p>}
-      <PitList label="Outfits">
-        {names?.map((n) => (
-          <PitRow
-            key={n}
-            glyph={glyphs["pit.models"]}
-            label={n}
-            meta={n === byDefault ? "default" : ""}
-            current={n === applied}
-            action="outfit"
-            id={n}
-            onClick={() => {
-              setSnap("closed");
-              openNew(n);
-            }}
-          />
-        ))}
-      </PitList>
+      <OutfitList
+        label="Outfits"
+        action="outfit"
+        worn={applied ? [applied] : []}
+        glyph={glyphs["pit.models"]}
+        onPick={(n) => {
+          setSnap("closed");
+          openNew(n);
+        }}
+      />
       {names && <p className="fw-note">Tap an outfit to make a new figaro in it.</p>}
     </>
   );
